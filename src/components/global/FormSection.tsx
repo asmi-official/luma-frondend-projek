@@ -24,11 +24,11 @@ export function FormSection({
   contentClassName = "",
 }: FormSectionProps) {
   return (
-    <section className={`w-full rounded-[10px] border border-[#e8ebf0] bg-white px-5 py-5 ${className}`}>
+    <section className={`w-full rounded-xl bg-white p-5 ${className}`}>
       {(title || description) && (
         <div>
-          {title && <h2 className="text-[13px] font-semibold text-[#20242d]">{title}</h2>}
-          {description && <p className="mt-1 text-[10px] text-[#8b96a6]">{description}</p>}
+          {title && <h2 className="text-[15px] font-semibold text-[#20242d]">{title}</h2>}
+          {description && <p className="mt-1 text-xs leading-[1.4] text-[#8f99a7]">{description}</p>}
         </div>
       )}
       <div className={contentClassName}>{children}</div>
@@ -45,12 +45,12 @@ export function FormField({
 }: FormFieldProps) {
   return (
     <div className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
-      <label className="flex items-center gap-1 text-[11px] font-medium text-[#20242d]">
+      <label className="flex items-center gap-[3px] text-[13px] font-medium text-[#20242d]">
         {label}
-        {required && <span className="text-[11px] font-semibold text-[#db4550]">*</span>}
+        {required && <span className="text-[13px] font-semibold text-[#a72131]">*</span>}
       </label>
       {children}
-      {helperText && <p className="text-[9px] text-[#9aa5b5]">{helperText}</p>}
+      {helperText && <p className="text-xs leading-[1.4] text-[#8f99a7]">{helperText}</p>}
     </div>
   );
 }

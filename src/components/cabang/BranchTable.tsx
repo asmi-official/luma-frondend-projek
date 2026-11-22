@@ -1,8 +1,8 @@
 import type { Cabang } from "../../api/cabang";
 import { formatRupiahWithPrefix } from "../../utils/currency";
-import { StatusBadge } from "./StatusBadge";
-import { LoadingRows } from "./BranchComponents";
 import { BranchActionMenu } from "./BranchActionMenu";
+import { HeadOfficeBadge } from "./HeadOfficeBadge";
+import { formatOperationalHours } from "./operationalHours";
 
 interface BranchTableProps {
   isLoading: boolean;
@@ -12,20 +12,10 @@ interface BranchTableProps {
   onToggleMenu: (id: string) => void;
   onViewDetail: (id: string) => void;
   onEditBranch: (id: string) => void;
-  onToggleActiveBranch: (branch: Cabang) => void;
   onDeleteBranch: (branch: Cabang) => void;
 }
 
-// Total 1124px: 316 / 186 / 150 / 114 / 148 / 146 / 64
-const COLUMNS = [
-  { label: "Cabang", width: "28.1%" },
-  { label: "Penanggung Jawab", width: "16.5%" },
-  { label: "Penjualan", width: "13.3%" },
-  { label: "Transaksi", width: "10.2%" },
-  { label: "Pengeluaran", width: "13.2%" },
-  { label: "Status", width: "13%" },
-  { label: "Aksi", width: "5.7%" },
-];
+const HEADER_CELL = "px-4 py-2.5 text-xs font-medium text-[#797c81]";
 
 export function BranchTable({
   isLoading,
@@ -35,90 +25,88 @@ export function BranchTable({
   onToggleMenu,
   onViewDetail,
   onEditBranch,
-  onToggleActiveBranch,
   onDeleteBranch,
 }: BranchTableProps) {
   return (
-    <div className="w-full rounded-[12px] border border-[#eceef2] bg-white overflow-x-visible">
-      <table className="w-full table-fixed border-collapse text-left">
-        <colgroup>
-          {COLUMNS.map((col) => (
-            <col key={col.label} style={{ width: col.width }} />
+    <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
+      <div className="flex min-w-[960px] flex-col items-start">
+        <div className="flex w-full items-center border-b border-[#ebedf1] bg-[#fafafb]">
+          <p className={`min-w-0 flex-1 ${HEADER_CELL}`}>Cabang</p>
+          <p className={`w-[260px] shrink-0 ${HEADER_CELL}`}>Alamat</p>
+          <p className={`w-[140px] shrink-0 ${HEADER_CELL}`}>Jam Operasional</p>
+          <p className={`w-[130px] shrink-0 ${HEADER_CELL}`}>Penjualan</p>
+          <p className={`w-[100px] shrink-0 ${HEADER_CELL}`}>Transaksi</p>
+          <p className={`w-[130px] shrink-0 ${HEADER_CELL}`}>Pengeluaran</p>
+          <p className={`w-[56px] shrink-0 text-right ${HEADER_CELL}`}>Aksi</p>
+        </div>
+
+        {isLoading && (
+          <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Memuat data cabang...</p>
+        )}
+
+        {isError && (
+          <p className="w-full py-10 text-center text-sm text-[#8f99a7]">
+            Data cabang gagal dimuat. Silakan coba lagi.
+          </p>
+        )}
+
+        {!isLoading &&
+          !isError &&
+          branches.map((branch, index) => (
+            <div
+              key={branch.id}
+              className={`flex w-full items-center ${index % 2 === 1 ? "bg-[#fafafb]" : "bg-white"}`}
+            >
+              <button
+                type="button"
+                onClick={() => onViewDetail(branch.id)}
+                className="flex min-w-0 flex-1 flex-col items-start py-3 pr-2 pl-4 text-left leading-[1.4]"
+              >
+                <span className="flex max-w-full items-center gap-2">
+                  <span className="truncate text-sm font-medium text-[#20242d] hover:text-[#4e5bd6]">
+                    {branch.company_name}
+                  </span>
+                  {!branch.company_cabang && <HeadOfficeBadge />}
+                </span>
+                <span className="max-w-full truncate text-xs text-[#8f99a7]">{branch.company_code}</span>
+              </button>
+
+              <p
+                className="w-[260px] shrink-0 truncate px-4 py-3 text-sm leading-[1.4] text-[#6a7789]"
+                title={branch.address ?? undefined}
+              >
+                {branch.address || "-"}
+              </p>
+
+              <p className="w-[140px] shrink-0 px-4 py-3 text-sm leading-[1.4] whitespace-nowrap text-[#6a7789]">
+                {formatOperationalHours(branch.open_time, branch.close_time)}
+              </p>
+
+              <p className="w-[130px] shrink-0 px-4 py-3 text-sm leading-[1.4] font-medium whitespace-nowrap text-[#20242d]">
+                {formatRupiahWithPrefix(branch.sales_total ?? 0)}
+              </p>
+
+              <p className="w-[100px] shrink-0 px-4 py-3 text-sm leading-[1.4] whitespace-nowrap text-[#6a7789]">
+                {branch.transaction_count ?? 0}
+              </p>
+
+              <p className="w-[130px] shrink-0 px-4 py-3 text-sm leading-[1.4] font-medium whitespace-nowrap text-[#d1293d]">
+                {formatRupiahWithPrefix(branch.expense_total ?? 0)}
+              </p>
+
+              <div className="flex w-[56px] shrink-0 items-center justify-end px-4 py-3">
+                <BranchActionMenu
+                  branch={branch}
+                  isOpen={openMenuId === branch.id}
+                  onToggle={() => onToggleMenu(branch.id)}
+                  onViewDetail={() => onViewDetail(branch.id)}
+                  onEdit={() => onEditBranch(branch.id)}
+                  onDelete={() => onDeleteBranch(branch)}
+                />
+              </div>
+            </div>
           ))}
-        </colgroup>
-        <thead className="bg-[#fbfbfc]">
-          <tr className="border-b border-[#eceef2]">
-            {COLUMNS.map((col, i) => (
-              <th
-                key={col.label}
-                className={`whitespace-nowrap px-4 py-3 text-xs font-medium leading-4 text-[#7e8999] ${
-                  i === 0 ? "rounded-tl-[12px]" : ""
-                } ${i === COLUMNS.length - 1 ? "rounded-tr-[12px]" : ""}`}
-              >
-                {col.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading && <LoadingRows />}
-          {isError && (
-            <tr>
-              <td
-                colSpan={7}
-                className="px-4 py-12 text-center text-sm text-[#8f99a7]"
-              >
-                Data cabang gagal dimuat. Silakan coba lagi.
-              </td>
-            </tr>
-          )}
-          {!isLoading &&
-            !isError &&
-            branches.map((branch) => {
-              return (
-                <tr
-                  key={branch.id}
-                  className="border-b border-[#f0f1f5] last:border-b-0 hover:bg-[#fcfcff]"
-                >
-                  <td className="px-4 py-[11px]">
-                    <p className="truncate text-sm font-semibold leading-5 text-[#303641]">
-                      {branch.name}
-                    </p>
-                    <p className="mt-0.5 text-[11px] leading-4 text-[#9aa5b5]">
-                      {branch.code}
-                    </p>
-                  </td>
-                  <td className="truncate px-4 py-[11px] text-[13px] text-[#556070]">
-                    {branch.manager_name || branch.created_by || "Administrator"}
-                  </td>
-                  <td className="px-4 py-[11px] text-[13px] font-semibold text-[#20242d]">
-                    {formatRupiahWithPrefix(branch.sales_total ?? 0)}
-                  </td>
-                  <td className="px-4 py-[11px] text-[13px] text-[#556070]">
-                    {branch.transaction_count ?? 0}
-                  </td>
-                  <td className="px-4 py-[11px] text-[13px] font-semibold text-[#d1293d]">
-                    {formatRupiahWithPrefix(branch.expense_total ?? 0)}
-                  </td>
-                  <td className="px-4 py-[11px]">
-                    <StatusBadge active={branch.active} />
-                  </td>
-                  <td className="relative px-4 py-[11px]">
-                    <BranchActionMenu
-                      branch={branch}
-                      isOpen={openMenuId === branch.id}
-                      onToggle={() => onToggleMenu(branch.id)}
-                      onViewDetail={() => onViewDetail(branch.id)}
-                      onEdit={() => onEditBranch(branch.id)}
-                      onToggleActive={() => onToggleActiveBranch(branch)}
-                      onDelete={() => onDeleteBranch(branch)}
-                    />
-                  </td>
-                </tr>
-              );
-            })}
-        </tbody>
-      </table>
+      </div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import Button from "@mui/material/Button";
+import ListToolbar, { ToolbarSearch } from "../../../components/global/ListToolbar";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -92,7 +93,7 @@ export default function EventPromoList() {
 
   return (
     <DashboardLayout pageTitle="Promo & Event">
-      <div className="flex w-full flex-col gap-5 px-7 pt-6 pb-4">
+      <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         <PageHeader
           title="Promo & Event"
           description="Buat dan kelola promo, voucher, serta kampanye diskon"
@@ -100,27 +101,21 @@ export default function EventPromoList() {
           onAction={() => navigate(CREATE_PATH)}
         />
 
-        <div className="flex w-full items-stretch gap-3">
-          <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#e9e9ea] bg-white p-3">
-            <DynamicLucideIcon
-              name="search"
-              size={18}
-              className="text-[#8f99a7]"
-            />
-            <input
-              type="text"
+        <ListToolbar
+          search={
+            <ToolbarSearch
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
+              onChange={(value) => {
+                setSearch(value);
                 setPage(1);
               }}
               placeholder="Cari nama promo...."
-              className="w-full text-sm text-[#20242d] placeholder:text-[#8f99a7] focus:outline-none"
             />
-          </div>
-
+          }
+        >
           <FilterDropdown
             allLabel="Semua Status"
+            icon="circle-dot"
             options={STATUS_OPTIONS}
             value={status}
             onChange={(value) => {
@@ -128,7 +123,7 @@ export default function EventPromoList() {
               setPage(1);
             }}
           />
-        </div>
+        </ListToolbar>
 
         <div className="flex w-full flex-wrap items-center gap-2">
           <p className="text-sm leading-[1.4] font-medium whitespace-nowrap text-[#4e5bd6]">

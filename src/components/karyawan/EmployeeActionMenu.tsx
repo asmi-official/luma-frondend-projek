@@ -23,17 +23,17 @@ export function EmployeeActionMenu({
   const items: ActionMenuItem[] = [
     {
       label: "Lihat Detail",
-      icon: <DynamicLucideIcon name="eye" size={14} className="text-[#8f99a7]" />,
+      icon: <DynamicLucideIcon name="eye" size={16} />,
       onClick: onViewDetail,
     },
     {
       label: "Kelola Akses",
-      icon: <ShieldIcon size={14} className="text-[#8f99a7]" />,
+      icon: <ShieldIcon size={16} />,
       onClick: onManageAccess,
     },
     {
       label: "Hapus Karyawan",
-      icon: <DynamicLucideIcon name="trash-2" size={14} className="text-[#d1293d]" />,
+      icon: <DynamicLucideIcon name="trash-2" size={16} />,
       onClick: onDelete,
       destructive: true,
     },

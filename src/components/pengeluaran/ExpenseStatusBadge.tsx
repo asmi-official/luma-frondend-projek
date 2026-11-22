@@ -1,16 +1,13 @@
-import type { ExpenseStatus } from '../../pages/pengeluaran/types'
+import type { PurchaseStatus } from '../../api/purchase'
 
-const STATUS_STYLES: Record<ExpenseStatus, { bg: string; border: string; text: string }> = {
-  Selesai: { bg: '#e8f8f7', border: '#bde8e5', text: '#268f89' },
-  Dibatalkan: { bg: '#fef2f2', border: '#fecaca', text: '#dc2626' },
+const STATUS_STYLES: Record<PurchaseStatus, { bg: string; border: string; text: string }> = {
+  Selesai: { bg: '#e7f4ec', border: '#c8e9d4', text: '#149042' },
+  Draft: { bg: '#f5f6f7', border: '#d9dde2', text: '#8a929b' },
+  Void: { bg: '#fdedef', border: '#f2c7ce', text: '#c83e50' },
 }
 
-type ExpenseStatusBadgeProps = {
-  status: ExpenseStatus
-}
-
-export default function ExpenseStatusBadge({ status }: ExpenseStatusBadgeProps) {
-  const style = STATUS_STYLES[status]
+export default function ExpenseStatusBadge({ status }: { status: PurchaseStatus }) {
+  const style = STATUS_STYLES[status] ?? STATUS_STYLES.Draft
 
   return (
     <span

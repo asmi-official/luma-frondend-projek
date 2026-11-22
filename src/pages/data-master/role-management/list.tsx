@@ -1,4 +1,5 @@
 import Button from '@mui/material/Button'
+import PageHeader from '../../../components/global/PageHeader'
 import { useEffect, useRef, useState } from 'react'
 import {
   useDeleteRoleMenuPermission,
@@ -100,36 +101,15 @@ export default function RoleManagementList() {
 
   return (
     <DashboardLayout pageTitle="Role Pengguna">
-      <div className="flex w-full flex-col gap-5 px-7 pt-6 pb-4">
-        <div className="flex w-full items-center justify-between">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold leading-[1.2] text-[#20242d]">Role Pengguna</h1>
-            <p className="text-sm leading-[1.4] text-[#6a7789]">
-              Atur peran dan hak akses setiap anggota tim Anda
-            </p>
-          </div>
+      <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
+        <PageHeader
+          title="Role Pengguna"
+          description="Atur peran dan hak akses setiap anggota tim Anda"
+          actionLabel="Tambah Role"
+          onAction={handleOpenCreate}
+        />
 
-          <Button
-            type="button"
-            variant="contained"
-            onClick={handleOpenCreate}
-            startIcon={<PlusIcon size={18} className="text-[#fdfeff]" />}
-            sx={{
-              height: '40px',
-              bgcolor: '#4e5bd6',
-              color: '#fdfeff',
-              textTransform: 'none',
-              borderRadius: '8px',
-              fontWeight: 600,
-              boxShadow: 'none',
-              '&:hover': { bgcolor: '#3f4bc0', boxShadow: 'none' },
-            }}
-          >
-            Tambah Role
-          </Button>
-        </div>
-
-        <div className="flex w-full items-stretch gap-4">
+        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
           <StatCard
             icon={<ShieldIcon size={18} className="text-[#3e49ab]" />}
             iconBg="#edeffb"
@@ -153,7 +133,7 @@ export default function RoleManagementList() {
           />
         </div>
 
-        <div className="grid w-full grid-cols-2 gap-4">
+        <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
           {roles.map((role) => (
             <RoleCard
               key={role.id}

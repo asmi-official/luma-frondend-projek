@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { StatusBadge } from "../../components/cabang/StatusBadge";
-import { Building2, Phone } from "lucide-react";
+import { Building2, Clock3, Phone } from "lucide-react";
+import { HeadOfficeBadge } from "./HeadOfficeBadge";
 
 const CARD =
   "rounded-xl border border-[#eef0f4] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.03)]";
@@ -88,8 +88,8 @@ export interface BranchHeaderProps {
   code: string;
   address: string;
   phone: string;
-  manager: string;
-  active: boolean;
+  operationalHours: string;
+  isHeadOffice?: boolean;
 }
 
 export function BranchHeader({
@@ -97,8 +97,8 @@ export function BranchHeader({
   code,
   address,
   phone,
-  manager,
-  active,
+  operationalHours,
+  isHeadOffice = false,
 }: BranchHeaderProps) {
   return (
     <div className={`${CARD} flex flex-col gap-5 p-6`}>
@@ -113,7 +113,7 @@ export function BranchHeader({
               <span className="rounded-md bg-[#f2f3f7] px-2 py-0.5 text-xs font-semibold text-[#556070]">
                 {code}
               </span>
-              <StatusBadge active={active} />
+              {isHeadOffice && <HeadOfficeBadge />}
             </div>
             <div className="flex items-center gap-5 text-xs text-[#7e8999] flex-wrap">
               <span className="flex items-center gap-1.5">
@@ -127,8 +127,9 @@ export function BranchHeader({
         </div>
       </div>
       <div className="flex items-center justify-between border-t border-[#f0f1f5] pt-4 text-xs">
-        <p className="text-[#7e8999]">
-          Dikelola oleh <strong className="text-[#20242d] font-semibold">{manager}</strong>
+        <p className="flex items-center gap-1.5 text-[#7e8999]">
+          <Clock3 size={13} /> Jam operasional{" "}
+          <strong className="text-[#20242d] font-semibold">{operationalHours}</strong>
         </p>
       </div>
     </div>

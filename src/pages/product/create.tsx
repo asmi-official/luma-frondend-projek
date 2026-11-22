@@ -50,7 +50,7 @@ export default function CreateProduct() {
         <DashboardLayout pageTitle="Produk">
             <form
                 onSubmit={handleSubmit(onSubmit)}
-                className="flex w-full flex-col gap-5 px-7 pt-6 pb-4"
+                className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6"
             >
                 <div className="flex w-full items-center justify-between">
                     <div className="flex flex-col gap-1">

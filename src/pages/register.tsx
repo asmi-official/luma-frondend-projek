@@ -1,5 +1,6 @@
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined'
 import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined'
+import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined'
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined'
 import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined'
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined'
@@ -18,6 +19,7 @@ import { setAuthTokens } from '../lib/authToken'
 type RegisterFormValues = {
   username: string
   company_name: string
+  address: string
   full_name: string
   phone: string
   email: string
@@ -38,6 +40,7 @@ type ServerErrorResponse = {
 const fieldNameMap: Record<string, keyof RegisterFormValues> = {
   username: 'username',
   company_name: 'company_name',
+  address: 'address',
   full_name: 'full_name',
   phone: 'phone',
   email: 'email',
@@ -50,6 +53,7 @@ export default function Register() {
     defaultValues: {
       username: '',
       company_name: '',
+      address: '',
       full_name: '',
       phone: '',
       email: '',
@@ -93,6 +97,7 @@ export default function Register() {
       password: values.password,
       role: 'Owner',
       company_name: values.company_name,
+      address: values.address.trim(),
       agree: values.agree,
     })
   }
@@ -113,6 +118,15 @@ export default function Register() {
           placeholder="Masukkan nama toko Anda"
           startIcon={<StorefrontOutlinedIcon sx={{ fontSize: 16, color: '#8f99a7' }} />}
           rules={{ required: 'Nama toko wajib diisi' }}
+        />
+
+        <AuthTextField
+          control={control}
+          name="address"
+          label="Alamat"
+          placeholder="Masukkan alamat toko Anda"
+          startIcon={<LocationOnOutlinedIcon sx={{ fontSize: 16, color: '#8f99a7' }} />}
+          rules={{ required: 'Alamat wajib diisi' }}
         />
 
         <AuthTextField

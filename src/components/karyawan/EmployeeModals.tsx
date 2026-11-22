@@ -29,6 +29,7 @@ type EmployeeModalsProps = {
   onCloseResetPassword: () => void;
   onResetPasswordSuccess: (password: string) => void;
   isResettingPassword?: boolean;
+  resetPasswordError?: string | null;
 };
 
 export function EmployeeModals({
@@ -51,6 +52,7 @@ export function EmployeeModals({
   onCloseResetPassword,
   onResetPasswordSuccess,
   isResettingPassword = false,
+  resetPasswordError = null,
 }: EmployeeModalsProps) {
   return (
     <>
@@ -117,6 +119,7 @@ export function EmployeeModals({
         onClose={onCloseResetPassword}
         onSuccess={onResetPasswordSuccess}
         isLoading={isResettingPassword}
+        serverError={resetPasswordError}
       />
     </>
   );

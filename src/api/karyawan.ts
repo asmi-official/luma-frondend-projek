@@ -14,6 +14,8 @@ export type Employee = {
   idKaryawan: string
   employeeId: string
   role: string
+  /** id role di flex_params (ROLE_OWNER); null untuk data lama yang hanya menyimpan nama role */
+  flexParamsRoleId: string | null
   cabangId: string
   branchId: string
   cabang: string | null
@@ -66,6 +68,7 @@ export type CreateKaryawanPayload = {
   idKaryawan?: string
   cabangId: string
   role: string
+  flexParamsRoleId?: string | null
   loginAccess: boolean
   username?: string
   password?: string

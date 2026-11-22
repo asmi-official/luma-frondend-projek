@@ -15,6 +15,8 @@ type ResetPasswordModalProps = {
   onClose: () => void;
   onSuccess: (password: string) => void;
   isLoading?: boolean;
+  /** Message from the API when saving failed */
+  serverError?: string | null;
 };
 
 export default function ResetPasswordModal({
@@ -22,6 +24,7 @@ export default function ResetPasswordModal({
   onClose,
   onSuccess,
   isLoading = false,
+  serverError = null,
 }: ResetPasswordModalProps) {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -91,7 +94,9 @@ export default function ResetPasswordModal({
           </button>
         </div>
 
-        {error && <p className="-mt-2 text-xs text-[#d1293d]">{error}</p>}
+        {(error ?? serverError) && (
+          <p className="-mt-2 text-xs text-[#d1293d]">{error ?? serverError}</p>
+        )}
 
         <p className="text-xs leading-[1.5] text-[#6a7789]">
           Atur password baru untuk akun <span className="font-semibold text-[#20242d]">{employee.name}</span>. Password lama tidak bisa digunakan setelah ini.

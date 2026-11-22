@@ -1,5 +1,6 @@
 import FilterDropdown from "../global/FilterDropdown";
-import DynamicLucideIcon from "../../icon/DynamicLucideIcon";
+import ListToolbar, { ToolbarSearch } from "../global/ListToolbar";
+import { useKaryawanRoles } from "./useKaryawanRoles";
 
 type EmployeeFiltersProps = {
   search: string;
@@ -18,41 +19,38 @@ export function EmployeeFilters({
   status,
   onStatusChange,
 }: EmployeeFiltersProps) {
-  return (
-    <div className="flex w-full flex-col sm:flex-row items-stretch sm:items-center gap-3">
-      <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#e9e9ea] bg-white p-3">
-        <DynamicLucideIcon name="search" size={18} className="text-[#8f99a7]" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Cari nama produk atau SKU...."
-          className="w-full text-sm text-[#20242d] placeholder:text-[#8f99a7] focus:outline-none"
-        />
-      </div>
+  const { roles } = useKaryawanRoles();
+  // Backend memfilter karyawan berdasarkan nama role, jadi value-nya value_param
+  const roleOptions = roles.map((item) => ({ value: item.value_param, label: item.value_param }));
 
-      <div className="flex items-center gap-3">
-        <FilterDropdown
-          allLabel="Semua Role"
-          options={[
-            { value: "Kasir", label: "Kasir" },
-            { value: "Staff", label: "Staff" },
-            { value: "Manager", label: "Manager" },
-            { value: "Owner", label: "Owner" },
-          ]}
-          value={role}
-          onChange={onRoleChange}
+  return (
+    <ListToolbar
+      search={
+        <ToolbarSearch
+          value={search}
+          onChange={onSearchChange}
+          placeholder="Cari nama, email, atau ID karyawan..."
         />
-        <FilterDropdown
-          allLabel="Semua Status"
-          options={[
-            { value: "active", label: "Aktif" },
-            { value: "inactive", label: "Nonaktif" },
-          ]}
-          value={status}
-          onChange={onStatusChange}
-        />
-      </div>
-    </div>
+      }
+    >
+      <FilterDropdown
+        allLabel="Semua Role"
+        icon="user-cog"
+        searchPlaceholder="Cari role..."
+        options={roleOptions}
+        value={role}
+        onChange={onRoleChange}
+      />
+      <FilterDropdown
+        allLabel="Semua Status"
+        icon="circle-dot"
+        options={[
+          { value: "active", label: "Aktif" },
+          { value: "inactive", label: "Nonaktif" },
+        ]}
+        value={status}
+        onChange={onStatusChange}
+      />
+    </ListToolbar>
   );
 }

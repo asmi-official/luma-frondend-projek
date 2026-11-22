@@ -1,4 +1,5 @@
 import Button from '@mui/material/Button'
+import PageHeader from '../../../components/global/PageHeader'
 import { isAxiosError } from 'axios'
 import { useState } from 'react'
 import {
@@ -110,36 +111,15 @@ export default function PaymentMethodList() {
 
     return (
         <DashboardLayout pageTitle="Metode Pembayaran">
-            <div className="flex w-full flex-col gap-5 px-7 pt-6 pb-4">
-                <div className="flex w-full items-center justify-between">
-                    <div className="flex flex-col gap-1">
-                        <h1 className="text-2xl font-semibold leading-[1.2] text-[#20242d]">Metode Pembayaran</h1>
-                        <p className="text-sm leading-[1.4] text-[#6a7789]">
-                            Aktifkan metode pembayaran dan atur biaya transaksinya
-                        </p>
-                    </div>
+            <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
+                <PageHeader
+                  title="Metode Pembayaran"
+                  description="Aktifkan metode pembayaran dan atur biaya transaksinya"
+                  actionLabel="Tambah Metode"
+                  onAction={handleOpenCreate}
+                />
 
-                    <Button
-                        type="button"
-                        variant="contained"
-                        onClick={handleOpenCreate}
-                        startIcon={<PlusIcon size={18} className="text-[#fdfeff]" />}
-                        sx={{
-                            height: '40px',
-                            bgcolor: '#4e5bd6',
-                            color: '#fdfeff',
-                            textTransform: 'none',
-                            borderRadius: '8px',
-                            fontWeight: 600,
-                            boxShadow: 'none',
-                            '&:hover': { bgcolor: '#3f4bc0', boxShadow: 'none' },
-                        }}
-                    >
-                        Tambah Metode
-                    </Button>
-                </div>
-
-                <div className="flex w-full items-stretch gap-4">
+                <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
                     <StatCard
                         icon={<DynamicLucideIcon name="credit-card" size={18} className="text-[#3e49ab]" />}
                         iconBg="#edeffb"
@@ -164,7 +144,7 @@ export default function PaymentMethodList() {
                 </div>
 
                 {isOwner && (isMidtransConnected ? (
-                    <div className="flex w-full items-center justify-between rounded-2xl border border-[#aeffde] bg-[#e6f7f0] p-4">
+                    <div className="flex w-full flex-col items-start gap-3 rounded-2xl border border-[#aeffde] bg-[#e6f7f0] p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-3">
                             <DynamicLucideIcon name="circle-check" size={18} className="shrink-0 text-[#19875a]" />
                             <p className="text-[13px] leading-[1.4] text-[#0c5132]">
@@ -191,7 +171,7 @@ export default function PaymentMethodList() {
                         </Button>
                     </div>
                 ) : (
-                    <div className="flex w-full items-center justify-between rounded-2xl border border-[#fed07a] bg-[#fff6e6] p-4">
+                    <div className="flex w-full flex-col items-start gap-3 rounded-2xl border border-[#fed07a] bg-[#fff6e6] p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-3">
                             <DynamicLucideIcon name="triangle-alert" size={18} className="shrink-0 text-[#fe9a00]" />
                             <p className="text-[13px] leading-[1.4] text-[#7a4f00]">

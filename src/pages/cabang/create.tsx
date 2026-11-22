@@ -1,11 +1,18 @@
 import Button from "@mui/material/Button";
 import { isAxiosError } from "axios";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { useCreateCabang } from "../../api/cabang";
 import CabangForm from "../../components/cabang/CabangForm";
 import DashboardLayout from "../../components/global/DashboardLayout";
-import type { CabangFormValues } from "./types";
+import { useKaryawanRoles } from "../../components/karyawan/useKaryawanRoles";
+import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import {
+  CABANG_SERVER_FIELD_MAP,
+  EMPTY_CABANG_FORM_VALUES,
+  type CabangFormValues,
+} from "./types";
 
 type ServerFieldError = {
   field: string;
@@ -17,37 +24,18 @@ type ServerErrorResponse = {
   errors?: ServerFieldError[];
 };
 
-const fieldNameMap: Record<string, keyof CabangFormValues> = {
-  name: "name",
-  address: "alamat",
-  phone: "telepon",
-  email: "email",
-  manager_name: "namaPengguna",
-  active: "active",
-};
-
-const emptyValues: CabangFormValues = {
-  name: "",
-  alamat: "",
-  telepon: "",
-  email: "",
-  username: "",
-  namaPengguna: "",
-  password: "",
-  jamBuka: "",
-  jamTutup: "",
-  icon: "building-2",
-  color: "#4e5bd6",
-  active: true,
-};
-
 export default function CreateCabang() {
   const navigate = useNavigate();
   const { control, handleSubmit, setError } = useForm<CabangFormValues>({
-    defaultValues: emptyValues,
+    defaultValues: EMPTY_CABANG_FORM_VALUES,
     shouldUnregister: true,
   });
   const createCabangMutation = useCreateCabang();
+  const [roleSearch, setRoleSearch] = useState("");
+  const debouncedRoleSearch = useDebouncedValue(roleSearch.trim());
+  const { roles, isFetching: isRoleLoading } = useKaryawanRoles(debouncedRoleSearch);
+  // The API stores the manager's role as text, so the option value is the role name
+  const roleOptions = roles.map((role) => ({ label: role.value_param, value: role.value_param }));
 
   const handleMutationError = (error: unknown) => {
     if (!isAxiosError(error)) return;
@@ -55,7 +43,7 @@ export default function CreateCabang() {
 
     if (data?.errors?.length) {
       data.errors.forEach(({ field, message }) => {
-        const formField = fieldNameMap[field];
+        const formField = CABANG_SERVER_FIELD_MAP[field];
         if (formField) setError(formField, { type: "server", message });
       });
       return;
@@ -67,15 +55,21 @@ export default function CreateCabang() {
   const submit = (values: CabangFormValues) => {
     createCabangMutation.mutate(
       {
-        name: values.name,
-        address: values.alamat,
-        phone: values.telepon,
-        email: values.email.trim() || null,
-        manager_name: values.namaPengguna.trim() || null,
-        icon: values.icon,
-        color_icon: values.color,
-        color_bg_icon: `${values.color}1a`,
-        active: values.active,
+        company_name: values.name.trim(),
+        address: values.alamat.trim(),
+        phone: values.telepon.trim(),
+        open_time: values.jamBuka,
+        close_time: values.jamTutup,
+        manager: values.managerAccess
+          ? {
+              username: (values.username ?? "").trim(),
+              full_name: (values.namaPengguna ?? "").trim(),
+              email: (values.email ?? "").trim(),
+              phone: (values.managerPhone ?? "").trim(),
+              password: values.password,
+              role: (values.managerRole ?? "").trim(),
+            }
+          : null,
       },
       {
         onSuccess: () =>
@@ -94,29 +88,27 @@ export default function CreateCabang() {
     <DashboardLayout pageTitle="Tambah Cabang">
       <form
         onSubmit={handleSubmit(submit)}
-        className="flex w-full flex-col gap-4 px-5 pt-4 pb-4 sm:px-7 sm:pt-6"
+        className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6"
       >
         <div className="flex w-full items-center justify-between">
           <div className="flex flex-col gap-1">
-            <h1 className="text-xl font-semibold leading-[1.2] text-[#20242d]">
+            <h1 className="text-2xl font-semibold leading-[1.2] text-[#20242d]">
               Tambah Cabang
             </h1>
-            <p className="text-[11px] leading-[1.4] text-[#6a7789]">
+            <p className="text-sm leading-[1.4] text-[#6a7789]">
               Tambahkan cabang untuk mengatur operasional dan akses tim di lokasi baru.
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center justify-end gap-2">
+          <div className="flex shrink-0 items-center justify-end gap-3">
             <Button
               type="button"
               variant="outlined"
               onClick={() => navigate("/cabang")}
               sx={{
-                minWidth: "47px",
-                height: "29px",
-                fontSize: "11px",
+                height: "40px",
                 textTransform: "none",
-                borderRadius: "6px",
+                borderRadius: "8px",
                 borderColor: "#4e5bd6",
                 color: "#4e5bd6",
                 fontWeight: 600,
@@ -130,13 +122,11 @@ export default function CreateCabang() {
               variant="contained"
               disabled={createCabangMutation.isPending}
               sx={{
-                minWidth: "61px",
-                height: "29px",
-                fontSize: "11px",
+                height: "40px",
                 bgcolor: "#4e5bd6",
                 color: "#fdfeff",
                 textTransform: "none",
-                borderRadius: "6px",
+                borderRadius: "8px",
                 fontWeight: 600,
                 boxShadow: "none",
                 "&:hover": { bgcolor: "#3f4bc0", boxShadow: "none" },
@@ -147,7 +137,10 @@ export default function CreateCabang() {
           </div>
         </div>
 
-        <CabangForm control={control} />
+        <CabangForm
+          control={control}
+          options={{ roleOptions, onRoleSearch: setRoleSearch, isRoleLoading }}
+        />
       </form>
     </DashboardLayout>
   );

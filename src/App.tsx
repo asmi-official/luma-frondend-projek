@@ -36,14 +36,11 @@ function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
-<<<<<<< HEAD
         <Route path="/karyawan" element={<KaryawanList />} />
         <Route path="/karyawan/create" element={<CreateKaryawan />} />
         <Route path="/karyawan/:id/update" element={<UpdateKaryawan />} />
-=======
         <Route path="/inventory" element={<InventoryList />} />
         <Route path="/pengeluaran" element={<ExpenseList />} />
->>>>>>> cda74a0127f199a18c497e2fa0a330d534d11b3a
         <Route path="/product" element={<ProductList />} />
         <Route path="/product/create" element={<CreateProduct />} />
         <Route path="/product/:id/update" element={<UpdateProduct />} />

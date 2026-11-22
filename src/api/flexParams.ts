@@ -67,10 +67,11 @@ export async function getFlexParams(query?: ListQueryParams<FlexParamColumn>) {
   return data
 }
 
-export function useFlexParams(query?: ListQueryParams<FlexParamColumn>) {
+export function useFlexParams(query?: ListQueryParams<FlexParamColumn>, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: [...FLEX_PARAMS_QUERY_KEY, query],
     queryFn: () => getFlexParams(query),
+    enabled: options?.enabled ?? true,
   })
 }
 

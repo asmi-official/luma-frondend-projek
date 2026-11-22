@@ -1,247 +1,324 @@
 import Button from '@mui/material/Button'
-import { useState } from 'react'
+import PageHeader from '../../components/global/PageHeader'
+import ListToolbar, { ToolbarSearch, ToolbarExportButton } from '../../components/global/ListToolbar'
+import { useCallback, useState } from 'react'
+import { useCabangs } from '../../api/cabang'
+import { isAxiosError } from 'axios'
+import {
+  getInventories,
+  useInventories,
+  type Inventory,
+  type InventoryListQuery,
+  type StatusDocument,
+} from '../../api/inventory'
 import AccentSummaryCard from '../../components/global/AccentSummaryCard'
 import DashboardLayout from '../../components/global/DashboardLayout'
+import ExportDateRangeModal, { type ExportDateRange } from '../../components/global/ExportDateRangeModal'
 import FilterDropdown, { type FilterDropdownOption } from '../../components/global/FilterDropdown'
 import Pagination from '../../components/global/Pagination'
+import { SuccessToast } from '../../components/global/SuccessToast'
+import InventoryAdjustmentDrawer, {
+  type AdjustmentDrawerTarget,
+} from '../../components/inventory/InventoryAdjustmentDrawer'
+import InventoryDetailDrawer from '../../components/inventory/InventoryDetailDrawer'
 import InventoryTableRow from '../../components/inventory/InventoryTableRow'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import PlusIcon from '../../icon/PlusIcon'
-import { DUMMY_INVENTORY } from './dummyData'
-import { getInventoryStatus, INVENTORY_STATUSES, type InventoryStatus } from './types'
+import { downloadCsv } from '../../utils/csv'
+import { formatAdjustedQuantity, STATUS_DOCUMENTS, STOCK_ADJUSTMENT_TYPES } from './types'
 
 const PAGE_SIZE = 10
+/** The API caps `limit` at 100 */
+const EXPORT_PAGE_SIZE = 100
 
-const toOptions = (values: string[]): FilterDropdownOption<string>[] =>
-    [...new Set(values)].map((value) => ({ value, label: value }))
+/** First field message, else the general message, from a failed API call */
+function getApiErrorMessage(error: unknown) {
+  if (!isAxiosError(error)) return 'Export gagal. Silakan coba lagi.'
+  const data = error.response?.data as { message?: string; errors?: { message: string }[] } | undefined
+  return data?.errors?.[0]?.message ?? data?.message ?? 'Export gagal. Silakan coba lagi.'
+}
 
-const BRANCH_OPTIONS = toOptions(DUMMY_INVENTORY.map((item) => item.branch))
-const CATEGORY_OPTIONS = toOptions(DUMMY_INVENTORY.map((item) => item.category))
-const STATUS_OPTIONS: FilterDropdownOption<InventoryStatus>[] = INVENTORY_STATUSES.map((value) => ({
-    value,
-    label: value,
+const STATUS_OPTIONS: FilterDropdownOption<StatusDocument>[] = STATUS_DOCUMENTS.map((value) => ({
+  value,
+  label: value,
+}))
+const TYPE_OPTIONS: FilterDropdownOption<string>[] = Object.values(STOCK_ADJUSTMENT_TYPES).map((value) => ({
+  value,
+  label: value,
 }))
 
 export default function InventoryList() {
-    const [search, setSearch] = useState('')
-    const [branch, setBranch] = useState<string | null>(null)
-    const [category, setCategory] = useState<string | null>(null)
-    const [status, setStatus] = useState<InventoryStatus | null>(null)
-    const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [companyId, setCompanyId] = useState<string | null>(null)
+  const [adjustmentType, setAdjustmentType] = useState<string | null>(null)
+  const [status, setStatus] = useState<StatusDocument | null>(null)
+  const [page, setPage] = useState(1)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [adjustmentTarget, setAdjustmentTarget] = useState<AdjustmentDrawerTarget | null>(null)
+  const [toast, setToast] = useState<{ message: string; description: string } | null>(null)
+  const [isExportOpen, setIsExportOpen] = useState(false)
+  const closeToast = useCallback(() => setToast(null), [])
+  const debouncedSearch = useDebouncedValue(search.trim())
 
-    const inventory = DUMMY_INVENTORY
+  const { data: cabangsData } = useCabangs({ sort: 'company_name', order: 'asc', limit: 100 })
+  const companyOptions: FilterDropdownOption<string>[] = (cabangsData?.data ?? []).map((company) => ({
+    value: company.id,
+    label: company.company_cabang ? company.company_name : `${company.company_name} (Pusat)`,
+  }))
 
-    // The summary cards always cover the whole inventory, whatever the filters say
-    const totalProducts = new Set(inventory.map((item) => item.productName)).size
-    const totalStock = inventory.reduce((sum, item) => sum + item.stock, 0)
-    const lowStockCount = inventory.filter((item) => getInventoryStatus(item) === 'Menipis').length
-    const outOfStockCount = inventory.filter((item) => getInventoryStatus(item) === 'Habis').length
+  const listQuery: InventoryListQuery = {
+    search: debouncedSearch || undefined,
+    filter: [
+      ...(companyId ? [{ key: 'company_id' as const, operator: 'equal' as const, value: companyId }] : []),
+      ...(adjustmentType
+        ? [{ key: 'type_of_adjustment' as const, operator: 'equal' as const, value: adjustmentType }]
+        : []),
+      ...(status ? [{ key: 'status_document' as const, operator: 'equal' as const, value: status }] : []),
+    ],
+    sort: 'created_at',
+    order: 'desc',
+  }
 
-    const keyword = search.trim().toLowerCase()
-    const filteredInventory = inventory.filter((item) => {
-        if (keyword && !item.productName.toLowerCase().includes(keyword) && !item.sku.toLowerCase().includes(keyword)) {
-            return false
-        }
-        if (branch && item.branch !== branch) return false
-        if (category && item.category !== category) return false
-        if (status && getInventoryStatus(item) !== status) return false
-        return true
-    })
+  const { data, isLoading, isError } = useInventories({ ...listQuery, page, limit: PAGE_SIZE })
+  const inventories = data?.data ?? []
+  const draftCount = data?.count_document_draft ?? 0
+  const finishedCount = data?.count_document_selesai ?? 0
+  const productCount = data?.count_product ?? 0
 
-    const totalPages = Math.max(1, Math.ceil(filteredInventory.length / PAGE_SIZE))
-    const currentPage = Math.min(page, totalPages)
-    const pageStartIndex = (currentPage - 1) * PAGE_SIZE
-    const pageItems = filteredInventory.slice(pageStartIndex, pageStartIndex + PAGE_SIZE)
-    const rangeStart = pageItems.length === 0 ? 0 : pageStartIndex + 1
-    const rangeEnd = rangeStart === 0 ? 0 : pageStartIndex + pageItems.length
+  const currentPage = data?.meta.page ?? page
+  const totalPages = Math.max(1, data?.meta.total_pages ?? 1)
+  const totalItems = data?.meta.total ?? 0
+  const rangeStart = inventories.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1
+  const rangeEnd = rangeStart === 0 ? 0 : rangeStart + inventories.length - 1
 
-    // Downloads what the table currently shows (all pages of the active filters) as a CSV file
-    const handleExport = () => {
-        const rows = [
-            ['Produk', 'Kategori', 'SKU', 'Cabang', 'Stok', 'Min. Stok', 'Status'],
-            ...filteredInventory.map((item) => [
-                item.productName,
-                item.category,
-                item.sku,
-                item.branch,
-                `${item.stock} ${item.unit}`,
-                `${item.minStock} ${item.unit}`,
-                getInventoryStatus(item),
-            ]),
-        ]
-        const csv = rows.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(',')).join('\n')
+  const resetPage = () => setPage(1)
 
-        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
-        const link = document.createElement('a')
-        link.href = url
-        link.download = 'inventory.csv'
-        link.click()
-        URL.revokeObjectURL(url)
+  // Downloads every document that matches the active filters within the chosen date range.
+  // Fetched page by page (the API caps `limit` at 100), so only that slice of data is requested
+  const handleExport = async ({ startDate, endDate }: ExportDateRange) => {
+    const exportQuery: InventoryListQuery = { ...listQuery, start_date: startDate, end_date: endDate, limit: EXPORT_PAGE_SIZE }
+    let documents: Inventory[] = []
+    try {
+      const firstPage = await getInventories({ ...exportQuery, page: 1 })
+      documents = firstPage.data
+      for (let nextPage = 2; nextPage <= firstPage.meta.total_pages; nextPage += 1) {
+        const pageData = await getInventories({ ...exportQuery, page: nextPage })
+        documents = documents.concat(pageData.data)
+      }
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error))
     }
 
-    return (
-        <DashboardLayout pageTitle="Inventory">
-            <div className="flex w-full flex-col gap-5 px-7 pt-6 pb-4">
-                <div className="flex w-full items-center justify-between">
-                    <div className="flex flex-col gap-1">
-                        <h1 className="text-2xl font-semibold leading-[1.2] text-[#20242d]">Inventory</h1>
-                        <p className="text-sm leading-[1.4] text-[#6a7789]">
-                            Pantau dan kelola ketersediaan stok produk di setiap cabang.
-                        </p>
-                    </div>
+    if (documents.length === 0) throw new Error('Tidak ada data inventory pada rentang tanggal ini')
 
-                    <Button
-                        type="button"
-                        variant="contained"
-                        startIcon={<PlusIcon size={18} className="text-[#fdfeff]" />}
-                        sx={{
-                            height: '40px',
-                            bgcolor: '#4e5bd6',
-                            color: '#fdfeff',
-                            textTransform: 'none',
-                            borderRadius: '8px',
-                            fontWeight: 600,
-                            boxShadow: 'none',
-                            '&:hover': { bgcolor: '#3f4bc0', boxShadow: 'none' },
-                        }}
-                    >
-                        Tambah Stok
-                    </Button>
-                </div>
-
-                <div className="grid w-full grid-cols-2 gap-4 lg:flex">
-                    <AccentSummaryCard
-                        label="Total Produk"
-                        value={totalProducts.toLocaleString('id-ID')}
-                        unit="Produk"
-                        description="Produk dengan inventory aktif"
-                        accentColor="#ced2ff"
-                        iconBg="#dcdef7"
-                        icon={<DynamicLucideIcon name="package" size={16} className="text-[#4e5bd6]" />}
-                    />
-                    <AccentSummaryCard
-                        label="Stok Tersedia"
-                        value={totalStock.toLocaleString('id-ID')}
-                        unit="unit"
-                        description="Total unit stok tersedia"
-                        accentColor="#c1fffb"
-                        iconBg="#e8f8f7"
-                        icon={<DynamicLucideIcon name="layers" size={16} className="text-[#1a9e94]" />}
-                    />
-                    <AccentSummaryCard
-                        label="Stok Menipis"
-                        value={lowStockCount.toLocaleString('id-ID')}
-                        unit="Produk"
-                        description="Perlu segera diperhatikan"
-                        accentColor="#ffeccf"
-                        iconBg="#fff5e5"
-                        icon={<DynamicLucideIcon name="triangle-alert" size={16} className="text-[#cb7b00]" />}
-                    />
-                    <AccentSummaryCard
-                        label="Stok Habis"
-                        value={outOfStockCount.toLocaleString('id-ID')}
-                        unit="Produk"
-                        description="Produk tidak tersedia"
-                        accentColor="#ffd5d5"
-                        iconBg="#fef2f2"
-                        icon={<DynamicLucideIcon name="circle-x" size={16} className="text-[#d1293d]" />}
-                    />
-                </div>
-
-                <div className="flex w-full items-stretch gap-3">
-                    <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#e9e9ea] bg-white p-3">
-                        <DynamicLucideIcon name="search" size={18} className="text-[#8f99a7]" />
-                        <input
-                            type="text"
-                            value={search}
-                            onChange={(e) => {
-                                setSearch(e.target.value)
-                                setPage(1)
-                            }}
-                            placeholder="Cari produk atau SKU..."
-                            className="w-full text-sm text-[#20242d] placeholder:text-[#8f99a7] focus:outline-none"
-                        />
-                    </div>
-
-                    <FilterDropdown
-                        allLabel="Semua Cabang"
-                        options={BRANCH_OPTIONS}
-                        value={branch}
-                        onChange={(value) => {
-                            setBranch(value)
-                            setPage(1)
-                        }}
-                    />
-
-                    <FilterDropdown
-                        allLabel="Semua Kategori"
-                        options={CATEGORY_OPTIONS}
-                        value={category}
-                        onChange={(value) => {
-                            setCategory(value)
-                            setPage(1)
-                        }}
-                    />
-
-                    <FilterDropdown
-                        allLabel="Semua Status"
-                        options={STATUS_OPTIONS}
-                        value={status}
-                        onChange={(value) => {
-                            setStatus(value)
-                            setPage(1)
-                        }}
-                    />
-
-                    <button
-                        type="button"
-                        onClick={handleExport}
-                        disabled={filteredInventory.length === 0}
-                        className="flex shrink-0 items-center justify-center gap-1 rounded-lg border border-[#4e5bd6] bg-[#fdfeff] px-4 py-2 text-sm font-semibold whitespace-nowrap text-[#4e5bd6] hover:bg-[#f7f8fc] disabled:opacity-50"
-                    >
-                        <DynamicLucideIcon name="download" size={18} />
-                        Export
-                    </button>
-                </div>
-
-                <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
-                    <div className="flex min-w-[1000px] flex-col items-start">
-                        <div className="flex h-[41px] w-full items-center gap-4 border-b border-[#ebedf1] bg-[#fafafb] px-4">
-                            <p className="min-w-0 flex-1 text-xs leading-[1.4] font-medium text-[#797c81]">Produk</p>
-                            <p className="w-24 shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">SKU</p>
-                            <p className="w-[120px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Cabang</p>
-                            <p className="w-24 shrink-0 text-right text-xs leading-[1.4] font-medium text-[#797c81]">Stok</p>
-                            <p className="w-22 shrink-0 text-right text-xs leading-[1.4] font-medium text-[#797c81]">Min. Stok</p>
-                            <p className="w-[104px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Status</p>
-                            <p className="w-[132px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">
-                                Terakhir Diperbarui
-                            </p>
-                            <p className="w-[100px] shrink-0 text-center text-xs leading-[1.4] font-medium text-[#797c81]">Aksi</p>
-                        </div>
-
-                        {pageItems.length === 0 && (
-                            <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Tidak ada inventory ditemukan</p>
-                        )}
-
-                        {pageItems.map((item, index) => (
-                            <InventoryTableRow
-                                key={item.id}
-                                item={item}
-                                isAlternate={index % 2 === 1}
-                                onViewDetail={() => {}}
-                            />
-                        ))}
-                    </div>
-                </div>
-
-                <div className="flex w-full items-center justify-between pt-1">
-                    <p className="text-[13px] leading-[normal] whitespace-nowrap text-[#6a7789]">
-                        Menampilkan {rangeStart}–{rangeEnd} dari {filteredInventory.length} inventory
-                    </p>
-
-                    <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
-                </div>
-            </div>
-        </DashboardLayout>
+    downloadCsv(
+      [
+        ['Produk', 'SKU', 'Cabang', 'Jenis', 'Jumlah', 'Alasan', 'Catatan', 'Status', 'Dibuat', 'Dibuat Oleh'],
+        ...documents.map((item) => [
+          item.product?.name ?? '',
+          item.product?.sku ?? '',
+          item.company?.company_name ?? '',
+          item.type_of_adjustment,
+          formatAdjustedQuantity(item),
+          item.reason,
+          item.notes ?? '',
+          item.status_document,
+          new Date(item.created_at).toLocaleString('id-ID'),
+          item.created_by,
+        ]),
+      ],
+      `inventory_${startDate}_${endDate}.csv`,
     )
+  }
+
+  const showToast = ({ title, description }: { title: string; description: string }) =>
+    setToast({ message: title, description })
+
+  return (
+    <DashboardLayout pageTitle="Inventory">
+      <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
+        {toast && <SuccessToast message={toast.message} description={toast.description} onClose={closeToast} />}
+
+        <PageHeader
+          title="Inventory"
+          description="Catat dan pantau penyesuaian stok produk di setiap cabang."
+          actionLabel="Penyesuaian Stok"
+          onAction={() => setAdjustmentTarget({ mode: 'create' })}
+        />
+
+        <div className="grid w-full grid-cols-2 gap-4 lg:flex">
+          <AccentSummaryCard
+            label="Total Dokumen"
+            value={(draftCount + finishedCount).toLocaleString('id-ID')}
+            unit="Dokumen"
+            description="Seluruh penyesuaian stok"
+            accentColor="#ced2ff"
+            iconBg="#dcdef7"
+            icon={<DynamicLucideIcon name="file-text" size={16} className="text-[#4e5bd6]" />}
+          />
+          <AccentSummaryCard
+            label="Produk Disesuaikan"
+            value={productCount.toLocaleString('id-ID')}
+            unit="Produk"
+            description="Produk dengan penyesuaian stok"
+            accentColor="#c1fffb"
+            iconBg="#e8f8f7"
+            icon={<DynamicLucideIcon name="package" size={16} className="text-[#1a9e94]" />}
+          />
+          <AccentSummaryCard
+            label="Draft"
+            value={draftCount.toLocaleString('id-ID')}
+            unit="Dokumen"
+            description="Masih bisa diubah"
+            accentColor="#ffeccf"
+            iconBg="#fff5e5"
+            icon={<DynamicLucideIcon name="file-pen-line" size={16} className="text-[#cb7b00]" />}
+          />
+          <AccentSummaryCard
+            label="Selesai"
+            value={finishedCount.toLocaleString('id-ID')}
+            unit="Dokumen"
+            description="Sudah final, tidak bisa diubah"
+            accentColor="#d3f5e1"
+            iconBg="#e7f4ec"
+            icon={<DynamicLucideIcon name="circle-check" size={16} className="text-[#149042]" />}
+          />
+        </div>
+
+        <ListToolbar
+          search={
+            <ToolbarSearch
+              value={search}
+              onChange={(value) => {
+                setSearch(value)
+                resetPage()
+              }}
+              placeholder="Cari produk, SKU, cabang, atau alasan..."
+            />
+          }
+        >
+          <FilterDropdown
+            allLabel="Semua Cabang"
+            icon="store"
+            searchPlaceholder="Cari cabang..."
+            options={companyOptions}
+            value={companyId}
+            onChange={(value) => {
+              setCompanyId(value)
+              resetPage()
+            }}
+          />
+
+          <FilterDropdown
+            allLabel="Semua Jenis"
+            icon="arrow-up-down"
+            options={TYPE_OPTIONS}
+            value={adjustmentType}
+            onChange={(value) => {
+              setAdjustmentType(value)
+              resetPage()
+            }}
+          />
+
+          <FilterDropdown
+            allLabel="Semua Status"
+            icon="circle-dot"
+            options={STATUS_OPTIONS}
+            value={status}
+            onChange={(value) => {
+              setStatus(value)
+              resetPage()
+            }}
+          />
+
+          <ToolbarExportButton onClick={() => setIsExportOpen(true)} />
+        </ListToolbar>
+
+        <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
+          <div className="flex min-w-[1180px] flex-col items-start">
+            <div className="flex h-[41px] w-full items-center gap-4 border-b border-[#ebedf1] bg-[#fafafb] px-4">
+              <p className="min-w-0 flex-1 text-xs leading-[1.4] font-medium text-[#797c81]">Produk</p>
+              <p className="w-[150px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Cabang</p>
+              <p className="w-[110px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Jenis</p>
+              <p className="w-24 shrink-0 text-right text-xs leading-[1.4] font-medium text-[#797c81]">Jumlah</p>
+              <p className="w-[140px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Alasan</p>
+              <p className="w-[96px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Status</p>
+              <p className="w-[170px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Dibuat Oleh</p>
+              <p className="w-[132px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">
+                Terakhir Diperbarui
+              </p>
+              <p className="w-14 shrink-0 text-center text-xs leading-[1.4] font-medium text-[#797c81]">Aksi</p>
+            </div>
+
+            {isLoading && <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Memuat data inventory...</p>}
+
+            {isError && (
+              <p className="w-full py-10 text-center text-sm text-[#d1293d]">
+                Data inventory gagal dimuat. Silakan coba lagi.
+              </p>
+            )}
+
+            {!isLoading && !isError && inventories.length === 0 && (
+              <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Belum ada penyesuaian stok</p>
+            )}
+
+            {inventories.map((inventory, index) => (
+              <InventoryTableRow
+                key={inventory.id}
+                inventory={inventory}
+                isAlternate={index % 2 === 1}
+                isMenuOpen={openMenuId === inventory.id}
+                onToggleMenu={() => setOpenMenuId((current) => (current === inventory.id ? null : inventory.id))}
+                onViewDetail={() => {
+                  setOpenMenuId(null)
+                  setSelectedId(inventory.id)
+                }}
+                onEdit={() => {
+                  setOpenMenuId(null)
+                  setAdjustmentTarget({ mode: 'edit', inventory })
+                }}
+              />
+            ))}
+          </div>
+        </div>
+
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          onChange={setPage}
+          rangeStart={rangeStart}
+          rangeEnd={rangeEnd}
+          totalItems={totalItems}
+          itemLabel="dokumen"
+        />
+      </div>
+
+      <InventoryDetailDrawer
+        inventoryId={selectedId}
+        onClose={() => setSelectedId(null)}
+        onSelect={setSelectedId}
+        onEdit={(inventory) => setAdjustmentTarget({ mode: 'edit', inventory })}
+        onAdjustAgain={(inventory) => setAdjustmentTarget({ mode: 'create', prefill: inventory })}
+        onFinalized={showToast}
+      />
+
+      <ExportDateRangeModal
+        open={isExportOpen}
+        onClose={() => setIsExportOpen(false)}
+        onExport={handleExport}
+        itemLabel="inventory"
+      />
+
+      <InventoryAdjustmentDrawer
+        target={adjustmentTarget}
+        onClose={() => setAdjustmentTarget(null)}
+        onSaved={(message) => {
+          setAdjustmentTarget(null)
+          showToast(message)
+        }}
+      />
+    </DashboardLayout>
+  )
 }

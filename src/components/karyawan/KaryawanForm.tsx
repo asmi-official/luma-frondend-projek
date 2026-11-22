@@ -7,15 +7,23 @@ type KaryawanFormProps = {
   branchOptions?: Array<{ label: string; value: string }>;
   roleOptions?: Array<{ label: string; value: string }>;
   isUpdate?: boolean;
+  /** Server-side search for the Cabang and Role dropdowns */
+  onBranchSearch?: (text: string) => void;
+  onRoleSearch?: (text: string) => void;
+  isBranchLoading?: boolean;
+  isRoleLoading?: boolean;
 };
+
+type SearchProps = Pick<
+  KaryawanFormProps,
+  "onBranchSearch" | "onRoleSearch" | "isBranchLoading" | "isRoleLoading"
+>;
 
 function createSections(
   branchOptions: Array<{ label: string; value: string }> = [],
-  roleOptions: Array<{ label: string; value: string }> = [
-    { label: "Manager", value: "Manager" },
-    { label: "Kasir", value: "Kasir" },
-  ],
-  isUpdate: boolean = false
+  roleOptions: Array<{ label: string; value: string }> = [],
+  isUpdate: boolean = false,
+  search: SearchProps = {}
 ): CustomFormSection<KaryawanFormValues>[] {
   const informationFields: CustomFormSection<KaryawanFormValues>["fields"] = [
     {
@@ -64,18 +72,26 @@ function createSections(
       name: "cabangId",
       label: "Cabang",
       required: true,
-      placeholder: "Pilih cabang",
+      placeholder: "Cari atau pilih cabang",
       options: branchOptions,
+      searchable: true,
+      noOptionsText: "Cabang tidak ditemukan",
+      onSearchChange: search.onBranchSearch,
+      loading: search.isBranchLoading,
       rules: { required: "Cabang wajib diisi" },
     },
     {
       id: "role",
       kind: "select",
-      name: "role",
+      name: "flexParamsRoleId",
       label: "Role",
       required: true,
-      placeholder: "Pilih role karyawan",
+      placeholder: "Cari atau pilih role karyawan",
       options: roleOptions,
+      searchable: true,
+      noOptionsText: "Role tidak ditemukan",
+      onSearchChange: search.onRoleSearch,
+      loading: search.isRoleLoading,
       rules: { required: "Role wajib diisi" },
     },
   ];
@@ -146,11 +162,12 @@ export default function KaryawanForm({
   branchOptions = [],
   roleOptions,
   isUpdate = false,
+  ...search
 }: KaryawanFormProps) {
   return (
     <CustomForm
       control={control}
-      sections={createSections(branchOptions, roleOptions, isUpdate)}
+      sections={createSections(branchOptions, roleOptions, isUpdate, search)}
     />
   );
 }

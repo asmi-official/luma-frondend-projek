@@ -5,7 +5,8 @@ export type KaryawanFormValues = {
   nomorHp: string;
   idKaryawan: string;
   cabangId: string;
-  role: string;
+  /** id role di flex_params (ROLE_OWNER) */
+  flexParamsRoleId: string;
   loginAccess: boolean;
   username?: string;
   password?: string;

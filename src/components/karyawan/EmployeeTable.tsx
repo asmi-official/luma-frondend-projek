@@ -1,7 +1,6 @@
-import { StatusBadge } from "../cabang/StatusBadge";
+import StatusBadge from "../data-master/category/StatusBadge";
 import { EmployeeActionMenu } from "./EmployeeActionMenu";
 import type { Employee } from "../../api/karyawan";
-import { useNavigate } from "react-router-dom";
 
 interface EmployeeTableProps {
   employees: Employee[];
@@ -12,15 +11,7 @@ interface EmployeeTableProps {
   onDelete: (employee: Employee) => void;
 }
 
-const COLUMNS = [
-  { label: "Karyawan", width: "26%" },
-  { label: "Email", width: "22%" },
-  { label: "Role", width: "14%" },
-  { label: "Cabang", width: "12%" },
-  { label: "Status", width: "10%" },
-  { label: "Terakhir Login", width: "12%" },
-  { label: "Aksi", width: "6%" },
-];
+const HEADER_CELL = "px-4 py-2.5 text-xs font-medium text-[#797c81]";
 
 const formatLastLogin = (lastLogin: string | null) =>
   lastLogin
@@ -39,73 +30,67 @@ export function EmployeeTable({
   onDelete,
 }: EmployeeTableProps) {
   return (
-    <div className="w-full rounded-[12px] border border-[#eceef2] bg-white overflow-x-auto">
-      <table className="w-full min-w-[800px] table-fixed border-collapse text-left">
-        <colgroup>
-          {COLUMNS.map((col) => (
-            <col key={col.label} style={{ width: col.width }} />
-          ))}
-        </colgroup>
-        <thead className="bg-[#fbfbfc]">
-          <tr className="border-b border-[#eceef2]">
-            {COLUMNS.map((col, i) => (
-              <th
-                key={col.label}
-                className={`whitespace-nowrap px-4 py-3 text-xs font-medium leading-4 text-[#7e8999] ${
-                  i === 0 ? "rounded-tl-[12px]" : ""
-                } ${i === COLUMNS.length - 1 ? "rounded-tr-[12px]" : ""}`}
-              >
-                {col.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {employees.map((emp) => (
-            <tr
-              key={emp.id}
-              className="border-b border-[#f0f1f5] last:border-b-0 hover:bg-[#fcfcff]"
+    <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
+      <div className="flex min-w-[960px] flex-col items-start">
+        <div className="flex w-full items-center border-b border-[#ebedf1] bg-[#fafafb]">
+          <p className={`min-w-0 flex-1 ${HEADER_CELL}`}>Karyawan</p>
+          <p className={`w-[220px] shrink-0 ${HEADER_CELL}`}>Email</p>
+          <p className={`w-[120px] shrink-0 ${HEADER_CELL}`}>Role</p>
+          <p className={`w-[150px] shrink-0 ${HEADER_CELL}`}>Cabang</p>
+          <p className={`w-[110px] shrink-0 ${HEADER_CELL}`}>Status</p>
+          <p className={`w-[160px] shrink-0 ${HEADER_CELL}`}>Terakhir Login</p>
+          <p className={`w-[56px] shrink-0 text-right ${HEADER_CELL}`}>Aksi</p>
+        </div>
+
+        {employees.map((employee, index) => (
+          <div
+            key={employee.id}
+            className={`flex w-full items-center ${index % 2 === 1 ? "bg-[#fafafb]" : "bg-white"}`}
+          >
+            <button
+              type="button"
+              onClick={() => onViewDetail(employee)}
+              className="flex min-w-0 flex-1 flex-col items-start py-3 pr-2 pl-4 text-left leading-[1.4]"
             >
-              <td
-                className="px-4 py-[11px] cursor-pointer"
-                onClick={() => onViewDetail(emp)}
-              >
-                <p className="truncate text-sm font-semibold leading-5 text-[#303641] hover:text-[#4e5bd6]">
-                  {emp.name}
-                </p>
-                <p className="mt-0.5 text-[11px] leading-4 text-[#9aa5b5]">
-                  {emp.employeeId}
-                </p>
-              </td>
-              <td className="truncate px-4 py-[11px] text-[13px] text-[#556070]">
-                {emp.email}
-              </td>
-              <td className="truncate px-4 py-[11px] text-[13px] font-medium text-[#20242d]">
-                {emp.role}
-              </td>
-              <td className="truncate px-4 py-[11px] text-[13px] text-[#556070]">
-                {emp.branch ?? "-"}
-              </td>
-              <td className="px-4 py-[11px]">
-                <StatusBadge active={emp.active} />
-              </td>
-              <td className="truncate px-4 py-[11px] text-xs text-[#6a7789]">
-                {formatLastLogin(emp.lastLogin)}
-              </td>
-              <td className="relative px-4 py-[11px]">
-                <EmployeeActionMenu
-                  employee={emp}
-                  isOpen={openMenuId === emp.id}
-                  onToggle={() => onToggleMenu(emp.id)}
-                  onViewDetail={() => onViewDetail(emp)}
-                  onManageAccess={() => onManageAccess(emp)}
-                  onDelete={() => onDelete(emp)}
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              <span className="max-w-full truncate text-sm font-medium text-[#20242d] hover:text-[#4e5bd6]">
+                {employee.name}
+              </span>
+              <span className="max-w-full truncate text-xs text-[#8f99a7]">{employee.employeeId}</span>
+            </button>
+
+            <p className="w-[220px] shrink-0 truncate px-4 py-3 text-sm leading-[1.4] text-[#6a7789]">
+              {employee.email}
+            </p>
+
+            <p className="w-[120px] shrink-0 truncate px-4 py-3 text-sm leading-[1.4] font-medium text-[#20242d]">
+              {employee.role}
+            </p>
+
+            <p className="w-[150px] shrink-0 truncate px-4 py-3 text-sm leading-[1.4] text-[#6a7789]">
+              {employee.branch ?? "-"}
+            </p>
+
+            <div className="flex w-[110px] shrink-0 items-center px-4 py-3">
+              <StatusBadge active={employee.active} />
+            </div>
+
+            <p className="w-[160px] shrink-0 truncate px-4 py-3 text-sm leading-[1.4] text-[#8f99a7]">
+              {formatLastLogin(employee.lastLogin)}
+            </p>
+
+            <div className="flex w-[56px] shrink-0 items-center justify-end px-4 py-3">
+              <EmployeeActionMenu
+                employee={employee}
+                isOpen={openMenuId === employee.id}
+                onToggle={() => onToggleMenu(employee.id)}
+                onViewDetail={() => onViewDetail(employee)}
+                onManageAccess={() => onManageAccess(employee)}
+                onDelete={() => onDelete(employee)}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

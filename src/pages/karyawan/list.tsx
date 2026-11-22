@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -19,6 +20,16 @@ import PageHeader from "../../components/global/PageHeader";
 import Pagination from "../../components/global/Pagination";
 
 const PAGE_SIZE = 10;
+
+/** First field message, else the general message, from a failed API call */
+function getApiErrorMessage(error: unknown) {
+  if (!error) return null;
+  if (!isAxiosError(error)) return "Terjadi kesalahan. Silakan coba lagi.";
+  const data = error.response?.data as
+    | { message?: string; errors?: { message: string }[] }
+    | undefined;
+  return data?.errors?.[0]?.message ?? data?.message ?? "Terjadi kesalahan. Silakan coba lagi.";
+}
 
 export default function KaryawanList() {
   const navigate = useNavigate();
@@ -57,6 +68,7 @@ export default function KaryawanList() {
   const deleteKaryawanMutation = useDeleteKaryawan();
   const toggleKaryawanMutation = useToggleKaryawanActive();
   const resetPasswordMutation = useResetKaryawanPassword();
+  const resetPasswordError = getApiErrorMessage(resetPasswordMutation.error);
 
   const employees = data?.data ?? [];
   const isEmpty = !isLoading && employees.length === 0;
@@ -75,7 +87,7 @@ export default function KaryawanList() {
 
   return (
     <DashboardLayout pageTitle="Karyawan">
-      <div className="flex w-full flex-col gap-5 px-5 pt-4 pb-6 sm:px-7 sm:pt-6">
+      <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         {toastInfo && (
           <SuccessToast
             message={toastInfo.message}
@@ -133,7 +145,7 @@ export default function KaryawanList() {
             }
           />
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-5">
             <EmployeeTable
               employees={employees}
               openMenuId={openMenuId}
@@ -210,11 +222,16 @@ export default function KaryawanList() {
           onCloseManageAccess={() => setManageAccessEmployee(null)}
           onResetPassword={(employee) => {
             setManageAccessEmployee(null);
+            resetPasswordMutation.reset();
             setResetPasswordEmployee(employee);
           }}
           resetPasswordEmployee={resetPasswordEmployee}
           isResettingPassword={resetPasswordMutation.isPending}
-          onCloseResetPassword={() => setResetPasswordEmployee(null)}
+          onCloseResetPassword={() => {
+            resetPasswordMutation.reset();
+            setResetPasswordEmployee(null);
+          }}
+          resetPasswordError={resetPasswordError}
           onResetPasswordSuccess={(password) => {
             if (!resetPasswordEmployee) return;
             resetPasswordMutation.mutate(

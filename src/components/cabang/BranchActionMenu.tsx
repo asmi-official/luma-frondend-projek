@@ -1,6 +1,6 @@
 import type { Cabang } from "../../api/cabang";
 import ActionMenu, { type ActionMenuItem } from "../global/ActionMenu";
-import { Eye, Ban, Pencil, Trash2 } from "lucide-react";
+import { Eye, Pencil, Trash2 } from "lucide-react";
 
 interface BranchActionMenuProps {
   branch: Cabang;
@@ -8,7 +8,6 @@ interface BranchActionMenuProps {
   onToggle: () => void;
   onViewDetail: () => void;
   onEdit: () => void;
-  onToggleActive: () => void;
   onDelete: () => void;
 }
 
@@ -18,26 +17,26 @@ export function BranchActionMenu({
   onToggle,
   onViewDetail,
   onEdit,
-  onToggleActive,
   onDelete,
 }: BranchActionMenuProps) {
   const items: ActionMenuItem[] = [
     {
       label: "Lihat Detail",
-      icon: <Eye size={14} className="text-[#8f99a7]" />,
+      icon: <Eye size={16} />,
       onClick: onViewDetail,
     },
     {
-      label: branch.active ? "Nonaktifkan" : "Aktifkan",
-      icon: <Ban size={14} className="text-[#8f99a7]" />,
-      onClick: onToggleActive,
+      label: "Ubah Cabang",
+      icon: <Pencil size={16} />,
+      onClick: onEdit,
     },
-    {
+    // The head office cannot be deleted: new branches are attached to it
+    ...(branch.company_cabang ? [{
       label: "Hapus Cabang",
-      icon: <Trash2 size={14} className="text-[#d1293d]" />,
+      icon: <Trash2 size={16} />,
       onClick: onDelete,
       destructive: true,
-    },
+    }] : []),
   ];
 
   return (
@@ -45,7 +44,7 @@ export function BranchActionMenu({
       isOpen={isOpen}
       onToggle={onToggle}
       items={items}
-      ariaLabel={`Aksi untuk ${branch.name}`}
+      ariaLabel={`Aksi untuk ${branch.company_name}`}
     />
   );
 }

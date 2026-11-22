@@ -7,6 +7,7 @@ import { BranchOperationalSummary } from "../../components/cabang/detail/BranchO
 import { BranchFinancialActivity } from "../../components/cabang/detail/BranchFinancialActivity";
 import { BranchModulesGrid } from "../../components/cabang/detail/BranchModulesGrid";
 import { BranchUsersSection } from "../../components/cabang/detail/BranchUsersSection";
+import { formatOperationalHours } from "./operationalHours";
 
 export default function DetailCabang() {
   const { id } = useParams<{ id: string }>();
@@ -41,12 +42,12 @@ export default function DetailCabang() {
         {branch && (
           <>
             <BranchHeader
-              name={branch.name}
-              code={branch.code}
+              name={branch.company_name}
+              code={branch.company_code}
               address={branch.address ?? "Alamat belum diatur"}
               phone={branch.phone ?? "-"}
-              manager={branch.manager_name ?? branch.created_by ?? "-"}
-              active={branch.active}
+              operationalHours={formatOperationalHours(branch.open_time, branch.close_time)}
+              isHeadOffice={!branch.company_cabang}
             />
 
             <BranchOperationalSummary branch={branch} />

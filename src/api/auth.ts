@@ -12,6 +12,7 @@ export type RegisterPayload = {
   password: string
   role: string
   company_name: string
+  address?: string
   agree: boolean
 }
 

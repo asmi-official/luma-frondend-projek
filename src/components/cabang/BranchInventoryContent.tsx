@@ -196,7 +196,7 @@ export function BranchInventoryContent({
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[240px] flex-1">
+        <div className="relative w-full min-w-0 flex-1 sm:min-w-[240px]">
           <Search
             size={15}
             className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9aa5b5]"
@@ -222,8 +222,8 @@ export function BranchInventoryContent({
       </div>
 
       {/* Table */}
-      <div className="w-full overflow-hidden rounded-[12px] border border-[#eceef2] bg-white">
-        <table className="w-full table-fixed border-collapse text-left">
+      <div className="w-full overflow-x-auto rounded-[12px] border border-[#eceef2] bg-white">
+        <table className="w-full min-w-[720px] table-fixed border-collapse text-left">
           <colgroup>
             {COLUMNS.map((col) => (
               <col key={col.label} style={{ width: col.width }} />

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ListToolbar, { ToolbarSearch } from "../../components/global/ListToolbar";
 import { useNavigate } from "react-router-dom";
 import {
   useDeleteProduct,
@@ -122,7 +123,7 @@ export default function ProductList() {
 
   return (
     <DashboardLayout pageTitle="Produk">
-      <div className="flex w-full flex-col gap-5 px-7 pt-6 pb-4">
+      <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         <PageHeader
           title="Produk"
           description="Kelola produk yang tersedia di bisnis Anda."
@@ -130,27 +131,21 @@ export default function ProductList() {
           onAction={() => navigate("/product/create")}
         />
 
-        <div className="flex w-full items-center gap-3">
-          <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#e9e9ea] bg-white p-3">
-            <DynamicLucideIcon
-              name="search"
-              size={18}
-              className="text-[#8f99a7]"
-            />
-            <input
-              type="text"
+        <ListToolbar
+          search={
+            <ToolbarSearch
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
+              onChange={(value) => {
+                setSearch(value);
                 setPage(1);
               }}
               placeholder="Cari nama produk atau SKU...."
-              className="w-full text-sm text-[#20242d] placeholder:text-[#8f99a7] focus:outline-none"
             />
-          </div>
-
+          }
+        >
           <FilterDropdown
             allLabel="Semua Kategori"
+            icon="tag"
             searchPlaceholder="Cari kategori..."
             options={categoryOptions}
             value={categoryId}
@@ -162,6 +157,7 @@ export default function ProductList() {
 
           <FilterDropdown
             allLabel="Semua Status"
+            icon="circle-dot"
             options={STATUS_OPTIONS}
             value={status}
             onChange={(value) => {
@@ -169,7 +165,7 @@ export default function ProductList() {
               setPage(1);
             }}
           />
-        </div>
+        </ListToolbar>
 
         <div className="flex w-full items-center gap-2">
           <p className="text-[13px] leading-[1.4] font-medium whitespace-nowrap text-[#4e5bd6]">
@@ -185,7 +181,9 @@ export default function ProductList() {
           </p>
         </div>
 
-        <div className="flex w-full flex-col items-start overflow-hidden rounded-xl border border-[#ebedf1] bg-white">
+        <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
+          {/* Keeps the columns readable on phones; the table scrolls sideways instead */}
+          <div className="flex min-w-[760px] flex-col items-start">
           <div className="flex w-full items-center border-b border-[#ebedf1] bg-[#fafafb]">
             <div className="flex-1 px-4 py-2.5">
               <p className="text-xs font-medium text-[#797c81]">Produk</p>
@@ -224,6 +222,7 @@ export default function ProductList() {
               onDelete={() => setProductToDelete(product)}
             />
           ))}
+          </div>
         </div>
 
         <div className="flex w-full items-center justify-between pt-1">

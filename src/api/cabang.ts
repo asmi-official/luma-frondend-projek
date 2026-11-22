@@ -3,26 +3,39 @@ import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 
 export const CABANG_QUERY_KEY = ['cabangs']
-export const CABANG_FILTER_OPTIONS_QUERY_KEY = ['cabang-filter-options']
+/** Branch manager account (users.type_user = 'pengelola_cabang'), returned by the detail endpoint */
+export type CabangManager = {
+  id: string
+  username: string
+  full_name: string
+  email: string
+  phone: string
+  role: string
+}
 
+// Every company of the owner: the head office (company_cabang = false) and its branches (true).
+// /cabangs is their dedicated route
 export type Cabang = {
   id: string
-  name: string
-  code: string
+  company_name: string
+  company_code: string
+  company_cabang: boolean
   address: string | null
   phone: string | null
-  email: string | null
-  manager_name: string | null
-  icon: string | null
-  color_icon: string | null
-  color_bg_icon: string | null
-  active: boolean
+  /** "HH:mm:ss" */
+  open_time: string | null
+  /** "HH:mm:ss" */
+  close_time: string | null
   user_id: string
   owner_id: string | null
-  company_id: string | null
+  /** The owner's head-office company */
+  header_id: string | null
+  /** Detail only; always null for the head office, which is managed by the owner */
+  manager?: CabangManager | null
   sales_total?: number
   transaction_count?: number
   expense_total?: number
+  created_at: string
   created_by: string
   updated_at: string
   updated_by: string
@@ -32,15 +45,14 @@ export type Cabang = {
 
 export type CabangColumn =
   | 'id'
-  | 'name'
-  | 'code'
+  | 'company_name'
+  | 'company_code'
+  | 'company_cabang'
   | 'address'
   | 'phone'
-  | 'email'
-  | 'manager_name'
-  | 'active'
-  | 'user_id'
-  | 'company_id'
+  | 'open_time'
+  | 'close_time'
+  | 'header_id'
   | 'created_at'
   | 'created_by'
   | 'updated_at'
@@ -56,8 +68,6 @@ export type CabangListMeta = {
 export type CabangListResponse = {
   status: string
   message: string
-  total_active: number
-  total_inactive: number
   data: Cabang[]
   meta: CabangListMeta
 }
@@ -83,42 +93,24 @@ export function useCabangs(query?: CabangListQuery) {
   })
 }
 
-export type CabangStatusOption = {
-  value: 'active' | 'inactive'
-  label: string
-}
-
-export type CabangFilterOptionsResponse = {
-  status: string
-  message: string
-  data: {
-    status_options: CabangStatusOption[]
-  }
-}
-
-export async function getCabangFilterOptions() {
-  const { data } = await api.get<CabangFilterOptionsResponse>('/cabangs/filter-options')
-  return data
-}
-
-export function useCabangFilterOptions() {
-  return useQuery({
-    queryKey: CABANG_FILTER_OPTIONS_QUERY_KEY,
-    queryFn: getCabangFilterOptions,
-    staleTime: Infinity,
-  })
+/** Optional branch manager account, created together with the branch */
+export type CabangManagerPayload = {
+  username: string
+  full_name: string
+  email: string
+  password: string
+  role: string
+  phone: string
 }
 
 export type CreateCabangPayload = {
-  name: string
-  address?: string | null
-  phone?: string | null
-  email?: string | null
-  manager_name?: string | null
-  icon?: string | null
-  color_icon?: string | null
-  color_bg_icon?: string | null
-  active?: boolean
+  company_name: string
+  address: string
+  phone: string
+  /** "HH:mm" or "HH:mm:ss" */
+  open_time: string
+  close_time: string
+  manager?: CabangManagerPayload | null
 }
 
 export type CabangMutationResponse = {
@@ -143,9 +135,13 @@ export function useCreateCabang() {
   })
 }
 
-export type UpdateCabangPayload = Partial<Omit<CreateCabangPayload, 'active'>> & {
+export type UpdateCabangPayload = Partial<Omit<CreateCabangPayload, 'manager'>> & {
   id: string
-  active?: boolean
+  /**
+   * Branches only (the API rejects it for the head office). Creates the manager account when the
+   * branch has none, otherwise updates only the fields sent; password is changed only when sent.
+   */
+  manager?: Partial<CabangManagerPayload>
 }
 
 export async function updateCabang({ id, ...payload }: UpdateCabangPayload) {

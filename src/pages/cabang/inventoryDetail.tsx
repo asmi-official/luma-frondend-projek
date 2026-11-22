@@ -23,7 +23,7 @@ export default function DetailInventory() {
         <section className="rounded-xl border border-[#eef0f4] bg-white px-6 py-12 text-center">
           <PackageOpen size={32} className="mx-auto text-[#4e5bd6]" />
           <h1 className="mt-4 text-lg font-semibold text-[#20242d]">
-            Status Inventory {cabangDetail?.data.name ? `— ${cabangDetail.data.name}` : ""}
+            Status Inventory {cabangDetail?.data.company_name ? `— ${cabangDetail.data.company_name}` : ""}
           </h1>
           <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-[#6a7789]">
             {isLoading
