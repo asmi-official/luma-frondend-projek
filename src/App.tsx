@@ -21,6 +21,11 @@ import CreateProduct from "./pages/product/create";
 import UpdateProduct from "./pages/product/update";
 import Register from "./pages/register";
 import KaryawanList from "./pages/karyawan/list";
+import AIConnect from "./pages/luma-ai/ai-connect";
+import MarketingBrief from "./pages/pemasaran/brief";
+import MarketingContent from "./pages/pemasaran/konten";
+import MarketingSchedule from "./pages/pemasaran/jadwal";
+import SocialAccounts from "./pages/pemasaran/akun-sosial-media";
 import CreateKaryawan from "./pages/karyawan/create";
 import UpdateKaryawan from "./pages/karyawan/update";
 
@@ -62,6 +67,12 @@ function App() {
           element={<PaymentMethodList />}
         />
         <Route path="/data-master/event-promo" element={<EventPromoList />} />
+        <Route path="/luma-ai/ai-connect" element={<AIConnect />} />
+        <Route path="/pemasaran" element={<Navigate to="/pemasaran/brief" replace />} />
+        <Route path="/pemasaran/brief" element={<MarketingBrief />} />
+        <Route path="/pemasaran/konten" element={<MarketingContent />} />
+        <Route path="/pemasaran/jadwal" element={<MarketingSchedule />} />
+        <Route path="/pemasaran/akun-sosial-media" element={<SocialAccounts />} />
         <Route
           path="/data-master/event-promo/create"
           element={<CreatePromo />}

@@ -7,17 +7,22 @@ import { useAuthStore } from '../../store/authStore'
 import BoxIcon from '../../icon/BoxIcon'
 import BriefcaseBusinessIcon from '../../icon/BriefcaseBusinessIcon'
 import Building2Icon from '../../icon/Building2Icon'
+import CalendarClockIcon from '../../icon/CalendarClockIcon'
 import ChartColumnIncreasingIcon from '../../icon/ChartColumnIncreasingIcon'
 import ChevronDownIcon from '../../icon/ChevronDownIcon'
 import ChevronUpIcon from '../../icon/ChevronUpIcon'
 import CloseIcon from '../../icon/CloseIcon'
 import CreditCardIcon from '../../icon/CreditCardIcon'
+import FileTextIcon from '../../icon/FileTextIcon'
 import FolderCogIcon from '../../icon/FolderCogIcon'
 import HistoryIcon from '../../icon/HistoryIcon'
+import ImagesIcon from '../../icon/ImagesIcon'
 import LayoutGridIcon from '../../icon/LayoutGridIcon'
 import MessageCircleQuestionIcon from '../../icon/MessageCircleQuestionIcon'
 import Package2Icon from '../../icon/Package2Icon'
 import PercentIcon from '../../icon/PercentIcon'
+import PlugZapIcon from '../../icon/PlugZapIcon'
+import Share2Icon from '../../icon/Share2Icon'
 import ShoppingCartIcon from '../../icon/ShoppingCartIcon'
 import TagsIcon from '../../icon/TagsIcon'
 import UsersRoundIcon from '../../icon/UsersRoundIcon'
@@ -35,6 +40,11 @@ const iconByLabel: Record<string, IconComponent> = {
   Pengeluaran: WalletIcon,
   'Data Master': FolderCogIcon,
   'Luma AI': WandSparklesIcon,
+  'AI Connect': PlugZapIcon,
+  'Brief & Aset': FileTextIcon,
+  Konten: ImagesIcon,
+  'Jadwal Tayang': CalendarClockIcon,
+  'Akun Sosial Media': Share2Icon,
   Laporan: ChartColumnIncreasingIcon,
   Karyawan: BriefcaseBusinessIcon,
   Cabang: Building2Icon,
@@ -55,6 +65,11 @@ const routeByLabel: Record<string, string> = {
   Pengeluaran: '/pengeluaran',
   'Data Master': '/data-master',
   'Luma AI': '/luma-ai',
+  'AI Connect': '/luma-ai/ai-connect',
+  'Brief & Aset': '/pemasaran/brief',
+  Konten: '/pemasaran/konten',
+  'Jadwal Tayang': '/pemasaran/jadwal',
+  'Akun Sosial Media': '/pemasaran/akun-sosial-media',
   Laporan: '/laporan',
   Karyawan: '/karyawan',
   Cabang: '/cabang',
@@ -137,10 +152,28 @@ const defaultMenuTree: {
       ],
     },
     {
+      id: 'marketing',
+      title: 'Pemasaran',
+      items: [
+        { id: 'marketing-brief', label: 'Brief & Aset', to: '/pemasaran/brief', icon: FileTextIcon, children: [] },
+        { id: 'marketing-content', label: 'Konten', to: '/pemasaran/konten', icon: ImagesIcon, children: [] },
+        { id: 'marketing-schedule', label: 'Jadwal Tayang', to: '/pemasaran/jadwal', icon: CalendarClockIcon, children: [] },
+        { id: 'marketing-social', label: 'Akun Sosial Media', to: '/pemasaran/akun-sosial-media', icon: Share2Icon, children: [] },
+      ],
+    },
+    {
       id: 'analysis',
       title: 'Analisis',
       items: [
-        { id: 'luma-ai', label: 'Luma AI', to: '/luma-ai', icon: WandSparklesIcon, children: [] },
+        {
+          id: 'luma-ai',
+          label: 'Luma AI',
+          to: '/luma-ai',
+          icon: WandSparklesIcon,
+          children: [
+            { id: 'ai-connect', label: 'AI Connect', to: '/luma-ai/ai-connect', icon: PlugZapIcon, children: [] },
+          ],
+        },
         { id: 'report', label: 'Laporan', to: '/laporan', icon: ChartColumnIncreasingIcon, children: [] },
       ],
     },
@@ -155,10 +188,53 @@ const defaultMenuTree: {
   ],
 }
 
+// Menu rows have no position column, and the seeded rows share one created_at, so the database returns them
+// in no fixed order and a menu added later jumps to the top (the API sorts by created_at desc). Known labels
+// get a fixed place here; an unknown label goes after them, in API order (the sort is stable).
+const MENU_POSITION = [
+  'Dashboard',
+  'TRANSAKSI',
+  'Kasir',
+  'Riwayat Transaksi',
+  'BISNIS',
+  'Produk',
+  'Inventory',
+  'Data Master',
+  'Kategori',
+  'Role Pengguna',
+  'Metode Pembayaran',
+  'Event Promo',
+  'Pengeluaran',
+  'PEMASARAN',
+  'Brief & Aset',
+  'Konten',
+  'Jadwal Tayang',
+  'Evaluasi',
+  'Iklan',
+  'Akun Sosial Media',
+  'ANALISIS',
+  'Luma AI',
+  'AI Connect',
+  'Laporan',
+  'PENGELOLAAN',
+  'Karyawan',
+  'Cabang',
+  'Bantuan & Feedback',
+]
+
+function menuPosition(label: string) {
+  const index = MENU_POSITION.indexOf(label)
+  return index === -1 ? Number.MAX_SAFE_INTEGER : index
+}
+
+function byMenuPosition(a: FlexParam, b: FlexParam) {
+  return menuPosition(a.value_param) - menuPosition(b.value_param)
+}
+
 function buildMenuTree(flexParams: FlexParam[]) {
   const childrenByHeaderId = new Map<string, FlexParam[]>()
 
-  for (const row of flexParams) {
+  for (const row of [...flexParams].sort(byMenuPosition)) {
     if (row.header_id === null) continue
     const siblings = childrenByHeaderId.get(row.header_id) ?? []
     siblings.push(row)
@@ -175,13 +251,14 @@ function buildMenuTree(flexParams: FlexParam[]) {
 
   // A group section (e.g. "BISNIS") is a root row that has children,
   // distinguishing it from a standalone top-level item (e.g. "Dashboard").
-  const groupRows = flexParams.filter(
-    (row) => row.header_id === null && childrenByHeaderId.has(row.id),
-  )
+  const groupRows = flexParams
+    .filter((row) => row.header_id === null && childrenByHeaderId.has(row.id))
+    .sort(byMenuPosition)
   const groupIds = new Set(groupRows.map((row) => row.id))
 
   const standaloneItems: MenuNode[] = flexParams
     .filter((row) => row.header_id === null && !groupIds.has(row.id))
+    .sort(byMenuPosition)
     .map(toMenuNode)
 
   const groups: MenuGroup[] = groupRows.map((row) => ({
