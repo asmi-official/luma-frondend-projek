@@ -24,6 +24,8 @@ import KaryawanList from "./pages/karyawan/list";
 import AIConnect from "./pages/luma-ai/ai-connect";
 import MarketingBrief from "./pages/pemasaran/brief";
 import MarketingContent from "./pages/pemasaran/konten";
+import AssetLibrary from "./pages/pemasaran/pustaka-aset";
+import ContentCategories from "./pages/pemasaran/kategori-konten";
 import MarketingSchedule from "./pages/pemasaran/jadwal";
 import SocialAccounts from "./pages/pemasaran/akun-sosial-media";
 import CreateKaryawan from "./pages/karyawan/create";
@@ -71,6 +73,8 @@ function App() {
         <Route path="/pemasaran" element={<Navigate to="/pemasaran/brief" replace />} />
         <Route path="/pemasaran/brief" element={<MarketingBrief />} />
         <Route path="/pemasaran/konten" element={<MarketingContent />} />
+        <Route path="/pemasaran/pustaka-aset" element={<AssetLibrary />} />
+        <Route path="/pemasaran/kategori-konten" element={<ContentCategories />} />
         <Route path="/pemasaran/jadwal" element={<MarketingSchedule />} />
         <Route path="/pemasaran/akun-sosial-media" element={<SocialAccounts />} />
         <Route

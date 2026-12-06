@@ -9,6 +9,8 @@ export type SocialOAuthResult = {
   title: string
   message: string
   account_name?: string
+  /** the platform used the account still signed in on this browser, so nothing new was added */
+  reconnected?: boolean
 }
 
 type OAuthMessage = Partial<SocialOAuthResult> & { source?: string }
@@ -31,11 +33,13 @@ export function useSocialOAuthPopup(onResult: (result: SocialOAuthResult) => voi
     onResultRef.current = onResult
   }, [onResult])
 
-  // the result comes from the backend's callback page, so only messages from the backend origin count
+  // the result comes from the backend's callback page. It may be served from another address than the API
+  // (e.g. a public HTTPS tunnel registered as the redirect URL), so the popup this page opened counts too
   useEffect(() => {
     const backendOrigin = new URL(api.defaults.baseURL ?? '/api', window.location.origin).origin
     const handleMessage = (event: MessageEvent<OAuthMessage>) => {
-      if (event.origin !== backendOrigin || event.data?.source !== 'luma-social-oauth') return
+      const fromOurPopup = popupRef.current !== null && event.source === popupRef.current
+      if ((!fromOurPopup && event.origin !== backendOrigin) || event.data?.source !== 'luma-social-oauth') return
       setPendingPlatformId(null)
       queryClient.invalidateQueries({ queryKey: SOCIAL_ACCOUNT_QUERY_KEY })
       onResultRef.current({
@@ -43,6 +47,7 @@ export function useSocialOAuthPopup(onResult: (result: SocialOAuthResult) => voi
         title: event.data.title ?? '',
         message: event.data.message ?? '',
         account_name: event.data.account_name,
+        reconnected: Boolean(event.data.reconnected),
       })
     }
     window.addEventListener('message', handleMessage)

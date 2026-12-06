@@ -12,6 +12,16 @@ function formatShortDate(isoDateTime: string) {
   return new Date(isoDateTime).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+/** Until when Luma may post: a date only when the access really runs out and nobody renews it */
+function accessValidUntil(account: SocialAccount) {
+  if (account.publish_mode !== 'api') return '-'
+  // e.g. TikTok: the access lasts a day but Luma renews it every day by itself
+  if (account.auto_renew) return 'Diperpanjang otomatis'
+  // e.g. a Facebook Page: the access never runs out unless it is revoked
+  if (!account.token_expires_at) return 'Tanpa batas'
+  return formatShortDate(account.token_expires_at)
+}
+
 type SocialAccountTableRowProps = {
   account: SocialAccount
   isAlternate: boolean
@@ -81,8 +91,8 @@ export default function SocialAccountTableRow({
         {PUBLISH_MODES[account.publish_mode]}
       </p>
 
-      <p className="w-[120px] shrink-0 text-sm leading-[1.4] whitespace-nowrap text-[#6a7789]">
-        {account.token_expires_at ? formatShortDate(account.token_expires_at) : '-'}
+      <p className="w-[160px] shrink-0 text-sm leading-[1.4] whitespace-nowrap text-[#6a7789]">
+        {accessValidUntil(account)}
       </p>
 
       <p className="w-[140px] shrink-0 truncate text-sm leading-[1.4] text-[#6a7789]" title={account.created_by}>

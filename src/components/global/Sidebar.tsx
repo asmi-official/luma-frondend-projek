@@ -1,3 +1,4 @@
+import { FolderOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useCompanyDetail } from '../../api/companies'
@@ -31,6 +32,8 @@ import WandSparklesIcon from '../../icon/WandSparklesIcon'
 
 type IconComponent = (props: { size?: number; className?: string }) => React.JSX.Element
 
+const FolderOpenIcon: IconComponent = (props) => <FolderOpen {...props} />
+
 const iconByLabel: Record<string, IconComponent> = {
   Dashboard: LayoutGridIcon,
   Kasir: ShoppingCartIcon,
@@ -42,7 +45,9 @@ const iconByLabel: Record<string, IconComponent> = {
   'Luma AI': WandSparklesIcon,
   'AI Connect': PlugZapIcon,
   'Brief & Aset': FileTextIcon,
+  'Pustaka Aset': FolderOpenIcon,
   Konten: ImagesIcon,
+  'Kategori Konten': TagsIcon,
   'Jadwal Tayang': CalendarClockIcon,
   'Akun Sosial Media': Share2Icon,
   Laporan: ChartColumnIncreasingIcon,
@@ -67,7 +72,9 @@ const routeByLabel: Record<string, string> = {
   'Luma AI': '/luma-ai',
   'AI Connect': '/luma-ai/ai-connect',
   'Brief & Aset': '/pemasaran/brief',
+  'Pustaka Aset': '/pemasaran/pustaka-aset',
   Konten: '/pemasaran/konten',
+  'Kategori Konten': '/pemasaran/kategori-konten',
   'Jadwal Tayang': '/pemasaran/jadwal',
   'Akun Sosial Media': '/pemasaran/akun-sosial-media',
   Laporan: '/laporan',
@@ -207,7 +214,9 @@ const MENU_POSITION = [
   'Pengeluaran',
   'PEMASARAN',
   'Brief & Aset',
+  'Pustaka Aset',
   'Konten',
+  'Kategori Konten',
   'Jadwal Tayang',
   'Evaluasi',
   'Iklan',

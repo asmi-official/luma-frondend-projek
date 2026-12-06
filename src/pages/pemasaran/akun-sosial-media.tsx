@@ -160,7 +160,11 @@ export default function SocialAccounts() {
   const handleOAuthResult = useCallback((result: SocialOAuthResult) => {
     if (result.ok) {
       setPage(1)
-      setToast({ message: result.title, description: `${result.account_name ?? 'Akun'} siap dipakai menayangkan konten` })
+      setToast({
+        message: result.title,
+        // the platform reused the account signed in on this browser: say how to add a different one
+        description: result.reconnected ? result.message : `${result.account_name ?? 'Akun'} siap dipakai menayangkan konten`,
+      })
     } else {
       setActionError(`${result.title}: ${result.message}`)
     }
@@ -256,7 +260,7 @@ export default function SocialAccounts() {
               <p className="min-w-[220px] flex-1">Akun</p>
               <p className="w-[120px] shrink-0">Platform</p>
               <p className="w-[120px] shrink-0">Cara Tayang</p>
-              <p className="w-[120px] shrink-0">Izin Berlaku s/d</p>
+              <p className="w-[160px] shrink-0">Izin Berlaku s/d</p>
               <p className="w-[140px] shrink-0">Dihubungkan oleh</p>
               <p className="w-[130px] shrink-0">Status</p>
               <p className="w-10 shrink-0 text-center">Aksi</p>

@@ -32,6 +32,8 @@ export type SocialAccount = {
   /** false = skipped when posting automatically, but kept */
   is_active: boolean
   token_expires_at: string | null
+  /** Luma renews the access by itself before it runs out (e.g. TikTok), so its end date does not matter */
+  auto_renew?: boolean
   last_checked_at: string | null
   created_at: string
   created_by: string
@@ -50,4 +52,267 @@ export const INACTIVE_ACCOUNT_BADGE = { label: 'Nonaktif', bg: '#f5f6f7', border
 export const PUBLISH_MODES: Record<PublishMode, string> = {
   api: 'Otomatis',
   manual: 'Unggah Manual',
+}
+
+/** Sent to the image AI as-is: the real logo and product it must not redraw. Style references live in Pustaka Aset */
+export type BriefAssetKind = 'logo' | 'foto_produk'
+
+export const BRIEF_ASSET_KINDS: Record<BriefAssetKind, string> = {
+  logo: 'Logo',
+  foto_produk: 'Foto Produk',
+}
+
+/** An image of a brief: uploaded here, or the photo of a Luma product (product_id) */
+export type MarketingBriefAsset = {
+  id: string
+  brief_id: string
+  kind: BriefAssetKind
+  name: string | null
+  product_id: string | null
+  file_id: string | null
+  file_url: string
+  position: number
+  is_active: boolean
+  created_at: string
+}
+
+/** What the AI reads before writing captions and making images or videos for one brand */
+export type MarketingBrief = {
+  id: string
+  brand_name: string
+  /** the brand, its products and what makes them better */
+  description: string | null
+  /** free text, e.g. "wanita 20-35, Jabodetabek" */
+  target_audience: string | null
+  /** hex, e.g. "#4e5bd6" */
+  brand_colors: string[]
+  hashtags: string[]
+  /** notes for the AI: allowed claims, forbidden words, must mention... */
+  notes: string | null
+  /** goes up every time the brief's content changes */
+  version: number
+  /** false = kept, but not used by the AI */
+  is_active: boolean
+  assets: MarketingBriefAsset[]
+  created_at: string
+  created_by: string
+  updated_at: string
+  updated_by: string
+}
+
+/** A folder of the Pustaka Aset (images and videos the AI can copy the editing style from) */
+export type MarketingAssetFolder = {
+  id: string
+  name: string
+  /** active assets in the folder */
+  asset_count: number
+  created_at: string
+  updated_at: string
+}
+
+export type MarketingAssetMediaType = 'image' | 'video'
+
+/** One image or video in the Pustaka Aset */
+export type MarketingAsset = {
+  id: string
+  folder_id: string
+  name: string
+  media_type: MarketingAssetMediaType
+  mime_type: string
+  file_url: string
+  /** a frame of a video, made by the browser on upload: the preview, and what the AI sees as reference */
+  thumbnail_url: string | null
+  created_at: string
+  created_by: string
+}
+
+/** A caption category (flex_params CONTENT_CATEGORIES). It steers the caption only, never the image */
+export type ContentCategory = {
+  id: string
+  value_param: string
+  /** guidance the AI follows when writing the caption */
+  description: string | null
+  /** null = built into Luma (shared by every business, read-only) */
+  owner_id: string | null
+  is_default: boolean
+  active: boolean
+}
+
+/** queued/generating = the AI is working on it; draft = waiting for review */
+export type MarketingContentStatus = 'queued' | 'generating' | 'draft' | 'approved' | 'rejected' | 'failed'
+
+export const MARKETING_CONTENT_STATUSES: Record<MarketingContentStatus, { label: string; bg: string; border: string; text: string }> = {
+  queued: { label: 'Antre', bg: '#f5f6f7', border: '#d9dde2', text: '#6a7789' },
+  generating: { label: 'Sedang Dibuat', bg: '#edeffb', border: '#c9cef3', text: '#4e5bd6' },
+  draft: { label: 'Perlu Ditinjau', bg: '#fff6e5', border: '#f6dca8', text: '#a65e00' },
+  approved: { label: 'Disetujui', bg: '#e7f4ec', border: '#c8e9d4', text: '#149042' },
+  rejected: { label: 'Ditolak', bg: '#fdedef', border: '#f2c7ce', text: '#c83e50' },
+  failed: { label: 'Gagal', bg: '#fdedef', border: '#f2c7ce', text: '#c83e50' },
+}
+
+type ContentParam = { id: string; value_param: string; description: string | null } | null
+
+/** image = one picture; video = AI clips of about 8 seconds (Veo through the business's Gemini account), joined */
+export type ContentMediaType = 'image' | 'video'
+
+/** Video lengths: one, two or three 8-second clips (each uses one video of the Gemini account's daily quota) */
+export const VIDEO_DURATIONS = [8, 16, 24]
+
+/** A promo image + caption made by the AI from a brief, copying the editing style of the reference assets */
+export type MarketingContent = {
+  id: string
+  brief_id: string
+  brief_version: number
+  brief: { id: string; brand_name: string; version: number } | null
+  platform_id: string
+  platform: ContentParam
+  /** value_param = "widthxheight", e.g. "1080x1350" */
+  format_id: string
+  format: ContentParam
+  category_id: string
+  category: ContentParam
+  prompt: string
+  /** the brand colors the image was made with (copied from the brief) */
+  brand_colors: string[]
+  status: MarketingContentStatus
+  /** image, or a video joined from ±8-second AI clips */
+  media_type: ContentMediaType
+  /** video length in seconds (8, 16 or 24) */
+  duration_sec: number | null
+  /** video: a frame used as its preview */
+  thumbnail_url: string | null
+  /** the editing style the AI read from the references (without colors) */
+  style_notes: string | null
+  image_prompt: string | null
+  image_model: string | null
+  result_url: string | null
+  caption: string | null
+  error: string | null
+  started_at: string | null
+  finished_at: string | null
+  reviewed_at: string | null
+  reviewed_by: string | null
+  references: { id: string; asset_id: string; position: number; asset: Pick<MarketingAsset, 'id' | 'name' | 'media_type' | 'file_url' | 'thumbnail_url'> | null }[]
+  /** the schedule that made this content, and when it goes out */
+  schedule_id: string | null
+  schedule: { id: string; name: string; require_approval: boolean } | null
+  scheduled_at: string | null
+  /** the accounts it goes out to (cancelled ones left out) */
+  publications: {
+    id: string
+    social_account_id: string
+    scheduled_at: string
+    status: PublicationStatus
+    permalink: string | null
+    error: string | null
+    published_at: string | null
+    account: Pick<SocialAccount, 'id' | 'account_name' | 'username' | 'avatar_url'> | null
+  }[]
+  created_at: string
+  created_by: string
+  updated_at: string
+}
+
+// ---------- jadwal tayang ----------
+
+/** Platforms Luma posts to by itself (same list as the backend's marketing-publications/channels.ts) */
+export const AUTO_POST_PLATFORMS = ['facebook', 'instagram', 'tiktok']
+
+/**
+ * Account set to Otomatis on a supported platform: its content is posted as soon as it is made, no approval.
+ * Otherwise (Manual) the content waits for approval, then the owner uploads it by hand.
+ */
+export const postsAutomatically = (account: { publish_mode: PublishMode; platform?: { value_param: string } | null }) =>
+  account.publish_mode === 'api' && AUTO_POST_PLATFORMS.includes(account.platform?.value_param.toLowerCase() ?? '')
+
+/** once = on start_date only, daily = every day, weekly = on days_of_week. Times are WIB */
+export type ScheduleRepeatType = 'once' | 'daily' | 'weekly'
+
+export const SCHEDULE_REPEAT_TYPES: Record<ScheduleRepeatType, string> = {
+  once: 'Sekali',
+  daily: 'Setiap Hari',
+  weekly: 'Mingguan',
+}
+
+/** 0 = Sunday ... 6 = Saturday, shown starting from Monday. "Min" reads like "minimum", so Sunday is "Mgg" */
+export const WEEK_DAYS: { value: number; short: string; label: string }[] = [
+  { value: 1, short: 'Sen', label: 'Senin' },
+  { value: 2, short: 'Sel', label: 'Selasa' },
+  { value: 3, short: 'Rab', label: 'Rabu' },
+  { value: 4, short: 'Kam', label: 'Kamis' },
+  { value: 5, short: 'Jum', label: 'Jumat' },
+  { value: 6, short: 'Sab', label: 'Sabtu' },
+  { value: 0, short: 'Mgg', label: 'Minggu' },
+]
+
+type ScheduleAccount = Pick<SocialAccount, 'id' | 'account_name' | 'username' | 'avatar_url' | 'platform_id' | 'publish_mode' | 'status' | 'is_active'> & {
+  platform: SocialPlatform | null
+}
+
+/** Makes AI content by itself before each publish time, and posts it to the accounts allowed for it */
+export type MarketingSchedule = {
+  id: string
+  name: string
+  brief_id: string
+  brief: { id: string; brand_name: string; brand_colors: string[]; is_active: boolean } | null
+  category_id: string
+  category: ContentParam
+  /** what the contents are about; empty = the AI picks a new idea every time */
+  theme: string | null
+  media_type: ContentMediaType
+  duration_sec: number | null
+  repeat_type: ScheduleRepeatType
+  days_of_week: number[]
+  /** "HH:MM" WIB */
+  publish_times: string[]
+  start_date: string
+  end_date: string | null
+  /** no longer used (always false): approval follows each account's publish mode */
+  require_approval: boolean
+  is_active: boolean
+  accounts: { id: string; social_account_id: string; account: ScheduleAccount | null }[]
+  references: { id: string; asset_id: string; position: number; asset: Pick<MarketingAsset, 'id' | 'name' | 'media_type' | 'file_url' | 'thumbnail_url'> | null }[]
+  /** null = finished or stopped */
+  next_publish_at: string | null
+  created_at: string
+  created_by: string
+  updated_at: string
+}
+
+/**
+ * Posting step of one publish time on one account. "pending" covers the content still being made or
+ * waiting for approval: read the content's status for that.
+ */
+export type PublicationStatus = 'pending' | 'publishing' | 'published' | 'failed' | 'skipped' | 'cancelled' | 'manual'
+
+export const PUBLICATION_STATUSES: Record<PublicationStatus, { label: string; bg: string; border: string; text: string }> = {
+  pending: { label: 'Terjadwal', bg: '#edeffb', border: '#c9cef3', text: '#4e5bd6' },
+  publishing: { label: 'Sedang Diposting', bg: '#edeffb', border: '#c9cef3', text: '#4e5bd6' },
+  published: { label: 'Tayang', bg: '#e7f4ec', border: '#c8e9d4', text: '#149042' },
+  failed: { label: 'Gagal', bg: '#fdedef', border: '#f2c7ce', text: '#c83e50' },
+  skipped: { label: 'Dilewati', bg: '#f5f6f7', border: '#d9dde2', text: '#6a7789' },
+  cancelled: { label: 'Dibatalkan', bg: '#f5f6f7', border: '#d9dde2', text: '#8a929b' },
+  manual: { label: 'Unggah Manual', bg: '#fff6e5', border: '#f6dca8', text: '#a65e00' },
+}
+
+/** One publish time on one account, as listed in the Jadwal Tayang calendar */
+export type MarketingPublication = {
+  id: string
+  /** null = made with Buat Konten (no schedule) */
+  schedule_id: string | null
+  schedule: { id: string; name: string; require_approval: boolean } | null
+  content_id: string | null
+  content: Pick<
+    MarketingContent,
+    'id' | 'status' | 'prompt' | 'media_type' | 'duration_sec' | 'result_url' | 'thumbnail_url' | 'caption' | 'error' | 'platform_id'
+  > | null
+  social_account_id: string
+  account: ScheduleAccount | null
+  scheduled_at: string
+  status: PublicationStatus
+  external_post_id: string | null
+  permalink: string | null
+  error: string | null
+  attempts: number
+  published_at: string | null
 }
