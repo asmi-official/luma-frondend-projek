@@ -304,7 +304,7 @@ export type MarketingPublication = {
   content_id: string | null
   content: Pick<
     MarketingContent,
-    'id' | 'status' | 'prompt' | 'media_type' | 'duration_sec' | 'result_url' | 'thumbnail_url' | 'caption' | 'error' | 'platform_id'
+    'id' | 'status' | 'prompt' | 'media_type' | 'duration_sec' | 'result_url' | 'thumbnail_url' | 'caption' | 'error' | 'platform_id' | 'category_id'
   > | null
   social_account_id: string
   account: ScheduleAccount | null

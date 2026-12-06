@@ -1,5 +1,6 @@
+import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
-import { Ban, CalendarClock, Check, Copy, Download, ExternalLink, Pencil, Power, PowerOff, RotateCw, Trash2 } from 'lucide-react'
+import { Ban, CalendarClock, Check, Copy, Download, ExternalLink, Pencil, Power, PowerOff, RotateCw, Search, Trash2 } from 'lucide-react'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -19,6 +20,7 @@ import { dialogInputSx } from '../../components/pemasaran/formStyles'
 import MarketingEmptyCard from '../../components/pemasaran/MarketingEmptyCard'
 import ScheduleFormDrawer, { type ScheduleFormTarget } from '../../components/pemasaran/ScheduleFormDrawer'
 import { getApiErrorMessage } from '../../lib/apiError'
+import { useContentCategories } from '../../api/marketingContents'
 import {
   MARKETING_CONTENT_STATUSES,
   PUBLICATION_STATUSES,
@@ -31,11 +33,151 @@ import {
 const DAY_MS = 24 * 60 * 60 * 1000
 const UPCOMING_DAYS = 7
 
+/** Upcoming posts and the schedules are separate tabs, so a long list of one never pushes the other out of sight */
+type PageTab = 'publications' | 'schedules'
+
+/** Status filter of the Tayang tab; "failed" also covers content the AI could not make or that was rejected */
+type PublicationFilter = 'all' | 'scheduled' | 'published' | 'failed' | 'skipped' | 'manual'
+
+const PUBLICATION_FILTERS: { key: PublicationFilter; label: string }[] = [
+  { key: 'all', label: 'Semua' },
+  { key: 'scheduled', label: 'Terjadwal' },
+  { key: 'published', label: 'Tayang' },
+  { key: 'failed', label: 'Gagal / Error' },
+  { key: 'skipped', label: 'Dilewati' },
+  { key: 'manual', label: 'Unggah Manual' },
+]
+
+const publicationBucket = (publication: MarketingPublication): Exclude<PublicationFilter, 'all'> => {
+  const contentStatus = publication.content?.status
+  if (publication.status === 'failed' || (publication.status === 'pending' && (contentStatus === 'failed' || contentStatus === 'rejected'))) {
+    return 'failed'
+  }
+  if (publication.status === 'pending' || publication.status === 'publishing') return 'scheduled'
+  return publication.status === 'cancelled' ? 'skipped' : publication.status
+}
+
+/** finished publications can be removed from the list; waiting ones are cancelled instead */
+const DELETABLE_STATUSES: MarketingPublication['status'][] = ['published', 'failed', 'skipped', 'cancelled', 'manual']
+const isDeletable = (publication: MarketingPublication) => DELETABLE_STATUSES.includes(publication.status)
+
+type ScheduleFilter = 'all' | 'active' | 'stopped'
+
+const SCHEDULE_FILTERS: { key: ScheduleFilter; label: string }[] = [
+  { key: 'all', label: 'Semua' },
+  { key: 'active', label: 'Aktif' },
+  { key: 'stopped', label: 'Berhenti' },
+]
+
+const ALL_CATEGORIES = 'all'
+
+function FilterChips<T extends string>({
+  options,
+  value,
+  counts,
+  onChange,
+}: {
+  options: { key: T; label: string }[]
+  value: T
+  counts: Record<T, number>
+  onChange: (key: T) => void
+}) {
+  return (
+    <div className="flex w-full gap-2 overflow-x-auto">
+      {options.map((option) => (
+        <button
+          key={option.key}
+          type="button"
+          aria-pressed={value === option.key}
+          onClick={() => onChange(option.key)}
+          className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${
+            value === option.key
+              ? 'border-[#4e5bd6] bg-[#f6f7fe] font-medium text-[#4e5bd6]'
+              : 'border-[#e9e9ea] bg-white text-[#6a7789] hover:border-[#c7c9ce]'
+          }`}
+        >
+          {option.label}
+          <span className={option.key === 'failed' && counts[option.key] > 0 ? 'font-semibold text-[#c83e50]' : ''}>{counts[option.key]}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function NoMatch({ label, onReset }: { label: string; onReset?: () => void }) {
+  return (
+    <div className="flex w-full flex-col items-center gap-2 py-6 text-center">
+      <p className="text-sm text-[#8f99a7]">{label}</p>
+      {onReset && (
+        <button type="button" onClick={onReset} className="text-sm font-medium text-[#4e5bd6] hover:underline">
+          Hapus filter
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Search box + category picker shared by both tabs */
+function FilterBar({
+  search,
+  onSearch,
+  searchPlaceholder,
+  category,
+  onCategory,
+  categories,
+}: {
+  search: string
+  onSearch: (value: string) => void
+  searchPlaceholder: string
+  category: string
+  onCategory: (value: string) => void
+  categories: { id: string; value_param: string }[]
+}) {
+  return (
+    <div className="flex w-full flex-col gap-2 sm:flex-row">
+      <TextField
+        value={search}
+        onChange={(event) => onSearch(event.target.value)}
+        placeholder={searchPlaceholder}
+        size="small"
+        sx={{ ...dialogInputSx, flex: 1 }}
+        slotProps={{ input: { startAdornment: <Search size={16} className="mr-2 shrink-0 text-[#8f99a7]" /> } }}
+      />
+      <TextField select value={category} onChange={(event) => onCategory(event.target.value)} size="small" sx={{ ...dialogInputSx, minWidth: 200 }}>
+        <MenuItem value={ALL_CATEGORIES}>Semua kategori</MenuItem>
+        {categories.map((item) => (
+          <MenuItem key={item.id} value={item.id}>
+            {item.value_param}
+          </MenuItem>
+        ))}
+      </TextField>
+    </div>
+  )
+}
+
 const WIB = 'Asia/Jakarta'
-const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: WIB })
-const formatDayLabel = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', timeZone: WIB })
+const formatTime = (iso: string) =>
+  new Date(iso).toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: WIB,
+  })
+const formatDayLabel = (iso: string) =>
+  new Date(iso).toLocaleDateString('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: WIB,
+  })
 const formatDateTime = (iso: string) =>
-  new Date(iso).toLocaleString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: WIB })
+  new Date(iso).toLocaleString('id-ID', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: WIB,
+  })
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: WIB })
 
 /** "Sen, Rab, Jum · 10:00, 19:00" */
@@ -76,7 +218,11 @@ function StatusBadge({ badge }: { badge: Badge }) {
   return (
     <span
       className="shrink-0 rounded-xl border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap"
-      style={{ backgroundColor: badge.bg, borderColor: badge.border, color: badge.text }}
+      style={{
+        backgroundColor: badge.bg,
+        borderColor: badge.border,
+        color: badge.text,
+      }}
     >
       {badge.label}
     </span>
@@ -112,10 +258,11 @@ type PublicationRowProps = {
   onMarkPublished: () => void
   onCopyCaption: () => void
   onReview: () => void
+  onDelete: () => void
 }
 
 /** One account at one publish time: what goes out, its status, and what the owner can do about it */
-function PublicationRow({ publication, busy, onRetry, onCancel, onMarkPublished, onCopyCaption, onReview }: PublicationRowProps) {
+function PublicationRow({ publication, busy, onRetry, onCancel, onMarkPublished, onCopyCaption, onReview, onDelete }: PublicationRowProps) {
   const { content, account, status } = publication
   const contentStatus = content?.status ?? ''
   const needsReview =
@@ -188,6 +335,18 @@ function PublicationRow({ publication, busy, onRetry, onCancel, onMarkPublished,
             Batalkan
           </SmallButton>
         )}
+        {isDeletable(publication) && (
+          <button
+            type="button"
+            onClick={onDelete}
+            disabled={busy}
+            aria-label={`Hapus tayang ${account?.account_name ?? ''}`}
+            title="Hapus dari daftar"
+            className="flex size-8 items-center justify-center rounded-lg border border-[#e9e9ea] text-[#c83e50] hover:border-[#f2c7ce] hover:bg-[#fdedef] disabled:opacity-50"
+          >
+            <Trash2 size={14} />
+          </button>
+        )}
       </div>
     </div>
   )
@@ -208,9 +367,22 @@ function ScheduleCard({ schedule, isMenuOpen, onToggleMenu, onEdit, onToggleActi
   const menuItems: ActionMenuItem[] = [
     { label: 'Edit', icon: <Pencil size={16} />, onClick: onEdit },
     schedule.is_active
-      ? { label: 'Hentikan', icon: <PowerOff size={16} />, onClick: onToggleActive }
-      : { label: 'Aktifkan', icon: <Power size={16} />, onClick: onToggleActive },
-    { label: 'Hapus', icon: <Trash2 size={16} />, onClick: onDelete, destructive: true },
+      ? {
+          label: 'Hentikan',
+          icon: <PowerOff size={16} />,
+          onClick: onToggleActive,
+        }
+      : {
+          label: 'Aktifkan',
+          icon: <Power size={16} />,
+          onClick: onToggleActive,
+        },
+    {
+      label: 'Hapus',
+      icon: <Trash2 size={16} />,
+      onClick: onDelete,
+      destructive: true,
+    },
   ]
 
   return (
@@ -268,31 +440,104 @@ export default function MarketingSchedulePage() {
   // rentang kalender dihitung sekali per kunjungan halaman (datanya diperbarui otomatis tiap 30 detik)
   const [range] = useState(() => {
     const now = Date.now()
-    return { from: new Date(now - DAY_MS).toISOString(), to: new Date(now + UPCOMING_DAYS * DAY_MS).toISOString() }
+    return {
+      from: new Date(now - DAY_MS).toISOString(),
+      to: new Date(now + UPCOMING_DAYS * DAY_MS).toISOString(),
+    }
   })
   const publications = useMarketingPublications(range)
 
+  const [tab, setTab] = useState<PageTab>('publications')
+  const categories = useContentCategories()
+  const categoryList = categories.data?.data ?? []
+  const [publicationSearch, setPublicationSearch] = useState('')
+  const [publicationCategory, setPublicationCategory] = useState(ALL_CATEGORIES)
+  const [publicationFilter, setPublicationFilter] = useState<PublicationFilter>('all')
+  const [scheduleSearch, setScheduleSearch] = useState('')
+  const [scheduleCategory, setScheduleCategory] = useState(ALL_CATEGORIES)
+  const [scheduleFilter, setScheduleFilter] = useState<ScheduleFilter>('all')
   const [formTarget, setFormTarget] = useState<ScheduleFormTarget | null>(null)
   const [formKey, setFormKey] = useState(0)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<MarketingSchedule | null>(null)
+  // tayang yang akan dihapus dari daftar: satu baris, atau semua yang tampil di filter ini
+  const [removeTarget, setRemoveTarget] = useState<{ ids: string[]; label: string } | null>(null)
   const [markTarget, setMarkTarget] = useState<MarketingPublication | null>(null)
   const [permalink, setPermalink] = useState('')
   const [dialogError, setDialogError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [toast, setToast] = useState<{ message: string; description: string } | null>(null)
+  const [toast, setToast] = useState<{
+    message: string
+    description: string
+  } | null>(null)
   const closeToast = useCallback(() => setToast(null), [])
 
   const scheduleList = schedules.data?.data ?? []
+  const allPublications = useMemo(
+    () => (publications.data?.data ?? []).filter((publication) => publication.status !== 'cancelled'),
+    [publications.data],
+  )
+  const publicationCount = allPublications.length
+
+  // kategori & pencarian dulu, lalu status: jumlah di tombol status mengikuti kategori & pencarian yang dipilih
+  const searchedPublications = useMemo(() => {
+    const keyword = publicationSearch.trim().toLowerCase()
+    return allPublications.filter(
+      (publication) =>
+        (publicationCategory === ALL_CATEGORIES || publication.content?.category_id === publicationCategory) &&
+        (!keyword ||
+          [publication.account?.account_name, publication.account?.username, publication.schedule?.name, publication.content?.prompt].some((text) =>
+            text?.toLowerCase().includes(keyword),
+          )),
+    )
+  }, [allPublications, publicationCategory, publicationSearch])
+  const publicationCounts = useMemo(() => {
+    const counts: Record<PublicationFilter, number> = {
+      all: searchedPublications.length,
+      scheduled: 0,
+      published: 0,
+      failed: 0,
+      skipped: 0,
+      manual: 0,
+    }
+    for (const publication of searchedPublications) counts[publicationBucket(publication)] += 1
+    return counts
+  }, [searchedPublications])
   const groupedPublications = useMemo(() => {
     const groups = new Map<string, MarketingPublication[]>()
-    for (const publication of publications.data?.data ?? []) {
-      if (publication.status === 'cancelled') continue
+    for (const publication of searchedPublications) {
+      if (publicationFilter !== 'all' && publicationBucket(publication) !== publicationFilter) continue
       const key = dayKey(publication.scheduled_at)
       groups.set(key, [...(groups.get(key) ?? []), publication])
     }
     return [...groups]
-  }, [publications.data])
+  }, [searchedPublications, publicationFilter])
+
+  const visibleDeletableIds = groupedPublications.flatMap(([, items]) => items.filter(isDeletable).map((publication) => publication.id))
+
+  const searchedSchedules = scheduleList.filter(
+    (schedule) =>
+      (scheduleCategory === ALL_CATEGORIES || schedule.category_id === scheduleCategory) &&
+      (!scheduleSearch.trim() || schedule.name.toLowerCase().includes(scheduleSearch.trim().toLowerCase())),
+  )
+  const scheduleCounts: Record<ScheduleFilter, number> = {
+    all: searchedSchedules.length,
+    active: searchedSchedules.filter((schedule) => schedule.is_active).length,
+    stopped: searchedSchedules.filter((schedule) => !schedule.is_active).length,
+  }
+  const visibleSchedules = searchedSchedules.filter(
+    (schedule) => scheduleFilter === 'all' || (scheduleFilter === 'active' ? schedule.is_active : !schedule.is_active),
+  )
+  const publicationFiltered = publicationFilter !== 'all' || publicationCategory !== ALL_CATEGORIES || publicationSearch.trim() !== ''
+  const scheduleFiltered = scheduleFilter !== 'all' || scheduleCategory !== ALL_CATEGORIES || scheduleSearch.trim() !== ''
+  const tabs: { key: PageTab; label: string; count: number }[] = [
+    {
+      key: 'publications',
+      label: `Tayang ${UPCOMING_DAYS} Hari ke Depan`,
+      count: publicationCount,
+    },
+    { key: 'schedules', label: 'Jadwal', count: scheduleList.length },
+  ]
 
   const openForm = (target: ScheduleFormTarget) => {
     setOpenMenuId(null)
@@ -327,7 +572,10 @@ export default function MarketingSchedulePage() {
   const copyCaption = async (publication: MarketingPublication) => {
     try {
       await navigator.clipboard.writeText(publication.content?.caption ?? '')
-      setToast({ message: 'Caption disalin', description: 'Tempel saat mengunggah di aplikasinya.' })
+      setToast({
+        message: 'Caption disalin',
+        description: 'Tempel saat mengunggah di aplikasinya.',
+      })
     } catch {
       setActionError('Caption gagal disalin. Salin dari menu Konten.')
     }
@@ -347,74 +595,183 @@ export default function MarketingSchedulePage() {
 
         {actionError && <p className="w-full rounded-xl border border-[#f2c7ce] bg-[#fdedef] px-4 py-3 text-xs text-[#c83e50]">{actionError}</p>}
 
-        <section className="flex w-full flex-col gap-3">
-          <h2 className="text-sm font-semibold text-[#20242d]">Tayang {UPCOMING_DAYS} Hari ke Depan</h2>
-          {publications.isLoading && <p className="py-6 text-center text-sm text-[#8f99a7]">Memuat jadwal tayang...</p>}
-          {!publications.isLoading && groupedPublications.length === 0 && (
-            <MarketingEmptyCard
-              icon="calendar-clock"
-              title="Belum ada tayang"
-              description="Konten disiapkan AI sebelum jam tayang (±2 jam bila semua akunnya Otomatis, ±24 jam bila ada akun Manual yang perlu disetujui) dan muncul di sini."
-            />
-          )}
-          {groupedPublications.map(([key, items]) => (
-            <div key={key} className="flex w-full flex-col gap-2">
-              <p className="text-xs font-medium text-[#6a7789]">{formatDayLabel(items[0]!.scheduled_at)}</p>
-              {items.map((publication) => (
-                <PublicationRow
-                  key={publication.id}
-                  publication={publication}
-                  busy={publicationAction.isPending}
-                  onReview={() => navigate('/pemasaran/konten')}
-                  onCopyCaption={() => void copyCaption(publication)}
-                  onRetry={() =>
-                    runAction({ action: 'retry', id: publication.id }, { message: 'Dijadwalkan ulang', description: 'Luma mencoba memosting lagi dalam beberapa saat.' })
-                  }
-                  onCancel={() =>
-                    runAction(
-                      { action: 'cancel', id: publication.id },
-                      { message: 'Tayang dibatalkan', description: `${publication.account?.account_name ?? 'Akun'} tidak akan diposting.` },
-                    )
-                  }
-                  onMarkPublished={() => {
+        <div role="tablist" className="flex w-full gap-2 overflow-x-auto">
+          {tabs.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.key}
+              onClick={() => setTab(item.key)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm ${
+                tab === item.key
+                  ? 'border-[#4e5bd6] bg-[#f6f7fe] font-medium text-[#4e5bd6]'
+                  : 'border-[#e9e9ea] bg-white text-[#20242d] hover:border-[#c7c9ce]'
+              }`}
+            >
+              {item.label}
+              <span className="rounded-md bg-[#f2f3f5] px-1.5 text-xs text-[#6a7789]">{item.count}</span>
+            </button>
+          ))}
+        </div>
+
+        {tab === 'publications' && (
+          <section role="tabpanel" className="flex w-full flex-col gap-3">
+            {publicationCount > 0 && (
+              <>
+                <FilterBar
+                  search={publicationSearch}
+                  onSearch={setPublicationSearch}
+                  searchPlaceholder="Cari akun, jadwal, atau ide konten"
+                  category={publicationCategory}
+                  onCategory={setPublicationCategory}
+                  categories={categoryList}
+                />
+                <FilterChips options={PUBLICATION_FILTERS} value={publicationFilter} counts={publicationCounts} onChange={setPublicationFilter} />
+                {['failed', 'skipped', 'published'].includes(publicationFilter) && visibleDeletableIds.length > 0 && (
+                  <div className="flex w-full justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDialogError(null)
+                        setRemoveTarget({
+                          ids: visibleDeletableIds,
+                          label: `${visibleDeletableIds.length} tayang ${PUBLICATION_FILTERS.find((item) => item.key === publicationFilter)?.label.toLowerCase()}`,
+                        })
+                      }}
+                      className="flex h-8 items-center gap-1.5 rounded-lg border border-[#f2c7ce] px-3 text-xs font-medium text-[#c83e50] hover:bg-[#fdedef]"
+                    >
+                      <Trash2 size={14} /> Hapus semua ({visibleDeletableIds.length})
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+            {publications.isLoading && <p className="py-6 text-center text-sm text-[#8f99a7]">Memuat jadwal tayang...</p>}
+            {!publications.isLoading && publicationCount > 0 && groupedPublications.length === 0 && (
+              <NoMatch
+                label="Tidak ada tayang yang cocok dengan filter ini."
+                onReset={
+                  publicationFiltered
+                    ? () => {
+                        setPublicationSearch('')
+                        setPublicationCategory(ALL_CATEGORIES)
+                        setPublicationFilter('all')
+                      }
+                    : undefined
+                }
+              />
+            )}
+            {!publications.isLoading && publicationCount === 0 && (
+              <MarketingEmptyCard
+                icon="calendar-clock"
+                title="Belum ada tayang"
+                description="Konten disiapkan AI sebelum jam tayang (±2 jam bila semua akunnya Otomatis, ±24 jam bila ada akun Manual yang perlu disetujui) dan muncul di sini."
+              />
+            )}
+            {groupedPublications.map(([key, items]) => (
+              <div key={key} className="flex w-full flex-col gap-2">
+                <p className="text-xs font-medium text-[#6a7789]">{formatDayLabel(items[0]!.scheduled_at)}</p>
+                {items.map((publication) => (
+                  <PublicationRow
+                    key={publication.id}
+                    publication={publication}
+                    busy={publicationAction.isPending}
+                    onReview={() => navigate('/pemasaran/konten')}
+                    onCopyCaption={() => void copyCaption(publication)}
+                    onRetry={() =>
+                      runAction(
+                        { action: 'retry', id: publication.id },
+                        {
+                          message: 'Dijadwalkan ulang',
+                          description: 'Luma mencoba memosting lagi dalam beberapa saat.',
+                        },
+                      )
+                    }
+                    onCancel={() =>
+                      runAction(
+                        { action: 'cancel', id: publication.id },
+                        {
+                          message: 'Tayang dibatalkan',
+                          description: `${publication.account?.account_name ?? 'Akun'} tidak akan diposting.`,
+                        },
+                      )
+                    }
+                    onMarkPublished={() => {
+                      setDialogError(null)
+                      setPermalink('')
+                      setMarkTarget(publication)
+                    }}
+                    onDelete={() => {
+                      setDialogError(null)
+                      setRemoveTarget({
+                        ids: [publication.id],
+                        label: `tayang ${publication.account?.account_name ?? ''} (${formatDateTime(publication.scheduled_at)})`,
+                      })
+                    }}
+                  />
+                ))}
+              </div>
+            ))}
+          </section>
+        )}
+
+        {tab === 'schedules' && (
+          <section role="tabpanel" className="flex w-full flex-col gap-3">
+            {scheduleList.length > 0 && (
+              <>
+                <FilterBar
+                  search={scheduleSearch}
+                  onSearch={setScheduleSearch}
+                  searchPlaceholder="Cari nama jadwal"
+                  category={scheduleCategory}
+                  onCategory={setScheduleCategory}
+                  categories={categoryList}
+                />
+                <FilterChips options={SCHEDULE_FILTERS} value={scheduleFilter} counts={scheduleCounts} onChange={setScheduleFilter} />
+              </>
+            )}
+            {schedules.isLoading && <p className="py-6 text-center text-sm text-[#8f99a7]">Memuat jadwal...</p>}
+            {!schedules.isLoading && scheduleList.length > 0 && visibleSchedules.length === 0 && (
+              <NoMatch
+                label="Tidak ada jadwal yang cocok dengan filter ini."
+                onReset={
+                  scheduleFiltered
+                    ? () => {
+                        setScheduleSearch('')
+                        setScheduleCategory(ALL_CATEGORIES)
+                        setScheduleFilter('all')
+                      }
+                    : undefined
+                }
+              />
+            )}
+            {!schedules.isLoading && scheduleList.length === 0 && (
+              <MarketingEmptyCard
+                icon="calendar-plus"
+                title="Belum ada jadwal"
+                description="Pilih brief, akun yang boleh tayang, dan jam tayangnya. Kontennya dibuat otomatis oleh AI."
+              />
+            )}
+            <div className="grid w-full grid-cols-1 gap-3 lg:grid-cols-2">
+              {visibleSchedules.map((schedule) => (
+                <ScheduleCard
+                  key={schedule.id}
+                  schedule={schedule}
+                  isMenuOpen={openMenuId === schedule.id}
+                  onToggleMenu={() => setOpenMenuId((current) => (current === schedule.id ? null : schedule.id))}
+                  onEdit={() => openForm({ mode: 'edit', schedule })}
+                  onToggleActive={() => toggleActive(schedule)}
+                  onDelete={() => {
+                    setOpenMenuId(null)
                     setDialogError(null)
-                    setPermalink('')
-                    setMarkTarget(publication)
+                    setDeleteTarget(schedule)
                   }}
                 />
               ))}
             </div>
-          ))}
-        </section>
-
-        <section className="flex w-full flex-col gap-3">
-          <h2 className="text-sm font-semibold text-[#20242d]">Jadwal</h2>
-          {schedules.isLoading && <p className="py-6 text-center text-sm text-[#8f99a7]">Memuat jadwal...</p>}
-          {!schedules.isLoading && scheduleList.length === 0 && (
-            <MarketingEmptyCard
-              icon="calendar-plus"
-              title="Belum ada jadwal"
-              description="Pilih brief, akun yang boleh tayang, dan jam tayangnya. Kontennya dibuat otomatis oleh AI."
-            />
-          )}
-          <div className="grid w-full grid-cols-1 gap-3 lg:grid-cols-2">
-            {scheduleList.map((schedule) => (
-              <ScheduleCard
-                key={schedule.id}
-                schedule={schedule}
-                isMenuOpen={openMenuId === schedule.id}
-                onToggleMenu={() => setOpenMenuId((current) => (current === schedule.id ? null : schedule.id))}
-                onEdit={() => openForm({ mode: 'edit', schedule })}
-                onToggleActive={() => toggleActive(schedule)}
-                onDelete={() => {
-                  setOpenMenuId(null)
-                  setDialogError(null)
-                  setDeleteTarget(schedule)
-                }}
-              />
-            ))}
-          </div>
-        </section>
+          </section>
+        )}
       </div>
 
       <ScheduleFormDrawer
@@ -423,6 +780,7 @@ export default function MarketingSchedulePage() {
         onClose={() => setFormTarget(null)}
         onSaved={(schedule, isNew) => {
           setFormTarget(null)
+          setTab('schedules')
           setToast({
             message: isNew ? 'Jadwal dibuat' : 'Jadwal diperbarui',
             description: schedule.next_publish_at
@@ -442,11 +800,18 @@ export default function MarketingSchedulePage() {
         onSubmit={() => {
           if (!markTarget) return
           publicationAction.mutate(
-            { action: 'mark-published', id: markTarget.id, permalink: permalink.trim() },
+            {
+              action: 'mark-published',
+              id: markTarget.id,
+              permalink: permalink.trim(),
+            },
             {
               onSuccess: () => {
                 setMarkTarget(null)
-                setToast({ message: 'Ditandai sudah tayang', description: markTarget.account?.account_name ?? '' })
+                setToast({
+                  message: 'Ditandai sudah tayang',
+                  description: markTarget.account?.account_name ?? '',
+                })
               },
               onError: (error) => setDialogError(getApiErrorMessage(error)),
             },
@@ -465,12 +830,41 @@ export default function MarketingSchedulePage() {
       </FormDialog>
 
       <CustomConfirmModal
+        open={removeTarget !== null}
+        title="Hapus dari Daftar?"
+        description={
+          <>
+            <span className="font-medium">{removeTarget?.label}</span> dihapus dari daftar tayang. Postingan yang sudah tayang di Instagram, Facebook,
+            atau TikTok tidak ikut terhapus.
+            {dialogError && <span className="mt-2 block text-[#c83e50]">{dialogError}</span>}
+          </>
+        }
+        icon={<Trash2 size={22} />}
+        confirmText="Ya, Hapus"
+        isLoading={publicationAction.isPending}
+        onConfirm={() => {
+          if (!removeTarget) return
+          publicationAction.mutate(
+            { action: 'delete', ids: removeTarget.ids },
+            {
+              onSuccess: () => {
+                setRemoveTarget(null)
+                setToast({ message: 'Dihapus dari daftar', description: `${removeTarget.ids.length} tayang dihapus.` })
+              },
+              onError: (error) => setDialogError(getApiErrorMessage(error)),
+            },
+          )
+        }}
+        onCancel={() => setRemoveTarget(null)}
+      />
+
+      <CustomConfirmModal
         open={deleteTarget !== null}
         title="Hapus Jadwal?"
         description={
           <>
-            Jadwal <span className="font-medium">{deleteTarget?.name}</span> dihapus dan tayang yang belum terjadi dibatalkan. Konten yang sudah dibuat tetap
-            ada di menu Konten.
+            Jadwal <span className="font-medium">{deleteTarget?.name}</span> dihapus dan tayang yang belum terjadi dibatalkan. Konten yang sudah
+            dibuat tetap ada di menu Konten.
             {dialogError && <span className="mt-2 block text-[#c83e50]">{dialogError}</span>}
           </>
         }
@@ -482,7 +876,10 @@ export default function MarketingSchedulePage() {
           deleteSchedule.mutate(deleteTarget.id, {
             onSuccess: () => {
               setDeleteTarget(null)
-              setToast({ message: 'Jadwal dihapus', description: deleteTarget.name })
+              setToast({
+                message: 'Jadwal dihapus',
+                description: deleteTarget.name,
+              })
             },
             onError: (error) => setDialogError(getApiErrorMessage(error)),
           })

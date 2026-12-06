@@ -119,8 +119,14 @@ export function useMarketingPublications(query: MarketingPublicationQuery) {
 type PublicationAction =
   | { action: 'retry' | 'cancel'; id: string }
   | { action: 'mark-published'; id: string; permalink?: string }
+  /** finished ones only (posted, failed, skipped, manual); the post on the platform itself is not removed */
+  | { action: 'delete'; ids: string[] }
 
 export async function runPublicationAction(input: PublicationAction) {
+  if (input.action === 'delete') {
+    const { data } = await api.post<ApiResponse<{ deleted: number }>>('/marketing-publications/delete', { ids: input.ids })
+    return data
+  }
   const body = input.action === 'mark-published' ? { permalink: input.permalink || null } : undefined
   const { data } = await api.post<ApiResponse<MarketingPublication>>(`/marketing-publications/${input.id}/${input.action}`, body)
   return data
