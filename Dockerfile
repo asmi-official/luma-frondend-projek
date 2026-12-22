@@ -1,9 +1,10 @@
 # syntax=docker/dockerfile:1
 
 # Image frontend Luma (React + Vite) untuk VPS, dibuat CI/CD (lihat .github/workflows dan docker-compose.yml):
-#   docker build --build-arg VITE_API_BASE_URL=https://luma-backend-dev.athenastudio.my.id/api -t luma-frontend .
+#   docker build -t luma-frontend .
 #
-# Alamat API ditanam saat build (Vite), jadi image dev dan production dibuat terpisah dengan alamatnya masing-masing.
+# Alamat backend TIDAK ditanam saat build: dibaca dari .env.docker di VPS lewat /env.js yang dibuat saat container
+# start (docker/40-luma-env.sh), jadi image yang sama dipakai dev & production.
 
 # ---------------------------------------------------------------------------
 # tahap 1: build file statis ke dist/
@@ -14,13 +15,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 
-ARG VITE_API_BASE_URL
-ARG VITE_MIDDLEWARE_WEB_URL=
-ENV VITE_API_BASE_URL=${VITE_API_BASE_URL} \
-    VITE_MIDDLEWARE_WEB_URL=${VITE_MIDDLEWARE_WEB_URL}
-
 COPY . .
-RUN test -n "$VITE_API_BASE_URL" || { echo "VITE_API_BASE_URL wajib diisi (build-arg)"; exit 1; }
 RUN npm run build
 
 # ---------------------------------------------------------------------------
@@ -29,6 +24,8 @@ RUN npm run build
 FROM nginx:1.27-alpine
 
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+# dijalankan entrypoint nginx setiap start: menulis /env.js dari VITE_API_BASE_URL & VITE_MIDDLEWARE_WEB_URL
+COPY --chmod=755 docker/40-luma-env.sh /docker-entrypoint.d/40-luma-env.sh
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 80

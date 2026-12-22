@@ -2,7 +2,7 @@
 #
 #   Pull request ke main  -> CI saja: typecheck + build + cek Dockerfile bisa di-build.
 #                            Tidak ada yang di-push/deploy — PR gagal = jangan di-merge.
-#   Push / merge ke main   -> CI, lalu build image (alamat API dev) & push ke GHCR, lalu deploy ke VPS
+#   Push / merge ke main   -> CI, lalu build image & push ke GHCR, lalu deploy ke VPS
 #                            dev lewat SSH (docker compose pull + up).
 #
 # Secrets yang wajib diisi (Settings -> Secrets and variables -> Actions -> New repository secret):
@@ -10,8 +10,8 @@
 #   DEV_VPS_USER      user SSH di VPS (mis. root / deploy)
 #   DEV_VPS_SSH_KEY   private key SSH (isi file id_ed25519, termasuk baris BEGIN/END)
 #   DEV_VPS_PORT      port SSH (opsional, default 22)
-#   DEV_VPS_APP_DIR   folder aplikasi di VPS (mis. /root/app/luma-frontend-dev)
-# Variables (opsional, tab Variables): DEV_VITE_MIDDLEWARE_WEB_URL = alamat web middleware AI dev.
+#   DEV_VPS_APP_DIR   folder aplikasi di VPS, berisi .env.docker dengan alamat backend dev
+#                     (mis. /root/app/luma-frontend-dev)
 # Push ke GHCR memakai GITHUB_TOKEN bawaan — tidak perlu secret tambahan.
 
 name: Dev - Frontend CI/CD
@@ -30,9 +30,6 @@ concurrency:
 
 env:
   IMAGE_NAME: ghcr.io/asmi-official/luma-frondend-projek
-  # backend dev yang dipakai frontend dev (ditanam saat build)
-  VITE_API_BASE_URL: https://luma-backend-dev.athenastudio.my.id/api
-  VITE_MIDDLEWARE_WEB_URL: ${{ vars.DEV_VITE_MIDDLEWARE_WEB_URL }}
 
 jobs:
   # -------------------------------------------------------------------------------------------
@@ -92,9 +89,6 @@ jobs:
           tags: |
             ${{ env.IMAGE_NAME }}:dev
             ${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.sha_tag }}
-          build-args: |
-            VITE_API_BASE_URL=${{ env.VITE_API_BASE_URL }}
-            VITE_MIDDLEWARE_WEB_URL=${{ env.VITE_MIDDLEWARE_WEB_URL }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -165,6 +159,7 @@ jobs:
           script: |
             set -e
             cd "$APP_DIR"
+            test -f .env.docker || { echo ".env.docker belum ada di $APP_DIR (alamat backend, lihat .env.docker.example)"; exit 1; }
             # Variabel compose environment dev — container luma-frontend, port 127.0.0.1:4021.
             printf 'IMAGE_TAG=%s\nCONTAINER_PREFIX=luma\nFRONTEND_PORT=4021\n' "$IMAGE_TAG" > .env
             docker network inspect proxy-net >/dev/null 2>&1 || docker network create proxy-net

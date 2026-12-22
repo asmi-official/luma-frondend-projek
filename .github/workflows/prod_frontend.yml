@@ -3,7 +3,7 @@
 #   Pull request ke production -> CI saja: typecheck + build + cek Dockerfile bisa di-build.
 #                                 Tidak ada yang di-push/deploy — PR gagal = jangan di-merge.
 #   Push tag rilis vX.Y.Z      -> pastikan commit tag ada di branch `production`, lalu CI, build
-#                                 image (alamat API production) & push ke GHCR (tag vX.Y.Z), deploy ke
+#                                 image & push ke GHCR (tag vX.Y.Z), deploy ke
 #                                 VPS prod, dan buat GitHub Release.
 #
 # Cara rilis (setelah PR main -> production di-merge):
@@ -12,8 +12,8 @@
 #
 # Secrets: dev & prod ada di VPS yang sama, jadi koneksi SSH memakai secret dev yang sudah ada
 # (DEV_VPS_HOST, DEV_VPS_USER, DEV_VPS_SSH_KEY, DEV_VPS_PORT). Khusus prod cukup 1 secret:
-#   PROD_VPS_APP_DIR   folder aplikasi prod di VPS (mis. /root/app/luma-frontend-prod)
-# Variables (opsional): PROD_VITE_MIDDLEWARE_WEB_URL = alamat web middleware AI production.
+#   PROD_VPS_APP_DIR   folder aplikasi prod di VPS, berisi .env.docker dengan alamat backend production
+#                      (mis. /root/app/luma-frontend-prod)
 # Push ke GHCR memakai GITHUB_TOKEN bawaan — tidak perlu secret tambahan.
 
 name: Prod - Frontend CI/CD
@@ -31,9 +31,6 @@ concurrency:
 
 env:
   IMAGE_NAME: ghcr.io/asmi-official/luma-frondend-projek
-  # backend production yang dipakai frontend production (ditanam saat build)
-  VITE_API_BASE_URL: https://luma-backend.athenastudio.my.id/api
-  VITE_MIDDLEWARE_WEB_URL: ${{ vars.PROD_VITE_MIDDLEWARE_WEB_URL }}
 
 jobs:
   # -------------------------------------------------------------------------------------------
@@ -115,9 +112,6 @@ jobs:
           push: ${{ github.event_name == 'push' }}
           # Prod murni berdasarkan versi: 1 tag = 1 image (v0.0.1, v0.0.2, ...), tidak ada `latest`.
           tags: ${{ env.IMAGE_NAME }}:${{ github.event_name == 'push' && github.ref_name || 'pr-check' }}
-          build-args: |
-            VITE_API_BASE_URL=${{ env.VITE_API_BASE_URL }}
-            VITE_MIDDLEWARE_WEB_URL=${{ env.VITE_MIDDLEWARE_WEB_URL }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -185,6 +179,7 @@ jobs:
           script: |
             set -e
             cd "$APP_DIR"
+            test -f .env.docker || { echo ".env.docker belum ada di $APP_DIR (alamat backend, lihat .env.docker.example)"; exit 1; }
             # Variabel compose environment prod — container luma-prod-frontend, port 127.0.0.1:4020,
             # supaya tidak bentrok dengan dev di VPS yang sama.
             printf 'IMAGE_TAG=%s\nCONTAINER_PREFIX=luma-prod\nFRONTEND_PORT=4020\n' "$IMAGE_TAG" > .env

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { api } from '../lib/axios'
+import { runtimeEnv } from '../lib/runtimeEnv'
 
 export const AI_CONNECTOR_QUERY_KEY = ['ai-connector']
 
@@ -191,7 +192,7 @@ export function useDeleteMiddlewareKey() {
 }
 
 /** Web address of Middleware AI, where the Owner signs in and creates the secret key (optional) */
-export const MIDDLEWARE_WEB_URL = (import.meta.env.VITE_MIDDLEWARE_WEB_URL as string | undefined)?.replace(/\/+$/, '') || null
+export const MIDDLEWARE_WEB_URL = runtimeEnv('VITE_MIDDLEWARE_WEB_URL')?.replace(/\/+$/, '') || null
 
 /** WebSocket URL of the sign-in screen, on the same host as the API */
 export function aiLoginScreenUrl(vncPath: string) {

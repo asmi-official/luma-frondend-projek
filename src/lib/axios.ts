@@ -1,8 +1,9 @@
 import axios from 'axios'
 import { clearAuthTokens, getAccessToken, getRefreshToken, setAccessToken } from './authToken'
+import { runtimeEnv } from './runtimeEnv'
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api',
+  baseURL: runtimeEnv('VITE_API_BASE_URL') ?? '/api',
   timeout: 10000,
 })
 
