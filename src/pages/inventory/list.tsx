@@ -1,4 +1,3 @@
-import Button from '@mui/material/Button'
 import PageHeader from '../../components/global/PageHeader'
 import ListToolbar, { ToolbarSearch, ToolbarExportButton } from '../../components/global/ListToolbar'
 import { useCallback, useState } from 'react'
@@ -24,7 +23,6 @@ import InventoryDetailDrawer from '../../components/inventory/InventoryDetailDra
 import InventoryTableRow from '../../components/inventory/InventoryTableRow'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
-import PlusIcon from '../../icon/PlusIcon'
 import { downloadCsv } from '../../utils/csv'
 import { formatAdjustedQuantity, STATUS_DOCUMENTS, STOCK_ADJUSTMENT_TYPES } from './types'
 

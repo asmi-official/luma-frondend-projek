@@ -1,4 +1,3 @@
-import Button from '@mui/material/Button'
 import PageHeader from '../../../components/global/PageHeader'
 import { useEffect, useRef, useState } from 'react'
 import { useDeleteFlexParam, useInfiniteFlexParams } from '../../../api/flexParams'
@@ -9,7 +8,6 @@ import ConfirmDeleteModal from '../../../components/global/ConfirmDeleteModal'
 import DashboardLayout from '../../../components/global/DashboardLayout'
 import BoxIcon from '../../../icon/BoxIcon'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
-import PlusIcon from '../../../icon/PlusIcon'
 import { useAuthStore } from '../../../store/authStore'
 import type { Category, CategoryFormValues } from './types'
 

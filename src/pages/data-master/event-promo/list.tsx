@@ -1,4 +1,3 @@
-import Button from "@mui/material/Button";
 import ListToolbar, { ToolbarSearch } from "../../../components/global/ListToolbar";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -16,7 +15,6 @@ import FilterDropdown, {
   type FilterDropdownOption,
 } from "../../../components/global/FilterDropdown";
 import Pagination from "../../../components/global/Pagination";
-import DynamicLucideIcon from "../../../icon/DynamicLucideIcon";
 import PageHeader from "../../../components/global/PageHeader";
 import { PROMO_STATUSES, type PromoStatus } from "./types";
 

@@ -16,7 +16,6 @@ import DashboardLayout from "../../components/global/DashboardLayout";
 import FilterDropdown, {
   type FilterDropdownOption,
 } from "../../components/global/FilterDropdown";
-import DynamicLucideIcon from "../../icon/DynamicLucideIcon";
 import PageHeader from "../../components/global/PageHeader";
 
 const PAGE_SIZE = 15;

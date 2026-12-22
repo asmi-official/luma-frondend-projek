@@ -16,7 +16,6 @@ import PaymentMethodRow from '../../../components/data-master/payment-methods/Pa
 import StatCard from '../../../components/data-master/role-management/StatCard'
 import DashboardLayout from '../../../components/global/DashboardLayout'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
-import PlusIcon from '../../../icon/PlusIcon'
 import { useAuthStore } from '../../../store/authStore'
 import type { PaymentMethodFormValues } from './types'
 

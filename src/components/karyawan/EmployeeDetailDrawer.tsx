@@ -1,9 +1,7 @@
 import Drawer from "@mui/material/Drawer";
 import Button from "@mui/material/Button";
 import CloseIcon from "../../icon/CloseIcon";
-import DynamicLucideIcon from "../../icon/DynamicLucideIcon";
 import { StatusBadge } from "../cabang/StatusBadge";
-import { useNavigate } from "react-router-dom";
 import type { Employee } from "../../api/karyawan";
 
 type EmployeeDetailDrawerProps = {
@@ -27,7 +25,6 @@ export default function EmployeeDetailDrawer({
   onToggleActive,
   onEdit,
 }: EmployeeDetailDrawerProps) {
-  const navigate = useNavigate();
   return (
     <Drawer
       anchor="right"
