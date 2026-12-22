@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
-import type { ContentCategory, ContentMediaType, MarketingContent, MarketingContentStatus } from '../pages/pemasaran/types'
+import type { ContentCategory, ContentMediaType, MarketingContent, MarketingContentStatus, SceneMusicLevel, StoryTemplate } from '../pages/pemasaran/types'
 
 export const MARKETING_CONTENT_QUERY_KEY = ['marketing-contents']
 export const CONTENT_CATEGORY_QUERY_KEY = ['marketing-content-categories']
@@ -104,8 +104,11 @@ export type GenerateContentPayload = {
   reference_asset_ids: string[]
   publish_at: string | null
   media_type: ContentMediaType
-  /** video only: 8, 16 or 24 */
+  /** video only: 8 to 60 */
   duration_sec: number | null
+  story_template: StoryTemplate | null
+  with_text_overlay: boolean
+  with_music: boolean
 }
 
 export async function generateContent(payload: GenerateContentPayload) {
@@ -130,6 +133,11 @@ type ContentAction =
   | { action: 'caption'; id: string; caption: string }
   | { action: 'approve' | 'reject' | 'delete'; id: string }
   | { action: 'regenerate'; id: string; prompt?: string }
+  /** video: make only the failed / missing scenes, then join again */
+  | { action: 'resume'; id: string }
+  /** video: new on-screen text or backsound level only re-joins; a new dialog remakes that scene's clip */
+  | { action: 'scene-update'; id: string; sceneId: string; on_screen_text?: string; dialog?: string; music_level?: SceneMusicLevel }
+  | { action: 'scene-regenerate'; id: string; sceneId: string }
 
 export async function runContentAction(input: ContentAction) {
   switch (input.action) {
@@ -142,6 +150,18 @@ export async function runContentAction(input: ContentAction) {
       return (await api.post<ApiResponse<MarketingContent>>(`/marketing-contents/${input.id}/regenerate`, { prompt: input.prompt })).data
     case 'delete':
       return (await api.delete<ApiResponse<null>>(`/marketing-contents/${input.id}`)).data
+    case 'resume':
+      return (await api.post<ApiResponse<MarketingContent>>(`/marketing-contents/${input.id}/resume`)).data
+    case 'scene-update':
+      return (
+        await api.put<ApiResponse<MarketingContent>>(`/marketing-contents/${input.id}/scenes/${input.sceneId}`, {
+          on_screen_text: input.on_screen_text,
+          dialog: input.dialog,
+          music_level: input.music_level,
+        })
+      ).data
+    case 'scene-regenerate':
+      return (await api.post<ApiResponse<MarketingContent>>(`/marketing-contents/${input.id}/scenes/${input.sceneId}/regenerate`)).data
   }
 }
 

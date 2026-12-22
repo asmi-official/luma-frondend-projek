@@ -1,12 +1,13 @@
 import Button from '@mui/material/Button'
 import Drawer from '@mui/material/Drawer'
 import TextField from '@mui/material/TextField'
-import { Check, Download, Loader2, RefreshCw, Trash2, X } from 'lucide-react'
+import { Check, Download, Loader2, Play, RefreshCw, Trash2, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useContentAction } from '../../api/marketingContents'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { MARKETING_CONTENT_STATUSES, PUBLICATION_STATUSES, type MarketingContent } from '../../pages/pemasaran/types'
 import AssetThumb from './AssetThumb'
+import ContentScenesPanel from './ContentScenesPanel'
 import { dialogInputSx } from './formStyles'
 
 const buttonSx = {
@@ -52,6 +53,11 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
   const isRunning = content.status === 'queued' || content.status === 'generating'
   const isReviewable = ['draft', 'approved', 'rejected'].includes(content.status)
   const captionChanged = caption.trim() !== (content.caption ?? '').trim()
+  const isVideo = content.media_type === 'video'
+  const scenes = content.scenes ?? []
+  const scenesDone = scenes.filter((scene) => scene.status === 'done').length
+  // video yang berhenti di tengah (mis. kuota habis): adegan yang sudah jadi disimpan, sisanya bisa dilanjutkan
+  const canResume = isVideo && !isRunning && scenes.length > 0 && scenesDone < scenes.length
 
   const run = (input: Parameters<typeof action.mutate>[0], message: { title: string; description: string }, closeAfter = false) => {
     setError(null)
@@ -104,10 +110,16 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
           {isRunning ? (
             <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-2xl bg-[#f7f8fc] text-center">
               <Loader2 size={28} className="animate-spin text-[#4e5bd6]" />
-              <p className="text-sm font-medium text-[#20242d]">{content.status === 'queued' ? 'Menunggu antrean AI...' : 'AI sedang membuat konten...'}</p>
+              <p className="text-sm font-medium text-[#20242d]">
+                {content.status === 'queued'
+                  ? 'Menunggu antrean AI...'
+                  : isVideo && scenes.length > 0
+                    ? `AI membuat adegan ${Math.min(scenesDone + 1, scenes.length)} dari ${scenes.length}...`
+                    : 'AI sedang membuat konten...'}
+              </p>
               <p className="max-w-xs text-xs text-[#8f99a7]">
-                {content.media_type === 'video'
-                  ? `Video ${content.duration_sec ?? 8} detik butuh sekitar ${((content.duration_sec ?? 8) / 8) * 3} menit. Halaman ini diperbarui sendiri.`
+                {isVideo
+                  ? `Video ${content.duration_sec ?? 8} detik dibuat per adegan (±1–3 menit per adegan), lalu disambung. Halaman ini diperbarui sendiri.`
                   : 'Biasanya kurang dari 2 menit. Halaman ini diperbarui sendiri.'}
               </p>
             </div>
@@ -131,6 +143,15 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
                 <img src={content.result_url} alt="Gambar konten" className="mx-auto max-h-[560px] w-auto object-contain" />
               </a>
             ))
+          )}
+
+          {isVideo && (
+            <ContentScenesPanel
+              content={content}
+              locked={isRunning}
+              busy={action.isPending}
+              onAction={(input, message) => run(input, message)}
+            />
           )}
 
           {isReviewable && (
@@ -245,7 +266,11 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
                 sx={dialogInputSx}
                 fullWidth
               />
-              <p className="text-xs text-[#8f99a7]">Referensi, ukuran, dan kategori tetap sama. Gambar lama diganti setelah gambar baru jadi.</p>
+              <p className="text-xs text-[#8f99a7]">
+                {isVideo
+                  ? `Storyboard dan semua ${scenes.length || ''} adegan dibuat ulang dari awal (memakai kuota video sebanyak jumlah adegan). Untuk mengganti satu adegan saja, pakai Buat ulang adegan.`
+                  : 'Referensi, ukuran, dan kategori tetap sama. Gambar lama diganti setelah gambar baru jadi.'}
+              </p>
             </div>
           )}
 
@@ -283,6 +308,22 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
               Unduh
             </Button>
           )}
+          {canResume && (
+            <Button
+              variant="contained"
+              disabled={action.isPending}
+              startIcon={<Play size={16} />}
+              onClick={() =>
+                run(
+                  { action: 'resume', id: content.id },
+                  { title: 'Video dilanjutkan', description: `${scenes.length - scenesDone} adegan yang belum jadi dibuat, lalu video disambung.` },
+                )
+              }
+              sx={{ ...buttonSx, bgcolor: '#4e5bd6', '&:hover': { bgcolor: '#3f4bc0', boxShadow: 'none' } }}
+            >
+              Lanjutkan ({scenes.length - scenesDone} adegan)
+            </Button>
+          )}
           {!isRunning && (
             <Button
               variant="outlined"
@@ -298,7 +339,7 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
               }
               sx={{ ...buttonSx, borderColor: '#4e5bd6', color: '#4e5bd6' }}
             >
-              {isRegenerating ? 'Kirim ke AI' : 'Buat Ulang'}
+              {isRegenerating ? 'Kirim ke AI' : isVideo ? 'Buat Ulang Semua' : 'Buat Ulang'}
             </Button>
           )}
           {isReviewable && content.status !== 'rejected' && (

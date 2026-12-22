@@ -1,4 +1,4 @@
-import { FolderOpen } from 'lucide-react'
+import { FolderOpen, Megaphone } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useCompanyDetail } from '../../api/companies'
@@ -33,6 +33,7 @@ import WandSparklesIcon from '../../icon/WandSparklesIcon'
 type IconComponent = (props: { size?: number; className?: string }) => React.JSX.Element
 
 const FolderOpenIcon: IconComponent = (props) => <FolderOpen {...props} />
+const MegaphoneIcon: IconComponent = (props) => <Megaphone {...props} />
 
 const iconByLabel: Record<string, IconComponent> = {
   Dashboard: LayoutGridIcon,
@@ -44,6 +45,7 @@ const iconByLabel: Record<string, IconComponent> = {
   'Data Master': FolderCogIcon,
   'Luma AI': WandSparklesIcon,
   'AI Connect': PlugZapIcon,
+  Pemasaran: MegaphoneIcon,
   'Brief & Aset': FileTextIcon,
   'Pustaka Aset': FolderOpenIcon,
   Konten: ImagesIcon,
@@ -156,16 +158,18 @@ const defaultMenuTree: {
             { id: 'payment', label: 'Metode Pembayaran', to: '/data-master/metode-pembayaran', icon: CreditCardIcon, children: [] },
           ],
         },
-      ],
-    },
-    {
-      id: 'marketing',
-      title: 'Pemasaran',
-      items: [
-        { id: 'marketing-brief', label: 'Brief & Aset', to: '/pemasaran/brief', icon: FileTextIcon, children: [] },
-        { id: 'marketing-content', label: 'Konten', to: '/pemasaran/konten', icon: ImagesIcon, children: [] },
-        { id: 'marketing-schedule', label: 'Jadwal Tayang', to: '/pemasaran/jadwal', icon: CalendarClockIcon, children: [] },
-        { id: 'marketing-social', label: 'Akun Sosial Media', to: '/pemasaran/akun-sosial-media', icon: Share2Icon, children: [] },
+        {
+          id: 'marketing',
+          label: 'Pemasaran',
+          to: '/pemasaran',
+          icon: MegaphoneIcon,
+          children: [
+            { id: 'marketing-brief', label: 'Brief & Aset', to: '/pemasaran/brief', icon: FileTextIcon, children: [] },
+            { id: 'marketing-content', label: 'Konten', to: '/pemasaran/konten', icon: ImagesIcon, children: [] },
+            { id: 'marketing-schedule', label: 'Jadwal Tayang', to: '/pemasaran/jadwal', icon: CalendarClockIcon, children: [] },
+            { id: 'marketing-social', label: 'Akun Sosial Media', to: '/pemasaran/akun-sosial-media', icon: Share2Icon, children: [] },
+          ],
+        },
       ],
     },
     {
@@ -276,7 +280,27 @@ function buildMenuTree(flexParams: FlexParam[]) {
     items: (childrenByHeaderId.get(row.id) ?? []).map(toMenuNode),
   }))
 
-  return { standaloneItems, groups }
+  return { standaloneItems, groups: nestMarketingInBusiness(groups) }
+}
+
+// PEMASARAN is its own root section in the database (role permissions point at its menus), but the sidebar
+// shows it as a "Pemasaran" dropdown under BISNIS, like Data Master.
+function nestMarketingInBusiness(groups: MenuGroup[]) {
+  const marketing = groups.find((group) => group.title.toUpperCase() === 'PEMASARAN')
+  const business = groups.find((group) => group.title.toUpperCase() === 'BISNIS')
+  if (!marketing || !business) return groups
+
+  const marketingItem: MenuNode = {
+    id: marketing.id,
+    label: 'Pemasaran',
+    to: '/pemasaran',
+    icon: MegaphoneIcon,
+    children: marketing.items,
+  }
+
+  return groups
+    .filter((group) => group !== marketing)
+    .map((group) => (group === business ? { ...group, items: [...group.items, marketingItem] } : group))
 }
 
 function MenuLink({ item, isActive }: { item: MenuNode; isActive: boolean }) {

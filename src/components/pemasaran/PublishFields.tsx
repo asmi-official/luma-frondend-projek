@@ -3,9 +3,10 @@ import TextField from '@mui/material/TextField'
 import { Check, ImagePlus, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import {
+  STORY_TEMPLATES,
   VIDEO_DURATIONS,
+  type StoryTemplate,
   type ContentCategory,
-  type ContentMediaType,
   type MarketingAsset,
   type SocialAccount,
   postsAutomatically,
@@ -13,6 +14,7 @@ import {
 import AssetThumb from './AssetThumb'
 import { dialogInputSx } from './formStyles'
 import ReferencePickerDialog, { MAX_REFERENCES } from './ReferencePickerDialog'
+import type { MediaChoice } from './mediaChoice'
 
 /**
  * Fields shared by the publishing forms (Jadwal Tayang and Buat Konten): the accounts allowed to post, the caption
@@ -207,38 +209,65 @@ export function ReferencesField({ value, onChange }: { value: MarketingAsset[]; 
   )
 }
 
-/** Image or video; a video's length is one, two or three 8-second AI clips joined together */
-export function MediaTypeField({
-  mediaType,
-  duration,
-  onChange,
-}: {
-  mediaType: ContentMediaType
-  duration: number
-  onChange: (mediaType: ContentMediaType, duration: number) => void
-}) {
+/**
+ * Image or video. A video is made of 10-second AI clips joined together (the last one shorter, e.g. 45 = 4 × 10 + 5),
+ * following a story template, with each scene's on-screen text overlaid by Luma and an optional AI backsound.
+ */
+export function MediaTypeField({ value, onChange }: { value: MediaChoice; onChange: (value: MediaChoice) => void }) {
+  // klip Veo ±10 detik; adegan terakhir sisanya (30 = 3 × 10, 45 = 4 × 10 + 5, 60 = 6 × 10)
+  const clips = Math.ceil(value.duration / 10)
+  const lastClip = value.duration - (clips - 1) * 10
+  const set = (changes: Partial<MediaChoice>) => onChange({ ...value, ...changes })
   return (
     <div className="flex w-full flex-col gap-2">
       <div className="flex w-full flex-wrap gap-2">
-        <ChipButton selected={mediaType === 'image'} onClick={() => onChange('image', duration)}>
+        <ChipButton selected={value.mediaType === 'image'} onClick={() => set({ mediaType: 'image' })}>
           Gambar
         </ChipButton>
-        <ChipButton selected={mediaType === 'video'} onClick={() => onChange('video', duration)}>
+        <ChipButton selected={value.mediaType === 'video'} onClick={() => set({ mediaType: 'video' })}>
           Video
         </ChipButton>
       </div>
-      {mediaType === 'video' && (
+      {value.mediaType === 'video' && (
         <>
           <div className="flex w-full flex-wrap gap-2">
+            {(Object.keys(STORY_TEMPLATES) as StoryTemplate[]).map((template) => (
+              <ChipButton key={template} selected={value.storyTemplate === template} onClick={() => set({ storyTemplate: template })}>
+                {STORY_TEMPLATES[template].label}
+              </ChipButton>
+            ))}
+          </div>
+          <p className="text-xs leading-[1.5] text-[#8f99a7]">{STORY_TEMPLATES[value.storyTemplate].hint}</p>
+          <div className="flex w-full flex-wrap gap-2">
             {VIDEO_DURATIONS.map((seconds) => (
-              <ChipButton key={seconds} selected={duration === seconds} onClick={() => onChange('video', seconds)}>
+              <ChipButton key={seconds} selected={value.duration === seconds} onClick={() => set({ duration: seconds })}>
                 {seconds} detik
               </ChipButton>
             ))}
           </div>
+          <label className="flex items-center gap-2 text-sm text-[#20242d]">
+            <input
+              type="checkbox"
+              checked={value.withTextOverlay}
+              onChange={(event) => set({ withTextOverlay: event.target.checked })}
+              className="size-4 accent-[#4e5bd6]"
+            />
+            Tampilkan teks di layar (ditempel Luma di setiap adegan)
+          </label>
+          <label className="flex items-center gap-2 text-sm text-[#20242d]">
+            <input
+              type="checkbox"
+              checked={value.withMusic}
+              onChange={(event) => set({ withMusic: event.target.checked })}
+              className="size-4 accent-[#4e5bd6]"
+            />
+            Pakai backsound (musik dibuat AI sesuai suasana cerita)
+          </label>
           <p className="text-xs leading-[1.5] text-[#8f99a7]">
-            Dibuat AI per klip ±8–10 detik lalu disambung ({duration / 8} klip), jadi durasi akhirnya bisa sedikit lebih panjang. Tiap klip
-            memakai 1 kuota video harian akun Gemini dan butuh 1–3 menit. Format vertikal 9:16: Reels, TikTok, dan video Facebook.
+            {clips} adegan ({lastClip === 10 ? `${clips} × 10 detik` : `${clips - 1} × 10 detik + ${lastClip} detik`}), dibuat AI satu per satu lalu disambung. Ucapan tidak pernah dipotong, jadi durasi akhir bisa sedikit lebih panjang.
+            {value.withMusic && ' Backsound mengecil saat ada ucapan dan bisa diatur per adegan (penuh, pelan, tanpa musik).'}
+            Tiap adegan memakai 1 kuota video harian akun Gemini dan butuh 1–3 menit; bila kuota habis di tengah jalan, adegan yang sudah jadi
+            disimpan dan bisa dilanjutkan. Format vertikal 9:16.
           </p>
         </>
       )}

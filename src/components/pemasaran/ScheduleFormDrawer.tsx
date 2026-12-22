@@ -12,15 +12,16 @@ import { useSocialAccounts } from '../../api/socialAccount'
 import { getApiErrorMessage } from '../../lib/apiError'
 import {
   SCHEDULE_REPEAT_TYPES,
+  VIDEO_DURATIONS,
   WEEK_DAYS,
   type ContentCategory,
   type MarketingAsset,
-  type ContentMediaType,
   type MarketingSchedule,
   type ScheduleRepeatType,
 } from '../../pages/pemasaran/types'
 import { dialogInputSx } from './formStyles'
 import { MAX_REFERENCES } from './ReferencePickerDialog'
+import { DEFAULT_MEDIA_CHOICE, mediaChoicePayload } from './mediaChoice'
 import { AccountPicker, CategoryField, ChipButton, FieldLabel, MediaTypeField, ReferencesField, type CategoryValue } from './PublishFields'
 
 const MAX_TIMES = 6
@@ -65,8 +66,18 @@ export default function ScheduleFormDrawer({ target, onClose, onSaved }: Schedul
   const [endDate, setEndDate] = useState(editing?.end_date ?? '')
   const [category, setCategory] = useState<CategoryValue | null>((editing?.category as ContentCategory | null) ?? null)
   const [theme, setTheme] = useState(editing?.theme ?? '')
-  const [mediaType, setMediaType] = useState<ContentMediaType>(editing?.media_type ?? 'image')
-  const [duration, setDuration] = useState(editing?.duration_sec ?? 8)
+  const [media, setMedia] = useState(
+    editing
+      ? {
+          mediaType: editing.media_type,
+          // durasi lama di luar pilihan sekarang (30-60 detik) diganti bawaan
+          duration: VIDEO_DURATIONS.includes(editing.duration_sec ?? 0) ? (editing.duration_sec as number) : DEFAULT_MEDIA_CHOICE.duration,
+          storyTemplate: editing.story_template ?? DEFAULT_MEDIA_CHOICE.storyTemplate,
+          withTextOverlay: editing.with_text_overlay,
+          withMusic: editing.with_music,
+        }
+      : DEFAULT_MEDIA_CHOICE,
+  )
   const [references, setReferences] = useState<MarketingAsset[]>(
     (editing?.references ?? []).map((row) => row.asset).filter((asset): asset is NonNullable<typeof asset> => asset !== null) as MarketingAsset[],
   )
@@ -93,8 +104,7 @@ export default function ScheduleFormDrawer({ target, onClose, onSaved }: Schedul
         brief_id: briefId,
         ...('id' in category ? { category_id: category.id } : { category_name: category.inputValue }),
         theme: theme.trim(),
-        media_type: mediaType,
-        duration_sec: mediaType === 'video' ? duration : null,
+        ...mediaChoicePayload(media),
         repeat_type: repeatType,
         days_of_week: repeatType === 'weekly' ? days : [],
         publish_times: times,
@@ -192,14 +202,7 @@ export default function ScheduleFormDrawer({ target, onClose, onSaved }: Schedul
             <FieldLabel required hint="Berlaku untuk setiap konten yang dibuat jadwal ini.">
               Jenis Konten
             </FieldLabel>
-            <MediaTypeField
-              mediaType={mediaType}
-              duration={duration}
-              onChange={(type, seconds) => {
-                setMediaType(type)
-                setDuration(seconds)
-              }}
-            />
+            <MediaTypeField value={media} onChange={setMedia} />
           </div>
 
           <div className="flex w-full flex-col gap-2">

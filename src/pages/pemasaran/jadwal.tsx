@@ -34,7 +34,10 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const UPCOMING_DAYS = 7
 
 /** Upcoming posts and the schedules are separate tabs, so a long list of one never pushes the other out of sight */
-type PageTab = 'publications' | 'schedules'
+type PageTab = 'publications' | 'history' | 'schedules'
+
+// riwayat tayang: postingan yang sudah lewat jam tayangnya, maksimal rentang yang diizinkan API (±2 bulan)
+const HISTORY_DAYS = 60
 
 /** Status filter of the Tayang tab; "failed" also covers content the AI could not make or that was rejected */
 type PublicationFilter = 'all' | 'scheduled' | 'published' | 'failed' | 'skipped' | 'manual'
@@ -445,7 +448,12 @@ export default function MarketingSchedulePage() {
       to: new Date(now + UPCOMING_DAYS * DAY_MS).toISOString(),
     }
   })
-  const publications = useMarketingPublications(range)
+  const upcoming = useMarketingPublications(range)
+  const [historyRange] = useState(() => {
+    const now = Date.now()
+    return { from: new Date(now - HISTORY_DAYS * DAY_MS).toISOString(), to: new Date(now).toISOString() }
+  })
+  const history = useMarketingPublications(historyRange)
 
   const [tab, setTab] = useState<PageTab>('publications')
   const categories = useContentCategories()
@@ -473,10 +481,19 @@ export default function MarketingSchedulePage() {
   const closeToast = useCallback(() => setToast(null), [])
 
   const scheduleList = schedules.data?.data ?? []
-  const allPublications = useMemo(
-    () => (publications.data?.data ?? []).filter((publication) => publication.status !== 'cancelled'),
-    [publications.data],
+  const upcomingList = useMemo(() => (upcoming.data?.data ?? []).filter((publication) => publication.status !== 'cancelled'), [upcoming.data])
+  // riwayat: yang terbaru di atas
+  const historyList = useMemo(
+    () =>
+      (history.data?.data ?? [])
+        .filter((publication) => publication.status !== 'cancelled')
+        .sort((a, b) => new Date(b.scheduled_at).getTime() - new Date(a.scheduled_at).getTime()),
+    [history.data],
   )
+  // tab Akan Tayang & Riwayat memakai filter yang sama, datanya saja yang berbeda
+  const isHistory = tab === 'history'
+  const publications = isHistory ? history : upcoming
+  const allPublications = isHistory ? historyList : upcomingList
   const publicationCount = allPublications.length
 
   // kategori & pencarian dulu, lalu status: jumlah di tombol status mengikuti kategori & pencarian yang dipilih
@@ -531,11 +548,8 @@ export default function MarketingSchedulePage() {
   const publicationFiltered = publicationFilter !== 'all' || publicationCategory !== ALL_CATEGORIES || publicationSearch.trim() !== ''
   const scheduleFiltered = scheduleFilter !== 'all' || scheduleCategory !== ALL_CATEGORIES || scheduleSearch.trim() !== ''
   const tabs: { key: PageTab; label: string; count: number }[] = [
-    {
-      key: 'publications',
-      label: `Tayang ${UPCOMING_DAYS} Hari ke Depan`,
-      count: publicationCount,
-    },
+    { key: 'publications', label: `Akan Tayang (${UPCOMING_DAYS} hari)`, count: upcomingList.length },
+    { key: 'history', label: `Riwayat (${HISTORY_DAYS} hari)`, count: historyList.length },
     { key: 'schedules', label: 'Jadwal', count: scheduleList.length },
   ]
 
@@ -615,7 +629,7 @@ export default function MarketingSchedulePage() {
           ))}
         </div>
 
-        {tab === 'publications' && (
+        {(tab === 'publications' || tab === 'history') && (
           <section role="tabpanel" className="flex w-full flex-col gap-3">
             {publicationCount > 0 && (
               <>
@@ -664,9 +678,13 @@ export default function MarketingSchedulePage() {
             )}
             {!publications.isLoading && publicationCount === 0 && (
               <MarketingEmptyCard
-                icon="calendar-clock"
-                title="Belum ada tayang"
-                description="Konten disiapkan AI sebelum jam tayang (±2 jam bila semua akunnya Otomatis, ±24 jam bila ada akun Manual yang perlu disetujui) dan muncul di sini."
+                icon={isHistory ? 'history' : 'calendar-clock'}
+                title={isHistory ? 'Belum ada riwayat tayang' : 'Belum ada tayang'}
+                description={
+                  isHistory
+                    ? `Postingan yang sudah lewat jam tayangnya dalam ${HISTORY_DAYS} hari terakhir muncul di sini, lengkap dengan status dan link post.`
+                    : 'Konten disiapkan AI sebelum jam tayang (±2 jam bila semua akunnya Otomatis, ±24 jam bila ada akun Manual yang perlu disetujui) dan muncul di sini.'
+                }
               />
             )}
             {groupedPublications.map(([key, items]) => (

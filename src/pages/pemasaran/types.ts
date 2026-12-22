@@ -155,8 +155,60 @@ type ContentParam = { id: string; value_param: string; description: string | nul
 /** image = one picture; video = AI clips of about 8 seconds (Veo through the business's Gemini account), joined */
 export type ContentMediaType = 'image' | 'video'
 
-/** Video lengths: one, two or three 8-second clips (each uses one video of the Gemini account's daily quota) */
-export const VIDEO_DURATIONS = [8, 16, 24]
+/**
+ * Video lengths: 30 to 60 seconds so every video follows the same full story. Made of ±10-second Veo clips, the last
+ * one shorter (30 = 3 × 10, 45 = 4 × 10 + 5, 60 = 6 × 10); one quota video per clip
+ */
+export const VIDEO_DURATIONS = [30, 45, 60]
+
+/** drama_dialog = short drama with recurring characters who talk; product_showcase = cinematic product shots with a narrator */
+export type StoryTemplate = 'drama_dialog' | 'product_showcase'
+
+export const STORY_TEMPLATES: Record<StoryTemplate, { label: string; hint: string }> = {
+  drama_dialog: { label: 'Drama singkat (dialog)', hint: 'Tokoh berdialog: hook, masalah, produk, reaksi, ajakan beli' },
+  product_showcase: { label: 'Showcase produk', hint: 'Sinematik produk tanpa tokoh, dengan narasi' },
+}
+
+export type ContentSceneStatus = 'pending' | 'generating' | 'done' | 'failed'
+
+export const CONTENT_SCENE_STATUSES: Record<ContentSceneStatus, { label: string; bg: string; border: string; text: string }> = {
+  pending: { label: 'Belum dibuat', bg: '#f5f6f7', border: '#d9dde2', text: '#6a7789' },
+  generating: { label: 'Sedang dibuat', bg: '#edeffb', border: '#c9cef3', text: '#4e5bd6' },
+  done: { label: 'Jadi', bg: '#e7f4ec', border: '#c8e9d4', text: '#149042' },
+  failed: { label: 'Gagal', bg: '#fdedef', border: '#f2c7ce', text: '#c83e50' },
+}
+
+/** How loud the video's backsound is in a scene; changing it only re-joins the video (no AI quota) */
+export type SceneMusicLevel = 'full' | 'soft' | 'none'
+
+export const SCENE_MUSIC_LEVELS: Record<SceneMusicLevel, { label: string; hint: string }> = {
+  full: { label: 'Musik penuh', hint: 'Tanpa ucapan: pembuka, close-up produk, ajakan beli' },
+  soft: { label: 'Musik pelan', hint: 'Ada ucapan: musik di bawah suara supaya tetap jelas' },
+  none: { label: 'Tanpa musik', hint: 'Hening untuk momen yang lebih kuat, mis. adegan sedih atau jeda dramatis' },
+}
+
+/** One scene (AI clip) of a video content; the clips are joined into the final video that gets posted */
+export type MarketingContentScene = {
+  id: string
+  position: number
+  /** its role in the story, e.g. "Hook", "Ajakan beli" */
+  title: string
+  duration_sec: number
+  visual: string | null
+  dialog: string | null
+  /** KARAKTER, TEMAN, NARATOR, ... */
+  speaker: string | null
+  /** overlaid by the backend on the final video */
+  on_screen_text: string | null
+  /** the brief's product photo is given to the video AI */
+  uses_product: boolean
+  music_level: SceneMusicLevel
+  status: ContentSceneStatus
+  attempts: number
+  clip_url: string | null
+  error: string | null
+  finished_at: string | null
+}
 
 /** A promo image + caption made by the AI from a brief, copying the editing style of the reference assets */
 export type MarketingContent = {
@@ -181,6 +233,17 @@ export type MarketingContent = {
   duration_sec: number | null
   /** video: a frame used as its preview */
   thumbnail_url: string | null
+  story_template: StoryTemplate | null
+  /** video: on-screen text of each scene is overlaid on the final video */
+  with_text_overlay: boolean
+  /** video: an AI-made instrumental backsound under the whole video, its level set per scene */
+  with_music: boolean
+  /** video: the backsound file (made once, reused when the video is joined again) */
+  music_url: string | null
+  /** video: characters & style pasted into every scene prompt so the look stays the same between clips */
+  consistency_guide: { characters: Record<string, string>; style: string; call_to_action: string | null } | null
+  /** video: its scenes in order (empty for images) */
+  scenes?: MarketingContentScene[]
   /** the editing style the AI read from the references (without colors) */
   style_notes: string | null
   image_prompt: string | null
@@ -261,6 +324,9 @@ export type MarketingSchedule = {
   theme: string | null
   media_type: ContentMediaType
   duration_sec: number | null
+  story_template: StoryTemplate | null
+  with_text_overlay: boolean
+  with_music: boolean
   repeat_type: ScheduleRepeatType
   days_of_week: number[]
   /** "HH:MM" WIB */

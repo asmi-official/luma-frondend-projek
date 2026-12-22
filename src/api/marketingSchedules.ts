@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { MARKETING_CONTENT_QUERY_KEY, CONTENT_CATEGORY_QUERY_KEY } from './marketingContents'
-import type { ContentMediaType, MarketingPublication, MarketingSchedule, ScheduleRepeatType } from '../pages/pemasaran/types'
+import type { ContentMediaType, MarketingPublication, MarketingSchedule, ScheduleRepeatType, StoryTemplate } from '../pages/pemasaran/types'
 
 export const MARKETING_SCHEDULE_QUERY_KEY = ['marketing-schedules']
 export const MARKETING_PUBLICATION_QUERY_KEY = ['marketing-publications']
@@ -34,8 +34,11 @@ export type MarketingSchedulePayload = {
   category_name?: string
   theme: string
   media_type: ContentMediaType
-  /** video only: 8, 16 or 24 */
+  /** video only: 8 to 60 */
   duration_sec: number | null
+  story_template: StoryTemplate | null
+  with_text_overlay: boolean
+  with_music: boolean
   repeat_type: ScheduleRepeatType
   days_of_week: number[]
   publish_times: string[]

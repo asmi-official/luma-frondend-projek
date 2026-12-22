@@ -8,9 +8,10 @@ import { useMarketingBriefs } from '../../api/marketingBrief'
 import { useContentCategories, useGenerateContent } from '../../api/marketingContents'
 import { useSocialAccounts } from '../../api/socialAccount'
 import { getApiErrorMessage } from '../../lib/apiError'
-import type { ContentMediaType, MarketingAsset, MarketingContent } from '../../pages/pemasaran/types'
+import type { MarketingAsset, MarketingContent } from '../../pages/pemasaran/types'
 import { dialogInputSx } from './formStyles'
 import { MAX_REFERENCES } from './ReferencePickerDialog'
+import { DEFAULT_MEDIA_CHOICE, mediaChoicePayload } from './mediaChoice'
 import { AccountPicker, CategoryField, ChipButton, FieldLabel, MediaTypeField, ReferencesField, type CategoryValue } from './PublishFields'
 
 /** "YYYY-MM-DDTHH:MM" in WIB, the value a datetime-local input shows */
@@ -43,8 +44,7 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
   const [accountIds, setAccountIds] = useState<string[]>([])
   const [category, setCategory] = useState<CategoryValue | null>(null)
   const [prompt, setPrompt] = useState('')
-  const [mediaType, setMediaType] = useState<ContentMediaType>('image')
-  const [duration, setDuration] = useState(8)
+  const [media, setMedia] = useState(DEFAULT_MEDIA_CHOICE)
   const [references, setReferences] = useState<MarketingAsset[]>([])
   const [publishLater, setPublishLater] = useState(false)
   const [publishAt, setPublishAt] = useState(() => wibInputValue(new Date(Date.now() + 60 * 60 * 1000)))
@@ -70,8 +70,7 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
         reference_asset_ids: references.map((asset) => asset.id),
         // the input is WIB wall time
         publish_at: publishLater ? new Date(`${publishAt}:00+07:00`).toISOString() : null,
-        media_type: mediaType,
-        duration_sec: mediaType === 'video' ? duration : null,
+        ...mediaChoicePayload(media),
       },
       {
         onSuccess: ({ data }) => onQueued(data),
@@ -145,14 +144,7 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
 
           <div className="flex w-full flex-col gap-2">
             <FieldLabel required>Jenis Konten</FieldLabel>
-            <MediaTypeField
-              mediaType={mediaType}
-              duration={duration}
-              onChange={(type, seconds) => {
-                setMediaType(type)
-                setDuration(seconds)
-              }}
-            />
+            <MediaTypeField value={media} onChange={setMedia} />
           </div>
 
           <div className="flex w-full flex-col gap-2">
