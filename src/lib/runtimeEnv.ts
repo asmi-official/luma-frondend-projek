@@ -5,7 +5,7 @@ type RuntimeEnv = {
 
 declare global {
   interface Window {
-    /** set by /env.js, which the container writes from .env.docker on the VPS every time it starts */
+    /** set by /env.js, which nginx answers from .env.docker on the VPS (see Dockerfile) */
     __ENV__?: RuntimeEnv
   }
 }
