@@ -236,17 +236,20 @@ export default function InventoryList() {
                 />
               }
             >
-              <FilterDropdown
-                allLabel="Semua Cabang"
-                icon="store"
-                searchPlaceholder="Cari cabang..."
-                options={companyOptions}
-                value={companyId}
-                onChange={(value) => {
-                  setCompanyId(value)
-                  resetPage()
-                }}
-              />
+              {/* Nothing to choose when the user may manage only one branch */}
+              {companyOptions.length > 1 && (
+                <FilterDropdown
+                  allLabel="Semua Cabang"
+                  icon="store"
+                  searchPlaceholder="Cari cabang..."
+                  options={companyOptions}
+                  value={companyId}
+                  onChange={(value) => {
+                    setCompanyId(value)
+                    resetPage()
+                  }}
+                />
+              )}
 
               <FilterDropdown
                 allLabel="Semua Jenis"

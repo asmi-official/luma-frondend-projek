@@ -267,14 +267,17 @@ export default function ExpenseList() {
 
           <FilterDropdown allLabel="Semua Status" icon="circle-dot" options={STATUS_OPTIONS} value={status} onChange={resetPage(setStatus)} />
 
-          <FilterDropdown
-            allLabel="Semua Cabang"
-            icon="store"
-            searchPlaceholder="Cari cabang..."
-            options={branchOptions}
-            value={branchId}
-            onChange={resetPage(setBranchId)}
-          />
+          {/* Nothing to choose when the user may manage only one branch */}
+          {branchOptions.length > 1 && (
+            <FilterDropdown
+              allLabel="Semua Cabang"
+              icon="store"
+              searchPlaceholder="Cari cabang..."
+              options={branchOptions}
+              value={branchId}
+              onChange={resetPage(setBranchId)}
+            />
+          )}
 
           <ToolbarExportButton onClick={() => setIsExportOpen(true)} />
         </ListToolbar>

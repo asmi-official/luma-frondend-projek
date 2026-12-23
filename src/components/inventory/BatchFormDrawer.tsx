@@ -21,6 +21,9 @@ const PRODUCT_SEARCH_LIMIT = 20
 
 const fieldSx = {
   ...textFieldSx,
+  // A filled-in branch that cannot be changed must not look like a placeholder
+  '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: '#6a7789' },
+  '& .MuiOutlinedInput-root.Mui-disabled': { backgroundColor: '#f6f7f8' },
   '& .MuiOutlinedInput-input': { padding: '12px', lineHeight: 1.4, height: 'auto' },
   '& .MuiFormHelperText-root': { mx: 0 },
 }
@@ -122,7 +125,9 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
   const { units, isError: isUnitsError } = useUnits()
   const { data: companiesData } = useCabangs({ sort: 'company_name', order: 'asc', limit: 100 })
   const companies = companiesData?.data ?? []
-  const headOfficeId = companies.find((company) => !company.company_cabang)?.id ?? ''
+  // The head office, or the only branch of an employee who may not manage the head office
+  const defaultCompanyId =
+    (companies.find((company) => !company.company_cabang) ?? (companies.length === 1 ? companies[0] : undefined))?.id ?? ''
   const createMutation = useCreateInventoryBatch()
   const updateMutation = useUpdateInventoryBatch()
   const isSaving = createMutation.isPending || updateMutation.isPending
@@ -207,7 +212,7 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
     if (batch) updateMutation.mutate({ id: batch.id, name, stock, items }, options)
     else {
       createMutation.mutate(
-        { company_id: values.companyId || headOfficeId, name, unit_id: values.unitId, stock, items },
+        { company_id: values.companyId || defaultCompanyId, name, unit_id: values.unitId, stock, items },
         options,
       )
     }
@@ -249,15 +254,15 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
         <Controller
           control={control}
           name="companyId"
-          rules={{ validate: (value) => (value || headOfficeId ? true : 'Cabang wajib diisi') }}
+          rules={{ validate: (value) => (value || defaultCompanyId ? true : 'Cabang wajib diisi') }}
           render={({ field, fieldState }) => (
             <FormField label="Cabang" required helperText={batch ? 'Tidak bisa diubah setelah dibuat' : undefined}>
               <TextField
                 {...field}
                 select
-                // The head office is the default; the value must be among the options, which load later
-                value={companies.length > 0 ? field.value || headOfficeId : ''}
-                disabled={Boolean(batch)}
+                // The value must be among the options, which load later
+                value={companies.length > 0 ? field.value || defaultCompanyId : ''}
+                disabled={Boolean(batch) || companies.length === 1}
                 error={!!fieldState.error}
                 helperText={fieldState.error?.message}
                 sx={fieldSx}

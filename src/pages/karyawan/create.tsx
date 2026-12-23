@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../../components/global/DashboardLayout";
@@ -7,13 +7,14 @@ import KaryawanForm from "../../components/karyawan/KaryawanForm";
 import { useKaryawanRoles } from "../../components/karyawan/useKaryawanRoles";
 import { useCabangs } from "../../api/cabang";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { useOnlyBranch } from "../../hooks/useOnlyBranch";
 import { useCreateKaryawan } from "../../api/karyawan";
 import { getApiErrorMessage } from "../../lib/apiError";
 import type { KaryawanFormValues } from "./types";
 
 export default function KaryawanCreate() {
   const navigate = useNavigate();
-  const { control, handleSubmit } = useForm<KaryawanFormValues>({
+  const { control, handleSubmit, setValue, getValues } = useForm<KaryawanFormValues>({
     defaultValues: {
       namaLengkap: "",
       email: "",
@@ -27,6 +28,11 @@ export default function KaryawanCreate() {
       password: "",
     },
   });
+  const onlyBranch = useOnlyBranch();
+  useEffect(() => {
+    if (onlyBranch && !getValues("cabangId")) setValue("cabangId", onlyBranch.id);
+  }, [onlyBranch, getValues, setValue]);
+
   const [branchSearch, setBranchSearch] = useState("");
   const [roleSearch, setRoleSearch] = useState("");
   const debouncedBranchSearch = useDebouncedValue(branchSearch.trim());

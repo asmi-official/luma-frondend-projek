@@ -10,6 +10,7 @@ import { Controller, useFieldArray, useForm, useWatch, type Path } from 'react-h
 import { useCabangs } from '../../api/cabang'
 import { useCreatePurchase, useUpdatePurchase, type Purchase, type PurchaseStatus } from '../../api/purchase'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { useOnlyBranch } from '../../hooks/useOnlyBranch'
 import { attachmentFromUrl, EXPENSE_STATUSES, type ExpenseAttachment } from '../../pages/pengeluaran/types'
 import { formatRupiah, parseRupiah } from '../../utils/currency'
 import DateTimeInput from '../global/DateTimeInput'
@@ -57,6 +58,9 @@ const inputSx = {
   },
   '& .MuiOutlinedInput-input': { padding: '12px', lineHeight: 1.4, height: 'auto' },
   '& .MuiOutlinedInput-input::placeholder': { color: '#8f99a7', opacity: 1 },
+  // A filled-in branch that cannot be changed must not look like a placeholder
+  '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: '#6a7789' },
+  '& .MuiOutlinedInput-root.Mui-disabled': { backgroundColor: '#f6f7f8', '& fieldset': { borderColor: '#e9e9ea' } },
   '& .MuiFormHelperText-root': { mx: 0 },
 }
 
@@ -154,7 +158,7 @@ type ExpenseFormDrawerProps = {
 export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseFormDrawerProps) {
   const editingPurchase = target?.mode === 'edit' ? target.purchase : null
   const copy = COPY[target?.mode ?? 'create']
-  const { control, handleSubmit, reset, setError } = useForm<ExpenseFormValues>({
+  const { control, handleSubmit, reset, setError, setValue, getValues } = useForm<ExpenseFormValues>({
     defaultValues: { date: '', branch: '', supplier: '', notes: '', items: [emptyItem], invoice: null, status: 'Draft' },
   })
   const { fields, append, remove } = useFieldArray({ control, name: 'items' })
@@ -213,6 +217,12 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
     setBranchSearch('')
     setFormError(null)
   }, [target, reset])
+
+  // The only branch the user may manage is filled in; declared after the reset above, so it is not cleared by it
+  const onlyBranch = useOnlyBranch()
+  useEffect(() => {
+    if (target?.mode === 'create' && onlyBranch && !getValues('branch')) setValue('branch', onlyBranch.id)
+  }, [target, onlyBranch, getValues, setValue])
 
   const subtotals = watchedItems.map((item) => (Number(item?.quantity) || 0) * (item?.price || 0))
   const total = subtotals.reduce((sum, value) => sum + value, 0)
@@ -341,6 +351,7 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
                     placeholder="Cari atau pilih cabang"
                     onSearchChange={setBranchSearch}
                     loading={isBranchLoading}
+                    disabled={!!field.value && field.value === onlyBranch?.id}
                     noOptionsText="Cabang tidak ditemukan"
                     error={fieldState.error?.message}
                     sx={searchableSx}
