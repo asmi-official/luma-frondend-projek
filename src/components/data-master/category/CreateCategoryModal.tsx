@@ -59,6 +59,8 @@ function toFormValues(category: Category): CategoryFormValues {
 
 type CreateCategoryModalProps = {
   open: boolean
+  /** The branch a new category belongs to */
+  branchId: string
   onClose: () => void
   onSubmit: (values: CategoryFormValues) => void
   categoryToEdit?: Category | null
@@ -67,6 +69,7 @@ type CreateCategoryModalProps = {
 
 export default function CreateCategoryModal({
   open,
+  branchId,
   onClose,
   onSubmit,
   categoryToEdit,
@@ -138,6 +141,7 @@ export default function CreateCategoryModal({
     createFlexParamMutation.mutate(
       {
         type_param: CATEGORY_TYPE_PARAM,
+        company_id: branchId,
         value_param: values.name,
         description: values.description,
         icon: values.icon,

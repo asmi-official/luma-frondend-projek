@@ -39,6 +39,7 @@ export type ProductColumn =
   | 'name'
   | 'category'
   | 'category_id'
+  | 'company_id'
   | 'unit'
   | 'cost_price'
   | 'sell_price'
@@ -102,6 +103,7 @@ export function useInfiniteProducts(query?: Omit<ProductListQuery, 'page'>) {
 }
 
 export type CreateProductPayload = {
+  company_id: string
   name: string
   category: string
   category_id: string
@@ -122,6 +124,7 @@ export type CreateProductResponse = {
 
 export async function createProduct(payload: CreateProductPayload) {
   const formData = new FormData()
+  formData.append('company_id', payload.company_id)
   formData.append('name', payload.name)
   formData.append('category', payload.category)
   formData.append('category_id', payload.category_id)

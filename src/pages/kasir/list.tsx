@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useProfile } from '../../api/auth'
+import type { Cabang } from '../../api/cabang'
 import { useInfiniteProducts } from '../../api/product'
 import { useProductCategoryOptions } from '../../api/productCategory'
 import { useActivePromos } from '../../api/promo'
-import DashboardLayout from '../../components/global/DashboardLayout'
+import BranchPage from '../../components/global/BranchPage'
 import FilterChips from '../../components/global/FilterChips'
 import { ToolbarSearch } from '../../components/global/ListToolbar'
 import PageHeader from '../../components/global/PageHeader'
@@ -17,17 +18,24 @@ import { KasirStatusBar } from '../../components/kasir/KasirStatusBar'
 import { useKasirCart } from '../../components/kasir/useKasirCart'
 import { useKasirCheckout } from '../../components/kasir/useKasirCheckout'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { useActiveBranch } from '../../hooks/useActiveBranch'
 import { useTransactionStore } from '../../store/transactionStore'
 import { getProductPromos, getUnitPrice } from './types'
 
 const PAGE_SIZE = 24
 
 export default function Kasir() {
+  return (
+    <BranchPage pageTitle="Kasir">
+      {(branch) => <KasirContent branch={branch} />}
+    </BranchPage>
+  )
+}
+
+function KasirContent({ branch }: { branch: Cabang }) {
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const debouncedSearch = useDebouncedValue(search.trim())
-  const { data: activePromos } = useActivePromos()
+  const { data: activePromos } = useActivePromos(branch.id)
   const promos = useMemo(() => getProductPromos(activePromos?.data ?? []), [activePromos])
   const cart = useKasirCart(promos)
 
@@ -35,14 +43,12 @@ export default function Kasir() {
   const { data: profile } = useProfile()
   const transactions = useTransactionStore((state) => state.transactions)
   const addTransaction = useTransactionStore((state) => state.addTransaction)
-  const { activeBranch } = useActiveBranch()
   const checkout = useKasirCheckout(cart, (receipt) =>
     addTransaction({
       id: receipt.transactionNo,
       paidAt: receipt.paidAt.toISOString(),
-      // Unknown while the sidebar is on "Semua Cabang"
-      branchId: activeBranch?.id ?? null,
-      branch: activeBranch?.company_name ?? '-',
+      branchId: branch.id,
+      branch: branch.company_name,
       cashier: profile?.data.full_name || 'Kasir',
       method: receipt.method,
       lines: receipt.items.map((item) => ({ name: item.product.name, quantity: item.quantity, unitPrice: getUnitPrice(item) })),
@@ -54,14 +60,17 @@ export default function Kasir() {
   )
   const todaySummary = useMemo(() => {
     const today = new Date().toDateString()
-    const paidToday = transactions.filter((item) => item.status === 'paid' && new Date(item.paidAt).toDateString() === today)
+    const paidToday = transactions.filter(
+      (item) => item.branchId === branch.id && item.status === 'paid' && new Date(item.paidAt).toDateString() === today,
+    )
     return { total: paidToday.reduce((sum, item) => sum + item.total, 0), count: paidToday.length }
-  }, [transactions])
+  }, [transactions, branch.id])
 
-  const categoryOptions = useProductCategoryOptions()
+  const categoryOptions = useProductCategoryOptions(branch.id)
   const productsQuery = useInfiniteProducts({
     search: debouncedSearch || undefined,
     filter: [
+      { key: 'company_id', operator: 'equal', value: branch.id },
       // Only products that can be sold
       { key: 'active', operator: 'equal', value: true },
       ...(categoryId ? [{ key: 'category_id' as const, operator: 'equal' as const, value: categoryId }] : []),
@@ -85,7 +94,7 @@ export default function Kasir() {
   )
 
   return (
-    <DashboardLayout pageTitle="Kasir">
+    <>
       <div className="flex h-full w-full">
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto">
@@ -132,6 +141,6 @@ export default function Kasir() {
         <KasirCardModal total={cart.total} onBack={checkout.closeStep} onConfirm={checkout.confirmStep} isProcessing={checkout.isPaying} />
       )}
       {checkout.receipt && <KasirPaymentSuccessModal receipt={checkout.receipt} onClose={checkout.closeReceipt} />}
-    </DashboardLayout>
+    </>
   )
 }

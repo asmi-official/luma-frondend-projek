@@ -12,7 +12,7 @@ import PromoDetailDrawer from "../../../components/data-master/event-promo/Promo
 import PromoCard from "../../../components/data-master/event-promo/PromoCard";
 import PromoTableRow from "../../../components/data-master/event-promo/PromoTableRow";
 import ConfirmDeleteModal from "../../../components/global/ConfirmDeleteModal";
-import DashboardLayout from "../../../components/global/DashboardLayout";
+import BranchPage from "../../../components/global/BranchPage";
 import FilterDropdown, {
   type FilterDropdownOption,
 } from "../../../components/global/FilterDropdown";
@@ -33,6 +33,14 @@ const STATUS_OPTIONS: FilterDropdownOption<PromoStatus>[] = PROMO_STATUSES.map(
 );
 
 export default function EventPromoList() {
+  return (
+    <BranchPage pageTitle="Promo & Event">
+      {(branch) => <EventPromoListContent branchId={branch.id} />}
+    </BranchPage>
+  );
+}
+
+function EventPromoListContent({ branchId }: { branchId: string }) {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<PromoStatus | null>(null);
@@ -42,7 +50,12 @@ export default function EventPromoList() {
 
   const { data, isLoading } = usePromos({
     search: search.trim() || undefined,
-    filter: status ? [{ key: "status", operator: "equal", value: status }] : [],
+    filter: [
+      { key: "company_id", operator: "equal", value: branchId },
+      ...(status
+        ? [{ key: "status" as const, operator: "equal" as const, value: status }]
+        : []),
+    ],
     sort: "created_at",
     order: "desc",
     page,
@@ -100,7 +113,7 @@ export default function EventPromoList() {
   ];
 
   return (
-    <DashboardLayout pageTitle="Promo & Event">
+    <>
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         <PageHeader
           title="Promo & Event"
@@ -242,6 +255,6 @@ export default function EventPromoList() {
         isLoading={deletePromoMutation.isPending}
         onConfirm={handleConfirmDelete}
       />
-    </DashboardLayout>
+    </>
   );
 }

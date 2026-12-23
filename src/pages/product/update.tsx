@@ -88,6 +88,7 @@ export default function UpdateProduct() {
                 <ProductForm
                     control={control}
                     setValue={setValue}
+                    branchId={productDetail?.data.company_id ?? null}
                     existingPhotoUrl={productDetail?.data.photo_url}
                 />
             </form>

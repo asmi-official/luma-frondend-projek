@@ -187,7 +187,7 @@ function ProductInfo({ product }: { product: PromoProduct }) {
   )
 }
 
-function ProductsSection({ control }: { control: Control<PromoFormValues> }) {
+function ProductsSection({ control, branchId }: { control: Control<PromoFormValues>; branchId: string | null }) {
   const [isPickerOpen, setIsPickerOpen] = useState(false)
 
   return (
@@ -249,6 +249,7 @@ function ProductsSection({ control }: { control: Control<PromoFormValues> }) {
 
           <PromoProductPickerDrawer
             open={isPickerOpen}
+            branchId={branchId}
             selected={field.value}
             onClose={() => setIsPickerOpen(false)}
             onConfirm={(selected) => {
@@ -637,11 +638,13 @@ function PromoSummarySection({ control }: { control: Control<PromoFormValues> })
 type PromoFormProps = {
   control: Control<PromoFormValues>
   setValue: UseFormSetValue<PromoFormValues>
+  /** The promo's branch: it only covers products of that branch */
+  branchId: string | null
   /** Start date the promo already has (when editing), which stays valid even if it is before today */
   originalStartDate?: string
 }
 
-export default function PromoForm({ control, setValue, originalStartDate }: PromoFormProps) {
+export default function PromoForm({ control, setValue, branchId, originalStartDate }: PromoFormProps) {
   return (
     <div className="flex w-full flex-col gap-4">
       <SectionCard title="Informasi Promo">
@@ -662,7 +665,7 @@ export default function PromoForm({ control, setValue, originalStartDate }: Prom
         />
       </SectionCard>
 
-      <ProductsSection control={control} />
+      <ProductsSection control={control} branchId={branchId} />
 
       <DiscountRulesSection control={control} setValue={setValue} />
 
