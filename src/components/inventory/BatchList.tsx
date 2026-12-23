@@ -1,13 +1,16 @@
-import { Package } from 'lucide-react'
-import { useState } from 'react'
+import { Package, Pencil, ShoppingBasket, Trash2 } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { useDeleteInventoryBatch, useInventoryBatches, type InventoryBatch } from '../../api/inventoryBatch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { formatQuantity } from '../../utils/quantity'
+import type { ActionMenuItem } from '../global/ActionMenu'
 import ConfirmDeleteModal from '../global/ConfirmDeleteModal'
 import EmptyState from '../global/EmptyState'
 import ListToolbar, { ToolbarSearch } from '../global/ListToolbar'
 import Pagination from '../global/Pagination'
+import ResponsiveList from '../global/ResponsiveList'
+import BatchCard from './BatchCard'
 import BatchTableRow from './BatchTableRow'
 
 const PAGE_SIZE = 10
@@ -23,7 +26,6 @@ type BatchListProps = {
 export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListProps) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [toDelete, setToDelete] = useState<InventoryBatch | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const debouncedSearch = useDebouncedValue(search.trim())
@@ -52,6 +54,39 @@ export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListPr
     })
   }
 
+  const getMenuItems = (batch: InventoryBatch): ActionMenuItem[] => [
+    { label: 'Belanja Lagi', icon: <ShoppingBasket size={16} />, onClick: () => onBuyAgain(batch) },
+    { label: 'Ubah', icon: <Pencil size={16} />, onClick: () => onEdit(batch) },
+    {
+      label: 'Hapus',
+      icon: <Trash2 size={16} />,
+      destructive: true,
+      onClick: () => {
+        setDeleteError(null)
+        setToDelete(batch)
+      },
+    },
+  ]
+
+  let listMessage: ReactNode = null
+  if (isLoading) {
+    listMessage = <p className="py-10 text-center text-sm text-[#8f99a7]">Memuat data stok...</p>
+  } else if (isError) {
+    listMessage = <p className="py-10 text-center text-sm text-[#d1293d]">Data stok gagal dimuat. Silakan coba lagi.</p>
+  } else if (batches.length === 0) {
+    listMessage = (
+      <EmptyState
+        icon={<Package size={24} />}
+        title={debouncedSearch ? 'Barang tidak ditemukan' : 'Belum ada stok masuk'}
+        description={
+          debouncedSearch
+            ? 'Coba kata kunci lain.'
+            : 'Catat belanjaan seperti beras atau susu, lalu hubungkan ke produk yang memakainya.'
+        }
+      />
+    )
+  }
+
   return (
     <>
       <ListToolbar
@@ -71,7 +106,12 @@ export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListPr
         <p className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">{deleteError}</p>
       )}
 
-      <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
+      <ResponsiveList
+        message={listMessage}
+        cards={batches.map((batch) => (
+          <BatchCard key={batch.id} batch={batch} menuItems={getMenuItems(batch)} />
+        ))}
+      >
         <div className="flex min-w-[1020px] flex-col items-start">
           <div className="flex h-[41px] w-full items-center gap-4 border-b border-[#ebedf1] bg-[#fafafb] px-4 text-xs leading-[1.4] font-medium text-[#797c81]">
             <p className="w-[110px] shrink-0">Barang</p>
@@ -89,40 +129,11 @@ export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListPr
               key={batch.id}
               batch={batch}
               isAlternate={index % 2 === 1}
-              isMenuOpen={openMenuId === batch.id}
-              onToggleMenu={() => setOpenMenuId((current) => (current === batch.id ? null : batch.id))}
-              onBuyAgain={() => {
-                setOpenMenuId(null)
-                onBuyAgain(batch)
-              }}
-              onEdit={() => {
-                setOpenMenuId(null)
-                onEdit(batch)
-              }}
-              onDelete={() => {
-                setOpenMenuId(null)
-                setDeleteError(null)
-                setToDelete(batch)
-              }}
+              menuItems={getMenuItems(batch)}
             />
           ))}
         </div>
-
-        {/* Outside the wide table, so it stays centered on a phone */}
-        {isLoading && <p className="py-10 text-center text-sm text-[#8f99a7]">Memuat data stok...</p>}
-        {isError && <p className="py-10 text-center text-sm text-[#d1293d]">Data stok gagal dimuat. Silakan coba lagi.</p>}
-        {!isLoading && !isError && batches.length === 0 && (
-          <EmptyState
-            icon={<Package size={24} />}
-            title={debouncedSearch ? 'Barang tidak ditemukan' : 'Belum ada stok masuk'}
-            description={
-              debouncedSearch
-                ? 'Coba kata kunci lain.'
-                : 'Catat belanjaan seperti beras atau susu, lalu hubungkan ke produk yang memakainya.'
-            }
-          />
-        )}
-      </div>
+      </ResponsiveList>
 
       <Pagination
         page={currentPage}

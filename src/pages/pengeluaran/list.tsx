@@ -1,6 +1,7 @@
 import PageHeader from '../../components/global/PageHeader'
 import ListToolbar, { ToolbarSearch, ToolbarExportButton } from '../../components/global/ListToolbar'
-import { useCallback, useState } from 'react'
+import { Eye, Pencil } from 'lucide-react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { useCabangs } from '../../api/cabang'
 import {
   getPurchases,
@@ -10,12 +11,15 @@ import {
   type PurchaseStatus,
 } from '../../api/purchase'
 import DashboardLayout from '../../components/global/DashboardLayout'
+import type { ActionMenuItem } from '../../components/global/ActionMenu'
 import ExportDateRangeModal, { type ExportDateRange } from '../../components/global/ExportDateRangeModal'
 import FilterDropdown, { type FilterDropdownOption } from '../../components/global/FilterDropdown'
 import Pagination from '../../components/global/Pagination'
+import ResponsiveList from '../../components/global/ResponsiveList'
 import { SuccessToast } from '../../components/global/SuccessToast'
 import ExpenseDetailDrawer from '../../components/pengeluaran/ExpenseDetailDrawer'
 import ExpenseFormDrawer, { type ExpenseFormTarget } from '../../components/pengeluaran/ExpenseFormDrawer'
+import ExpenseCard from '../../components/pengeluaran/ExpenseCard'
 import ExpenseTableRow from '../../components/pengeluaran/ExpenseTableRow'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { downloadCsv } from '../../utils/csv'
@@ -74,7 +78,6 @@ export default function ExpenseList() {
   /** Company id from /cabangs */
   const [branchId, setBranchId] = useState<string | null>(null)
   const [page, setPage] = useState(1)
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [isExportOpen, setIsExportOpen] = useState(false)
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<string | null>(null)
   // Holds a snapshot of the edited purchase, so re-renders of this page never reset the form while it is open
@@ -118,7 +121,6 @@ export default function ExpenseList() {
   const rangeEnd = rangeStart === 0 ? 0 : rangeStart + purchases.length - 1
 
   const openEdit = (purchase: Purchase, fromDetail: boolean) => {
-    setOpenMenuId(null)
     setSelectedPurchaseId(null)
     setReturnToDetailAfterEdit(fromDetail)
     setFormTarget({ mode: 'edit', purchase })
@@ -189,6 +191,25 @@ export default function ExpenseList() {
       setPage(1)
     }
 
+  const getMenuItems = (purchase: Purchase): ActionMenuItem[] => [
+    { label: 'Lihat Detail', icon: <Eye size={16} />, onClick: () => setSelectedPurchaseId(purchase.id) },
+    // Only a draft can still be changed
+    ...(purchase.status === 'Draft'
+      ? [{ label: 'Ubah', icon: <Pencil size={16} />, onClick: () => openEdit(purchase, false) }]
+      : []),
+  ]
+
+  let listMessage: ReactNode = null
+  if (isLoading) {
+    listMessage = <p className="py-10 text-center text-sm text-[#8f99a7]">Memuat data pengeluaran...</p>
+  } else if (isError) {
+    listMessage = (
+      <p className="py-10 text-center text-sm text-[#d1293d]">Data pengeluaran gagal dimuat. Silakan coba lagi.</p>
+    )
+  } else if (purchases.length === 0) {
+    listMessage = <p className="py-10 text-center text-sm text-[#8f99a7]">Tidak ada pengeluaran ditemukan</p>
+  }
+
   return (
     <DashboardLayout pageTitle="Pengeluaran">
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
@@ -258,7 +279,17 @@ export default function ExpenseList() {
           <ToolbarExportButton onClick={() => setIsExportOpen(true)} />
         </ListToolbar>
 
-        <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
+        <ResponsiveList
+          message={listMessage}
+          cards={purchases.map((purchase) => (
+            <ExpenseCard
+              key={purchase.id}
+              purchase={purchase}
+              menuItems={getMenuItems(purchase)}
+              onView={() => setSelectedPurchaseId(purchase.id)}
+            />
+          ))}
+        >
           <div className="flex min-w-[1180px] flex-col items-start">
             <div className="flex h-[41px] w-full items-center gap-4 border-b border-[#ebedf1] bg-[#fafafb] px-4 text-xs leading-[1.4] font-medium whitespace-nowrap text-[#797c81]">
               <p className="w-[88px] shrink-0">Tanggal</p>
@@ -272,34 +303,17 @@ export default function ExpenseList() {
               <p className="w-10 shrink-0 text-center">Aksi</p>
             </div>
 
-            {isLoading && <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Memuat data pengeluaran...</p>}
-
-            {isError && (
-              <p className="w-full py-10 text-center text-sm text-[#d1293d]">
-                Data pengeluaran gagal dimuat. Silakan coba lagi.
-              </p>
-            )}
-
-            {!isLoading && !isError && purchases.length === 0 && (
-              <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Tidak ada pengeluaran ditemukan</p>
-            )}
-
             {purchases.map((purchase, index) => (
               <ExpenseTableRow
                 key={purchase.id}
                 purchase={purchase}
                 isAlternate={index % 2 === 1}
-                isMenuOpen={openMenuId === purchase.id}
-                onToggleMenu={() => setOpenMenuId((current) => (current === purchase.id ? null : purchase.id))}
-                onViewDetail={() => {
-                  setOpenMenuId(null)
-                  setSelectedPurchaseId(purchase.id)
-                }}
-                onEdit={() => openEdit(purchase, false)}
+                menuItems={getMenuItems(purchase)}
+                onViewDetail={() => setSelectedPurchaseId(purchase.id)}
               />
             ))}
           </div>
-        </div>
+        </ResponsiveList>
 
         <Pagination
           page={currentPage}

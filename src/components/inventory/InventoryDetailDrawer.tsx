@@ -190,12 +190,14 @@ export default function InventoryDetailDrawer({
                   <p className="max-w-full truncate text-lg leading-[1.4] font-semibold text-[#20242d]">
                     {inventory.product?.name ?? '-'}
                   </p>
-                  <div className="flex items-center gap-2 text-sm leading-[1.4] whitespace-nowrap text-[#a6a7ab]">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm leading-[1.4] text-[#a6a7ab]">
                     <span>{inventory.product?.sku ?? '-'}</span>
-                    <span className="size-[5px] shrink-0 rounded-full bg-[#e9e9ea]" />
-                    <Store size={14} strokeWidth={1} absoluteStrokeWidth className="shrink-0" />
-                    <span>{inventory.company?.company_name ?? '-'}</span>
-                    {inventory.company && !inventory.company.company_cabang && <HeadOfficeBadge />}
+                    <span className="hidden size-[5px] shrink-0 rounded-full bg-[#e9e9ea] sm:block" />
+                    <span className="flex items-center gap-2">
+                      <Store size={14} strokeWidth={1} absoluteStrokeWidth className="shrink-0" />
+                      <span>{inventory.company?.company_name ?? '-'}</span>
+                      {inventory.company && !inventory.company.company_cabang && <HeadOfficeBadge />}
+                    </span>
                   </div>
                 </div>
 

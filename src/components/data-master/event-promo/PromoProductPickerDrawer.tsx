@@ -176,7 +176,7 @@ function PickerContent({ selected, onClose, onConfirm }: PickerContentProps) {
                   <span className="flex items-center gap-[5px] text-xs leading-[1.4] whitespace-nowrap text-[#8f99a7]">
                     {product.category}
                     <span className="size-[5px] shrink-0 rounded-full bg-[#d0d5dc]" />
-                    {formatRupiahWithPrefix(product.sell_price)}
+                    {formatRupiahWithPrefix(Number(product.sell_price))}
                   </span>
                 </span>
               </label>

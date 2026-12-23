@@ -95,7 +95,7 @@ export default function ConnectMidtransDrawer({
       anchor="right"
       open={open}
       onClose={handleClose}
-      slotProps={{ paper: { sx: { width: '420px' } } }}
+      slotProps={{ paper: { sx: { width: '420px', maxWidth: '100vw' } } }}
     >
       <form
         onSubmit={handleSubmit(submit)}

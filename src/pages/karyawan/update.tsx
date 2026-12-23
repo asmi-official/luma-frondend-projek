@@ -1,4 +1,3 @@
-import Button from "@mui/material/Button";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
@@ -6,6 +5,7 @@ import { useCabangs } from "../../api/cabang";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { useKaryawanDetail, useUpdateKaryawan } from "../../api/karyawan";
 import DashboardLayout from "../../components/global/DashboardLayout";
+import FormPageHeader from "../../components/global/FormPageHeader";
 import KaryawanForm from "../../components/karyawan/KaryawanForm";
 import { useKaryawanRoles } from "../../components/karyawan/useKaryawanRoles";
 import type { KaryawanFormValues } from "./types";
@@ -114,52 +114,14 @@ export default function KaryawanUpdate() {
         onSubmit={handleSubmit(onSubmit)}
         className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6"
       >
-        <div className="flex w-full items-center justify-between">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold leading-[1.2] text-[#20242d]">
-              Ubah Karyawan
-            </h1>
-            <p className="text-sm leading-[1.4] text-[#6a7789]">
-              Perbarui informasi dan akses karyawan.
-            </p>
-          </div>
-
-          <div className="flex shrink-0 items-center justify-end gap-3">
-            <Button
-              type="button"
-              variant="outlined"
-              onClick={() => navigate("/karyawan")}
-              sx={{
-                height: "40px",
-                textTransform: "none",
-                borderRadius: "8px",
-                borderColor: "#4e5bd6",
-                color: "#4e5bd6",
-                fontWeight: 600,
-                "&:hover": { borderColor: "#4e5bd6", backgroundColor: "#f7f8fc" },
-              }}
-            >
-              Batal
-            </Button>
-            <Button
-              type="submit"
-              variant="contained"
-              disabled={updateKaryawanMutation.isPending || !employeeDetail}
-              sx={{
-                height: "40px",
-                bgcolor: "#4e5bd6",
-                color: "#fdfeff",
-                textTransform: "none",
-                borderRadius: "8px",
-                fontWeight: 600,
-                boxShadow: "none",
-                "&:hover": { bgcolor: "#3f4bc0", boxShadow: "none" },
-              }}
-            >
-              {updateKaryawanMutation.isPending ? "Menyimpan..." : "Ubah"}
-            </Button>
-          </div>
-        </div>
+        <FormPageHeader
+          title="Ubah Karyawan"
+          description="Perbarui informasi dan akses karyawan."
+          submitLabel="Ubah"
+          isSubmitting={updateKaryawanMutation.isPending}
+          isDisabled={!employeeDetail}
+          onCancel={() => navigate("/karyawan")}
+        />
 
         <KaryawanForm
           control={control}

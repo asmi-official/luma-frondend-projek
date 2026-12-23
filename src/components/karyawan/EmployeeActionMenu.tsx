@@ -1,12 +1,11 @@
 import ShieldIcon from "../../icon/ShieldIcon";
-import ActionMenu, { type ActionMenuItem } from "../global/ActionMenu";
+import type { ActionMenuItem } from "../global/ActionMenu";
+import RowActionMenu from "../global/RowActionMenu";
 import type { Employee } from "../../api/karyawan";
 import DynamicLucideIcon from "../../icon/DynamicLucideIcon";
 
 type EmployeeActionMenuProps = {
   employee: Employee;
-  isOpen: boolean;
-  onToggle: () => void;
   onViewDetail: () => void;
   onManageAccess: () => void;
   onDelete: () => void;
@@ -14,8 +13,6 @@ type EmployeeActionMenuProps = {
 
 export function EmployeeActionMenu({
   employee,
-  isOpen,
-  onToggle,
   onViewDetail,
   onManageAccess,
   onDelete,
@@ -39,12 +36,5 @@ export function EmployeeActionMenu({
     },
   ];
 
-  return (
-    <ActionMenu
-      isOpen={isOpen}
-      onToggle={onToggle}
-      items={items}
-      ariaLabel={`Aksi untuk ${employee.name}`}
-    />
-  );
+  return <RowActionMenu items={items} ariaLabel={`Aksi untuk ${employee.name}`} />;
 }

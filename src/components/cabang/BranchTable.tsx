@@ -1,5 +1,8 @@
+import type { ReactNode } from "react";
 import type { Cabang } from "../../api/cabang";
 import { formatRupiahWithPrefix } from "../../utils/currency";
+import RecordCard from "../global/RecordCard";
+import ResponsiveList from "../global/ResponsiveList";
 import { BranchActionMenu } from "./BranchActionMenu";
 import { HeadOfficeBadge } from "./HeadOfficeBadge";
 import { formatOperationalHours } from "./operationalHours";
@@ -8,8 +11,6 @@ interface BranchTableProps {
   isLoading: boolean;
   isError: boolean;
   branches: Cabang[];
-  openMenuId: string | null;
-  onToggleMenu: (id: string) => void;
   onViewDetail: (id: string) => void;
   onEditBranch: (id: string) => void;
   onDeleteBranch: (branch: Cabang) => void;
@@ -21,14 +22,50 @@ export function BranchTable({
   isLoading,
   isError,
   branches,
-  openMenuId,
-  onToggleMenu,
   onViewDetail,
   onEditBranch,
   onDeleteBranch,
 }: BranchTableProps) {
+  let message: ReactNode = null;
+  if (isLoading) {
+    message = <p className="py-10 text-center text-sm text-[#8f99a7]">Memuat data cabang...</p>;
+  } else if (isError) {
+    message = (
+      <p className="py-10 text-center text-sm text-[#8f99a7]">Data cabang gagal dimuat. Silakan coba lagi.</p>
+    );
+  }
+
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
+    <ResponsiveList
+      message={message}
+      cards={branches.map((branch) => (
+        <RecordCard
+          key={branch.id}
+          title={branch.company_name}
+          subtitle={branch.company_code}
+          badges={!branch.company_cabang && <HeadOfficeBadge />}
+          fields={[
+            { label: "Penjualan", value: formatRupiahWithPrefix(branch.sales_total ?? 0) },
+            {
+              label: "Pengeluaran",
+              value: <span className="text-[#d1293d]">{formatRupiahWithPrefix(branch.expense_total ?? 0)}</span>,
+            },
+            { label: "Transaksi", value: branch.transaction_count ?? 0 },
+            { label: "Jam Operasional", value: formatOperationalHours(branch.open_time, branch.close_time) },
+            { label: "Alamat", value: branch.address || "-", isWide: true },
+          ]}
+          menu={
+            <BranchActionMenu
+              branch={branch}
+              onViewDetail={() => onViewDetail(branch.id)}
+              onEdit={() => onEditBranch(branch.id)}
+              onDelete={() => onDeleteBranch(branch)}
+            />
+          }
+          onView={() => onViewDetail(branch.id)}
+        />
+      ))}
+    >
       <div className="flex min-w-[960px] flex-col items-start">
         <div className="flex w-full items-center border-b border-[#ebedf1] bg-[#fafafb]">
           <p className={`min-w-0 flex-1 ${HEADER_CELL}`}>Cabang</p>
@@ -40,19 +77,7 @@ export function BranchTable({
           <p className={`w-[56px] shrink-0 text-right ${HEADER_CELL}`}>Aksi</p>
         </div>
 
-        {isLoading && (
-          <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Memuat data cabang...</p>
-        )}
-
-        {isError && (
-          <p className="w-full py-10 text-center text-sm text-[#8f99a7]">
-            Data cabang gagal dimuat. Silakan coba lagi.
-          </p>
-        )}
-
-        {!isLoading &&
-          !isError &&
-          branches.map((branch, index) => (
+        {branches.map((branch, index) => (
             <div
               key={branch.id}
               className={`flex w-full items-center ${index % 2 === 1 ? "bg-[#fafafb]" : "bg-white"}`}
@@ -97,8 +122,6 @@ export function BranchTable({
               <div className="flex w-[56px] shrink-0 items-center justify-end px-4 py-3">
                 <BranchActionMenu
                   branch={branch}
-                  isOpen={openMenuId === branch.id}
-                  onToggle={() => onToggleMenu(branch.id)}
                   onViewDetail={() => onViewDetail(branch.id)}
                   onEdit={() => onEditBranch(branch.id)}
                   onDelete={() => onDeleteBranch(branch)}
@@ -107,6 +130,6 @@ export function BranchTable({
             </div>
           ))}
       </div>
-    </div>
+    </ResponsiveList>
   );
 }

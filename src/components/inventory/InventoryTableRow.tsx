@@ -1,7 +1,7 @@
 import type { Inventory } from '../../api/inventory'
 import { HeadOfficeBadge } from '../cabang/HeadOfficeBadge'
-import { Eye, Pencil } from 'lucide-react'
-import ActionMenu, { type ActionMenuItem } from '../global/ActionMenu'
+import type { ActionMenuItem } from '../global/ActionMenu'
+import RowActionMenu from '../global/RowActionMenu'
 import { formatAdjustedQuantity, isSubtraction } from '../../pages/inventory/types'
 import { formatLastUpdated } from '../../utils/relativeTime'
 import InventoryStatusBadge from './InventoryStatusBadge'
@@ -9,28 +9,17 @@ import InventoryStatusBadge from './InventoryStatusBadge'
 type InventoryTableRowProps = {
   inventory: Inventory
   isAlternate: boolean
-  isMenuOpen: boolean
-  onToggleMenu: () => void
+  menuItems: ActionMenuItem[]
   onViewDetail: () => void
-  /** Opens the adjustment form; only offered for Draft, since the API rejects changes to Selesai */
-  onEdit: () => void
 }
 
 export default function InventoryTableRow({
   inventory,
   isAlternate,
-  isMenuOpen,
-  onToggleMenu,
+  menuItems,
   onViewDetail,
-  onEdit,
 }: InventoryTableRowProps) {
   const subtraction = isSubtraction(inventory)
-  const menuItems: ActionMenuItem[] = [
-    { label: 'Lihat Detail', icon: <Eye size={16} />, onClick: onViewDetail },
-    ...(inventory.status_document === 'Draft'
-      ? [{ label: 'Ubah', icon: <Pencil size={16} />, onClick: onEdit }]
-      : []),
-  ]
 
   return (
     <div className={`flex w-full items-center gap-4 px-4 ${isAlternate ? 'bg-[#fafafb]' : 'bg-white'}`}>
@@ -79,12 +68,7 @@ export default function InventoryTableRow({
       </p>
 
       <div className="flex w-14 shrink-0 items-center justify-center">
-        <ActionMenu
-          isOpen={isMenuOpen}
-          onToggle={onToggleMenu}
-          items={menuItems}
-          ariaLabel={`Aksi untuk penyesuaian ${inventory.product?.name ?? ''}`}
-        />
+        <RowActionMenu items={menuItems} ariaLabel={`Aksi untuk penyesuaian ${inventory.product?.name ?? ''}`} />
       </div>
     </div>
   )

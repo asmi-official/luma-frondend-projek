@@ -80,7 +80,7 @@ type SectionCardProps = {
 
 function SectionCard({ title, description, children }: SectionCardProps) {
   return (
-    <div className="flex w-full flex-col gap-4 rounded-2xl border border-[#e7e9ed] bg-white p-6">
+    <div className="flex w-full flex-col gap-4 rounded-2xl border border-[#e7e9ed] bg-white p-4 sm:p-6">
       {description ? (
         <div className="flex w-full flex-col gap-1">
           <p className="text-lg leading-[1.4] font-semibold text-[#20242d]">{title}</p>
@@ -204,12 +204,12 @@ function ProductsSection({ control }: { control: Control<PromoFormValues> }) {
 
           {field.value.length === 0 ? (
             <div className="flex w-full flex-col items-center justify-center gap-4 rounded-xl border border-[#ebedf1] bg-white py-6">
-              <img src={emptyPromoProducts} alt="" className="h-[200px] w-[300px] object-cover" />
+              <img src={emptyPromoProducts} alt="" className="aspect-[3/2] w-[220px] object-cover sm:w-[300px]" />
               <div className="flex flex-col items-center gap-2 leading-[1.4]">
-                <p className="text-base font-semibold whitespace-nowrap text-[#20242d]">
+                <p className="text-center text-base font-semibold text-[#20242d]">
                   Belum ada produk yang dipilih
                 </p>
-                <p className="w-[320px] text-center text-xs text-[#6a7789]">
+                <p className="px-4 text-center text-xs text-[#6a7789]">
                   Tambahkan produk untuk mendapatkan promo ini
                 </p>
               </div>
@@ -287,7 +287,7 @@ function SpecialPriceList({ control }: { control: Control<PromoFormValues> }) {
           {products.map((product, index) => (
             <div
               key={product.id}
-              className={`flex w-full items-center justify-between gap-3 px-4 py-3 ${index % 2 === 1 ? 'bg-[#fafafb]' : 'bg-white'}`}
+              className={`flex w-full flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${index % 2 === 1 ? 'bg-[#fafafb]' : 'bg-white'}`}
             >
               <ProductInfo product={product} />
 
@@ -314,7 +314,7 @@ function SpecialPriceList({ control }: { control: Control<PromoFormValues> }) {
                         ),
                       },
                     }}
-                    sx={{ ...inputSx, width: '116px', flexShrink: 0 }}
+                    sx={{ ...inputSx, width: { xs: '100%', sm: '116px' }, flexShrink: 0 }}
                   />
                 )}
               />
@@ -353,12 +353,12 @@ function PromoPreview({ control }: { control: Control<PromoFormValues> }) {
         {previewProducts.map((product) => (
           <div
             key={product.id}
-            className="flex items-center gap-2 rounded-xl border border-[#c9e8d4] bg-[#e9f6f1] px-4 py-3"
+            className="flex w-full items-center gap-2 rounded-xl border border-[#c9e8d4] sm:w-auto bg-[#e9f6f1] px-4 py-3"
           >
             <ProductThumbnail src={product.photoUrl} className="size-12 rounded-[10px]" placeholderClassName="bg-white/60" iconSize={20} />
 
-            <div className="flex flex-col gap-1">
-              <p className="flex items-center gap-1 whitespace-nowrap">
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="flex flex-wrap items-center gap-x-1">
                 <span className="text-sm leading-[1.4] font-semibold text-[#20242d]">{product.name}</span>
                 <span className="text-xs leading-[1.4] font-semibold text-[#149042]">
                   <span className="text-[#20242d]">(</span>
@@ -398,7 +398,7 @@ function DiscountRulesSection({ control, setValue }: DiscountRulesSectionProps) 
           control={control}
           name="discountType"
           render={({ field }) => (
-            <div role="radiogroup" className="flex w-full items-start gap-4">
+            <div role="radiogroup" className="flex w-full flex-col gap-3 md:flex-row md:items-start md:gap-4">
               {DISCOUNT_TYPE_OPTIONS.map((option) => {
                 const isSelected = field.value === option.value
                 return (
@@ -412,7 +412,7 @@ function DiscountRulesSection({ control, setValue }: DiscountRulesSectionProps) 
                       field.onChange(option.value)
                       setValue('discountValue', 0)
                     }}
-                    className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl border p-4 text-left ${
+                    className={`flex w-full min-w-0 items-center gap-2 rounded-xl border p-4 text-left md:flex-1 ${
                       isSelected ? 'border-[#9aa3ff] bg-[#edeffb]' : 'border-[#eceef0] bg-[#fdfeff] hover:bg-[#f7f8fc]'
                     }`}
                   >
@@ -485,7 +485,7 @@ function PeriodSection({ control, originalStartDate }: PeriodSectionProps) {
 
   return (
     <SectionCard title="Periode Promo">
-      <div className="flex w-full items-start gap-4">
+      <div className="flex w-full flex-col items-start gap-4 sm:flex-row">
         <FormField
           control={control}
           name="startDate"
@@ -604,11 +604,11 @@ function PromoSummarySection({ control }: { control: Control<PromoFormValues> })
   const timeRange = useTime && startTime && endTime ? `, ${startTime} – ${endTime}` : ''
 
   return (
-    <div className="flex w-full flex-col gap-4 rounded-2xl border border-[#dde0f6] bg-[#f2f3fd] p-6">
+    <div className="flex w-full flex-col gap-4 rounded-2xl border border-[#dde0f6] bg-[#f2f3fd] p-4 sm:p-6">
       <p className="text-lg leading-[1.4] font-semibold text-[#20242d]">Ringkasan Promo</p>
 
-      <div className="flex w-full items-start gap-4">
-        <div className="flex w-[185px] shrink-0 flex-col gap-5">
+      <div className="flex w-full flex-col items-start gap-5 sm:flex-row sm:gap-4">
+        <div className="flex w-full flex-col gap-5 sm:w-[185px] sm:shrink-0">
           <SummaryItem label="Nama Promo">
             <p className="text-sm font-semibold text-[#20242d]">{name.trim()}</p>
           </SummaryItem>

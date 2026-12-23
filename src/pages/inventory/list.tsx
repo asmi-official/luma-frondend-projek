@@ -1,6 +1,7 @@
 import PageHeader from '../../components/global/PageHeader'
 import ListToolbar, { ToolbarSearch, ToolbarExportButton } from '../../components/global/ListToolbar'
-import { useCallback, useState } from 'react'
+import { Eye, Pencil } from 'lucide-react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { useCabangs } from '../../api/cabang'
 import { isAxiosError } from 'axios'
 import {
@@ -12,9 +13,11 @@ import {
 } from '../../api/inventory'
 import AccentSummaryCard from '../../components/global/AccentSummaryCard'
 import DashboardLayout from '../../components/global/DashboardLayout'
+import type { ActionMenuItem } from '../../components/global/ActionMenu'
 import ExportDateRangeModal, { type ExportDateRange } from '../../components/global/ExportDateRangeModal'
 import FilterDropdown, { type FilterDropdownOption } from '../../components/global/FilterDropdown'
 import Pagination from '../../components/global/Pagination'
+import ResponsiveList from '../../components/global/ResponsiveList'
 import { SuccessToast } from '../../components/global/SuccessToast'
 import BatchFormDrawer, { type BatchFormTarget } from '../../components/inventory/BatchFormDrawer'
 import BatchList from '../../components/inventory/BatchList'
@@ -22,6 +25,7 @@ import InventoryAdjustmentDrawer, {
   type AdjustmentDrawerTarget,
 } from '../../components/inventory/InventoryAdjustmentDrawer'
 import InventoryDetailDrawer from '../../components/inventory/InventoryDetailDrawer'
+import InventoryCard from '../../components/inventory/InventoryCard'
 import InventoryTableRow from '../../components/inventory/InventoryTableRow'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
@@ -64,7 +68,6 @@ export default function InventoryList() {
   const [status, setStatus] = useState<StatusDocument | null>(null)
   const [page, setPage] = useState(1)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [adjustmentTarget, setAdjustmentTarget] = useState<AdjustmentDrawerTarget | null>(null)
   const [toast, setToast] = useState<{ message: string; description: string } | null>(null)
   const [isExportOpen, setIsExportOpen] = useState(false)
@@ -145,6 +148,25 @@ export default function InventoryList() {
   const showToast = ({ title, description }: { title: string; description: string }) =>
     setToast({ message: title, description })
 
+  const getMenuItems = (inventory: Inventory): ActionMenuItem[] => [
+    { label: 'Lihat Detail', icon: <Eye size={16} />, onClick: () => setSelectedId(inventory.id) },
+    // The API rejects changes to a finished document
+    ...(inventory.status_document === 'Draft'
+      ? [{ label: 'Ubah', icon: <Pencil size={16} />, onClick: () => setAdjustmentTarget({ mode: 'edit', inventory }) }]
+      : []),
+  ]
+
+  let listMessage: ReactNode = null
+  if (isLoading) {
+    listMessage = <p className="py-10 text-center text-sm text-[#8f99a7]">Memuat data inventory...</p>
+  } else if (isError) {
+    listMessage = (
+      <p className="py-10 text-center text-sm text-[#d1293d]">Data inventory gagal dimuat. Silakan coba lagi.</p>
+    )
+  } else if (inventories.length === 0) {
+    listMessage = <p className="py-10 text-center text-sm text-[#8f99a7]">Belum ada penyesuaian stok</p>
+  }
+
   return (
     <DashboardLayout pageTitle="Inventory">
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
@@ -157,7 +179,7 @@ export default function InventoryList() {
           onAction={() => (tab === 'batches' ? setBatchTarget({ mode: 'create' }) : setAdjustmentTarget({ mode: 'create' }))}
         />
 
-        <div role="tablist" className="flex w-full gap-6 overflow-x-auto border-b border-[#ebedf1]">
+        <div role="tablist" className="flex w-full gap-6 overflow-x-auto border-b [scrollbar-width:none] border-[#ebedf1]">
           {TAB_OPTIONS.map((option) => {
             const isActive = option.value === tab
             return (
@@ -273,7 +295,17 @@ export default function InventoryList() {
               <ToolbarExportButton onClick={() => setIsExportOpen(true)} />
             </ListToolbar>
 
-            <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
+            <ResponsiveList
+              message={listMessage}
+              cards={inventories.map((inventory) => (
+                <InventoryCard
+                  key={inventory.id}
+                  inventory={inventory}
+                  menuItems={getMenuItems(inventory)}
+                  onView={() => setSelectedId(inventory.id)}
+                />
+              ))}
+            >
               <div className="flex min-w-[1180px] flex-col items-start">
                 <div className="flex h-[41px] w-full items-center gap-4 border-b border-[#ebedf1] bg-[#fafafb] px-4">
                   <p className="min-w-0 flex-1 text-xs leading-[1.4] font-medium text-[#797c81]">Produk</p>
@@ -289,37 +321,17 @@ export default function InventoryList() {
                   <p className="w-14 shrink-0 text-center text-xs leading-[1.4] font-medium text-[#797c81]">Aksi</p>
                 </div>
 
-                {isLoading && <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Memuat data inventory...</p>}
-
-                {isError && (
-                  <p className="w-full py-10 text-center text-sm text-[#d1293d]">
-                    Data inventory gagal dimuat. Silakan coba lagi.
-                  </p>
-                )}
-
-                {!isLoading && !isError && inventories.length === 0 && (
-                  <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Belum ada penyesuaian stok</p>
-                )}
-
                 {inventories.map((inventory, index) => (
                   <InventoryTableRow
                     key={inventory.id}
                     inventory={inventory}
                     isAlternate={index % 2 === 1}
-                    isMenuOpen={openMenuId === inventory.id}
-                    onToggleMenu={() => setOpenMenuId((current) => (current === inventory.id ? null : inventory.id))}
-                    onViewDetail={() => {
-                      setOpenMenuId(null)
-                      setSelectedId(inventory.id)
-                    }}
-                    onEdit={() => {
-                      setOpenMenuId(null)
-                      setAdjustmentTarget({ mode: 'edit', inventory })
-                    }}
+                    menuItems={getMenuItems(inventory)}
+                    onViewDetail={() => setSelectedId(inventory.id)}
                   />
                 ))}
               </div>
-            </div>
+            </ResponsiveList>
 
             <Pagination
               page={currentPage}
