@@ -12,7 +12,7 @@ type KasirCartItemProps = {
 
 /** One line of the order: photo, name, line total and the quantity stepper */
 export function KasirCartItem({ item: { product, quantity }, onIncrease, onDecrease, onRemove }: KasirCartItemProps) {
-  const reachedStock = quantity >= product.available_stock
+  const reachedStock = quantity >= product.stock
   const isLast = quantity <= 1
 
   return (
@@ -42,7 +42,7 @@ export function KasirCartItem({ item: { product, quantity }, onIncrease, onDecre
           onClick={onIncrease}
           disabled={reachedStock}
           aria-label={`Tambah ${product.name}`}
-          title={reachedStock ? `Stok tersisa ${product.available_stock}` : undefined}
+          title={reachedStock ? `Stok tersisa ${product.stock}` : undefined}
           className="flex size-5 items-center justify-center rounded-full bg-[#4e5bd6] text-[#fdfeff] hover:bg-[#3f4bc0] disabled:bg-[#c7cbe9]"
         >
           <Plus size={12} />

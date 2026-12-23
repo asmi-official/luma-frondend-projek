@@ -81,8 +81,7 @@ export default function ProductDetailDrawer({
               </div>
               <div className="flex w-full items-center justify-between">
                 <p className="text-[#6a7789]">Stok Tersedia</p>
-                <p className="font-medium text-[#20242d]">{product.available_stock.toLocaleString('id-ID')} {product.unit}
-                  {product.uses_ingredients && <span className="font-normal text-[#8f99a7]"> (dari stok bahan)</span>}</p>
+                <p className="font-medium text-[#20242d]">{product.stock} unit</p>
               </div>
               <div className="flex w-full items-center justify-between">
                 <p className="text-[#6a7789]">Ditambahkan pada</p>

@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { CircleAlert, History } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useCabangs } from '../../api/cabang'
-import { getSales, useSales, type SaleListQuery } from '../../api/sale'
+import EmptyState from '../../components/global/EmptyState'
 import ShoppingCartIcon from '../../icon/ShoppingCartIcon'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import ExportDateRangeModal, { type ExportDateRange } from '../../components/global/ExportDateRangeModal'
@@ -13,16 +13,13 @@ import SummaryStrip, { SummaryDot } from '../../components/global/SummaryStrip'
 import { TransactionDetailDrawer } from '../../components/riwayat-transaksi/TransactionDetailDrawer'
 import { TransactionTable } from '../../components/riwayat-transaksi/TransactionTable'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { getApiErrorMessage } from '../../lib/apiError'
+import { useTransactionStore } from '../../store/transactionStore'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { downloadCsv } from '../../utils/csv'
-import { lastDaysRange } from '../../utils/period'
 import { PAYMENT_METHOD_LABELS, PAYMENT_METHOD_RECEIPT_LABELS, type PaymentMethod } from '../kasir/types'
-import { summarizeLines, toTransaction, TRANSACTION_STATUS_LABELS, type Transaction, type TransactionStatus } from './types'
+import { summarizeLines, TRANSACTION_STATUS_LABELS, type Transaction, type TransactionStatus } from './types'
 
 const PAGE_SIZE = 10
-/** The API caps `limit` at 100 */
-const EXPORT_PAGE_SIZE = 100
 
 type Period = 'today' | 'last_7_days' | 'this_month' | 'last_month' | 'last_90_days'
 
@@ -43,32 +40,34 @@ const STATUS_OPTIONS: FilterDropdownOption<TransactionStatus>[] = (Object.keys(T
   (value) => ({ value, label: TRANSACTION_STATUS_LABELS[value] }),
 )
 
-/** The period as the API's inclusive date range (none for all time), and a short label for the summary */
-function getPeriodRange(period: Period | null): { range: { start_date?: string; end_date?: string }; label: string } {
+/** Start (inclusive) and end (exclusive) of a period as timestamps, and a short label for the summary */
+function getPeriodRange(period: Period | null): { start: number; end: number; label: string } {
   const now = new Date()
+  const startOfDay = (offsetDays: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offsetDays).getTime()
+  const tomorrow = startOfDay(1)
   const monthLabel = (date: Date) => date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })
 
   switch (period) {
     case 'today':
-      return { range: lastDaysRange(1), label: 'Hari ini' }
+      return { start: startOfDay(0), end: tomorrow, label: 'Hari ini' }
     case 'last_7_days':
-      return { range: lastDaysRange(7), label: '7 hari terakhir' }
+      return { start: startOfDay(-6), end: tomorrow, label: '7 hari terakhir' }
     case 'this_month':
-      return { range: lastDaysRange(now.getDate()), label: monthLabel(now) }
+      return { start: new Date(now.getFullYear(), now.getMonth(), 1).getTime(), end: tomorrow, label: monthLabel(now) }
     case 'last_month': {
-      // Day 0 is the last day of the month before
-      const lastDay = new Date(now.getFullYear(), now.getMonth(), 0)
-      return { range: lastDaysRange(lastDay.getDate(), lastDay), label: monthLabel(lastDay) }
+      const firstDay = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+      return { start: firstDay.getTime(), end: new Date(now.getFullYear(), now.getMonth(), 1).getTime(), label: monthLabel(firstDay) }
     }
     case 'last_90_days':
-      return { range: lastDaysRange(90), label: '90 hari terakhir' }
+      return { start: startOfDay(-89), end: tomorrow, label: '90 hari terakhir' }
     default:
-      return { range: {}, label: 'Semua periode' }
+      return { start: 0, end: Number.POSITIVE_INFINITY, label: 'Semua periode' }
   }
 }
 
 export default function TransactionHistory() {
   const navigate = useNavigate()
+  const transactions = useTransactionStore((state) => state.transactions)
   const [search, setSearch] = useState('')
   const [period, setPeriod] = useState<Period | null>('this_month')
   const [method, setMethod] = useState<PaymentMethod | null>(null)
@@ -77,34 +76,35 @@ export default function TransactionHistory() {
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<Transaction | null>(null)
   const [isExportOpen, setIsExportOpen] = useState(false)
-  const debouncedSearch = useDebouncedValue(search.trim())
+  const debouncedSearch = useDebouncedValue(search.trim().toLowerCase())
 
-  const { data: cabangsData } = useCabangs({ sort: 'company_name', order: 'asc', limit: 100 })
-  const branchOptions: FilterDropdownOption<string>[] = (cabangsData?.data ?? []).map((company) => ({
-    value: company.id,
-    label: company.company_cabang ? company.company_name : `${company.company_name} (Pusat)`,
-  }))
+  const branchOptions: FilterDropdownOption<string>[] = useMemo(
+    () => [...new Set(transactions.map((item) => item.branch))].sort().map((value) => ({ value, label: value })),
+    [transactions],
+  )
 
-  const { range, label: periodLabel } = getPeriodRange(period)
+  const periodRange = getPeriodRange(period)
 
   /** Every filter except the period, shared by the table and the export */
-  const listQuery: SaleListQuery = {
-    search: debouncedSearch || undefined,
-    filter: [
-      ...(method ? [{ key: 'payment_method' as const, operator: 'equal' as const, value: method }] : []),
-      ...(status ? [{ key: 'status' as const, operator: 'equal' as const, value: status }] : []),
-      ...(branch ? [{ key: 'company_id' as const, operator: 'equal' as const, value: branch }] : []),
-    ],
-    sort: 'created_at',
-    order: 'desc',
-  }
+  const matchesFilters = (item: Transaction) =>
+    (!method || item.method === method) &&
+    (!status || item.status === status) &&
+    (!branch || item.branch === branch) &&
+    (!debouncedSearch || `${item.id} ${item.cashier} ${summarizeLines(item.lines)}`.toLowerCase().includes(debouncedSearch))
 
-  const { data, isLoading, isError } = useSales({ ...listQuery, ...range, page, limit: PAGE_SIZE })
-  const rows = (data?.data ?? []).map(toTransaction)
-  const totalSales = data?.total_sales ?? 0
-  const count = data?.meta.total ?? 0
-  const currentPage = data?.meta.page ?? page
-  const totalPages = Math.max(1, data?.meta.total_pages ?? 1)
+  const filtered = transactions.filter((item) => {
+    const time = new Date(item.paidAt).getTime()
+    return time >= periodRange.start && time < periodRange.end && matchesFilters(item)
+  })
+
+  const paid = filtered.filter((item) => item.status === 'paid')
+  const totalSales = paid.reduce((sum, item) => sum + item.total, 0)
+  const voidCount = filtered.filter((item) => item.status === 'void').length
+  const refundCount = filtered.filter((item) => item.status === 'refunded').length
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
   const resetPage =
     <T,>(setter: (value: T) => void) =>
@@ -114,18 +114,12 @@ export default function TransactionHistory() {
     }
 
   const handleExport = async ({ startDate, endDate }: ExportDateRange) => {
-    const exportQuery: SaleListQuery = { ...listQuery, start_date: startDate, end_date: endDate, limit: EXPORT_PAGE_SIZE }
-    let rows: Transaction[] = []
-    try {
-      let lastPage = 1
-      for (let nextPage = 1; nextPage <= lastPage; nextPage += 1) {
-        const pageData = await getSales({ ...exportQuery, page: nextPage })
-        rows = rows.concat(pageData.data.map(toTransaction))
-        lastPage = pageData.meta.total_pages
-      }
-    } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Export gagal. Silakan coba lagi.'), { cause: error })
-    }
+    const start = new Date(`${startDate}T00:00:00`).getTime()
+    const end = new Date(`${endDate}T00:00:00`).getTime() + 86_400_000
+    const rows = transactions.filter((item) => {
+      const time = new Date(item.paidAt).getTime()
+      return time >= start && time < end && matchesFilters(item)
+    })
     if (rows.length === 0) throw new Error('Tidak ada transaksi pada rentang tanggal tersebut.')
 
     downloadCsv(
@@ -163,75 +157,97 @@ export default function TransactionHistory() {
           onAction={() => navigate('/kasir')}
         />
 
-        <SummaryStrip
-          items={[
-            {
-              label: (
-                <>
-                  <span>Total Penjualan</span>
-                  <SummaryDot />
-                  <span>{periodLabel}</span>
-                </>
-              ),
-              value: formatRupiahWithPrefix(totalSales),
-              note: `dari ${count.toLocaleString('id-ID')} transaksi`,
-              highlight: true,
-            },
-            {
-              label: 'Transaksi Tercatat',
-              value: `${count.toLocaleString('id-ID')} transaksi`,
-            },
-            {
-              label: 'Rata-rata Transaksi',
-              value: formatRupiahWithPrefix(count ? Math.round(totalSales / count) : 0),
-              note: 'per transaksi',
-            },
-          ]}
-        />
+        <div className="flex items-start gap-2.5 rounded-xl border border-[#f5e2b8] bg-[#fff8e8] px-4 py-3 text-xs leading-[1.4] text-[#8a6a35]">
+          <CircleAlert size={16} className="mt-px shrink-0 text-[#d97706]" />
+          <p>
+            <span className="font-semibold text-[#a16207]">Transaksi belum tersimpan ke server.</span> Daftar ini hanya berisi
+            pembayaran dari Kasir sejak aplikasi dibuka dan akan hilang saat halaman dimuat ulang. Stok produk dari setiap
+            penjualan tetap tersimpan.
+          </p>
+        </div>
 
-        <ListToolbar
-          search={
-            <ToolbarSearch
-              value={search}
-              onChange={(value) => {
-                setSearch(value)
-                setPage(1)
-              }}
-              placeholder="Cari nomor transaksi, produk, atau kasir..."
+        {transactions.length === 0 ? (
+          <div className="rounded-xl border border-[#ebedf1] bg-white">
+            <EmptyState
+              icon={<History size={24} />}
+              title="Belum ada transaksi"
+              description="Transaksi yang dibayar di Kasir akan muncul di sini, lengkap dengan item dan metode pembayarannya."
             />
-          }
-        >
-          <FilterDropdown allLabel="Semua Periode" icon="calendar" options={PERIOD_OPTIONS} value={period} onChange={resetPage(setPeriod)} />
-          <FilterDropdown allLabel="Semua Metode" icon="wallet" options={METHOD_OPTIONS} value={method} onChange={resetPage(setMethod)} />
-          <FilterDropdown allLabel="Semua Status" icon="circle-dot" options={STATUS_OPTIONS} value={status} onChange={resetPage(setStatus)} />
-          <FilterDropdown
-            allLabel="Semua Cabang"
-            icon="store"
-            searchPlaceholder="Cari cabang..."
-            options={branchOptions}
-            value={branch}
-            onChange={resetPage(setBranch)}
-          />
-          <ToolbarExportButton onClick={() => setIsExportOpen(true)} />
-        </ListToolbar>
-
-        {isLoading ? (
-          <p className="py-14 text-center text-sm text-[#8f99a7]">Memuat transaksi...</p>
-        ) : isError ? (
-          <p className="py-14 text-center text-sm text-[#d1293d]">Transaksi gagal dimuat. Silakan coba lagi.</p>
+          </div>
         ) : (
-          <TransactionTable rows={rows} onView={setSelected} />
-        )}
+          <>
+            <SummaryStrip
+              items={[
+                {
+                  label: (
+                    <>
+                      <span>Total Penjualan</span>
+                      <SummaryDot />
+                      <span>{periodRange.label}</span>
+                    </>
+                  ),
+                  value: formatRupiahWithPrefix(totalSales),
+                  note: `dari ${paid.length} transaksi lunas`,
+                  highlight: true,
+                },
+                {
+                  label: 'Transaksi Tercatat',
+                  value: `${filtered.length} transaksi`,
+                  note: (
+                    <>
+                      <span>{voidCount} dibatalkan</span>
+                      <SummaryDot />
+                      <span>{refundCount} refund</span>
+                    </>
+                  ),
+                },
+                {
+                  label: 'Rata-rata Transaksi',
+                  value: formatRupiahWithPrefix(paid.length ? Math.round(totalSales / paid.length) : 0),
+                  note: 'per transaksi lunas',
+                },
+              ]}
+            />
 
-        <Pagination
-          page={currentPage}
-          totalPages={totalPages}
-          onChange={setPage}
-          rangeStart={count ? (currentPage - 1) * PAGE_SIZE + 1 : 0}
-          rangeEnd={Math.min(currentPage * PAGE_SIZE, count)}
-          totalItems={count}
-          itemLabel="transaksi"
-        />
+            <ListToolbar
+              search={
+                <ToolbarSearch
+                  value={search}
+                  onChange={(value) => {
+                    setSearch(value)
+                    setPage(1)
+                  }}
+                  placeholder="Cari nomor transaksi, produk, atau kasir..."
+                />
+              }
+            >
+              <FilterDropdown allLabel="Semua Periode" icon="calendar" options={PERIOD_OPTIONS} value={period} onChange={resetPage(setPeriod)} />
+              <FilterDropdown allLabel="Semua Metode" icon="wallet" options={METHOD_OPTIONS} value={method} onChange={resetPage(setMethod)} />
+              <FilterDropdown allLabel="Semua Status" icon="circle-dot" options={STATUS_OPTIONS} value={status} onChange={resetPage(setStatus)} />
+              <FilterDropdown
+                allLabel="Semua Cabang"
+                icon="store"
+                searchPlaceholder="Cari cabang..."
+                options={branchOptions}
+                value={branch}
+                onChange={resetPage(setBranch)}
+              />
+              <ToolbarExportButton onClick={() => setIsExportOpen(true)} />
+            </ListToolbar>
+
+            <TransactionTable rows={pageRows} onView={setSelected} />
+
+            <Pagination
+              page={currentPage}
+              totalPages={totalPages}
+              onChange={setPage}
+              rangeStart={filtered.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}
+              rangeEnd={Math.min(currentPage * PAGE_SIZE, filtered.length)}
+              totalItems={filtered.length}
+              itemLabel="transaksi"
+            />
+          </>
+        )}
       </div>
 
       <TransactionDetailDrawer transaction={selected} onClose={() => setSelected(null)} />

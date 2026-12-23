@@ -14,10 +14,6 @@ export type Product = {
   cost_price: string
   sell_price: string
   stock: number
-  /** True when selling this product uses up ingredients (see api/ingredient.ts) instead of its own stock */
-  uses_ingredients: boolean
-  /** How many can still be sold: from the ingredients' stock, or `stock` itself without ingredients */
-  available_stock: number
   description: string | null
   /** The promo this product currently belongs to, null when it has none */
   promo_id: string | null
@@ -187,6 +183,14 @@ export async function updateProduct({ id, ...payload }: UpdateProductPayload) {
   if (payload.active !== undefined) formData.append('active', String(payload.active))
   if (payload.photo) formData.append('photo', payload.photo)
 
+  const { data } = await api.put<UpdateProductResponse>(`/products/${id}`, formData)
+  return data
+}
+
+/** Sets only the stock of a product; the API keeps every field it is not sent */
+export async function updateProductStock(id: string, stock: number) {
+  const formData = new FormData()
+  formData.append('stock', String(stock))
   const { data } = await api.put<UpdateProductResponse>(`/products/${id}`, formData)
   return data
 }

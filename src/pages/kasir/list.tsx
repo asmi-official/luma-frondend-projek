@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useProfile } from '../../api/auth'
 import { useInfiniteProducts } from '../../api/product'
 import { useProductCategoryOptions } from '../../api/productCategory'
-import { useSales } from '../../api/sale'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import FilterChips from '../../components/global/FilterChips'
 import { ToolbarSearch } from '../../components/global/ListToolbar'
@@ -16,7 +16,8 @@ import { KasirStatusBar } from '../../components/kasir/KasirStatusBar'
 import { useKasirCart } from '../../components/kasir/useKasirCart'
 import { useKasirCheckout } from '../../components/kasir/useKasirCheckout'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { lastDaysRange } from '../../utils/period'
+import { useTransactionStore } from '../../store/transactionStore'
+import { getUnitPrice } from './types'
 
 const PAGE_SIZE = 24
 
@@ -26,9 +27,30 @@ export default function Kasir() {
   const debouncedSearch = useDebouncedValue(search.trim())
   const cart = useKasirCart()
 
-  const checkout = useKasirCheckout(cart)
-  // Only the totals are shown, so one row is enough
-  const { data: todaySales } = useSales({ ...lastDaysRange(1), limit: 1 })
+  // Payments go into the shared sales history (Riwayat Transaksi); today's figures are read back from it
+  const { data: profile } = useProfile()
+  const transactions = useTransactionStore((state) => state.transactions)
+  const addTransaction = useTransactionStore((state) => state.addTransaction)
+  const checkout = useKasirCheckout(cart, (receipt) =>
+    addTransaction({
+      id: receipt.transactionNo,
+      paidAt: receipt.paidAt.toISOString(),
+      // The branch of a sale is not known until the cashier is tied to a branch in the backend
+      branch: '-',
+      cashier: profile?.data.full_name || 'Kasir',
+      method: receipt.method,
+      lines: receipt.items.map(({ product, quantity }) => ({ name: product.name, quantity, unitPrice: getUnitPrice(product) })),
+      subtotal: receipt.subtotal,
+      tax: receipt.tax,
+      total: receipt.total,
+      status: 'paid',
+    }),
+  )
+  const todaySummary = useMemo(() => {
+    const today = new Date().toDateString()
+    const paidToday = transactions.filter((item) => item.status === 'paid' && new Date(item.paidAt).toDateString() === today)
+    return { total: paidToday.reduce((sum, item) => sum + item.total, 0), count: paidToday.length }
+  }, [transactions])
 
   const categoryOptions = useProductCategoryOptions()
   const productsQuery = useInfiniteProducts({
@@ -85,7 +107,7 @@ export default function Kasir() {
 
           {/* Below xl the cart bar takes this place */}
           <div className="hidden xl:block">
-            <KasirStatusBar todayTotal={todaySales?.total_sales ?? 0} todayCount={todaySales?.meta.total ?? 0} />
+            <KasirStatusBar todayTotal={todaySummary.total} todayCount={todaySummary.count} />
           </div>
         </div>
 

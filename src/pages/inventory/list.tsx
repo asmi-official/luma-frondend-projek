@@ -2,7 +2,6 @@ import PageHeader from '../../components/global/PageHeader'
 import ListToolbar, { ToolbarSearch, ToolbarExportButton } from '../../components/global/ListToolbar'
 import { useCallback, useState } from 'react'
 import { useCabangs } from '../../api/cabang'
-import type { Ingredient } from '../../api/ingredient'
 import { isAxiosError } from 'axios'
 import {
   getInventories,
@@ -17,17 +16,17 @@ import ExportDateRangeModal, { type ExportDateRange } from '../../components/glo
 import FilterDropdown, { type FilterDropdownOption } from '../../components/global/FilterDropdown'
 import Pagination from '../../components/global/Pagination'
 import { SuccessToast } from '../../components/global/SuccessToast'
+import BatchFormDrawer, { type BatchFormTarget } from '../../components/inventory/BatchFormDrawer'
+import BatchList from '../../components/inventory/BatchList'
 import InventoryAdjustmentDrawer, {
   type AdjustmentDrawerTarget,
 } from '../../components/inventory/InventoryAdjustmentDrawer'
-import IngredientFormDrawer from '../../components/inventory/IngredientFormDrawer'
-import IngredientList from '../../components/inventory/IngredientList'
 import InventoryDetailDrawer from '../../components/inventory/InventoryDetailDrawer'
 import InventoryTableRow from '../../components/inventory/InventoryTableRow'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import { downloadCsv } from '../../utils/csv'
-import { formatAdjustedQuantity, getInventoryItem, STATUS_DOCUMENTS, STOCK_ADJUSTMENT_TYPES } from './types'
+import { formatAdjustedQuantity, STATUS_DOCUMENTS, STOCK_ADJUSTMENT_TYPES } from './types'
 
 const PAGE_SIZE = 10
 /** The API caps `limit` at 100 */
@@ -49,17 +48,16 @@ const TYPE_OPTIONS: FilterDropdownOption<string>[] = Object.values(STOCK_ADJUSTM
   label: value,
 }))
 
-type InventoryTab = 'ingredients' | 'adjustments'
+type InventoryTab = 'batches' | 'adjustments'
 
 const TAB_OPTIONS: { value: InventoryTab; label: string }[] = [
-  { value: 'ingredients', label: 'Bahan Baku' },
-  { value: 'adjustments', label: 'Penyesuaian & Riwayat Stok' },
+  { value: 'batches', label: 'Stok Masuk' },
+  { value: 'adjustments', label: 'Penyesuaian Stok' },
 ]
 
 export default function InventoryList() {
-  const [tab, setTab] = useState<InventoryTab>('ingredients')
-  /** undefined = closed, null = new ingredient */
-  const [ingredientToEdit, setIngredientToEdit] = useState<Ingredient | null | undefined>(undefined)
+  const [tab, setTab] = useState<InventoryTab>('batches')
+  const [batchTarget, setBatchTarget] = useState<BatchFormTarget | null>(null)
   const [search, setSearch] = useState('')
   const [companyId, setCompanyId] = useState<string | null>(null)
   const [adjustmentType, setAdjustmentType] = useState<string | null>(null)
@@ -126,10 +124,10 @@ export default function InventoryList() {
 
     downloadCsv(
       [
-        ['Barang', 'SKU', 'Cabang', 'Jenis', 'Jumlah', 'Alasan', 'Catatan', 'Status', 'Dibuat', 'Dibuat Oleh'],
+        ['Produk', 'SKU', 'Cabang', 'Jenis', 'Jumlah', 'Alasan', 'Catatan', 'Status', 'Dibuat', 'Dibuat Oleh'],
         ...documents.map((item) => [
-          getInventoryItem(item).name,
-          getInventoryItem(item).code,
+          item.product?.name ?? '',
+          item.product?.sku ?? '',
           item.company?.company_name ?? '',
           item.type_of_adjustment,
           formatAdjustedQuantity(item),
@@ -154,9 +152,9 @@ export default function InventoryList() {
 
         <PageHeader
           title="Inventory"
-          description="Hubungkan bahan baku ke produk, lalu pantau setiap perubahan stoknya."
-          actionLabel={tab === 'ingredients' ? 'Tambah Bahan' : 'Penyesuaian Stok'}
-          onAction={() => (tab === 'ingredients' ? setIngredientToEdit(null) : setAdjustmentTarget({ mode: 'create' }))}
+          description="Catat belanjaan dan produk yang memakainya, serta penyesuaian stok di setiap cabang."
+          actionLabel={tab === 'batches' ? 'Tambah Stok Masuk' : 'Penyesuaian Stok'}
+          onAction={() => (tab === 'batches' ? setBatchTarget({ mode: 'create' }) : setAdjustmentTarget({ mode: 'create' }))}
         />
 
         <div role="tablist" className="flex w-full gap-6 overflow-x-auto border-b border-[#ebedf1]">
@@ -179,10 +177,10 @@ export default function InventoryList() {
           })}
         </div>
 
-        {tab === 'ingredients' ? (
-          <IngredientList
-            onEdit={setIngredientToEdit}
-            onAdjustStock={(ingredient) => setAdjustmentTarget({ mode: 'create', ingredient })}
+        {tab === 'batches' ? (
+          <BatchList
+            onEdit={(batch) => setBatchTarget({ mode: 'edit', batch })}
+            onBuyAgain={(previous) => setBatchTarget({ mode: 'create', previous })}
             onDeleted={showToast}
           />
         ) : (
@@ -234,7 +232,7 @@ export default function InventoryList() {
                     setSearch(value)
                     resetPage()
                   }}
-                  placeholder="Cari produk, bahan, SKU, cabang, atau alasan..."
+                  placeholder="Cari produk, SKU, cabang, atau alasan..."
                 />
               }
             >
@@ -278,7 +276,7 @@ export default function InventoryList() {
             <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
               <div className="flex min-w-[1180px] flex-col items-start">
                 <div className="flex h-[41px] w-full items-center gap-4 border-b border-[#ebedf1] bg-[#fafafb] px-4">
-                  <p className="min-w-0 flex-1 text-xs leading-[1.4] font-medium text-[#797c81]">Barang</p>
+                  <p className="min-w-0 flex-1 text-xs leading-[1.4] font-medium text-[#797c81]">Produk</p>
                   <p className="w-[150px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Cabang</p>
                   <p className="w-[110px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Jenis</p>
                   <p className="w-24 shrink-0 text-right text-xs leading-[1.4] font-medium text-[#797c81]">Jumlah</p>
@@ -352,12 +350,12 @@ export default function InventoryList() {
         itemLabel="inventory"
       />
 
-      {ingredientToEdit !== undefined && (
-        <IngredientFormDrawer
-          ingredient={ingredientToEdit}
-          onClose={() => setIngredientToEdit(undefined)}
+      {batchTarget && (
+        <BatchFormDrawer
+          target={batchTarget}
+          onClose={() => setBatchTarget(null)}
           onSaved={(message) => {
-            setIngredientToEdit(undefined)
+            setBatchTarget(null)
             showToast(message)
           }}
         />

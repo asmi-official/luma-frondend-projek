@@ -24,7 +24,7 @@ export default function ProductTableRow({
   onViewSalesAnalytics,
   onDelete,
 }: ProductTableRowProps) {
-  const isLowStock = product.available_stock <= 10
+  const isLowStock = product.stock <= 10
 
   return (
     <div className={`flex w-full items-center ${isAlternate ? 'bg-[#fafafb]' : 'bg-white'}`}>
@@ -50,7 +50,7 @@ export default function ProductTableRow({
         <p
           className={`text-sm leading-[1.4] whitespace-nowrap ${isLowStock ? 'text-[#d1293d]' : 'text-[#6a7789]'}`}
         >
-          {product.available_stock}
+          {product.stock}
         </p>
       </div>
 

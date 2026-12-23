@@ -8,7 +8,6 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useCabangs } from '../../api/cabang'
 import { useCreateInventory, useUpdateInventory, type Inventory, type StatusDocument } from '../../api/inventory'
-import { useIngredients, type Ingredient } from '../../api/ingredient'
 import { useProducts } from '../../api/product'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import {
@@ -17,11 +16,9 @@ import {
   STOCK_ADJUSTMENT_REASONS,
   STOCK_ADJUSTMENT_TYPES,
   isSubtraction,
-  type InventoryItemKind,
   type StockAdjustmentFormValues,
   type StockAdjustmentType,
 } from '../../pages/inventory/types'
-import { formatQuantity, parseQuantity, toQuantityText } from '../../utils/quantity'
 import SearchableSelect, { type SearchableSelectOption } from '../global/SearchableSelect'
 
 const SEARCH_LIMIT = 20
@@ -33,30 +30,10 @@ const ADJUSTMENT_TYPE_OPTIONS = (Object.keys(STOCK_ADJUSTMENT_TYPES) as StockAdj
 
 const STATUS_DESCRIPTIONS: Record<StatusDocument, string> = {
   Draft: 'Masih bisa diubah',
-  Selesai: 'Final, stok langsung berubah',
+  Selesai: 'Final, tidak bisa diubah lagi',
 }
 
-const ITEM_KIND_OPTIONS: { value: InventoryItemKind; label: string }[] = [
-  { value: 'product', label: 'Produk' },
-  { value: 'ingredient', label: 'Bahan Baku' },
-]
-
-/** The product or ingredient to pick, with its stock and unit for the preview */
-type ItemOption = SearchableSelectOption & { stock: number; unit: string }
-
-const toIngredientOption = (
-  ingredient: Pick<Ingredient, 'id' | 'name' | 'stock'> & { unit: { value_param: string } | null },
-): ItemOption => ({
-  value: ingredient.id,
-  label: ingredient.name,
-  stock: ingredient.stock,
-  unit: ingredient.unit?.value_param ?? '',
-})
-
-function toItemOption({ product, ingredient }: Pick<Inventory, 'product' | 'ingredient'>): ItemOption | null {
-  if (ingredient) return toIngredientOption(ingredient)
-  return product && { value: product.id, label: `${product.name} (${product.sku})`, stock: product.stock, unit: product.unit }
-}
+type ProductOption = SearchableSelectOption & { stock: number; unit: string }
 
 const inputSx = {
   '& .MuiOutlinedInput-root': {
@@ -120,8 +97,7 @@ function PreviewBlock({ label, value, valueClassName }: { label: string; value: 
 
 const emptyValues: StockAdjustmentFormValues = {
   companyId: '',
-  itemKind: 'product',
-  itemId: '',
+  productId: '',
   type: 'add',
   quantity: '',
   reason: '',
@@ -130,8 +106,8 @@ const emptyValues: StockAdjustmentFormValues = {
 }
 
 export type AdjustmentDrawerTarget =
-  /** New document, optionally prefilled from an existing one, or for a given ingredient */
-  | { mode: 'create'; prefill?: Inventory | null; ingredient?: Ingredient }
+  /** New document, optionally prefilled with the branch and product of an existing one */
+  | { mode: 'create'; prefill?: Inventory | null }
   /** Edit a Draft document */
   | { mode: 'edit'; inventory: Inventory }
 
@@ -146,7 +122,7 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
   const editing = target?.mode === 'edit' ? target.inventory : null
   const prefill = target?.mode === 'create' ? target.prefill ?? null : editing
 
-  const { control, handleSubmit, reset, setError, setValue } = useForm<StockAdjustmentFormValues>({
+  const { control, handleSubmit, reset, setError } = useForm<StockAdjustmentFormValues>({
     defaultValues: emptyValues,
   })
   const createMutation = useCreateInventory()
@@ -155,44 +131,56 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
   const [formError, setFormError] = useState<string | null>(null)
 
   const [companySearch, setCompanySearch] = useState('')
-  const [itemSearch, setItemSearch] = useState('')
+  const [productSearch, setProductSearch] = useState('')
   const debouncedCompanySearch = useDebouncedValue(companySearch.trim())
-  const debouncedItemSearch = useDebouncedValue(itemSearch.trim())
-  const [selectedItem, setSelectedItem] = useState<ItemOption | null>(null)
+  const debouncedProductSearch = useDebouncedValue(productSearch.trim())
+  // The picked product's stock and unit, for the preview
+  const [selectedProduct, setSelectedProduct] = useState<ProductOption | null>(null)
 
   const fallbackCompany: SearchableSelectOption | null = prefill?.company
     ? { value: prefill.company.id, label: prefill.company.company_name }
     : null
-  const givenIngredient = target?.mode === 'create' ? target.ingredient : undefined
-  const fallbackItem = givenIngredient ? toIngredientOption(givenIngredient) : prefill && toItemOption(prefill)
+  const fallbackProduct: ProductOption | null = prefill?.product
+    ? {
+        value: prefill.product.id,
+        label: `${prefill.product.name} (${prefill.product.sku})`,
+        stock: prefill.product.stock,
+        unit: prefill.product.unit,
+      }
+    : null
 
   // Start from a clean (or prefilled) form every time the drawer opens
   useEffect(() => {
     if (!target) return
     const source = target.mode === 'edit' ? target.inventory : target.prefill ?? null
-    const ingredient = target.mode === 'create' ? target.ingredient : undefined
     // Opened from a detail (edit, or a new adjustment based on it): every field starts from that document.
     // A new document always starts as Draft
     reset(
       source
         ? {
             companyId: source.company_id,
-            itemKind: source.ingredient_id ? 'ingredient' : 'product',
-            itemId: source.ingredient_id ?? source.product_id ?? '',
+            productId: source.product_id,
             type: isSubtraction(source) ? 'subtract' : 'add',
-            quantity: toQuantityText(source.stock),
+            quantity: String(source.stock),
             reason: source.reason,
             note: source.notes ?? '',
             status: target.mode === 'edit' ? source.status_document : 'Draft',
           }
-        : ingredient
-          ? { ...emptyValues, itemKind: 'ingredient', itemId: ingredient.id }
-          : emptyValues,
+        : emptyValues,
     )
-    setSelectedItem(ingredient ? toIngredientOption(ingredient) : source && toItemOption(source))
+    setSelectedProduct(
+      source?.product
+        ? {
+            value: source.product.id,
+            label: `${source.product.name} (${source.product.sku})`,
+            stock: source.product.stock,
+            unit: source.product.unit,
+          }
+        : null,
+    )
     setFormError(null)
     setCompanySearch('')
-    setItemSearch('')
+    setProductSearch('')
   }, [target, reset])
 
   const { data: cabangsData, isFetching: isCompanyLoading } = useCabangs({
@@ -201,14 +189,8 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
     order: 'asc',
     limit: SEARCH_LIMIT,
   })
-  const [itemKind, type, quantityText, status] = useWatch({ control, name: ['itemKind', 'type', 'quantity', 'status'] })
-  const isIngredient = itemKind === 'ingredient'
-  const { data: ingredientsData, isFetching: isIngredientLoading } = useIngredients(
-    { search: debouncedItemSearch || undefined, sort: 'name', order: 'asc', limit: SEARCH_LIMIT },
-    { enabled: open && isIngredient },
-  )
   const { data: productsData, isFetching: isProductLoading } = useProducts({
-    search: debouncedItemSearch || undefined,
+    search: debouncedProductSearch || undefined,
     filter: [{ key: 'active', operator: 'equal', value: true }],
     sort: 'name',
     order: 'asc',
@@ -219,16 +201,20 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
     value: company.id,
     label: company.company_cabang ? company.company_name : `${company.company_name} (Pusat)`,
   }))
-  const itemOptions: ItemOption[] = isIngredient
-    ? (ingredientsData?.data ?? []).map(toIngredientOption)
-    : (productsData?.data ?? []).flatMap((product) => toItemOption({ product, ingredient: null }) ?? [])
+  const productOptions: ProductOption[] = (productsData?.data ?? []).map((product) => ({
+    value: product.id,
+    label: `${product.name} (${product.sku})`,
+    stock: product.stock,
+    unit: product.unit,
+  }))
   const reasonOptions = STOCK_ADJUSTMENT_REASONS.map((value) => ({ value, label: value }))
 
-  const quantity = parseQuantity(quantityText) || 0
+  const [type, quantityText, status] = useWatch({ control, name: ['type', 'quantity', 'status'] })
+  const quantity = Number(quantityText) || 0
   const delta = type === 'add' ? quantity : -quantity
-  const unit = selectedItem?.unit ?? ''
-  const withUnit = (value: number) => `${formatQuantity(value)} ${unit}`.trim()
-  const adjustmentLabel = selectedItem
+  const unit = selectedProduct?.unit ?? ''
+  const withUnit = (value: number) => `${value.toLocaleString('id-ID')} ${unit}`.trim()
+  const adjustmentLabel = selectedProduct
     ? `${delta > 0 ? '+' : delta < 0 ? '-' : ''}${withUnit(Math.abs(delta))}`
     : '-'
   const adjustmentColor = delta > 0 ? 'text-[#149042]' : delta < 0 ? 'text-[#d1293d]' : 'text-[#20242d]'
@@ -254,14 +240,14 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
     setFormError(null)
     const payload = {
       company_id: values.companyId,
-      ...(isIngredient ? { ingredient_id: values.itemId } : { product_id: values.itemId }),
+      product_id: values.productId,
       type_of_adjustment: STOCK_ADJUSTMENT_TYPES[values.type],
-      stock: parseQuantity(values.quantity),
+      stock: Number(values.quantity),
       reason: values.reason,
       notes: values.note.trim() || null,
       status_document: values.status,
     }
-    const itemName = selectedItem?.label ?? 'barang'
+    const productName = selectedProduct?.label ?? 'produk'
     const isFinished = values.status === 'Selesai'
 
     if (editing) {
@@ -272,8 +258,8 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
             onSaved({
               title: isFinished ? 'Penyesuaian stok diselesaikan' : 'Penyesuaian stok diperbarui',
               description: isFinished
-                ? `Penyesuaian ${itemName} sudah final`
-                : `Draft penyesuaian ${itemName} telah disimpan`,
+                ? `Penyesuaian ${productName} sudah final`
+                : `Draft penyesuaian ${productName} telah disimpan`,
             }),
           onError: handleError,
         },
@@ -286,8 +272,8 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
         onSaved({
           title: 'Penyesuaian stok disimpan',
           description: isFinished
-            ? `Penyesuaian ${itemName} disimpan dengan status Selesai`
-            : `Draft penyesuaian ${itemName} telah dibuat`,
+            ? `Penyesuaian ${productName} disimpan dengan status Selesai`
+            : `Draft penyesuaian ${productName} telah dibuat`,
         }),
       onError: handleError,
     })
@@ -361,62 +347,24 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
 
           <Controller
             control={control}
-            name="itemKind"
-            render={({ field }) => (
-              <div className="flex w-full flex-col gap-2">
-                <FieldLabel required>Barang</FieldLabel>
-                <div role="radiogroup" className="flex w-full items-start gap-3">
-                  {ITEM_KIND_OPTIONS.map((option) => {
-                    const checked = field.value === option.value
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={checked}
-                        onClick={() => {
-                          if (checked) return
-                          field.onChange(option.value)
-                          setValue('itemId', '')
-                          setSelectedItem(null)
-                          setItemSearch('')
-                        }}
-                        className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl border px-4 py-3 text-left ${
-                          checked ? 'border-[#4e5bd6] bg-[#f6f7fe]' : 'border-[#e9e9ea] bg-white hover:border-[#c7c9ce]'
-                        }`}
-                      >
-                        <RadioDot checked={checked} />
-                        <span className="text-sm leading-[1.4] font-medium whitespace-nowrap text-[#20242d]">
-                          {option.label}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-          />
-
-          <Controller
-            control={control}
-            name="itemId"
-            rules={{ validate: (value) => Boolean(value) || `${isIngredient ? 'Bahan' : 'Produk'} wajib diisi` }}
+            name="productId"
+            rules={{ required: 'Produk wajib diisi' }}
             render={({ field, fieldState }) => (
               <div className="flex w-full flex-col gap-2">
-                <FieldLabel required>{isIngredient ? 'Bahan' : 'Produk'}</FieldLabel>
+                <FieldLabel required>Produk</FieldLabel>
                 <SearchableSelect
                   value={field.value}
                   onChange={(value, option) => {
                     field.onChange(value)
-                    setSelectedItem(option)
+                    setSelectedProduct(option)
                   }}
                   onBlur={field.onBlur}
-                  options={itemOptions}
-                  fallbackOption={fallbackItem}
-                  placeholder={isIngredient ? 'Cari nama bahan' : 'Cari nama produk atau SKU'}
-                  onSearchChange={setItemSearch}
-                  loading={isIngredient ? isIngredientLoading : isProductLoading}
-                  noOptionsText={isIngredient ? 'Bahan tidak ditemukan' : 'Produk tidak ditemukan'}
+                  options={productOptions}
+                  fallbackOption={fallbackProduct}
+                  placeholder="Cari nama produk atau SKU"
+                  onSearchChange={setProductSearch}
+                  loading={isProductLoading}
+                  noOptionsText="Produk tidak ditemukan"
                   error={fieldState.error?.message}
                   sx={searchableSx}
                 />
@@ -462,11 +410,10 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
             rules={{
               required: 'Jumlah wajib diisi',
               validate: (value) => {
-                const amount = parseQuantity(value)
-                if (!(amount > 0)) return 'Jumlah harus lebih dari 0'
-                if (!isIngredient && !Number.isInteger(amount)) return 'Jumlah produk harus angka bulat'
-                if (type === 'subtract' && selectedItem && amount > selectedItem.stock) {
-                  return `Jumlah tidak boleh melebihi stok saat ini (${withUnit(selectedItem.stock)})`
+                const amount = Number(value)
+                if (!Number.isInteger(amount) || amount <= 0) return 'Jumlah harus lebih dari 0'
+                if (type === 'subtract' && selectedProduct && amount > selectedProduct.stock) {
+                  return `Jumlah tidak boleh melebihi stok saat ini (${withUnit(selectedProduct.stock)})`
                 }
                 return true
               },
@@ -476,13 +423,13 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
                 <FieldLabel required>Jumlah</FieldLabel>
                 <TextField
                   {...field}
-                  onChange={(e) => field.onChange(e.target.value.replace(isIngredient ? /[^\d.,]/g : /\D/g, ''))}
+                  onChange={(e) => field.onChange(e.target.value.replace(/\D/g, ''))}
                   fullWidth
                   placeholder="0"
                   error={!!fieldState.error}
                   helperText={fieldState.error?.message}
                   sx={inputSx}
-                  slotProps={{ htmlInput: { inputMode: isIngredient ? 'decimal' : 'numeric' } }}
+                  slotProps={{ htmlInput: { inputMode: 'numeric' } }}
                 />
               </div>
             )}
@@ -492,7 +439,7 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
             <div className="flex w-full items-stretch gap-3">
               <PreviewBlock
                 label="Stok Saat Ini"
-                value={selectedItem ? withUnit(selectedItem.stock) : '-'}
+                value={selectedProduct ? withUnit(selectedProduct.stock) : '-'}
                 valueClassName="text-base text-[#20242d]"
               />
               <ArrowRight size={18} strokeWidth={1} absoluteStrokeWidth className="mb-1.5 shrink-0 self-end text-[#a6a7ab]" />
@@ -500,7 +447,7 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
               <ArrowRight size={18} strokeWidth={1} absoluteStrokeWidth className="mb-1.5 shrink-0 self-end text-[#a6a7ab]" />
               <PreviewBlock
                 label="Stok Setelah Penyesuaian"
-                value={selectedItem ? withUnit(Math.max(0, selectedItem.stock + delta)) : '-'}
+                value={selectedProduct ? withUnit(Math.max(0, selectedProduct.stock + delta)) : '-'}
                 valueClassName="text-xl text-[#3e49ab]"
               />
             </div>
@@ -508,8 +455,8 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
               <Info size={16} strokeWidth={1} absoluteStrokeWidth className="shrink-0 text-[#a6a7ab]" />
               <p className="min-w-0 flex-1 text-xs leading-[1.4] text-[#6a7789]">
                 {status === 'Selesai'
-                  ? 'Stok langsung berubah dan dokumennya tidak dapat diubah lagi.'
-                  : 'Disimpan sebagai Draft. Stok baru berubah setelah diselesaikan.'}
+                  ? 'Disimpan dengan status Selesai dan tidak dapat diubah lagi.'
+                  : 'Disimpan sebagai Draft. Draft masih bisa diubah sampai diselesaikan.'}
               </p>
             </div>
           </div>

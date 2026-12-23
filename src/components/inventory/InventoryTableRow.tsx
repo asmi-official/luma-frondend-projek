@@ -2,7 +2,7 @@ import type { Inventory } from '../../api/inventory'
 import { HeadOfficeBadge } from '../cabang/HeadOfficeBadge'
 import { Eye, Pencil } from 'lucide-react'
 import ActionMenu, { type ActionMenuItem } from '../global/ActionMenu'
-import { formatAdjustedQuantity, getInventoryItem, isSubtraction } from '../../pages/inventory/types'
+import { formatAdjustedQuantity, isSubtraction } from '../../pages/inventory/types'
 import { formatLastUpdated } from '../../utils/relativeTime'
 import InventoryStatusBadge from './InventoryStatusBadge'
 
@@ -24,7 +24,6 @@ export default function InventoryTableRow({
   onViewDetail,
   onEdit,
 }: InventoryTableRowProps) {
-  const item = getInventoryItem(inventory)
   const subtraction = isSubtraction(inventory)
   const menuItems: ActionMenuItem[] = [
     { label: 'Lihat Detail', icon: <Eye size={16} />, onClick: onViewDetail },
@@ -41,9 +40,9 @@ export default function InventoryTableRow({
         className="flex min-w-0 flex-1 flex-col items-start py-3 text-left leading-[1.4]"
       >
         <span className="max-w-full truncate text-sm font-medium text-[#20242d] hover:text-[#4e5bd6]">
-          {item.name}
+          {inventory.product?.name ?? '-'}
         </span>
-        <span className="max-w-full truncate text-xs text-[#8f99a7]">{item.code}</span>
+        <span className="max-w-full truncate text-xs text-[#8f99a7]">{inventory.product?.sku ?? '-'}</span>
       </button>
 
       <div className="flex w-[150px] shrink-0 items-center gap-1.5">
@@ -84,7 +83,7 @@ export default function InventoryTableRow({
           isOpen={isMenuOpen}
           onToggle={onToggleMenu}
           items={menuItems}
-          ariaLabel={`Aksi untuk penyesuaian ${item.name}`}
+          ariaLabel={`Aksi untuk penyesuaian ${inventory.product?.name ?? ''}`}
         />
       </div>
     </div>
