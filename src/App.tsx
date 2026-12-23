@@ -25,6 +25,7 @@ import UpdateProduct from "./pages/product/update";
 import Register from "./pages/register";
 import KaryawanList from "./pages/karyawan/list";
 import AIConnect from "./pages/luma-ai/ai-connect";
+import AIAnalyst from "./pages/luma-ai/analis";
 import MarketingBrief from "./pages/pemasaran/brief";
 import MarketingContent from "./pages/pemasaran/konten";
 import AssetLibrary from "./pages/pemasaran/pustaka-aset";
@@ -76,6 +77,7 @@ function App() {
         />
         <Route path="/data-master/event-promo" element={<EventPromoList />} />
         <Route path="/luma-ai/ai-connect" element={<AIConnect />} />
+        <Route path="/luma-ai/analis" element={<AIAnalyst />} />
         <Route path="/pemasaran" element={<Navigate to="/pemasaran/brief" replace />} />
         <Route path="/pemasaran/brief" element={<MarketingBrief />} />
         <Route path="/pemasaran/konten" element={<MarketingContent />} />

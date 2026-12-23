@@ -1,4 +1,4 @@
-import { FolderOpen, Megaphone } from 'lucide-react'
+import { FolderOpen, Megaphone, MessageSquareText } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useCompanyDetail } from '../../api/companies'
@@ -34,6 +34,7 @@ type IconComponent = (props: { size?: number; className?: string }) => React.JSX
 
 const FolderOpenIcon: IconComponent = (props) => <FolderOpen {...props} />
 const MegaphoneIcon: IconComponent = (props) => <Megaphone {...props} />
+const MessageSquareTextIcon: IconComponent = (props) => <MessageSquareText {...props} />
 
 const iconByLabel: Record<string, IconComponent> = {
   Dashboard: LayoutGridIcon,
@@ -45,6 +46,7 @@ const iconByLabel: Record<string, IconComponent> = {
   'Data Master': FolderCogIcon,
   'Luma AI': WandSparklesIcon,
   'AI Connect': PlugZapIcon,
+  'Analis AI': MessageSquareTextIcon,
   Pemasaran: MegaphoneIcon,
   'Brief & Aset': FileTextIcon,
   'Pustaka Aset': FolderOpenIcon,
@@ -73,6 +75,7 @@ const routeByLabel: Record<string, string> = {
   'Data Master': '/data-master',
   'Luma AI': '/luma-ai',
   'AI Connect': '/luma-ai/ai-connect',
+  'Analis AI': '/luma-ai/analis',
   'Brief & Aset': '/pemasaran/brief',
   'Pustaka Aset': '/pemasaran/pustaka-aset',
   Konten: '/pemasaran/konten',
@@ -183,6 +186,7 @@ const defaultMenuTree: {
           icon: WandSparklesIcon,
           children: [
             { id: 'ai-connect', label: 'AI Connect', to: '/luma-ai/ai-connect', icon: PlugZapIcon, children: [] },
+            { id: 'ai-analyst', label: 'Analis AI', to: '/luma-ai/analis', icon: MessageSquareTextIcon, children: [] },
           ],
         },
         { id: 'report', label: 'Laporan', to: '/laporan', icon: ChartColumnIncreasingIcon, children: [] },
@@ -281,6 +285,20 @@ function buildMenuTree(flexParams: FlexParam[]) {
   }))
 
   return { standaloneItems, groups: nestMarketingInBusiness(groups) }
+}
+
+// Analis AI is not a menu row in the database yet: it is added under "Luma AI" for the Owner only (the server
+// refuses anyone else), and left out for other roles even when the default tree has it.
+const ANALYST_MENU: MenuNode = { id: 'ai-analyst', label: 'Analis AI', to: '/luma-ai/analis', icon: MessageSquareTextIcon, children: [] }
+
+function withAnalystMenu(tree: typeof defaultMenuTree, isOwner: boolean): typeof defaultMenuTree {
+  const fix = (items: MenuNode[]): MenuNode[] =>
+    items.map((item) => {
+      const children = item.children.filter((child) => child.label !== ANALYST_MENU.label)
+      if (item.label === 'Luma AI' && isOwner) children.push(ANALYST_MENU)
+      return { ...item, children: fix(children) }
+    })
+  return { standaloneItems: fix(tree.standaloneItems), groups: tree.groups.map((group) => ({ ...group, items: fix(group.items) })) }
 }
 
 // PEMASARAN is its own root section in the database (role permissions point at its menus), but the sidebar
@@ -396,7 +414,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     limit: 100,
   })
 
-  const menuTree = data?.data?.length ? buildMenuTree(data.data) : defaultMenuTree
+  const isOwner = useAuthStore((state) => state.user?.role === 'Owner')
+  const menuTree = withAnalystMenu(data?.data?.length ? buildMenuTree(data.data) : defaultMenuTree, isOwner)
   const { standaloneItems, groups } = menuTree
   const topItems = standaloneItems.filter((item) => item.label !== 'Bantuan & Feedback')
   const bottomItems = standaloneItems.filter((item) => item.label === 'Bantuan & Feedback')
