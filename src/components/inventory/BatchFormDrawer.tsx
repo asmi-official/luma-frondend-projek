@@ -67,12 +67,15 @@ function ProductSelect({
   onBlur,
   error,
   initialOption,
+  excludedIds,
 }: {
   value: string
   onChange: (value: string) => void
   onBlur: () => void
   error?: string
   initialOption: SearchableSelectOption | null
+  /** Products picked on the other lines: each product can use the item only once */
+  excludedIds: string[]
 }) {
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search.trim())
@@ -88,7 +91,9 @@ function ProductSelect({
       value={value}
       onChange={onChange}
       onBlur={onBlur}
-      options={(data?.data ?? []).map((product) => ({ value: product.id, label: product.name }))}
+      options={(data?.data ?? [])
+        .filter((product) => !excludedIds.includes(product.id))
+        .map((product) => ({ value: product.id, label: product.name }))}
       fallbackOption={initialOption}
       placeholder="Cari produk"
       onSearchChange={setSearch}
@@ -129,11 +134,14 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
       name: source?.name ?? '',
       unitId: source?.unit_id ?? '',
       stock: batch ? toQuantityText(batch.stock) : '',
-      products: (source?.items ?? []).map((item) => ({
-        productId: item.product_id,
-        quantity: toQuantityText(item.quantity),
-        unitId: item.unit_id,
-      })),
+      // At least one product is required, so the form never starts without a line
+      products: source?.items.length
+        ? source.items.map((item) => ({
+            productId: item.product_id,
+            quantity: toQuantityText(item.quantity),
+            unitId: item.unit_id,
+          }))
+        : [{ productId: '', quantity: '', unitId: source?.unit_id ?? '' }],
     },
   })
   const { fields, append, remove } = useFieldArray({ control, name: 'products' })
@@ -158,7 +166,9 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
     const nextUnit = units.find((unit) => unit.id === nextUnitId)
     getValues('products').forEach((line, i) => {
       const lineUnit = units.find((unit) => unit.id === line.unitId)
-      if (nextUnit && (!lineUnit || !isSameUnitKind(lineUnit, nextUnit))) setValue(`products.${i}.unitId`, nextUnitId)
+      if (nextUnit && (!lineUnit || !isSameUnitKind(lineUnit, nextUnit))) {
+        setValue(`products.${i}.unitId`, nextUnitId, { shouldValidate: true })
+      }
     })
   }
 
@@ -189,7 +199,7 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
       onSuccess: () =>
         onSaved({
           title: batch ? 'Stok masuk berhasil diubah' : 'Stok masuk berhasil dicatat',
-          description: items.length > 0 ? `${name} dipakai oleh ${items.length} produk` : `${name} belum dipakai produk mana pun`,
+          description: `${name} dipakai oleh ${items.length} produk`,
         }),
       onError: handleError,
     }
@@ -324,9 +334,12 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
 
         <section className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
-            <h3 className="text-sm font-semibold text-[#20242d]">Dipakai Produk</h3>
+            <h3 className="text-sm font-semibold text-[#20242d]">
+              Dipakai Produk <span className="text-[#d1293d]">*</span>
+            </h3>
             <p className="text-xs leading-[1.4] text-[#8f99a7]">
-              Pilih produk yang memakai barang ini, lalu isi berapa yang terpakai untuk 1 produk.
+              Pilih minimal 1 produk yang memakai barang ini, lalu isi berapa yang terpakai untuk 1 produk. Produk yang sama
+              hanya bisa dipilih sekali.
             </p>
           </div>
 
@@ -350,18 +363,21 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
                         onChange={field.onChange}
                         onBlur={field.onBlur}
                         error={fieldState.error?.message}
+                        excludedIds={lines.filter((_, other) => other !== i).map((item) => item.productId)}
                         initialOption={saved ? { value: saved.product_id, label: saved.product.name } : null}
                       />
                     )}
                   />
-                  <button
-                    type="button"
-                    onClick={() => remove(i)}
-                    aria-label={`Hapus produk ${i + 1}`}
-                    className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#e9e9ea] bg-white text-[#d1293d] hover:bg-[#fef2f2]"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  {fields.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => remove(i)}
+                      aria-label={`Hapus produk ${i + 1}`}
+                      className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#e9e9ea] bg-white text-[#d1293d] hover:bg-[#fef2f2]"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
                 </div>
 
                 <div className="flex items-start gap-2">
