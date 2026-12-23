@@ -1,6 +1,5 @@
 import PageHeader from '../../components/global/PageHeader'
 import ListToolbar, { ToolbarSearch, ToolbarExportButton } from '../../components/global/ListToolbar'
-import { isAxiosError } from 'axios'
 import { useCallback, useState } from 'react'
 import { useCabangs } from '../../api/cabang'
 import {
@@ -20,6 +19,9 @@ import ExpenseFormDrawer, { type ExpenseFormTarget } from '../../components/peng
 import ExpenseTableRow from '../../components/pengeluaran/ExpenseTableRow'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { downloadCsv } from '../../utils/csv'
+import { getApiErrorMessage } from '../../lib/apiError'
+import { toIsoDate } from '../../utils/period'
+import SummaryStrip, { SummaryDot } from '../../components/global/SummaryStrip'
 import { EXPENSE_STATUSES, formatQuantity, formatRupiahAmount } from './types'
 
 const PAGE_SIZE = 10
@@ -35,8 +37,6 @@ const PERIOD_OPTIONS: FilterDropdownOption<Period>[] = [
 ]
 
 const STATUS_OPTIONS: FilterDropdownOption<PurchaseStatus>[] = EXPENSE_STATUSES.map((value) => ({ value, label: value }))
-
-const toIsoDate = (date: Date) => date.toLocaleDateString('en-CA')
 
 /** Inclusive YYYY-MM-DD range sent as start_date/end_date, and a short label for the summary, e.g. "Nov 2026" */
 function getPeriodRange(period: Period | null): { start?: string; end?: string; label: string } {
@@ -65,17 +65,6 @@ function getPeriodRange(period: Period | null): { start?: string; end?: string; 
     return { start: toIsoDate(start), end: toIsoDate(today), label: '90 hari terakhir' }
   }
   return { label: 'Semua periode' }
-}
-
-/** First field message, else the general message, from a failed API call */
-function getApiErrorMessage(error: unknown) {
-  if (!isAxiosError(error)) return 'Export gagal. Silakan coba lagi.'
-  const data = error.response?.data as { message?: string; errors?: { message: string }[] } | undefined
-  return data?.errors?.[0]?.message ?? data?.message ?? 'Export gagal. Silakan coba lagi.'
-}
-
-function SummaryDot() {
-  return <span className="size-[5px] shrink-0 rounded-full bg-[#d0d5dc]" />
 }
 
 export default function ExpenseList() {
@@ -165,7 +154,7 @@ export default function ExpenseList() {
         rows = rows.concat(pageData.data)
       }
     } catch (error) {
-      throw new Error(getApiErrorMessage(error))
+      throw new Error(getApiErrorMessage(error, 'Export gagal. Silakan coba lagi.'))
     }
 
     if (rows.length === 0) throw new Error('Tidak ada data pengeluaran pada rentang tanggal ini')
@@ -212,45 +201,34 @@ export default function ExpenseList() {
           onAction={openCreate}
         />
 
-        <div className="flex w-full flex-col items-stretch rounded-2xl border border-[#ebedf1] bg-white px-2 py-4 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-1 px-4">
-            <div className="flex items-center gap-1 text-xs leading-[1.4] whitespace-nowrap text-[#6a7789]">
-              <span>Total Belanja</span>
-              <SummaryDot />
-              <span>{periodRange.label}</span>
-            </div>
-            <div className="flex items-end gap-2 leading-[1.4] whitespace-nowrap">
-              <p className="text-base font-semibold text-[#4e5bd6]">{formatRupiahAmount(totalSpending)}</p>
-              <p className="text-xs text-[#8f99a7]">dari {finishedCount} pengeluaran selesai</p>
-            </div>
-          </div>
-
-          <div className="mx-4 my-3 h-px shrink-0 bg-[#ebedf1] sm:mx-0 sm:my-0 sm:h-10 sm:w-px" />
-
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-1 px-4">
-            <p className="text-xs leading-[1.4] whitespace-nowrap text-[#6a7789]">Pengeluaran Tercatat</p>
-            <div className="flex items-end gap-2 leading-[1.4] whitespace-nowrap">
-              <p className="text-base font-semibold text-[#20242d]">
-                {draftCount + finishedCount + voidCount} transaksi
-              </p>
-              <div className="flex items-center gap-1 text-xs text-[#8f99a7]">
-                <span>{finishedCount} selesai</span>
-                <SummaryDot />
-                <span>{voidCount} void</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="mx-4 my-3 h-px shrink-0 bg-[#ebedf1] sm:mx-0 sm:my-0 sm:h-10 sm:w-px" />
-
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-1 px-4">
-            <p className="text-xs leading-[1.4] whitespace-nowrap text-[#6a7789]">Menunggu Selesai</p>
-            <div className="flex items-end gap-2 leading-[1.4] whitespace-nowrap">
-              <p className="text-base font-semibold text-[#20242d]">{draftCount} draft</p>
-              <p className="text-xs text-[#8f99a7]">belum dihitung di total belanja</p>
-            </div>
-          </div>
-        </div>
+        <SummaryStrip
+          items={[
+            {
+              label: (
+                <>
+                  <span>Total Belanja</span>
+                  <SummaryDot />
+                  <span>{periodRange.label}</span>
+                </>
+              ),
+              value: formatRupiahAmount(totalSpending),
+              note: `dari ${finishedCount} pengeluaran selesai`,
+              highlight: true,
+            },
+            {
+              label: 'Pengeluaran Tercatat',
+              value: `${draftCount + finishedCount + voidCount} transaksi`,
+              note: (
+                <>
+                  <span>{finishedCount} selesai</span>
+                  <SummaryDot />
+                  <span>{voidCount} void</span>
+                </>
+              ),
+            },
+            { label: 'Menunggu Selesai', value: `${draftCount} draft`, note: 'belum dihitung di total belanja' },
+          ]}
+        />
 
         <ListToolbar
           search={

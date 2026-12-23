@@ -15,7 +15,7 @@ import { formatRupiah, parseRupiah } from '../../utils/currency'
 import DateTimeInput from '../global/DateTimeInput'
 import AttachmentPreviewModal from '../global/AttachmentPreviewModal'
 import SearchableSelect, { type SearchableSelectOption } from '../global/SearchableSelect'
-import InvoiceUpload from './InvoiceUpload'
+import AttachmentUpload from '../global/AttachmentUpload'
 
 const UNIT_OPTIONS = ['pcs', 'pak', 'kg', 'gram', 'liter', 'ml', 'botol', 'karung', 'galon', 'sachet', 'roll', 'set', 'unit', 'kali', 'bulan']
 
@@ -566,7 +566,7 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
             render={({ field }) => (
               <div className="flex w-full flex-col gap-2">
                 <FieldLabel>Foto / File Invoice (Opsional)</FieldLabel>
-                <InvoiceUpload
+                <AttachmentUpload
                   value={field.value}
                   onChange={field.onChange}
                   onPreview={setPreviewAttachment}

@@ -6,20 +6,9 @@ import { useEffect, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import CloseIcon from '../../../icon/CloseIcon'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
+import { textFieldSx } from '../../global/inputStyles'
 
-const inputSx = {
-  '& .MuiOutlinedInput-root': {
-    borderRadius: '12px',
-    fontSize: '14px',
-    '& fieldset': { borderColor: '#e9e9ea' },
-    '&:hover fieldset': { borderColor: '#c7c9ce' },
-    '&.Mui-focused fieldset': { borderColor: '#4e5bd6' },
-  },
-  '& .MuiOutlinedInput-input::placeholder': {
-    color: '#8f99a7',
-    opacity: 1,
-  },
-}
+const inputSx = textFieldSx
 
 function RequiredMark() {
   return <span className="text-[12px] font-semibold text-[#a72131]">*</span>

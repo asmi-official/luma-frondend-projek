@@ -12,12 +12,14 @@ type KasirCartProps = {
   paymentMethod: PaymentMethod
   onPaymentMethodChange: (method: PaymentMethod) => void
   onPay: () => void
-  /** When set, the pay button is disabled and this explains why */
-  payDisabledReason?: string
+  /** The payment is being processed (stock check and update) */
+  isPaying?: boolean
+  /** Why the last payment did not go through */
+  error?: string | null
 }
 
 /** "Pesanan Baru" panel: the order being built, its totals, the payment method and the pay button */
-export function KasirCart({ cart, paymentMethod, onPaymentMethodChange, onPay, payDisabledReason }: KasirCartProps) {
+export function KasirCart({ cart, paymentMethod, onPaymentMethodChange, onPay, isPaying = false, error }: KasirCartProps) {
   return (
     <div className="flex h-full w-full flex-col bg-[#fdfeff]">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#f0f1f5] px-5 pt-5 pb-4">
@@ -82,15 +84,19 @@ export function KasirCart({ cart, paymentMethod, onPaymentMethodChange, onPay, p
             <KasirPaymentMethodPicker value={paymentMethod} onChange={onPaymentMethodChange} />
 
             <div className="flex flex-col gap-2">
+              {error && (
+                <p role="alert" className="rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs leading-[1.4] text-[#a72131]">
+                  {error}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={onPay}
-                disabled={Boolean(payDisabledReason)}
-                className="flex h-10 w-full items-center justify-center rounded-xl bg-[#4e5bd6] px-4 text-sm leading-[1.4] font-semibold text-[#fdfeff] hover:bg-[#3f4bc0] disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={isPaying}
+                className="flex h-10 w-full items-center justify-center rounded-xl bg-[#4e5bd6] px-4 text-sm leading-[1.4] font-semibold text-[#fdfeff] hover:bg-[#3f4bc0] disabled:cursor-wait disabled:opacity-70"
               >
-                Pembayaran - {formatRupiahWithPrefix(cart.total)}
+                {isPaying ? 'Memproses...' : `Pembayaran - ${formatRupiahWithPrefix(cart.total)}`}
               </button>
-              {payDisabledReason && <p className="text-center text-[11px] text-[#8f99a7]">{payDisabledReason}</p>}
             </div>
           </div>
         </>

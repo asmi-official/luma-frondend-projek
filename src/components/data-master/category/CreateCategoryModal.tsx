@@ -11,6 +11,7 @@ import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
 import type { Category, CategoryFormValues } from '../../../pages/data-master/category/types'
 import ColorPicker from '../role-management/ColorPicker'
 import IconPicker from '../role-management/IconPicker'
+import { textFieldSx } from '../../global/inputStyles'
 
 const CATEGORY_TYPE_PARAM = 'CATEGORY_OWNER'
 
@@ -32,19 +33,7 @@ const fieldNameMap: Record<string, keyof CategoryFormValues> = {
   active: 'active',
 }
 
-const inputSx = {
-  '& .MuiOutlinedInput-root': {
-    borderRadius: '12px',
-    fontSize: '14px',
-    '& fieldset': { borderColor: '#e9e9ea' },
-    '&:hover fieldset': { borderColor: '#c7c9ce' },
-    '&.Mui-focused fieldset': { borderColor: '#4e5bd6' },
-  },
-  '& .MuiOutlinedInput-input::placeholder': {
-    color: '#8f99a7',
-    opacity: 1,
-  },
-}
+const inputSx = textFieldSx
 
 function RequiredMark() {
   return <span className="text-[13px] font-semibold text-[#a72131]">*</span>

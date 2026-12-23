@@ -13,7 +13,7 @@ import {
 } from '../../pages/pengeluaran/types'
 import AttachmentPreviewModal from '../global/AttachmentPreviewModal'
 import ExpenseStatusBadge from './ExpenseStatusBadge'
-import { AttachmentThumbnail } from './InvoiceUpload'
+import { AttachmentThumbnail } from '../global/AttachmentUpload'
 
 const STATUS_NOTICE: Record<
   PurchaseStatus,

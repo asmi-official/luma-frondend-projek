@@ -10,10 +10,18 @@ export const getUnitPrice = (product: Pick<Product, 'sell_price'>) => Number(pro
 
 export type PaymentMethod = 'cash' | 'qris' | 'card'
 
+/** Short labels for the method picker */
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: 'Tunai',
   qris: 'QRIS',
   card: 'Kartu',
+}
+
+/** Full labels for the success modal and the receipt */
+export const PAYMENT_METHOD_RECEIPT_LABELS: Record<PaymentMethod, string> = {
+  cash: 'Tunai',
+  qris: 'QRIS',
+  card: 'Kartu Debit/Kredit',
 }
 
 /** PPN charged on top of the order's subtotal */

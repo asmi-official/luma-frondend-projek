@@ -1,0 +1,18 @@
+/**
+ * Luma's outlined text field look (MUI TextField `sx`): 12px corners, light grey border, blue when focused.
+ * Labels are rendered outside the field (e.g. with <FormField />), so MUI's own label is hidden.
+ */
+export const textFieldSx = {
+  '& .MuiInputLabel-root': { display: 'none' },
+  '& .MuiOutlinedInput-root': {
+    borderRadius: '12px',
+    fontSize: '14px',
+    color: '#20242d',
+    backgroundColor: '#ffffff',
+    '& fieldset': { borderColor: '#e9e9ea' },
+    '&:hover fieldset': { borderColor: '#c7c9ce' },
+    '&.Mui-focused fieldset': { borderColor: '#4e5bd6' },
+    '&.Mui-disabled fieldset': { borderColor: '#e5e8eb' },
+  },
+  '& .MuiOutlinedInput-input::placeholder': { color: '#8f99a7', opacity: 1 },
+}

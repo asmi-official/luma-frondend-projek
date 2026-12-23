@@ -1,16 +1,12 @@
 import { useFlexParams } from "../../api/flexParams";
-import { useAuthStore } from "../../store/authStore";
+import { useOwnerId } from "../../hooks/useOwnerId";
 
 /** Master role karyawan milik owner, disimpan di flex_params dengan type_param ROLE_OWNER */
 export const KARYAWAN_ROLE_TYPE_PARAM = "ROLE_OWNER";
 
-const OWNER_ROLE = "Owner";
-
 /** `search` narrows the roles by name on the server (flex-params `like` filter on value_param) */
 export function useKaryawanRoles(search?: string) {
-  const user = useAuthStore((state) => state.user);
-  // Sama seperti backend: owner memakai id-nya sendiri, user lain memakai header_id (owner-nya)
-  const ownerId = user ? (user.role === OWNER_ROLE ? user.id : user.header_id) : null;
+  const ownerId = useOwnerId();
 
   // GET /flex-params tidak membatasi data per owner, jadi owner_id harus ikut difilter;
   // tanpa itu role milik owner lain ikut muncul dan ditolak backend saat disimpan

@@ -17,3 +17,12 @@ export function parseRupiah(text: string) {
   const digitsOnly = text.replace(/\D/g, '')
   return digitsOnly ? Number(digitsOnly) : 0
 }
+
+/** Short rupiah for chart axes: 12000000 -> "Rp12jt", 2500000 -> "Rp2,5jt", 750000 -> "Rp750rb" */
+export function formatCompactRupiah(value: number, prefix = 'Rp') {
+  const format = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 1 })
+  if (value >= 1_000_000_000) return `${prefix}${format(value / 1_000_000_000)}M`
+  if (value >= 1_000_000) return `${prefix}${format(value / 1_000_000)}jt`
+  if (value >= 1_000) return `${prefix}${format(value / 1_000)}rb`
+  return `${prefix}${value}`
+}

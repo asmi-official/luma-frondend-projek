@@ -1,7 +1,5 @@
-import { Banknote, CreditCard, QrCode, type LucideIcon } from 'lucide-react'
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '../../pages/kasir/types'
-
-const METHOD_ICONS: Record<PaymentMethod, LucideIcon> = { cash: Banknote, qris: QrCode, card: CreditCard }
+import { PAYMENT_METHOD_ICONS } from './paymentMethodIcons'
 
 type KasirPaymentMethodPickerProps = {
   value: PaymentMethod
@@ -15,7 +13,7 @@ export function KasirPaymentMethodPicker({ value, onChange }: KasirPaymentMethod
       <p className="text-xs leading-[1.4] text-[#6a7789]">Metode Pembayaran</p>
       <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Metode Pembayaran">
         {(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((method) => {
-          const Icon = METHOD_ICONS[method]
+          const Icon = PAYMENT_METHOD_ICONS[method]
           const isActive = method === value
           return (
             <button

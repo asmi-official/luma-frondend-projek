@@ -47,18 +47,26 @@ type ToolbarSearchProps = {
   value: string
   onChange: (value: string) => void
   placeholder: string
+  /** "compact": smaller grey box used inside popups */
+  size?: 'default' | 'compact'
 }
 
-export function ToolbarSearch({ value, onChange, placeholder }: ToolbarSearchProps) {
+export function ToolbarSearch({ value, onChange, placeholder, size = 'default' }: ToolbarSearchProps) {
+  const isCompact = size === 'compact'
   return (
-    <div className="flex w-full items-center gap-2 rounded-xl border border-[#e9e9ea] bg-white p-3">
-      <DynamicLucideIcon name="search" size={18} className="shrink-0 text-[#8f99a7]" />
+    <div
+      className={`flex w-full items-center gap-2 border ${
+        isCompact ? 'rounded-[10px] border-[#f0f1f5] bg-[#f7f8fc] px-3 py-2' : 'rounded-xl border-[#e9e9ea] bg-white p-3'
+      }`}
+    >
+      <DynamicLucideIcon name="search" size={isCompact ? 20 : 18} className="shrink-0 text-[#8f99a7]" />
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full min-w-0 text-sm text-[#20242d] placeholder:text-[#8f99a7] focus:outline-none"
+        aria-label={placeholder}
+        className={`w-full min-w-0 bg-transparent text-[#20242d] placeholder:text-[#8f99a7] focus:outline-none ${isCompact ? 'text-[13px]' : 'text-sm'}`}
       />
     </div>
   )

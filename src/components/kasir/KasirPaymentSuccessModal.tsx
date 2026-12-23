@@ -1,8 +1,8 @@
 import { Check } from 'lucide-react'
-import { PAYMENT_METHOD_LABELS, type KasirReceipt } from '../../pages/kasir/types'
+import { getUnitPrice, PAYMENT_METHOD_RECEIPT_LABELS, type KasirReceipt } from '../../pages/kasir/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import ModalShell from '../global/ModalShell'
-import { printKasirReceipt } from './printKasirReceipt'
+import { printReceipt } from '../../utils/printReceipt'
 
 type KasirPaymentSuccessModalProps = {
   receipt: KasirReceipt
@@ -13,7 +13,7 @@ type KasirPaymentSuccessModalProps = {
 export function KasirPaymentSuccessModal({ receipt, onClose }: KasirPaymentSuccessModalProps) {
   const rows = [
     { label: 'No. Transaksi', value: receipt.transactionNo },
-    { label: 'Metode Bayar', value: PAYMENT_METHOD_LABELS[receipt.method] },
+    { label: 'Metode Bayar', value: PAYMENT_METHOD_RECEIPT_LABELS[receipt.method] },
     { label: 'Total Bayar', value: formatRupiahWithPrefix(receipt.total), highlight: true },
   ]
 
@@ -45,7 +45,17 @@ export function KasirPaymentSuccessModal({ receipt, onClose }: KasirPaymentSucce
           </button>
           <button
             type="button"
-            onClick={() => printKasirReceipt(receipt)}
+            onClick={() =>
+              printReceipt({
+                transactionNo: receipt.transactionNo,
+                paidAt: receipt.paidAt,
+                methodLabel: PAYMENT_METHOD_RECEIPT_LABELS[receipt.method],
+                lines: receipt.items.map(({ product, quantity }) => ({ name: product.name, quantity, unitPrice: getUnitPrice(product) })),
+                subtotal: receipt.subtotal,
+                tax: receipt.tax,
+                total: receipt.total,
+              })
+            }
             className="h-9 flex-1 rounded-xl bg-[#4e5bd6] text-sm font-semibold text-[#fdfeff] hover:bg-[#3f4bc0]"
           >
             Cetak Struk

@@ -1,8 +1,8 @@
-import { ArrowLeft } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import qrisSample from '../../assets/kasir-dummy/qris-sample.png'
+import qrisSample from '../../assets/qris-sample.png'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import ModalShell from '../global/ModalShell'
+import { KasirPaymentModalHeader } from './KasirPaymentModalHeader'
 
 /** How long one QR code can be paid */
 const QR_VALID_SECONDS = 120
@@ -11,6 +11,7 @@ type KasirQrisModalProps = {
   total: number
   onBack: () => void
   onConfirm: () => void
+  isProcessing?: boolean
 }
 
 const formatCountdown = (seconds: number) =>
@@ -20,7 +21,7 @@ const formatCountdown = (seconds: number) =>
  * "Bayar via QRIS": the QR, the amount, and how long the QR stays valid. Mount it only while open so the countdown restarts.
  * The QR is a sample image until a payment gateway (Midtrans) generates real ones.
  */
-export function KasirQrisModal({ total, onBack, onConfirm }: KasirQrisModalProps) {
+export function KasirQrisModal({ total, onBack, onConfirm, isProcessing = false }: KasirQrisModalProps) {
   const [secondsLeft, setSecondsLeft] = useState(QR_VALID_SECONDS)
   const isExpired = secondsLeft <= 0
 
@@ -31,20 +32,7 @@ export function KasirQrisModal({ total, onBack, onConfirm }: KasirQrisModalProps
 
   return (
     <ModalShell open>
-      <div className="flex items-center gap-3 border-b border-[#f0f1f5] px-6 pt-6 pb-4">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Kembali ke pesanan"
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f7f8fc] text-[#20242d] hover:bg-[#eceef0]"
-        >
-          <ArrowLeft size={16} />
-        </button>
-        <div className="flex flex-col leading-[1.4]">
-          <p className="text-base font-semibold text-[#20242d]">Bayar via QRIS</p>
-          <p className="text-xs text-[#8f99a7]">Scan QR dengan aplikasi e-wallet</p>
-        </div>
-      </div>
+      <KasirPaymentModalHeader title="Bayar via QRIS" description="Scan QR dengan aplikasi e-wallet" onBack={onBack} />
 
       <div className="flex flex-col items-center gap-4 p-6">
         <img
@@ -77,10 +65,10 @@ export function KasirQrisModal({ total, onBack, onConfirm }: KasirQrisModalProps
         <button
           type="button"
           onClick={onConfirm}
-          disabled={isExpired}
+          disabled={isExpired || isProcessing}
           className="flex h-9 w-full items-center justify-center rounded-xl bg-[#4e5bd6] px-4 text-sm leading-[1.4] font-semibold text-[#fdfeff] hover:bg-[#3f4bc0] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Konfirmasi Pembayaran Diterima
+          {isProcessing ? 'Memproses...' : 'Konfirmasi Pembayaran Diterima'}
         </button>
       </div>
     </ModalShell>

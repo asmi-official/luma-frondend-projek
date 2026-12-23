@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useProfile } from '../../api/auth'
 import { useInfiniteProducts } from '../../api/product'
 import { useProductCategoryOptions } from '../../api/productCategory'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import FilterChips from '../../components/global/FilterChips'
 import { ToolbarSearch } from '../../components/global/ListToolbar'
 import PageHeader from '../../components/global/PageHeader'
+import { KasirCardModal } from '../../components/kasir/KasirCardModal'
 import { KasirCart } from '../../components/kasir/KasirCart'
 import { KasirMobileCart } from '../../components/kasir/KasirMobileCart'
 import { KasirPaymentSuccessModal } from '../../components/kasir/KasirPaymentSuccessModal'
@@ -14,12 +16,8 @@ import { KasirStatusBar } from '../../components/kasir/KasirStatusBar'
 import { useKasirCart } from '../../components/kasir/useKasirCart'
 import { useKasirCheckout } from '../../components/kasir/useKasirCheckout'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import {
-  DUMMY_CATEGORIES,
-  DUMMY_TODAY_SUMMARY,
-  USE_KASIR_DUMMY_DATA,
-  filterDummyProducts,
-} from './dummy'
+import { useTransactionStore } from '../../store/transactionStore'
+import { getUnitPrice } from './types'
 
 const PAGE_SIZE = 24
 
@@ -29,13 +27,32 @@ export default function Kasir() {
   const debouncedSearch = useDebouncedValue(search.trim())
   const cart = useKasirCart()
 
-  // No transaction API yet, so today's figures start from the dummy data (or zero) and grow with payments made here
-  const [todaySummary, setTodaySummary] = useState(USE_KASIR_DUMMY_DATA ? DUMMY_TODAY_SUMMARY : { total: 0, count: 0 })
+  // Payments go into the shared sales history (Riwayat Transaksi); today's figures are read back from it
+  const { data: profile } = useProfile()
+  const transactions = useTransactionStore((state) => state.transactions)
+  const addTransaction = useTransactionStore((state) => state.addTransaction)
   const checkout = useKasirCheckout(cart, (receipt) =>
-    setTodaySummary((current) => ({ total: current.total + receipt.total, count: current.count + 1 })),
+    addTransaction({
+      id: receipt.transactionNo,
+      paidAt: receipt.paidAt.toISOString(),
+      // The branch of a sale is not known until the cashier is tied to a branch in the backend
+      branch: '-',
+      cashier: profile?.data.full_name || 'Kasir',
+      method: receipt.method,
+      lines: receipt.items.map(({ product, quantity }) => ({ name: product.name, quantity, unitPrice: getUnitPrice(product) })),
+      subtotal: receipt.subtotal,
+      tax: receipt.tax,
+      total: receipt.total,
+      status: 'paid',
+    }),
   )
+  const todaySummary = useMemo(() => {
+    const today = new Date().toDateString()
+    const paidToday = transactions.filter((item) => item.status === 'paid' && new Date(item.paidAt).toDateString() === today)
+    return { total: paidToday.reduce((sum, item) => sum + item.total, 0), count: paidToday.length }
+  }, [transactions])
 
-  const apiCategoryOptions = useProductCategoryOptions()
+  const categoryOptions = useProductCategoryOptions()
   const productsQuery = useInfiniteProducts({
     search: debouncedSearch || undefined,
     filter: [
@@ -48,11 +65,7 @@ export default function Kasir() {
     limit: PAGE_SIZE,
   })
 
-  // Temporary preview data (see ./dummy.ts); the real API values are used once it is switched off
-  const categoryOptions = USE_KASIR_DUMMY_DATA ? DUMMY_CATEGORIES : apiCategoryOptions
-  const products = USE_KASIR_DUMMY_DATA
-    ? filterDummyProducts(debouncedSearch, categoryId)
-    : (productsQuery.data?.pages.flatMap((page) => page.data) ?? [])
+  const products = productsQuery.data?.pages.flatMap((page) => page.data) ?? []
 
   const cartPanel = (
     <KasirCart
@@ -60,8 +73,8 @@ export default function Kasir() {
       paymentMethod={checkout.paymentMethod}
       onPaymentMethodChange={checkout.setPaymentMethod}
       onPay={checkout.pay}
-      // Real products cannot be sold until a transaction API saves the sale and lowers the stock
-      payDisabledReason={USE_KASIR_DUMMY_DATA ? undefined : 'Pembayaran aktif setelah API transaksi tersedia'}
+      isPaying={checkout.isPaying}
+      error={checkout.error}
     />
   )
 
@@ -81,9 +94,9 @@ export default function Kasir() {
 
               <KasirProductGrid
                 products={products}
-                isLoading={!USE_KASIR_DUMMY_DATA && productsQuery.isLoading}
-                isError={!USE_KASIR_DUMMY_DATA && productsQuery.isError}
-                hasNextPage={!USE_KASIR_DUMMY_DATA && Boolean(productsQuery.hasNextPage)}
+                isLoading={productsQuery.isLoading}
+                isError={productsQuery.isError}
+                hasNextPage={Boolean(productsQuery.hasNextPage)}
                 isFetchingNextPage={productsQuery.isFetchingNextPage}
                 onLoadMore={productsQuery.fetchNextPage}
                 quantityOf={cart.quantityOf}
@@ -104,8 +117,11 @@ export default function Kasir() {
 
       <KasirMobileCart cart={cart}>{cartPanel}</KasirMobileCart>
 
-      {checkout.isQrisOpen && (
-        <KasirQrisModal total={cart.total} onBack={checkout.closeQris} onConfirm={checkout.confirmQris} />
+      {checkout.openStep === 'qris' && (
+        <KasirQrisModal total={cart.total} onBack={checkout.closeStep} onConfirm={checkout.confirmStep} isProcessing={checkout.isPaying} />
+      )}
+      {checkout.openStep === 'card' && (
+        <KasirCardModal total={cart.total} onBack={checkout.closeStep} onConfirm={checkout.confirmStep} isProcessing={checkout.isPaying} />
       )}
       {checkout.receipt && <KasirPaymentSuccessModal receipt={checkout.receipt} onClose={checkout.closeReceipt} />}
     </DashboardLayout>

@@ -8,6 +8,8 @@ import DetailCabang from "./components/cabang/CabangDetail";
 import DetailInventory from "./pages/cabang/inventoryDetail";
 import Dashboard from "./pages/dashboard";
 import Kasir from "./pages/kasir/list";
+import FeedbackList from "./pages/bantuan/list";
+import TransactionHistory from "./pages/riwayat-transaksi/list";
 import InventoryList from "./pages/inventory/list";
 import ExpenseList from "./pages/pengeluaran/list";
 import CategoryList from "./pages/data-master/category/list";
@@ -45,6 +47,8 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/kasir" element={<Kasir />} />
+        <Route path="/bantuan" element={<FeedbackList />} />
+        <Route path="/riwayat-transaksi" element={<TransactionHistory />} />
         <Route path="/karyawan" element={<KaryawanList />} />
         <Route path="/karyawan/create" element={<CreateKaryawan />} />
         <Route path="/karyawan/:id/update" element={<UpdateKaryawan />} />

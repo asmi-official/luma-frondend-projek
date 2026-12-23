@@ -8,7 +8,7 @@ import ConfirmDeleteModal from '../../../components/global/ConfirmDeleteModal'
 import DashboardLayout from '../../../components/global/DashboardLayout'
 import BoxIcon from '../../../icon/BoxIcon'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
-import { useAuthStore } from '../../../store/authStore'
+import { useOwnerId } from '../../../hooks/useOwnerId'
 import type { Category, CategoryFormValues } from './types'
 
 const CATEGORY_TYPE_PARAM = 'CATEGORY_OWNER'
@@ -19,8 +19,7 @@ export default function CategoryList() {
     const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null)
     const sentinelRef = useRef<HTMLDivElement>(null)
 
-    const user = useAuthStore((state) => state.user)
-    const ownerId = user ? (user.role === 'Owner' ? user.id : user.header_id) : undefined
+    const ownerId = useOwnerId()
 
     const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteFlexParams({
         filter: [

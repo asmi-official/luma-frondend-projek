@@ -31,21 +31,12 @@ import { formatRupiah, formatRupiahWithPrefix, parseRupiah } from '../../../util
 import DateTimeInput from '../../global/DateTimeInput'
 import PromoProductPickerDrawer from './PromoProductPickerDrawer'
 import ProductThumbnail from '../../global/ProductThumbnail'
+import { textFieldSx } from '../../global/inputStyles'
 
 const inputSx = {
-  '& .MuiOutlinedInput-root': {
-    borderRadius: '12px',
-    fontSize: '14px',
-    '& fieldset': { borderColor: '#e9e9ea' },
-    '&:hover fieldset': { borderColor: '#c7c9ce' },
-    '&.Mui-focused fieldset': { borderColor: '#4e5bd6' },
-  },
+  ...textFieldSx,
   '& .MuiOutlinedInput-input': { padding: '12px' },
   '& .MuiOutlinedInput-root.MuiInputBase-multiline': { padding: '12px' },
-  '& .MuiOutlinedInput-input::placeholder': {
-    color: '#8f99a7',
-    opacity: 1,
-  },
 }
 
 const DISCOUNT_TYPE_OPTIONS: { value: PromoDiscountType; title: string; description: string }[] = [
