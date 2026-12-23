@@ -1,14 +1,14 @@
-import { Package, Pencil, ShoppingBasket, Trash2 } from 'lucide-react'
+import { Package } from 'lucide-react'
 import { useState } from 'react'
 import { useDeleteInventoryBatch, useInventoryBatches, type InventoryBatch } from '../../api/inventoryBatch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { formatQuantity } from '../../utils/quantity'
-import ActionMenu from '../global/ActionMenu'
 import ConfirmDeleteModal from '../global/ConfirmDeleteModal'
 import EmptyState from '../global/EmptyState'
 import ListToolbar, { ToolbarSearch } from '../global/ListToolbar'
 import Pagination from '../global/Pagination'
+import BatchTableRow from './BatchTableRow'
 
 const PAGE_SIZE = 10
 
@@ -17,17 +17,6 @@ type BatchListProps = {
   /** Opens a new purchase of the same item, with its products filled in */
   onBuyAgain: (batch: InventoryBatch) => void
   onDeleted: (message: { title: string; description: string }) => void
-}
-
-/** Which batch of an item is used now, and which ones wait for it to run out */
-function QueueBadge({ position }: { position: number | null }) {
-  const [label, className] =
-    position === null
-      ? ['Habis', 'bg-[#f1f2f4] text-[#6a7789]']
-      : position === 1
-        ? ['Dipakai sekarang', 'bg-[#e7f4ec] text-[#149042]']
-        : [`Antrean ke-${position}`, 'bg-[#fff5e5] text-[#b26c00]']
-  return <span className={`w-fit rounded-full px-2 py-0.5 text-[11px] leading-[1.4] font-semibold ${className}`}>{label}</span>
 }
 
 /** Every purchase with what is left of it and the products that use it, in the order they are used */
@@ -82,7 +71,44 @@ export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListPr
         <p className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">{deleteError}</p>
       )}
 
-      <div className="w-full rounded-xl border border-[#ebedf1] bg-white">
+      <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
+        <div className="flex min-w-[1020px] flex-col items-start">
+          <div className="flex h-[41px] w-full items-center gap-4 border-b border-[#ebedf1] bg-[#fafafb] px-4 text-xs leading-[1.4] font-medium text-[#797c81]">
+            <p className="w-[110px] shrink-0">Barang</p>
+            <p className="w-[84px] shrink-0">Status</p>
+            <p className="w-[100px] shrink-0 text-right">Sisa</p>
+            <p className="w-[100px] shrink-0 text-right">Jumlah</p>
+            <p className="min-w-0 flex-1">Dipakai Produk</p>
+            <p className="w-[150px] shrink-0">Cabang</p>
+            <p className="w-[100px] shrink-0">Tanggal Masuk</p>
+            <p className="w-14 shrink-0 text-center">Aksi</p>
+          </div>
+
+          {batches.map((batch, index) => (
+            <BatchTableRow
+              key={batch.id}
+              batch={batch}
+              isAlternate={index % 2 === 1}
+              isMenuOpen={openMenuId === batch.id}
+              onToggleMenu={() => setOpenMenuId((current) => (current === batch.id ? null : batch.id))}
+              onBuyAgain={() => {
+                setOpenMenuId(null)
+                onBuyAgain(batch)
+              }}
+              onEdit={() => {
+                setOpenMenuId(null)
+                onEdit(batch)
+              }}
+              onDelete={() => {
+                setOpenMenuId(null)
+                setDeleteError(null)
+                setToDelete(batch)
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Outside the wide table, so it stays centered on a phone */}
         {isLoading && <p className="py-10 text-center text-sm text-[#8f99a7]">Memuat data stok...</p>}
         {isError && <p className="py-10 text-center text-sm text-[#d1293d]">Data stok gagal dimuat. Silakan coba lagi.</p>}
         {!isLoading && !isError && batches.length === 0 && (
@@ -96,67 +122,6 @@ export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListPr
             }
           />
         )}
-
-        {batches.map((batch) => (
-          <div key={batch.id} className="flex items-start gap-3 border-b border-[#f0f1f5] px-4 py-3.5 last:border-b-0">
-            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
-              <div className="flex shrink-0 flex-col gap-0.5 leading-[1.4] sm:w-[200px]">
-                <p className="text-sm font-medium break-words text-[#20242d]">{batch.name}</p>
-                <p className="text-sm text-[#6a7789]">
-                  Sisa{' '}
-                  <span className="font-semibold text-[#4e5bd6]">
-                    {formatQuantity(batch.remaining_stock)} {batch.unit?.value_param}
-                  </span>{' '}
-                  dari {formatQuantity(batch.stock)}
-                </p>
-                <p className="text-xs text-[#8f99a7]">
-                  {new Date(batch.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
-                  {batch.company && ` · ${batch.company.company_name}`}
-                </p>
-                <QueueBadge position={batch.queue_position} />
-              </div>
-
-              <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
-                {batch.items.length === 0 && (
-                  <p className="text-xs leading-[1.4] text-[#8f99a7]">Belum dihubungkan ke produk</p>
-                )}
-                {batch.items.map((item) => (
-                  <span key={item.id} className="rounded-full bg-[#f6f7fe] px-2.5 py-1 text-xs leading-[1.4] text-[#4d5057]">
-                    {item.product.name}{' '}
-                    <span className="font-semibold text-[#3e49ab]">
-                      {formatQuantity(item.quantity)} {item.unit?.value_param}
-                    </span>
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <ActionMenu
-              isOpen={openMenuId === batch.id}
-              onToggle={() => setOpenMenuId((current) => (current === batch.id ? null : batch.id))}
-              ariaLabel={`Aksi untuk ${batch.name}`}
-              items={[
-                { label: 'Belanja Lagi', icon: <ShoppingBasket size={16} />, onClick: () => onBuyAgain(batch) },
-                { label: 'Ubah', icon: <Pencil size={16} />, onClick: () => onEdit(batch) },
-                {
-                  label: 'Hapus',
-                  icon: <Trash2 size={16} />,
-                  destructive: true,
-                  onClick: () => {
-                    setDeleteError(null)
-                    setToDelete(batch)
-                  },
-                },
-              ].map((item) => ({
-                ...item,
-                onClick: () => {
-                  setOpenMenuId(null)
-                  item.onClick()
-                },
-              }))}
-            />
-          </div>
-        ))}
       </div>
 
       <Pagination
