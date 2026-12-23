@@ -5,6 +5,7 @@ import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { formatQuantity } from '../../utils/quantity'
+import BranchFilter from '../global/BranchFilter'
 import ConfirmDeleteModal from '../global/ConfirmDeleteModal'
 import EmptyState from '../global/EmptyState'
 import ListToolbar, { ToolbarSearch } from '../global/ListToolbar'
@@ -23,7 +24,7 @@ type BatchListProps = {
 /** Every purchase with what is left of it and the products that use it, in the order they are used */
 export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListProps) {
   const [search, setSearch] = useState('')
-  const { branchId } = useActiveBranch()
+  const { branches, branchId } = useActiveBranch()
   const [page, setPage] = useBranchPage(branchId)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [toDelete, setToDelete] = useState<InventoryBatch | null>(null)
@@ -68,7 +69,9 @@ export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListPr
             placeholder="Cari nama barang..."
           />
         }
-      />
+      >
+        {branches.length > 1 && <BranchFilter />}
+      </ListToolbar>
 
       {deleteError && (
         <p className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">{deleteError}</p>
