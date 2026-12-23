@@ -78,6 +78,8 @@ export type ProfileResponse = {
     agree: boolean
     company_id: string | null
     header_id: string | null
+    /** Menus this user's role may open; null = all (Owner) */
+    menus: string[] | null
     created_at: string
     updated_at: string
     deleted_at: string | null

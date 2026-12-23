@@ -1,5 +1,6 @@
 import type { Control } from "react-hook-form";
 import CustomForm, { type CustomFormSection } from "../global/CustomForm";
+import BranchAccessField from "./BranchAccessField";
 import type { KaryawanFormValues } from "../../pages/karyawan/types";
 
 type KaryawanFormProps = {
@@ -20,6 +21,7 @@ type SearchProps = Pick<
 >;
 
 function createSections(
+  control: Control<KaryawanFormValues>,
   branchOptions: Array<{ label: string; value: string }> = [],
   roleOptions: Array<{ label: string; value: string }> = [],
   isUpdate: boolean = false,
@@ -94,6 +96,12 @@ function createSections(
       loading: search.isRoleLoading,
       rules: { required: "Role wajib diisi" },
     },
+    {
+      id: "branch-access",
+      kind: "render",
+      fullWidth: true,
+      render: (values) => <BranchAccessField control={control} homeBranchId={values.cabangId} />,
+    },
   ];
 
   return [
@@ -167,7 +175,7 @@ export default function KaryawanForm({
   return (
     <CustomForm
       control={control}
-      sections={createSections(branchOptions, roleOptions, isUpdate, search)}
+      sections={createSections(control, branchOptions, roleOptions, isUpdate, search)}
     />
   );
 }

@@ -10,6 +10,7 @@ import RoleCard from '../../../components/data-master/role-management/RoleCard'
 import StatCard from '../../../components/data-master/role-management/StatCard'
 import ConfirmDeleteModal from '../../../components/global/ConfirmDeleteModal'
 import DashboardLayout from '../../../components/global/DashboardLayout'
+import { useAccess } from '../../../hooks/useAccess'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
 import ShieldIcon from '../../../icon/ShieldIcon'
 import UsersRoundIcon from '../../../icon/UsersRoundIcon'
@@ -22,6 +23,8 @@ type RoleWithVisual = Role & {
 }
 
 export default function RoleManagementList() {
+  // Only the owner decides which menus a role opens
+  const { isOwner } = useAccess()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [roleToDelete, setRoleToDelete] = useState<RoleWithVisual | null>(null)
   const [roleToEdit, setRoleToEdit] = useState<RoleMenuPermission | null>(null)
@@ -103,7 +106,7 @@ export default function RoleManagementList() {
         <PageHeader
           title="Role Pengguna"
           description="Atur peran dan hak akses setiap anggota tim Anda"
-          actionLabel="Tambah Role"
+          actionLabel={isOwner ? 'Tambah Role' : undefined}
           onAction={handleOpenCreate}
         />
 
@@ -145,6 +148,7 @@ export default function RoleManagementList() {
               }
               iconBg={role.colorBgIcon ?? '#edeffb'}
               borderColor={role.colorIcon ?? '#b8c6ff'}
+              canManage={isOwner}
               onEdit={() => handleOpenEdit(role.name)}
               onDelete={() => setRoleToDelete(role)}
             />

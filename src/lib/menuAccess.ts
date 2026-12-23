@@ -1,0 +1,46 @@
+/** Page of each MENU_APP_LUMA menu (value_param), used by the sidebar and by the page guard */
+export const routeByLabel: Record<string, string> = {
+  Dashboard: '/dashboard',
+  Kasir: '/kasir',
+  'Riwayat Transaksi': '/riwayat-transaksi',
+  Produk: '/product',
+  Inventory: '/inventory',
+  Pengeluaran: '/pengeluaran',
+  'Data Master': '/data-master',
+  'Luma AI': '/luma-ai',
+  'AI Connect': '/luma-ai/ai-connect',
+  'Analis AI': '/luma-ai/analis',
+  'Brief & Aset': '/pemasaran/brief',
+  'Pustaka Aset': '/pemasaran/pustaka-aset',
+  Konten: '/pemasaran/konten',
+  'Kategori Konten': '/pemasaran/kategori-konten',
+  'Jadwal Tayang': '/pemasaran/jadwal',
+  'Akun Sosial Media': '/pemasaran/akun-sosial-media',
+  Laporan: '/laporan',
+  Karyawan: '/karyawan',
+  Cabang: '/cabang',
+  'Bantuan & Feedback': '/bantuan',
+  Kategori: '/data-master/kategori',
+  'Role Pengguna': '/data-master/role-pengguna',
+  'Metode Pembayaran': '/data-master/metode-pembayaran',
+  'Event Promo': '/data-master/event-promo',
+  'Event & Promo': '/data-master/event-promo',
+}
+
+// These are not in the role form, so every employee gets them
+const OPEN_TO_ALL = ['Dashboard', 'Bantuan & Feedback']
+
+/** `menus` comes from GET /users/profile; null means every menu (Owner) */
+export function canOpenMenu(menus: string[] | null, label: string) {
+  return menus === null || OPEN_TO_ALL.includes(label) || menus.includes(label)
+}
+
+export function isPathInside(pathname: string, route: string) {
+  return pathname === route || pathname.startsWith(`${route}/`)
+}
+
+/** Whether a page may be opened. A page that belongs to no menu stays open. */
+export function canOpenPath(menus: string[] | null, pathname: string) {
+  const labels = Object.keys(routeByLabel).filter((label) => isPathInside(pathname, routeByLabel[label]))
+  return labels.length === 0 || labels.some((label) => canOpenMenu(menus, label))
+}

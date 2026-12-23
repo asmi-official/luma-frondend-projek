@@ -5,6 +5,7 @@ import { Eye, Pencil, Trash2 } from "lucide-react";
 
 interface BranchActionMenuProps {
   branch: Cabang;
+  canManage: boolean;
   onViewDetail: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -12,6 +13,7 @@ interface BranchActionMenuProps {
 
 export function BranchActionMenu({
   branch,
+  canManage,
   onViewDetail,
   onEdit,
   onDelete,
@@ -22,13 +24,13 @@ export function BranchActionMenu({
       icon: <Eye size={16} />,
       onClick: onViewDetail,
     },
-    {
+    ...(canManage ? [{
       label: "Ubah Cabang",
       icon: <Pencil size={16} />,
       onClick: onEdit,
-    },
+    }] : []),
     // The head office cannot be deleted: new branches are attached to it
-    ...(branch.company_cabang ? [{
+    ...(canManage && branch.company_cabang ? [{
       label: "Hapus Cabang",
       icon: <Trash2 size={16} />,
       onClick: onDelete,

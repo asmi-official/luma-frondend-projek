@@ -1,10 +1,11 @@
 import { FolderOpen, Megaphone, MessageSquareText } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { useCompanyDetail } from '../../api/companies'
+import { useCabangs } from '../../api/cabang'
 import { useFlexParams, type FlexParam } from '../../api/flexParams'
 import logo from '../../assets/logo.svg'
-import { useAuthStore } from '../../store/authStore'
+import { useAccess } from '../../hooks/useAccess'
+import { canOpenMenu, isPathInside, routeByLabel } from '../../lib/menuAccess'
 import BoxIcon from '../../icon/BoxIcon'
 import BriefcaseBusinessIcon from '../../icon/BriefcaseBusinessIcon'
 import Building2Icon from '../../icon/Building2Icon'
@@ -32,9 +33,11 @@ import WandSparklesIcon from '../../icon/WandSparklesIcon'
 
 type IconComponent = (props: { size?: number; className?: string }) => React.JSX.Element
 
-const FolderOpenIcon: IconComponent = (props) => <FolderOpen {...props} />
-const MegaphoneIcon: IconComponent = (props) => <Megaphone {...props} />
-const MessageSquareTextIcon: IconComponent = (props) => <MessageSquareText {...props} />
+// Luma's own icons use a 1px line; lucide's default is thicker at this size
+const LUCIDE_STROKE = 1.35
+const FolderOpenIcon: IconComponent = (props) => <FolderOpen strokeWidth={LUCIDE_STROKE} {...props} />
+const MegaphoneIcon: IconComponent = (props) => <Megaphone strokeWidth={LUCIDE_STROKE} {...props} />
+const MessageSquareTextIcon: IconComponent = (props) => <MessageSquareText strokeWidth={LUCIDE_STROKE} {...props} />
 
 const iconByLabel: Record<string, IconComponent> = {
   Dashboard: LayoutGridIcon,
@@ -63,39 +66,6 @@ const iconByLabel: Record<string, IconComponent> = {
   'Metode Pembayaran': CreditCardIcon,
   'Event Promo': PercentIcon,
   'Event & Promo': PercentIcon,
-}
-
-const routeByLabel: Record<string, string> = {
-  Dashboard: '/',
-  Kasir: '/kasir',
-  'Riwayat Transaksi': '/riwayat-transaksi',
-  Produk: '/product',
-  Inventory: '/inventory',
-  Pengeluaran: '/pengeluaran',
-  'Data Master': '/data-master',
-  'Luma AI': '/luma-ai',
-  'AI Connect': '/luma-ai/ai-connect',
-  'Analis AI': '/luma-ai/analis',
-  'Brief & Aset': '/pemasaran/brief',
-  'Pustaka Aset': '/pemasaran/pustaka-aset',
-  Konten: '/pemasaran/konten',
-  'Kategori Konten': '/pemasaran/kategori-konten',
-  'Jadwal Tayang': '/pemasaran/jadwal',
-  'Akun Sosial Media': '/pemasaran/akun-sosial-media',
-  Laporan: '/laporan',
-  Karyawan: '/karyawan',
-  Cabang: '/cabang',
-  'Bantuan & Feedback': '/bantuan',
-  Kategori: '/data-master/kategori',
-  'Role Pengguna': '/data-master/role-pengguna',
-  'Metode Pembayaran': '/data-master/metode-pembayaran',
-  'Event Promo': '/data-master/event-promo',
-  'Event & Promo': '/data-master/event-promo',
-}
-
-function isMenuActive(pathname: string, to: string) {
-  if (to === '/') return pathname === '/'
-  return pathname === to || pathname.startsWith(`${to}/`)
 }
 
 const defaultIcon = FolderCogIcon
@@ -131,7 +101,7 @@ const defaultMenuTree: {
   groups: MenuGroup[]
 } = {
   standaloneItems: [
-    { id: 'dashboard', label: 'Dashboard', to: '/', icon: LayoutGridIcon, children: [] },
+    { id: 'dashboard', label: 'Dashboard', to: '/dashboard', icon: LayoutGridIcon, children: [] },
     { id: 'help', label: 'Bantuan & Feedback', to: '/bantuan', icon: MessageCircleQuestionIcon, children: [] },
   ],
   groups: [
@@ -321,16 +291,34 @@ function nestMarketingInBusiness(groups: MenuGroup[]) {
     .map((group) => (group === business ? { ...group, items: [...group.items, marketingItem] } : group))
 }
 
+// Keeps the menus the user may open, and the sections that still have one
+function filterByAccess(tree: typeof defaultMenuTree, menus: string[] | null): typeof defaultMenuTree {
+  const keep = (items: MenuNode[]): MenuNode[] =>
+    items.flatMap((item) => {
+      if (item.children.length === 0) return canOpenMenu(menus, item.label) ? [item] : []
+      const children = keep(item.children)
+      return children.length > 0 ? [{ ...item, children }] : []
+    })
+  return {
+    standaloneItems: keep(tree.standaloneItems),
+    groups: tree.groups
+      .map((group) => ({ ...group, items: keep(group.items) }))
+      .filter((group) => group.items.length > 0),
+  }
+}
+
+// Links and dropdowns share one row style, so their icons and labels line up
+const ROW_CLASS = 'flex h-10 w-full items-center gap-3 rounded-xl px-3 transition-colors'
+
 function MenuLink({ item, isActive }: { item: MenuNode; isActive: boolean }) {
   const Icon = item.icon
   return (
     <Link
       to={item.to}
-      className={`flex h-[38px] w-full items-center gap-2.5 rounded-xl px-3 py-2.5 no-underline transition-colors ${isActive ? 'bg-[#edeffb]' : 'hover:bg-[#f7f8fc]'
-        }`}
+      className={`${ROW_CLASS} no-underline ${isActive ? 'bg-[#edeffb]' : 'hover:bg-[#f7f8fc]'}`}
     >
-      <Icon size={18} className={isActive ? 'text-[#4e5bd6]' : 'text-[#6a7789]'} />
-      <span className={`text-sm ${isActive ? 'font-medium text-[#4e5bd6]' : 'font-normal text-[#6a7789]'}`}>
+      <Icon size={18} className={`shrink-0 ${isActive ? 'text-[#4e5bd6]' : 'text-[#6a7789]'}`} />
+      <span className={`truncate text-sm ${isActive ? 'font-medium text-[#4e5bd6]' : 'font-normal text-[#6a7789]'}`}>
         {item.label}
       </span>
     </Link>
@@ -339,7 +327,7 @@ function MenuLink({ item, isActive }: { item: MenuNode; isActive: boolean }) {
 
 function hasActiveDescendant(item: MenuNode, pathname: string): boolean {
   return item.children.some(
-    (child) => isMenuActive(pathname, child.to) || hasActiveDescendant(child, pathname),
+    (child) => isPathInside(pathname, child.to) || hasActiveDescendant(child, pathname),
   )
 }
 
@@ -354,22 +342,21 @@ function ExpandableMenuItem({ item, pathname }: { item: MenuNode; pathname: stri
       <button
         type="button"
         onClick={() => setIsManuallyExpanded((prev) => !prev)}
-        className="flex w-full items-center gap-2 rounded-[10px] p-3 hover:bg-[#f7f8fc]"
+        aria-expanded={isExpanded}
+        className={`${ROW_CLASS} hover:bg-[#f7f8fc]`}
       >
-        <Icon size={18} className="text-[#6a7789]" />
-        <span className="flex-1 text-left text-sm font-normal text-[#6a7789]">{item.label}</span>
-        <ChevronDownIcon size={18} className={`text-[#6a7789] transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+        <Icon size={18} className="shrink-0 text-[#6a7789]" />
+        <span className="flex-1 truncate text-left text-sm font-normal text-[#6a7789]">{item.label}</span>
+        <ChevronDownIcon size={16} className={`shrink-0 text-[#6a7789] transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
       </button>
 
       {isExpanded && (
-        <div className="flex w-full flex-col gap-0.5">
+        <div className="ml-5 flex flex-col gap-0.5 border-l border-[#edeff4] pl-2">
           {item.children.map((child) =>
             child.children.length > 0 ? (
-              <div key={child.id} className="pl-3">
-                <ExpandableMenuItem item={child} pathname={pathname} />
-              </div>
+              <ExpandableMenuItem key={child.id} item={child} pathname={pathname} />
             ) : (
-              <SubmenuLink key={child.id} item={child} isActive={isMenuActive(pathname, child.to)} />
+              <SubmenuLink key={child.id} item={child} isActive={isPathInside(pathname, child.to)} />
             ),
           )}
         </div>
@@ -383,10 +370,10 @@ function SubmenuLink({ item, isActive }: { item: MenuNode; isActive: boolean }) 
   return (
     <Link
       to={item.to}
-      className={`flex w-full items-center gap-4 rounded-lg px-5 py-3 no-underline ${isActive ? 'bg-[#edeffb]' : 'hover:bg-[#f7f8fc]'}`}
+      className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 no-underline transition-colors ${isActive ? 'bg-[#edeffb]' : 'hover:bg-[#f7f8fc]'}`}
     >
-      <Icon size={16} className={isActive ? 'text-[#4e5bd6]' : 'text-[#6a7789]'} />
-      <span className={`flex-1 text-xs ${isActive ? 'font-medium text-[#4e5bd6]' : 'font-normal text-[#6a7789]'}`}>
+      <Icon size={16} className={`shrink-0 ${isActive ? 'text-[#4e5bd6]' : 'text-[#6a7789]'}`} />
+      <span className={`flex-1 truncate text-[13px] ${isActive ? 'font-medium text-[#4e5bd6]' : 'font-normal text-[#6a7789]'}`}>
         {item.label}
       </span>
     </Link>
@@ -401,10 +388,13 @@ type SidebarProps = {
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const location = useLocation()
 
-  const companyId = useAuthStore((state) => state.user?.company_id ?? undefined)
-  const { data: companyData } = useCompanyDetail(companyId)
-  const companyName = companyData?.data.company_name ?? 'Kopi Kita'
-  const companyLabel = companyData?.data.company_cabang ? 'Utama' : 'Cabang'
+  const { isLoading: isAccessLoading, isOwner, menus } = useAccess()
+  // The owner sees their head office; an employee sees the branches they manage
+  const { data: branchData } = useCabangs({ sort: 'company_cabang', order: 'asc', limit: 100 })
+  const branches = branchData?.data ?? []
+  const isMultiBranch = !isOwner && branches.length > 1
+  const companyName = isMultiBranch ? `${branches.length} cabang` : (branches[0]?.company_name ?? '-')
+  const companyLabel = !branches[0] || isMultiBranch ? '' : branches[0].company_cabang ? 'Cabang' : 'Pusat'
 
   const { data } = useFlexParams({
     filter: [
@@ -414,9 +404,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     limit: 100,
   })
 
-  const isOwner = useAuthStore((state) => state.user?.role === 'Owner')
   const menuTree = withAnalystMenu(data?.data?.length ? buildMenuTree(data.data) : defaultMenuTree, isOwner)
-  const { standaloneItems, groups } = menuTree
+  // Until the profile is loaded only the menus open to everyone are shown, so none appears and then disappears
+  const { standaloneItems, groups } = filterByAccess(menuTree, isAccessLoading ? [] : menus)
   const topItems = standaloneItems.filter((item) => item.label !== 'Bantuan & Feedback')
   const bottomItems = standaloneItems.filter((item) => item.label === 'Bantuan & Feedback')
 
@@ -455,11 +445,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             type="button"
             className="mt-2 flex w-full items-center justify-between rounded-xl bg-[#f7f8fc] px-3 py-2.5"
           >
-            <span className="flex flex-col items-start gap-1">
+            <span className="flex min-w-0 flex-col items-start gap-1">
               <span className="text-[11px] font-medium text-[#8f99a7]">Bisnis</span>
-              <span className="text-[13px] font-semibold text-[#20242d]">{companyName}</span>
+              <span className="max-w-full truncate text-[13px] font-semibold text-[#20242d]">{companyName}</span>
             </span>
-            <span className="flex items-center gap-1">
+            <span className="flex shrink-0 items-center gap-1">
               <span className="text-[11px] font-medium text-[#8f99a7]">{companyLabel}</span>
               <ChevronUpIcon size={18} className="rotate-180 text-[#8f99a7]" />
             </span>
@@ -468,13 +458,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           <div className="mt-4 h-px w-full bg-[#f0f1f5]" />
         </div>
 
-        <nav className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto px-4 pb-4">
+        <nav className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto px-4 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {topItems.map((item) => (
             <div key={item.id} className="w-full pt-4">
               {item.children.length > 0 ? (
                 <ExpandableMenuItem item={item} pathname={location.pathname} />
               ) : (
-                <MenuLink item={item} isActive={isMenuActive(location.pathname, item.to)} />
+                <MenuLink item={item} isActive={isPathInside(location.pathname, item.to)} />
               )}
             </div>
           ))}
@@ -484,12 +474,12 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
               <p className="px-3 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[1.05px] text-[#b0b7c3]">
                 {group.title}
               </p>
-              <div className="flex w-full flex-col gap-1">
+              <div className="flex w-full flex-col gap-0.5">
                 {group.items.map((item) =>
                   item.children.length > 0 ? (
                     <ExpandableMenuItem key={item.id} item={item} pathname={location.pathname} />
                   ) : (
-                    <MenuLink key={item.id} item={item} isActive={isMenuActive(location.pathname, item.to)} />
+                    <MenuLink key={item.id} item={item} isActive={isPathInside(location.pathname, item.to)} />
                   ),
                 )}
               </div>
@@ -500,7 +490,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
           {bottomItems.map((item) => (
             <div key={item.id} className="w-full pt-4">
-              <MenuLink item={item} isActive={isMenuActive(location.pathname, item.to)} />
+              <MenuLink item={item} isActive={isPathInside(location.pathname, item.to)} />
             </div>
           ))}
         </nav>

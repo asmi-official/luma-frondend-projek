@@ -6,6 +6,7 @@ import {
   useDeleteCabang,
   type Cabang,
 } from "../../api/cabang";
+import { useAccess } from "../../hooks/useAccess";
 import DashboardLayout from "../../components/global/DashboardLayout";
 import { BranchTable } from "../../components/cabang/BranchTable";
 import ConfirmDeleteModal from "../../components/global/ConfirmDeleteModal";
@@ -20,6 +21,7 @@ const PAGE_SIZE = 10;
 export default function CabangList() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isOwner } = useAccess();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [branchToDelete, setBranchToDelete] = useState<Cabang | null>(null);
@@ -86,7 +88,7 @@ export default function CabangList() {
         <PageHeader
           title="Cabang"
           description="Kelola cabang dan operasional bisnis Anda di satu tempat."
-          actionLabel="Tambah Cabang"
+          actionLabel={isOwner ? "Tambah Cabang" : undefined}
           onAction={() => navigate("/cabang/create")}
         />
 
@@ -131,6 +133,7 @@ export default function CabangList() {
             isLoading={isLoading}
             isError={isError}
             branches={branches}
+            canManage={isOwner}
             onViewDetail={(id) => navigate(`/cabang/detail/${id}`)}
             onEditBranch={(id) => navigate(`/cabang/update/${id}`)}
             onDeleteBranch={(branch) => setBranchToDelete(branch)}

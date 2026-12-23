@@ -8,6 +8,7 @@ import { useKaryawanRoles } from "../../components/karyawan/useKaryawanRoles";
 import { useCabangs } from "../../api/cabang";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { useCreateKaryawan } from "../../api/karyawan";
+import { getApiErrorMessage } from "../../lib/apiError";
 import type { KaryawanFormValues } from "./types";
 
 export default function KaryawanCreate() {
@@ -19,6 +20,7 @@ export default function KaryawanCreate() {
       nomorHp: "",
       idKaryawan: "",
       cabangId: "",
+      cabangIds: [],
       flexParamsRoleId: "",
       loginAccess: false,
       username: "",
@@ -53,6 +55,7 @@ export default function KaryawanCreate() {
         nomorHp: values.nomorHp,
         idKaryawan: values.idKaryawan.trim() || undefined,
         cabangId: values.cabangId,
+        cabangIds: values.cabangIds,
         // Backend tetap butuh nama role; nilainya disamakan dengan value_param role yang dipilih
         role: roles.find((role) => role.id === values.flexParamsRoleId)?.value_param ?? "",
         flexParamsRoleId: values.flexParamsRoleId,
@@ -82,6 +85,12 @@ export default function KaryawanCreate() {
           isSubmitting={createKaryawanMutation.isPending}
           onCancel={() => navigate("/karyawan")}
         />
+
+        {createKaryawanMutation.isError && (
+          <p role="alert" className="rounded-xl border border-[#f8d7da] bg-[#fffafa] px-4 py-3 text-sm text-[#d1293d]">
+            {getApiErrorMessage(createKaryawanMutation.error, "Karyawan gagal disimpan. Silakan coba lagi.")}
+          </p>
+        )}
 
         <KaryawanForm control={control} branchOptions={branchOptions} roleOptions={roleOptions}
           onBranchSearch={setBranchSearch}

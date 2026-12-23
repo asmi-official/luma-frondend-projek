@@ -20,6 +20,8 @@ export type Employee = {
   branchId: string
   cabang: string | null
   branch: string | null
+  /** Every branch this employee may manage, including the one they work at */
+  aksesCabang: { id: string; name: string }[]
   loginAccess: boolean
   active: boolean
   lastLogin: string | null
@@ -67,6 +69,8 @@ export type CreateKaryawanPayload = {
   nomorHp: string
   idKaryawan?: string
   cabangId: string
+  /** Branches the employee may manage; the backend always adds cabangId */
+  cabangIds?: string[]
   role: string
   flexParamsRoleId?: string | null
   loginAccess: boolean
