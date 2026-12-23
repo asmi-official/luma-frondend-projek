@@ -30,7 +30,7 @@ export default function EmployeeDetailDrawer({
       anchor="right"
       open={employee !== null}
       onClose={onClose}
-      slotProps={{ paper: { sx: { width: "420px" } } }}
+      slotProps={{ paper: { sx: { width: "420px", maxWidth: "100vw" } } }}
     >
       {employee && (
         <div className="flex h-full w-full flex-col items-start bg-white">

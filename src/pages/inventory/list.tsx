@@ -157,7 +157,7 @@ export default function InventoryList() {
           onAction={() => (tab === 'batches' ? setBatchTarget({ mode: 'create' }) : setAdjustmentTarget({ mode: 'create' }))}
         />
 
-        <div role="tablist" className="flex w-full gap-6 overflow-x-auto border-b border-[#ebedf1]">
+        <div role="tablist" className="flex w-full gap-6 overflow-x-auto border-b [scrollbar-width:none] border-[#ebedf1]">
           {TAB_OPTIONS.map((option) => {
             const isActive = option.value === tab
             return (

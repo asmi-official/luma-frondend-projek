@@ -17,7 +17,7 @@ export default function FilterChips({ options, value, onChange, allLabel = 'Semu
   const chips = [{ value: null, label: allLabel }, ...options]
 
   return (
-    <div className="flex w-full gap-2 overflow-x-auto pb-1">
+    <div className="flex w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
       {chips.map((chip) => {
         const isActive = chip.value === value
         return (

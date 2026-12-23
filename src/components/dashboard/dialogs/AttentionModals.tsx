@@ -29,7 +29,7 @@ const TABLE_HEAD = 'bg-[#f7f8fc] text-xs leading-[18px] font-medium text-[#8f99a
 
 function InventoryContent() {
   return (
-    <div className="flex flex-col gap-3 px-7 py-5">
+    <div className="flex flex-col gap-3 px-4 py-5 sm:px-7">
       <AlertBanner
         tone="amber"
         icon={<TriangleAlert size={18} />}
@@ -37,24 +37,24 @@ function InventoryContent() {
         note="Segera lakukan pemesanan ulang untuk menghindari kehabisan stok saat jam ramai."
       />
       <div className="overflow-x-auto rounded-xl border border-[#f0f1f5]">
-        <table className="w-full min-w-[500px] text-left">
+        <table className="w-full sm:min-w-[500px] text-left">
           <thead className={TABLE_HEAD}>
             <tr>
-              <th className="px-4 py-3 font-medium">Produk</th>
-              <th className="px-4 py-3 font-medium">Kategori</th>
-              <th className="px-4 py-3 text-right font-medium">Stok Saat Ini</th>
-              <th className="px-4 py-3 text-right font-medium">Stok Minimum</th>
-              <th className="px-4 py-3 text-center font-medium">Status</th>
+              <th className="px-2.5 py-3 sm:px-4 font-medium">Produk</th>
+              <th className="px-2.5 py-3 hidden sm:table-cell sm:px-4 font-medium">Kategori</th>
+              <th className="px-2.5 py-3 sm:px-4 text-right font-medium">Stok Saat Ini</th>
+              <th className="px-2.5 py-3 sm:px-4 text-right font-medium">Stok Minimum</th>
+              <th className="px-2.5 py-3 sm:px-4 text-center font-medium">Status</th>
             </tr>
           </thead>
           <tbody>
             {DUMMY_LOW_STOCK.map((item) => (
               <tr key={item.name} className="border-t border-[#f5f6f8]">
-                <td className="px-4 py-3.5 text-sm font-semibold text-[#20242d]">{item.name}</td>
-                <td className="px-4 py-3.5 text-[13px] text-[#6a7789]">{item.category}</td>
-                <td className="px-4 py-3.5 text-right text-[13px] font-semibold text-[#a72131]">{item.stock}</td>
-                <td className="px-4 py-3.5 text-right text-[13px] text-[#6a7789]">{item.minimum}</td>
-                <td className="px-4 py-3.5 text-center">
+                <td className="px-2.5 py-3.5 sm:px-4 text-sm font-semibold text-[#20242d]">{item.name}</td>
+                <td className="px-2.5 py-3.5 sm:px-4 hidden sm:table-cell text-[13px] text-[#6a7789]">{item.category}</td>
+                <td className="px-2.5 py-3.5 sm:px-4 text-right text-[13px] font-semibold text-[#a72131]">{item.stock}</td>
+                <td className="px-2.5 py-3.5 sm:px-4 text-right text-[13px] text-[#6a7789]">{item.minimum}</td>
+                <td className="px-2.5 py-3.5 sm:px-4 text-center">
                   <Pill tone={item.status === 'Kritis' ? 'red' : 'amber'}>{item.status}</Pill>
                 </td>
               </tr>
@@ -69,7 +69,7 @@ function InventoryContent() {
 function SalesDropContent() {
   const drop = DUMMY_SALES_DROP
   return (
-    <div className="flex flex-col gap-3 px-7 py-5">
+    <div className="flex flex-col gap-3 px-4 py-5 sm:px-7">
       <AlertBanner
         tone="red"
         icon={<TrendingDown size={18} />}
@@ -82,24 +82,24 @@ function SalesDropContent() {
         note={drop.note}
       />
       <div className="overflow-x-auto rounded-xl border border-[#f0f1f5]">
-        <table className="w-full min-w-[460px] text-left">
+        <table className="w-full sm:min-w-[460px] text-left">
           <thead className={TABLE_HEAD}>
             <tr>
-              <th className="px-4 py-3 font-medium">Hari</th>
-              <th className="px-4 py-3 text-right font-medium">Terjual (pcs)</th>
-              <th className="px-4 py-3 text-right font-medium">Revenue</th>
-              <th className="px-4 py-3 text-center font-medium">Tren</th>
+              <th className="px-2.5 py-3 sm:px-4 font-medium">Hari</th>
+              <th className="px-2.5 py-3 sm:px-4 text-right font-medium">Terjual (pcs)</th>
+              <th className="px-2.5 py-3 sm:px-4 text-right font-medium">Revenue</th>
+              <th className="px-2.5 py-3 sm:px-4 text-center font-medium">Tren</th>
             </tr>
           </thead>
           <tbody>
             {drop.days.map((day, i) => (
               <tr key={day.day} className="border-t border-[#f5f6f8]">
-                <td className="px-4 py-3.5 text-[13px] font-medium text-[#20242d]">{day.day}</td>
-                <td className={`px-4 py-3.5 text-right text-sm font-semibold ${i === 0 ? 'text-[#20242d]' : 'text-[#a72131]'}`}>
+                <td className="px-2.5 py-3.5 sm:px-4 text-[13px] font-medium text-[#20242d]">{day.day}</td>
+                <td className={`px-2.5 py-3.5 sm:px-4 text-right text-sm font-semibold ${i === 0 ? 'text-[#20242d]' : 'text-[#a72131]'}`}>
                   {day.sold}
                 </td>
-                <td className="px-4 py-3.5 text-right text-[13px] text-[#6a7789]">Rp{formatRupiah(day.revenue)}</td>
-                <td className="px-4 py-3.5 text-center text-xs font-medium">
+                <td className="px-2.5 py-3.5 sm:px-4 text-right text-[13px] text-[#6a7789]">Rp{formatRupiah(day.revenue)}</td>
+                <td className="px-2.5 py-3.5 sm:px-4 text-center text-xs font-medium">
                   {day.changePercent === null ? (
                     <span className="text-[#8f99a7]">—</span>
                   ) : (

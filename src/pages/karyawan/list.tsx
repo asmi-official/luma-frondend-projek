@@ -38,7 +38,6 @@ export default function KaryawanList() {
   const [role, setRole] = useState<string | null>(null);
   const [status, setStatus] = useState<"active" | "inactive" | null>(null);
   const [page, setPage] = useState(1);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [employeeToDelete, setEmployeeToDelete] = useState<Employee | null>(null);
   const [employeeToToggleActive, setEmployeeToToggleActive] = useState<Employee | null>(null);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
@@ -80,10 +79,6 @@ export default function KaryawanList() {
   const totalPages = data?.meta.total_pages ?? 1;
   const rangeStart = employees.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
   const rangeEnd = rangeStart === 0 ? 0 : rangeStart + employees.length - 1;
-
-  const handleToggleMenu = (id: string) => {
-    setOpenMenuId((current) => (current === id ? null : id));
-  };
 
   return (
     <DashboardLayout pageTitle="Karyawan">
@@ -148,20 +143,9 @@ export default function KaryawanList() {
           <div className="flex flex-col gap-5">
             <EmployeeTable
               employees={employees}
-              openMenuId={openMenuId}
-              onToggleMenu={handleToggleMenu}
-              onViewDetail={(employee) => {
-                setOpenMenuId(null);
-                setSelectedEmployee(employee);
-              }}
-              onManageAccess={(employee) => {
-                setOpenMenuId(null);
-                setManageAccessEmployee(employee);
-              }}
-              onDelete={(employee) => {
-                setOpenMenuId(null);
-                setEmployeeToDelete(employee);
-              }}
+              onViewDetail={setSelectedEmployee}
+              onManageAccess={setManageAccessEmployee}
+              onDelete={setEmployeeToDelete}
             />
             <Pagination
               page={currentPage}

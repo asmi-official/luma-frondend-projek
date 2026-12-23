@@ -59,7 +59,7 @@ export default function ReferencePickerDialog({ open, value, onClose, onConfirm 
         </div>
 
         {folderList.length > 0 && (
-          <div className="flex w-full shrink-0 gap-2 overflow-x-auto border-b border-[#e7e9ed] px-6 py-3">
+          <div className="flex w-full shrink-0 gap-2 overflow-x-auto border-b [scrollbar-width:none] border-[#e7e9ed] px-6 py-3">
             {folderList.map((folder) => (
               <button
                 key={folder.id}

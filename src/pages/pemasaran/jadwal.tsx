@@ -86,7 +86,7 @@ function FilterChips<T extends string>({
   onChange: (key: T) => void
 }) {
   return (
-    <div className="flex w-full gap-2 overflow-x-auto">
+    <div className="flex w-full gap-2 overflow-x-auto [scrollbar-width:none]">
       {options.map((option) => (
         <button
           key={option.key}
@@ -609,7 +609,7 @@ export default function MarketingSchedulePage() {
 
         {actionError && <p className="w-full rounded-xl border border-[#f2c7ce] bg-[#fdedef] px-4 py-3 text-xs text-[#c83e50]">{actionError}</p>}
 
-        <div role="tablist" className="flex w-full gap-2 overflow-x-auto">
+        <div role="tablist" className="flex w-full gap-2 overflow-x-auto [scrollbar-width:none]">
           {tabs.map((item) => (
             <button
               key={item.key}

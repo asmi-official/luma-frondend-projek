@@ -41,10 +41,11 @@ function getSalesAnalytics(product: Product): SalesAnalytics {
   const totalSold = 40 + (seed % 280)
   const soldGrowthPercent = -10 + (seed % 36)
   const revenue = totalSold * sellPrice
-  const revenueGrowthPercent = -10 + ((seed >> 3) % 36)
+  const revenueGrowthPercent = -10 + ((seed >>> 3) % 36)
 
   const dailyTrend = DAY_LABELS.map((_, index) => {
-    const variance = (seed >> (index * 2)) % 70
+    // >>> keeps the number positive; >> turned large seeds negative and drew bars far too tall
+    const variance = (seed >>> (index * 2)) % 70
     return 20 + variance
   })
   const peakDayIndex = dailyTrend.indexOf(Math.max(...dailyTrend))
@@ -80,7 +81,7 @@ export default function ProductSalesAnalyticsDrawer({
       anchor="right"
       open={product !== null}
       onClose={onClose}
-      slotProps={{ paper: { sx: { width: '440px' } } }}
+      slotProps={{ paper: { sx: { width: '440px', maxWidth: '100vw' } } }}
     >
       {product && analytics && (
         <div className="flex h-full w-full flex-col items-start bg-white">

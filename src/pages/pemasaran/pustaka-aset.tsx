@@ -276,7 +276,7 @@ export default function AssetLibraryPage() {
                   <FolderPlus size={14} /> Baru
                 </button>
               </div>
-              <div className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+              <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-col lg:overflow-visible">
                 {folderList.map((folder) => {
                   const isActive = folder.id === folderId
                   return (

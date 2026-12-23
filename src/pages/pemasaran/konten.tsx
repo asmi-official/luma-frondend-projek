@@ -159,7 +159,7 @@ export default function MarketingContentPage() {
         )}
 
         {totalAll > 0 && (
-          <div role="tablist" className="flex w-full gap-2 overflow-x-auto">
+          <div role="tablist" className="flex w-full gap-2 overflow-x-auto [scrollbar-width:none]">
             {STATUS_TABS.map((item) => (
               <button
                 key={item.key}

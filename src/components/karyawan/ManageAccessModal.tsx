@@ -66,25 +66,25 @@ export default function ManageAccessModal({
         </div>
 
         <div className="flex w-full flex-col divide-y divide-[#eceef0]">
-          <div className="flex items-center justify-between py-3.5 text-xs">
-            <span className="text-[#8f99a7]">Nama Karyawan</span>
-            <span className="font-semibold text-[#20242d]">{employee.name}</span>
+          <div className="flex items-center justify-between gap-4 py-3.5 text-xs">
+            <span className="shrink-0 text-[#8f99a7]">Nama Karyawan</span>
+            <span className="min-w-0 text-right font-semibold break-words text-[#20242d]">{employee.name}</span>
           </div>
-          <div className="flex items-center justify-between py-3.5 text-xs">
-            <span className="text-[#8f99a7]">Role</span>
-            <span className="font-semibold text-[#20242d]">{employee.role}</span>
+          <div className="flex items-center justify-between gap-4 py-3.5 text-xs">
+            <span className="shrink-0 text-[#8f99a7]">Role</span>
+            <span className="min-w-0 text-right font-semibold break-words text-[#20242d]">{employee.role}</span>
           </div>
-          <div className="flex items-center justify-between py-3.5 text-xs">
-            <span className="text-[#8f99a7]">ID Karyawan</span>
-            <span className="font-semibold text-[#20242d]">{employee.employeeId}</span>
+          <div className="flex items-center justify-between gap-4 py-3.5 text-xs">
+            <span className="shrink-0 text-[#8f99a7]">ID Karyawan</span>
+            <span className="min-w-0 text-right font-semibold break-words text-[#20242d]">{employee.employeeId}</span>
           </div>
-          <div className="flex items-center justify-between py-3.5 text-xs">
-            <span className="text-[#8f99a7]">Email Login</span>
-            <span className="font-semibold text-[#20242d]">{employee.email}</span>
+          <div className="flex items-center justify-between gap-4 py-3.5 text-xs">
+            <span className="shrink-0 text-[#8f99a7]">Email Login</span>
+            <span className="min-w-0 text-right font-semibold break-words text-[#20242d]">{employee.email}</span>
           </div>
-          <div className="flex items-center justify-between py-3.5 text-xs">
-            <span className="text-[#8f99a7]">Terakhir Login</span>
-            <span className="font-semibold text-[#20242d]">{formatLastLogin(employee.lastLogin)}</span>
+          <div className="flex items-center justify-between gap-4 py-3.5 text-xs">
+            <span className="shrink-0 text-[#8f99a7]">Terakhir Login</span>
+            <span className="min-w-0 text-right font-semibold break-words text-[#20242d]">{formatLastLogin(employee.lastLogin)}</span>
           </div>
         </div>
 

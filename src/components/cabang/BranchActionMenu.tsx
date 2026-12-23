@@ -1,11 +1,10 @@
 import type { Cabang } from "../../api/cabang";
-import ActionMenu, { type ActionMenuItem } from "../global/ActionMenu";
+import type { ActionMenuItem } from "../global/ActionMenu";
+import RowActionMenu from "../global/RowActionMenu";
 import { Eye, Pencil, Trash2 } from "lucide-react";
 
 interface BranchActionMenuProps {
   branch: Cabang;
-  isOpen: boolean;
-  onToggle: () => void;
   onViewDetail: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -13,8 +12,6 @@ interface BranchActionMenuProps {
 
 export function BranchActionMenu({
   branch,
-  isOpen,
-  onToggle,
   onViewDetail,
   onEdit,
   onDelete,
@@ -39,12 +36,5 @@ export function BranchActionMenu({
     }] : []),
   ];
 
-  return (
-    <ActionMenu
-      isOpen={isOpen}
-      onToggle={onToggle}
-      items={items}
-      ariaLabel={`Aksi untuk ${branch.company_name}`}
-    />
-  );
+  return <RowActionMenu items={items} ariaLabel={`Aksi untuk ${branch.company_name}`} />;
 }

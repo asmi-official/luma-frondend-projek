@@ -33,7 +33,7 @@ function RequiredMark() {
 
 function SectionCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex w-full flex-col gap-4 rounded-xl bg-white p-5">
+    <div className="flex w-full flex-col gap-4 rounded-xl bg-white p-4 sm:p-5">
       <p className="text-[15px] font-semibold text-[#20242d]">{title}</p>
       {children}
     </div>
@@ -271,8 +271,8 @@ type ProductFormProps = {
 
 export default function ProductForm({ control, setValue, existingPhotoUrl }: ProductFormProps) {
   return (
-    <div className="flex w-full items-start gap-5">
-      <div className="flex flex-1 min-w-0 flex-col gap-5">
+    <div className="flex w-full flex-col items-start gap-5 xl:flex-row">
+      <div className="flex w-full min-w-0 flex-col gap-5 xl:flex-1">
         <SectionCard title="Informasi Dasar">
           <FormField
             control={control}
@@ -283,7 +283,7 @@ export default function ProductForm({ control, setValue, existingPhotoUrl }: Pro
             rules={{ required: 'Nama produk wajib diisi' }}
           />
 
-          <div className="flex items-start gap-3.5">
+          <div className="flex flex-col items-start gap-4 sm:flex-row sm:gap-3.5">
             <FormField
               control={control}
               name="sku"
@@ -307,7 +307,7 @@ export default function ProductForm({ control, setValue, existingPhotoUrl }: Pro
         </SectionCard>
 
         <SectionCard title="Harga & Stok">
-          <div className="flex items-start gap-3.5">
+          <div className="flex flex-col items-start gap-4 sm:flex-row sm:gap-3.5">
             <CurrencyField
               control={control}
               name="cost_price"
@@ -355,7 +355,7 @@ export default function ProductForm({ control, setValue, existingPhotoUrl }: Pro
         </SectionCard>
       </div>
 
-      <div className="flex w-[340px] shrink-0 flex-col gap-5">
+      <div className="flex w-full flex-col gap-5 md:flex-row xl:w-[340px] xl:shrink-0 xl:flex-col">
         <SectionCard title="Foto Produk">
           <ProductPhotoUpload control={control} existingPhotoUrl={existingPhotoUrl} />
         </SectionCard>

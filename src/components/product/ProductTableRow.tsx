@@ -1,6 +1,7 @@
 import type { Product } from '../../api/product'
 import StatusBadge from '../data-master/category/StatusBadge'
-import ProductRowActionsMenu from './ProductRowActionsMenu'
+import type { ActionMenuItem } from '../global/ActionMenu'
+import RowActionMenu from '../global/RowActionMenu'
 import ProductThumbnail from '../global/ProductThumbnail'
 
 function formatPrice(price: string) {
@@ -10,20 +11,10 @@ function formatPrice(price: string) {
 type ProductTableRowProps = {
   product: Product
   isAlternate: boolean
-  onEdit: () => void
-  onViewDetail: () => void
-  onViewSalesAnalytics: () => void
-  onDelete: () => void
+  menuItems: ActionMenuItem[]
 }
 
-export default function ProductTableRow({
-  product,
-  isAlternate,
-  onEdit,
-  onViewDetail,
-  onViewSalesAnalytics,
-  onDelete,
-}: ProductTableRowProps) {
+export default function ProductTableRow({ product, isAlternate, menuItems }: ProductTableRowProps) {
   const isLowStock = product.stock <= 10
 
   return (
@@ -59,12 +50,7 @@ export default function ProductTableRow({
       </div>
 
       <div className="flex w-[56px] shrink-0 items-center justify-end px-4 py-3">
-        <ProductRowActionsMenu
-          onEdit={onEdit}
-          onViewDetail={onViewDetail}
-          onViewSalesAnalytics={onViewSalesAnalytics}
-          onDelete={onDelete}
-        />
+        <RowActionMenu items={menuItems} ariaLabel={`Aksi untuk ${product.name}`} />
       </div>
     </div>
   )

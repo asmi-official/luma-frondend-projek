@@ -40,6 +40,23 @@ export function formatPromoPeriod(startDate: string, endDate: string) {
     : `${startLabel} ${start.year} – ${endLabel}`
 }
 
+/** "09:00:00", "21:00:00" -> "09:00 – 21:00"; null when the promo runs all day */
+export function formatPromoTimeRange(startTime: string | null | undefined, endTime: string | null | undefined) {
+  return startTime && endTime ? `${startTime.slice(0, 5)} – ${endTime.slice(0, 5)}` : null
+}
+
+const VISIBLE_PRODUCT_NAMES = 2
+
+/** The first product names, e.g. "Es Teh, Es Kopi +3" */
+export function formatPromoProductNames(products: { name: string }[]) {
+  const visibleNames = products
+    .slice(0, VISIBLE_PRODUCT_NAMES)
+    .map((product) => product.name)
+    .join(', ')
+  const hiddenCount = products.length - VISIBLE_PRODUCT_NAMES
+  return hiddenCount > 0 ? `${visibleNames} +${hiddenCount}` : visibleNames
+}
+
 /** Compact value for the promo table: "20%", "Rp5.000" or "Harga Spesial". */
 export function formatPromoDiscount(type: PromoDiscountType, value: number) {
   if (type === 'percentage') return `${value}%`

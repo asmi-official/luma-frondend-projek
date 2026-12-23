@@ -37,7 +37,7 @@ export default function ProductDetailDrawer({
       anchor="right"
       open={product !== null}
       onClose={onClose}
-      slotProps={{ paper: { sx: { width: '420px' } } }}
+      slotProps={{ paper: { sx: { width: '420px', maxWidth: '100vw' } } }}
     >
       {product && (
         <div className="flex h-full w-full flex-col items-start bg-white">

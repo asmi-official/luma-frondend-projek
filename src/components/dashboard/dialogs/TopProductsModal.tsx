@@ -61,7 +61,8 @@ function SortHeader({
   )
 }
 
-const ROW_GRID = 'grid grid-cols-[minmax(160px,1fr)_96px_72px_88px_120px_80px] items-center gap-x-3'
+const ROW_GRID = 
+  'grid grid-cols-[minmax(0,1fr)_64px_104px] items-center gap-x-3 sm:grid-cols-[minmax(160px,1fr)_96px_72px_88px_120px_80px]'
 
 /** "Produk / Layanan Terlaris" — every product with search, category filter, sorting and pages */
 export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopProductsModalProps) {
@@ -131,17 +132,20 @@ export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopPr
       }
     >
       <div className="overflow-x-auto px-6">
-        <div className="min-w-[700px]">
+        {/* Phones show name, sold and revenue; a tap opens the rest */}
+        <div className="sm:min-w-[700px]">
           <div className={`${ROW_GRID} py-2 text-xs leading-[18px] font-medium text-[#8f99a7]`}>
             <div className="flex items-center gap-2.5">
               <SortHeader label="#" sortKey="rank" sort={sort} onSort={toggleSort} align="start" />
               <span>Produk</span>
             </div>
-            <span className="text-center">Kategori</span>
+            <span className="hidden text-center sm:block">Kategori</span>
             <SortHeader label="Terjual" sortKey="soldCount" sort={sort} onSort={toggleSort} />
-            <span className="text-right">Harga</span>
+            <span className="hidden text-right sm:block">Harga</span>
             <SortHeader label="Revenue" sortKey="revenue" sort={sort} onSort={toggleSort} />
-            <SortHeader label="Growth" sortKey="changePercent" sort={sort} onSort={toggleSort} />
+            <span className="hidden justify-end sm:flex">
+              <SortHeader label="Growth" sortKey="changePercent" sort={sort} onSort={toggleSort} />
+            </span>
           </div>
 
           {pageRows.length === 0 && <p className="py-12 text-center text-sm text-[#8f99a7]">Tidak ada produk ditemukan</p>}
@@ -153,19 +157,19 @@ export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopPr
               onClick={() => onSelect(product)}
               className={`${ROW_GRID} w-full border-t border-[#f5f6f8] py-3 text-left hover:bg-[#fafbff]`}
             >
-              <span className="flex min-w-0 items-center gap-4">
+              <span className="flex min-w-0 items-center gap-2.5 sm:gap-4">
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#f2f3f7] text-[11px] font-semibold text-[#8f99a7]">
                   {product.rank}
                 </span>
-                <span className="truncate text-sm leading-[21px] font-semibold text-[#20242d]">{product.name}</span>
+                <span className="line-clamp-2 text-sm leading-[21px] font-semibold text-[#20242d]">{product.name}</span>
               </span>
-              <span className="flex justify-center">
+              <span className="hidden justify-center sm:flex">
                 <Pill tone={product.category === 'Minuman' ? 'blue' : 'amber'}>{product.category}</Pill>
               </span>
               <span className="text-right text-[13px] font-medium text-[#20242d]">{formatRupiah(product.soldCount)}</span>
-              <span className="text-right text-[13px] text-[#6a7789]">Rp{formatRupiah(product.price)}</span>
+              <span className="hidden text-right text-[13px] text-[#6a7789] sm:block">Rp{formatRupiah(product.price)}</span>
               <span className="text-right text-[13px] font-semibold text-[#20242d]">Rp{formatRupiah(product.revenue)}</span>
-              <span className="flex justify-end">
+              <span className="hidden justify-end sm:flex">
                 <TrendIndicator changePercent={product.changePercent} />
               </span>
             </button>

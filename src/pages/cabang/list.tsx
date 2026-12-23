@@ -22,7 +22,6 @@ export default function CabangList() {
   const location = useLocation();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [branchToDelete, setBranchToDelete] = useState<Cabang | null>(null);
   const [toastInfo, setToastInfo] = useState<{
     message: string;
@@ -132,22 +131,9 @@ export default function CabangList() {
             isLoading={isLoading}
             isError={isError}
             branches={branches}
-            openMenuId={openMenuId}
-            onToggleMenu={(id) =>
-              setOpenMenuId((current) => (current === id ? null : id))
-            }
-            onViewDetail={(id) => {
-              setOpenMenuId(null);
-              navigate(`/cabang/detail/${id}`);
-            }}
-            onEditBranch={(id) => {
-              setOpenMenuId(null);
-              navigate(`/cabang/update/${id}`);
-            }}
-            onDeleteBranch={(branch) => {
-              setOpenMenuId(null);
-              setBranchToDelete(branch);
-            }}
+            onViewDetail={(id) => navigate(`/cabang/detail/${id}`)}
+            onEditBranch={(id) => navigate(`/cabang/update/${id}`)}
+            onDeleteBranch={(branch) => setBranchToDelete(branch)}
           />
         )}
 
