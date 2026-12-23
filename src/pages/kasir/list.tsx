@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useProfile } from '../../api/auth'
 import { useInfiniteProducts } from '../../api/product'
 import { useProductCategoryOptions } from '../../api/productCategory'
+import { useActivePromos } from '../../api/promo'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import FilterChips from '../../components/global/FilterChips'
 import { ToolbarSearch } from '../../components/global/ListToolbar'
@@ -17,7 +18,7 @@ import { useKasirCart } from '../../components/kasir/useKasirCart'
 import { useKasirCheckout } from '../../components/kasir/useKasirCheckout'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { useTransactionStore } from '../../store/transactionStore'
-import { getUnitPrice } from './types'
+import { getProductPromos, getUnitPrice } from './types'
 
 const PAGE_SIZE = 24
 
@@ -25,7 +26,9 @@ export default function Kasir() {
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const debouncedSearch = useDebouncedValue(search.trim())
-  const cart = useKasirCart()
+  const { data: activePromos } = useActivePromos()
+  const promos = useMemo(() => getProductPromos(activePromos?.data ?? []), [activePromos])
+  const cart = useKasirCart(promos)
 
   // Payments go into the shared sales history (Riwayat Transaksi); today's figures are read back from it
   const { data: profile } = useProfile()
@@ -39,7 +42,7 @@ export default function Kasir() {
       branch: '-',
       cashier: profile?.data.full_name || 'Kasir',
       method: receipt.method,
-      lines: receipt.items.map(({ product, quantity }) => ({ name: product.name, quantity, unitPrice: getUnitPrice(product) })),
+      lines: receipt.items.map((item) => ({ name: item.product.name, quantity: item.quantity, unitPrice: getUnitPrice(item) })),
       subtotal: receipt.subtotal,
       tax: receipt.tax,
       total: receipt.total,
@@ -94,6 +97,7 @@ export default function Kasir() {
 
               <KasirProductGrid
                 products={products}
+                promos={promos}
                 isLoading={productsQuery.isLoading}
                 isError={productsQuery.isError}
                 hasNextPage={Boolean(productsQuery.hasNextPage)}

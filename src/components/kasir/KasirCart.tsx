@@ -70,6 +70,12 @@ export function KasirCart({ cart, paymentMethod, onPaymentMethodChange, onPay, i
                   <span className="text-[#8f99a7]">Subtotal</span>
                   <span className="text-[#20242d]">{formatRupiahWithPrefix(cart.subtotal)}</span>
                 </div>
+                {cart.savings > 0 && (
+                  <div className="flex items-center justify-between text-[#149042]">
+                    <span>Hemat dari promo</span>
+                    <span>{formatRupiahWithPrefix(cart.savings)}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between">
                   <span className="text-[#8f99a7]">PPN 10%</span>
                   <span className="text-[#20242d]">{formatRupiahWithPrefix(cart.tax)}</span>

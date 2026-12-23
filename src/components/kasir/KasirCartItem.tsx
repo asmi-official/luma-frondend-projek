@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
-import { getUnitPrice, type CartItem } from '../../pages/kasir/types'
+import { getNormalPrice, getUnitPrice, type CartItem } from '../../pages/kasir/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import ProductThumbnail from '../global/ProductThumbnail'
 
@@ -11,7 +11,8 @@ type KasirCartItemProps = {
 }
 
 /** One line of the order: photo, name, line total and the quantity stepper */
-export function KasirCartItem({ item: { product, quantity }, onIncrease, onDecrease, onRemove }: KasirCartItemProps) {
+export function KasirCartItem({ item, onIncrease, onDecrease, onRemove }: KasirCartItemProps) {
+  const { product, quantity, promo } = item
   const reachedStock = quantity >= product.stock
   const isLast = quantity <= 1
 
@@ -23,7 +24,17 @@ export function KasirCartItem({ item: { product, quantity }, onIncrease, onDecre
         <p className="truncate text-[13px] leading-[16.25px] font-semibold text-[#20242d]" title={product.name}>
           {product.name}
         </p>
-        <p className="text-xs leading-[15px] text-[#8f99a7]">{formatRupiahWithPrefix(getUnitPrice(product) * quantity)}</p>
+        <p className="flex flex-wrap items-center gap-x-1.5 text-xs leading-[15px] text-[#8f99a7]">
+          {promo && <span className="line-through">{formatRupiahWithPrefix(getNormalPrice(product) * quantity)}</span>}
+          <span className={promo ? 'font-semibold text-[#149042]' : ''}>
+            {formatRupiahWithPrefix(getUnitPrice(item) * quantity)}
+          </span>
+        </p>
+        {promo && (
+          <p className="truncate text-[11px] leading-[14px] text-[#149042]" title={promo.name}>
+            {promo.name}
+          </p>
+        )}
       </div>
 
       <div className="flex shrink-0 items-center gap-1">

@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import type { Product } from '../../api/product'
-import { getOrderTotals, getUnitPrice, type CartItem } from '../../pages/kasir/types'
+import { getNormalPrice, getOrderTotals, getUnitPrice, type CartItem, type ProductPromos } from '../../pages/kasir/types'
 
 /**
  * The order being built at the cashier. Quantities never go below 1 (use `remove`) or above the product's stock.
+ * Promos are looked up on every render, so an open order follows a promo that starts or ends.
  */
-export function useKasirCart() {
-  const [items, setItems] = useState<CartItem[]>([])
+export function useKasirCart(promos: ProductPromos) {
+  const [orderItems, setItems] = useState<CartItem[]>([])
+  const items = orderItems.map((item) => ({ ...item, promo: promos.get(item.product.id) }))
 
   const quantityOf = (productId: string) => items.find((item) => item.product.id === productId)?.quantity ?? 0
 
@@ -33,13 +35,17 @@ export function useKasirCart() {
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0)
   const { subtotal, tax, total } = getOrderTotals(
-    items.reduce((sum, item) => sum + getUnitPrice(item.product) * item.quantity, 0),
+    items.reduce((sum, item) => sum + getUnitPrice(item) * item.quantity, 0),
   )
+  const savings = items.reduce((sum, item) => sum + (getNormalPrice(item.product) - getUnitPrice(item)) * item.quantity, 0)
 
   return {
     items,
     itemCount,
+    /** After promos */
     subtotal,
+    /** Taken off by promos, already out of the subtotal */
+    savings,
     tax,
     /** Subtotal + PPN */
     total,

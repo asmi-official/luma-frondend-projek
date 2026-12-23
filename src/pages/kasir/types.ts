@@ -1,12 +1,50 @@
 import type { Product } from '../../api/product'
+import type { Promo } from '../../api/promo'
+import { calculatePromoPrice, formatPromoDiscount } from '../data-master/event-promo/format'
+
+/** The running promo that makes a product cheaper */
+export type ProductPromo = {
+  name: string
+  /** Short badge text, e.g. "-20%", "-Rp5.000" or "Harga Spesial" */
+  label: string
+  price: number
+}
+
+/** Active promos by the id of the product they apply to */
+export type ProductPromos = Map<string, ProductPromo>
 
 /** One product in the order being built at the cashier */
 export type CartItem = {
   product: Product
   quantity: number
+  promo?: ProductPromo
 }
 
-export const getUnitPrice = (product: Pick<Product, 'sell_price'>) => Number(product.sell_price) || 0
+export const getNormalPrice = (product: Pick<Product, 'sell_price'>) => Number(product.sell_price) || 0
+
+/** What one unit costs in this order: the promo price when the product has one */
+export const getUnitPrice = ({ product, promo }: Pick<CartItem, 'product' | 'promo'>) => promo?.price ?? getNormalPrice(product)
+
+export function getProductPromos(promos: Promo[]): ProductPromos {
+  const productPromos: ProductPromos = new Map()
+  for (const promo of promos) {
+    for (const product of promo.products) {
+      const isSpecialPrice = promo.discount_type === 'special_price'
+      // A special price without a value is not a free product
+      if (isSpecialPrice && product.promo_discount === null) continue
+
+      const normalPrice = getNormalPrice(product)
+      const value = Number(isSpecialPrice ? product.promo_discount : promo.discount_value)
+      const price = calculatePromoPrice(normalPrice, promo.discount_type, value)
+      // Also skips NaN; a "special" price above the normal one is no promo
+      if (!(price < normalPrice)) continue
+
+      const discount = formatPromoDiscount(promo.discount_type, value)
+      productPromos.set(product.id, { name: promo.name, label: isSpecialPrice ? discount : `-${discount}`, price })
+    }
+  }
+  return productPromos
+}
 
 export type PaymentMethod = 'cash' | 'qris' | 'card'
 
