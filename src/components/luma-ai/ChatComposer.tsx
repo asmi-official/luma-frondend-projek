@@ -3,8 +3,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type
 import { DOCUMENT_ACCEPT, getFilesError, prepareFile } from '../../utils/chatFiles'
 import ChatFileChip from './ChatFileChip'
 
-const MAX_LENGTH = 4000
+/** Same limit as the backend */
+const MAX_LENGTH = 12_000
 const MAX_INPUT_HEIGHT = 200
+const formatNumber = (value: number) => value.toLocaleString('id-ID')
 
 type ChatComposerProps = {
   /** While the AI is answering the next message can be written, but not sent */
@@ -22,7 +24,8 @@ export default function ChatComposer({ isBusy, onSend }: ChatComposerProps) {
   const photoRef = useRef<HTMLInputElement>(null)
   const documentRef = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
-  const canSend = !isBusy && (text.trim().length > 0 || files.length > 0)
+  const isTooLong = text.trim().length > MAX_LENGTH
+  const canSend = !isBusy && !isTooLong && (text.trim().length > 0 || files.length > 0)
 
   useLayoutEffect(() => {
     const input = inputRef.current
@@ -114,6 +117,11 @@ export default function ChatComposer({ isBusy, onSend }: ChatComposerProps) {
           {error}
         </p>
       )}
+      {isTooLong && (
+        <p role="alert" className="rounded-xl bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">
+          Pesan terlalu panjang: {formatNumber(text.trim().length)} dari maksimal {formatNumber(MAX_LENGTH)} karakter. Pendekkan, atau lampirkan sebagai file Word, PDF, atau TXT.
+        </p>
+      )}
 
       <div className="flex w-full flex-col rounded-3xl border border-[#e1e4ea] bg-white p-2 shadow-[0_2px_12px_rgba(32,36,45,0.06)] focus-within:border-[#b9c0ee]">
         {files.length > 0 && (
@@ -131,7 +139,7 @@ export default function ChatComposer({ isBusy, onSend }: ChatComposerProps) {
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           rows={1}
-          maxLength={MAX_LENGTH}
+          aria-invalid={isTooLong}
           placeholder="Tanya apa saja…"
           aria-label="Pesan"
           // 16px: a smaller font makes iPhones zoom in on focus
