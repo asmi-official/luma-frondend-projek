@@ -1,5 +1,5 @@
 import { CircleAlert, History } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import EmptyState from '../../components/global/EmptyState'
 import ShoppingCartIcon from '../../icon/ShoppingCartIcon'
@@ -12,6 +12,7 @@ import Pagination from '../../components/global/Pagination'
 import SummaryStrip, { SummaryDot } from '../../components/global/SummaryStrip'
 import { TransactionDetailDrawer } from '../../components/riwayat-transaksi/TransactionDetailDrawer'
 import { TransactionTable } from '../../components/riwayat-transaksi/TransactionTable'
+import { branchLabel, useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { useTransactionStore } from '../../store/transactionStore'
 import { formatRupiahWithPrefix } from '../../utils/currency'
@@ -72,16 +73,17 @@ export default function TransactionHistory() {
   const [period, setPeriod] = useState<Period | null>('this_month')
   const [method, setMethod] = useState<PaymentMethod | null>(null)
   const [status, setStatus] = useState<TransactionStatus | null>(null)
-  const [branch, setBranch] = useState<string | null>(null)
-  const [page, setPage] = useState(1)
+  // The branch is shared with the sidebar: picking one here moves the whole app to it
+  const { branches, branchId, setBranchId } = useActiveBranch()
+  const [page, setPage] = useBranchPage(branchId)
   const [selected, setSelected] = useState<Transaction | null>(null)
   const [isExportOpen, setIsExportOpen] = useState(false)
   const debouncedSearch = useDebouncedValue(search.trim().toLowerCase())
 
-  const branchOptions: FilterDropdownOption<string>[] = useMemo(
-    () => [...new Set(transactions.map((item) => item.branch))].sort().map((value) => ({ value, label: value })),
-    [transactions],
-  )
+  const branchOptions: FilterDropdownOption<string>[] = branches.map((branch) => ({
+    value: branch.id,
+    label: branchLabel(branch),
+  }))
 
   const periodRange = getPeriodRange(period)
 
@@ -89,7 +91,7 @@ export default function TransactionHistory() {
   const matchesFilters = (item: Transaction) =>
     (!method || item.method === method) &&
     (!status || item.status === status) &&
-    (!branch || item.branch === branch) &&
+    (!branchId || item.branchId === branchId) &&
     (!debouncedSearch || `${item.id} ${item.cashier} ${summarizeLines(item.lines)}`.toLowerCase().includes(debouncedSearch))
 
   const filtered = transactions.filter((item) => {
@@ -229,8 +231,8 @@ export default function TransactionHistory() {
                 icon="store"
                 searchPlaceholder="Cari cabang..."
                 options={branchOptions}
-                value={branch}
-                onChange={resetPage(setBranch)}
+                value={branchId}
+                onChange={setBranchId}
               />
               <ToolbarExportButton onClick={() => setIsExportOpen(true)} />
             </ListToolbar>

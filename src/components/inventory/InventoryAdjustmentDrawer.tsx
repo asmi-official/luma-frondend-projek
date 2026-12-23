@@ -10,7 +10,7 @@ import { useCabangs } from '../../api/cabang'
 import { useCreateInventory, useUpdateInventory, type Inventory, type StatusDocument } from '../../api/inventory'
 import { useProducts } from '../../api/product'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { useOnlyBranch } from '../../hooks/useOnlyBranch'
+import { branchLabel, useActiveBranch } from '../../hooks/useActiveBranch'
 import {
   INVENTORY_SERVER_FIELD_MAP,
   STATUS_DOCUMENTS,
@@ -140,9 +140,11 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
   // The picked product's stock and unit, for the preview
   const [selectedProduct, setSelectedProduct] = useState<ProductOption | null>(null)
 
+  const { branches, activeBranch } = useActiveBranch()
+  // The filled-in branch may be outside the loaded options
   const fallbackCompany: SearchableSelectOption | null = prefill?.company
     ? { value: prefill.company.id, label: prefill.company.company_name }
-    : null
+    : activeBranch && { value: activeBranch.id, label: branchLabel(activeBranch) }
   const fallbackProduct: ProductOption | null = prefill?.product
     ? {
         value: prefill.product.id,
@@ -186,11 +188,10 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
     setProductSearch('')
   }, [target, reset])
 
-  // The only branch the user may manage is filled in; declared after the reset above, so it is not cleared by it
-  const onlyBranch = useOnlyBranch()
+  // Starts at the branch picked in the sidebar, or the only one there is; declared after the reset above, so it is not cleared by it
   useEffect(() => {
-    if (target?.mode === 'create' && onlyBranch && !getValues('companyId')) setValue('companyId', onlyBranch.id)
-  }, [target, onlyBranch, getValues, setValue])
+    if (target?.mode === 'create' && activeBranch && !getValues('companyId')) setValue('companyId', activeBranch.id)
+  }, [target, activeBranch, getValues, setValue])
 
   const { data: cabangsData, isFetching: isCompanyLoading } = useCabangs({
     search: debouncedCompanySearch || undefined,
@@ -346,7 +347,7 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
                   placeholder="Cari atau pilih cabang"
                   onSearchChange={setCompanySearch}
                   loading={isCompanyLoading}
-                  disabled={!!field.value && field.value === onlyBranch?.id}
+                  disabled={branches.length === 1 && !!field.value}
                   noOptionsText="Cabang tidak ditemukan"
                   error={fieldState.error?.message}
                   sx={searchableSx}

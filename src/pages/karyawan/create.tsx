@@ -6,7 +6,7 @@ import FormPageHeader from "../../components/global/FormPageHeader";
 import KaryawanForm from "../../components/karyawan/KaryawanForm";
 import { useKaryawanRoles } from "../../components/karyawan/useKaryawanRoles";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
-import { useOnlyBranch } from "../../hooks/useOnlyBranch";
+import { useActiveBranch } from "../../hooks/useActiveBranch";
 import { useCreateKaryawan } from "../../api/karyawan";
 import { getApiErrorMessage } from "../../lib/apiError";
 import type { KaryawanFormValues } from "./types";
@@ -26,10 +26,10 @@ export default function KaryawanCreate() {
       password: "",
     },
   });
-  const onlyBranch = useOnlyBranch();
+  const { activeBranch } = useActiveBranch();
   useEffect(() => {
-    if (onlyBranch && getValues("cabangIds").length === 0) setValue("cabangIds", [onlyBranch.id]);
-  }, [onlyBranch, getValues, setValue]);
+    if (activeBranch && getValues("cabangIds").length === 0) setValue("cabangIds", [activeBranch.id]);
+  }, [activeBranch, getValues, setValue]);
 
   const [roleSearch, setRoleSearch] = useState("");
   const debouncedRoleSearch = useDebouncedValue(roleSearch.trim());

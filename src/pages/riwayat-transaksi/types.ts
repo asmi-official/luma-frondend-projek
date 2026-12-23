@@ -17,6 +17,8 @@ export type Transaction = {
   id: string
   /** ISO date-time */
   paidAt: string
+  /** Company id from /cabangs */
+  branchId: string | null
   branch: string
   cashier: string
   method: PaymentMethod

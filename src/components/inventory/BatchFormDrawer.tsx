@@ -4,10 +4,10 @@ import { isAxiosError } from 'axios'
 import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Controller, useFieldArray, useForm, useWatch, type Path } from 'react-hook-form'
-import { useCabangs } from '../../api/cabang'
 import { useCreateInventoryBatch, useUpdateInventoryBatch, type InventoryBatch } from '../../api/inventoryBatch'
 import { useProducts } from '../../api/product'
 import { useUnits } from '../../api/unit'
+import { branchLabel, useActiveBranch } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { formatQuantity, parseQuantity, toQuantityText } from '../../utils/quantity'
@@ -123,11 +123,10 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
   /** Where the item and its portions come from: the batch itself, or the previous purchase */
   const source = target.mode === 'edit' ? target.batch : target.previous
   const { units, isError: isUnitsError } = useUnits()
-  const { data: companiesData } = useCabangs({ sort: 'company_name', order: 'asc', limit: 100 })
-  const companies = companiesData?.data ?? []
-  // The head office, or the only branch of an employee who may not manage the head office
+  const { branches: companies, activeBranch } = useActiveBranch()
+  // The branch picked in the sidebar or the only one there is, else the head office
   const defaultCompanyId =
-    (companies.find((company) => !company.company_cabang) ?? (companies.length === 1 ? companies[0] : undefined))?.id ?? ''
+    (activeBranch ?? companies.find((company) => !company.company_cabang))?.id ?? ''
   const createMutation = useCreateInventoryBatch()
   const updateMutation = useUpdateInventoryBatch()
   const isSaving = createMutation.isPending || updateMutation.isPending
@@ -270,7 +269,7 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
               >
                 {companies.map((company) => (
                   <MenuItem key={company.id} value={company.id} sx={{ fontSize: '14px' }}>
-                    {company.company_cabang ? company.company_name : `${company.company_name} (Pusat)`}
+                    {branchLabel(company)}
                   </MenuItem>
                 ))}
               </TextField>

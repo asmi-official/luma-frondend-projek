@@ -2,7 +2,6 @@ import PageHeader from '../../components/global/PageHeader'
 import ListToolbar, { ToolbarSearch, ToolbarExportButton } from '../../components/global/ListToolbar'
 import { Eye, Pencil } from 'lucide-react'
 import { useCallback, useState, type ReactNode } from 'react'
-import { useCabangs } from '../../api/cabang'
 import {
   getPurchases,
   usePurchases,
@@ -21,6 +20,7 @@ import ExpenseDetailDrawer from '../../components/pengeluaran/ExpenseDetailDrawe
 import ExpenseFormDrawer, { type ExpenseFormTarget } from '../../components/pengeluaran/ExpenseFormDrawer'
 import ExpenseCard from '../../components/pengeluaran/ExpenseCard'
 import ExpenseTableRow from '../../components/pengeluaran/ExpenseTableRow'
+import { branchLabel, useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { downloadCsv } from '../../utils/csv'
 import { getApiErrorMessage } from '../../lib/apiError'
@@ -75,9 +75,9 @@ export default function ExpenseList() {
   const [search, setSearch] = useState('')
   const [period, setPeriod] = useState<Period | null>('this_month')
   const [status, setStatus] = useState<PurchaseStatus | null>(null)
-  /** Company id from /cabangs */
-  const [branchId, setBranchId] = useState<string | null>(null)
-  const [page, setPage] = useState(1)
+  // The branch is shared with the sidebar: picking one here moves the whole app to it
+  const { branches, branchId, setBranchId } = useActiveBranch()
+  const [page, setPage] = useBranchPage(branchId)
   const [isExportOpen, setIsExportOpen] = useState(false)
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<string | null>(null)
   // Holds a snapshot of the edited purchase, so re-renders of this page never reset the form while it is open
@@ -87,10 +87,9 @@ export default function ExpenseList() {
   const closeToast = useCallback(() => setToast(null), [])
   const debouncedSearch = useDebouncedValue(search.trim())
 
-  const { data: cabangsData } = useCabangs({ sort: 'company_name', order: 'asc', limit: 100 })
-  const branchOptions: FilterDropdownOption<string>[] = (cabangsData?.data ?? []).map((company) => ({
-    value: company.id,
-    label: company.company_cabang ? company.company_name : `${company.company_name} (Pusat)`,
+  const branchOptions: FilterDropdownOption<string>[] = branches.map((branch) => ({
+    value: branch.id,
+    label: branchLabel(branch),
   }))
 
   const periodRange = getPeriodRange(period)
@@ -275,7 +274,7 @@ export default function ExpenseList() {
               searchPlaceholder="Cari cabang..."
               options={branchOptions}
               value={branchId}
-              onChange={resetPage(setBranchId)}
+              onChange={setBranchId}
             />
           )}
 
