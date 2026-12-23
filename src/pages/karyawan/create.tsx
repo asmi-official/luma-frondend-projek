@@ -5,7 +5,6 @@ import DashboardLayout from "../../components/global/DashboardLayout";
 import FormPageHeader from "../../components/global/FormPageHeader";
 import KaryawanForm from "../../components/karyawan/KaryawanForm";
 import { useKaryawanRoles } from "../../components/karyawan/useKaryawanRoles";
-import { useCabangs } from "../../api/cabang";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { useOnlyBranch } from "../../hooks/useOnlyBranch";
 import { useCreateKaryawan } from "../../api/karyawan";
@@ -20,7 +19,6 @@ export default function KaryawanCreate() {
       email: "",
       nomorHp: "",
       idKaryawan: "",
-      cabangId: "",
       cabangIds: [],
       flexParamsRoleId: "",
       loginAccess: false,
@@ -30,28 +28,15 @@ export default function KaryawanCreate() {
   });
   const onlyBranch = useOnlyBranch();
   useEffect(() => {
-    if (onlyBranch && !getValues("cabangId")) setValue("cabangId", onlyBranch.id);
+    if (onlyBranch && getValues("cabangIds").length === 0) setValue("cabangIds", [onlyBranch.id]);
   }, [onlyBranch, getValues, setValue]);
 
-  const [branchSearch, setBranchSearch] = useState("");
   const [roleSearch, setRoleSearch] = useState("");
-  const debouncedBranchSearch = useDebouncedValue(branchSearch.trim());
   const debouncedRoleSearch = useDebouncedValue(roleSearch.trim());
 
-  const { data: cabangsData, isFetching: isBranchLoading } = useCabangs({
-    search: debouncedBranchSearch || undefined,
-    sort: "company_name",
-    order: "asc",
-    limit: 100,
-  });
   const { roles, isFetching: isRoleLoading } = useKaryawanRoles(debouncedRoleSearch);
   const roleOptions = roles.map((role) => ({ label: role.value_param, value: role.id }));
   const createKaryawanMutation = useCreateKaryawan();
-  const branchOptions = (cabangsData?.data ?? []).map((cabang) => ({
-    // Karyawan can also work at the head office, so it stays selectable but is labelled
-    label: cabang.company_cabang ? cabang.company_name : `${cabang.company_name} (Pusat)`,
-    value: cabang.id,
-  }));
 
   const onSubmit = (values: KaryawanFormValues) => {
     createKaryawanMutation.mutate(
@@ -60,7 +45,8 @@ export default function KaryawanCreate() {
         email: values.email,
         nomorHp: values.nomorHp,
         idKaryawan: values.idKaryawan.trim() || undefined,
-        cabangId: values.cabangId,
+        // The backend stores one of them as the main branch
+        cabangId: values.cabangIds[0],
         cabangIds: values.cabangIds,
         // Backend tetap butuh nama role; nilainya disamakan dengan value_param role yang dipilih
         role: roles.find((role) => role.id === values.flexParamsRoleId)?.value_param ?? "",
@@ -98,10 +84,8 @@ export default function KaryawanCreate() {
           </p>
         )}
 
-        <KaryawanForm control={control} branchOptions={branchOptions} roleOptions={roleOptions}
-          onBranchSearch={setBranchSearch}
+        <KaryawanForm control={control} roleOptions={roleOptions}
           onRoleSearch={setRoleSearch}
-          isBranchLoading={isBranchLoading}
           isRoleLoading={isRoleLoading} />
       </form>
     </DashboardLayout>

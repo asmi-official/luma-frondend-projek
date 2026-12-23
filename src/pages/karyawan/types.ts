@@ -4,8 +4,7 @@ export type KaryawanFormValues = {
   email: string;
   nomorHp: string;
   idKaryawan: string;
-  cabangId: string;
-  /** Cabang lain yang boleh dikelola */
+  /** Semua cabang yang boleh dikelola, minimal satu */
   cabangIds: string[];
   /** id role di flex_params (ROLE_OWNER) */
   flexParamsRoleId: string;

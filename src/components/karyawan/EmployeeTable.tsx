@@ -21,6 +21,10 @@ const formatLastLogin = (lastLogin: string | null) =>
       }).format(new Date(lastLogin))
     : "Belum pernah login";
 
+/** The main branch, plus how many more: "Ampera +2" (the detail lists them all) */
+const formatBranches = ({ branch, aksesCabang }: Employee) =>
+  aksesCabang.length > 1 ? `${branch ?? aksesCabang[0].name} +${aksesCabang.length - 1}` : (branch ?? "-");
+
 export function EmployeeTable({
   employees,
   onViewDetail,
@@ -37,7 +41,7 @@ export function EmployeeTable({
           badges={<StatusBadge active={employee.active} />}
           fields={[
             { label: "Role", value: employee.role },
-            { label: "Cabang", value: employee.branch ?? "-" },
+            { label: "Cabang", value: formatBranches(employee) },
             { label: "Email", value: employee.email, isWide: true },
             { label: "Terakhir Login", value: formatLastLogin(employee.lastLogin), isWide: true },
           ]}
@@ -89,7 +93,7 @@ export function EmployeeTable({
             </p>
 
             <p className="w-[150px] shrink-0 truncate px-4 py-3 text-sm leading-[1.4] text-[#6a7789]">
-              {employee.branch ?? "-"}
+              {formatBranches(employee)}
             </p>
 
             <div className="flex w-[110px] shrink-0 items-center px-4 py-3">
