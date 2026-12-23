@@ -32,7 +32,7 @@ export default function FormDialog({ open, title, description, confirmText, isLo
         paper: { sx: { width: '440px', maxWidth: 'calc(100vw - 32px)', borderRadius: '16px', m: 2 } },
       }}
     >
-      <form onSubmit={submit} className="flex w-full flex-col gap-5 p-6">
+      <form onSubmit={submit} className="flex w-full flex-col gap-5 p-4 sm:p-6">
         <div className="flex w-full items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <p className="text-base leading-[1.4] font-semibold text-[#20242d]">{title}</p>
@@ -53,7 +53,7 @@ export default function FormDialog({ open, title, description, confirmText, isLo
 
         {error && <p className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">{error}</p>}
 
-        <div className="flex w-full items-center justify-end gap-3">
+        <div className="flex w-full items-center justify-end gap-3 [&>*]:flex-1 sm:[&>*]:flex-none">
           <Button
             type="button"
             variant="outlined"

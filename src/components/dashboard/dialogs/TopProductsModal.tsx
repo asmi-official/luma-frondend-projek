@@ -131,7 +131,7 @@ export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopPr
         />
       }
     >
-      <div className="overflow-x-auto px-6">
+      <div className="overflow-x-auto px-4 sm:px-6">
         {/* Phones show name, sold and revenue; a tap opens the rest */}
         <div className="sm:min-w-[700px]">
           <div className={`${ROW_GRID} py-2 text-xs leading-[18px] font-medium text-[#8f99a7]`}>

@@ -84,7 +84,7 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
       }}
     >
       <div className="flex h-full w-full flex-col bg-white">
-        <div className="flex w-full shrink-0 items-center gap-3 border-b border-[#e7e9ed] px-6 py-[18px]">
+        <div className="flex w-full shrink-0 items-center gap-3 border-b border-[#e7e9ed] px-4 sm:px-6 py-[18px]">
           <div className="flex min-w-0 flex-1 flex-col">
             <p className="truncate text-base leading-[1.4] font-semibold text-[#20242d]">
               {content.brief?.brand_name ?? 'Konten'} · {content.platform?.value_param ?? '-'}
@@ -104,7 +104,7 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
           </button>
         </div>
 
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-5 overflow-y-auto p-6 [&>*]:shrink-0">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6 [&>*]:shrink-0">
           {error && <p className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">{error}</p>}
 
           {isRunning ? (
@@ -281,7 +281,7 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
           )}
         </div>
 
-        <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[#e7e9ed] px-6 py-4">
+        <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[#e7e9ed] px-4 sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">
           <Button
             variant="text"
             disabled={action.isPending}

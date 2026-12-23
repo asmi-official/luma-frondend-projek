@@ -28,7 +28,7 @@ export default function ConfirmDeleteModal({
       maxWidth={false}
       slotProps={{ paper: { sx: { borderRadius: '16px', width: '420px', maxWidth: '420px' } } }}
     >
-      <div className="flex w-full flex-col items-start gap-5 p-6">
+      <div className="flex w-full flex-col items-start gap-5 p-4 sm:p-6">
         <span className="flex size-12 items-center justify-center rounded-full bg-[#fce9ea]">
           <DynamicLucideIcon name="trash-2" size={22} className="text-[#d1293d]" />
         </span>

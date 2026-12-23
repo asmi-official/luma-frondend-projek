@@ -239,7 +239,7 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
         </>
       }
     >
-      <form id="batch-form" onSubmit={handleSubmit(submit)} className="flex flex-col gap-5 p-6">
+      <form id="batch-form" onSubmit={handleSubmit(submit)} className="flex flex-col gap-5 p-4 sm:p-6">
         {(formError || isUnitsError) && (
           <p className="rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">
             {formError ?? 'Daftar satuan gagal dimuat. Tutup lalu buka lagi form ini.'}

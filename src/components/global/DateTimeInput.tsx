@@ -50,7 +50,7 @@ export default function DateTimeInput({
         isMedium ? 'h-[56px] px-3.5' : 'p-3'
       } ${hasError ? 'border-[#d32f2f]' : 'border-[#e9e9ea] hover:border-[#c7c9ce]'}`}
     >
-      <p className={`flex-1 text-sm leading-[1.4] ${value ? 'text-[#20242d]' : 'text-[#8f99a7]'}`}>
+      <p className={`min-w-0 flex-1 truncate text-sm leading-[1.4] ${value ? 'text-[#20242d]' : 'text-[#8f99a7]'}`}>
         {value ? (formatValue?.(value) ?? value) : placeholder}
       </p>
       <DynamicLucideIcon

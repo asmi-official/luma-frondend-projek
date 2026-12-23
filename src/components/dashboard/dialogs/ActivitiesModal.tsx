@@ -75,7 +75,7 @@ export function ActivitiesModal({ open, onClose }: { open: boolean; onClose: () 
         />
       }
     >
-      <ul className="flex flex-col px-6 pb-2">
+      <ul className="flex flex-col px-4 sm:px-6 pb-2">
         {pageRows.length === 0 && <li className="py-12 text-center text-sm text-[#8f99a7]">Tidak ada aktivitas ditemukan</li>}
         {pageRows.map((activity, i) => {
           const { icon: Icon, className } = ACTIVITY_STYLES[activity.kind]

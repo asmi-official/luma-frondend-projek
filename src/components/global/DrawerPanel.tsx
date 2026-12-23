@@ -40,7 +40,7 @@ export default function DrawerPanel({
       }}
     >
       <div className="flex h-full flex-col bg-white">
-        <div className="flex shrink-0 items-start gap-3 border-b border-[#ebedf1] px-6 pt-6 pb-5">
+        <div className="flex shrink-0 items-start gap-3 border-b border-[#ebedf1] px-4 sm:px-6 pt-6 pb-5">
           {leading}
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h2 className="text-base leading-[1.4] font-semibold text-[#20242d]">{title}</h2>
@@ -59,7 +59,7 @@ export default function DrawerPanel({
 
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
 
-        {footer && <div className="flex shrink-0 items-center justify-end gap-3 border-t border-[#ebedf1] px-6 py-4">{footer}</div>}
+        {footer && <div className="flex shrink-0 items-center justify-end gap-3 border-t border-[#ebedf1] px-4 sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">{footer}</div>}
       </div>
     </Drawer>
   )

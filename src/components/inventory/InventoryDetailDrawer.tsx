@@ -161,7 +161,7 @@ export default function InventoryDetailDrawer({
       }}
     >
       <div className="flex h-full w-full flex-col items-start bg-white">
-        <div className="flex w-full shrink-0 items-center justify-between border-b border-[#ebedf1] px-6 py-5">
+        <div className="flex w-full shrink-0 items-center justify-between border-b border-[#ebedf1] px-4 sm:px-6 py-5">
           <p className="text-base leading-[1.4] font-semibold text-[#20242d]">Detail Inventory</p>
           <button
             type="button"
@@ -180,7 +180,7 @@ export default function InventoryDetailDrawer({
 
         {inventory && (
           <>
-            <div className="flex min-h-0 w-full flex-1 flex-col items-start gap-6 overflow-y-auto p-6 [&>*]:shrink-0">
+            <div className="flex min-h-0 w-full flex-1 flex-col items-start gap-6 overflow-y-auto p-4 sm:p-6 [&>*]:shrink-0">
               <div className="flex w-full items-center gap-3">
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#edeffb] opacity-80">
                   <Package size={28} strokeWidth={1} absoluteStrokeWidth className="text-[#4e5bd6]" />
@@ -276,7 +276,7 @@ export default function InventoryDetailDrawer({
               )}
             </div>
 
-            <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#ebedf1] px-6 py-4">
+            <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#ebedf1] px-4 sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">
               {isDraft ? (
                 <>
                   <Button

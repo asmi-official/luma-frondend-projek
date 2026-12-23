@@ -36,7 +36,7 @@ export default function DialogPanel({
   return (
     <ModalShell open={open} onClose={onClose} width={width}>
       <div className="flex max-h-[calc(100vh-32px)] min-h-0 flex-col">
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#f0f1f5] px-6 pt-6 pb-5 sm:px-7">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#f0f1f5] px-4 pt-5 pb-4 sm:px-7 sm:pt-6 sm:pb-5">
           <div className="flex min-w-0 items-start gap-3">
             {leading}
             <div className="flex min-w-0 flex-col">
@@ -54,12 +54,12 @@ export default function DialogPanel({
           </button>
         </div>
 
-        {toolbar && <div className="shrink-0 px-6 py-3">{toolbar}</div>}
+        {toolbar && <div className="shrink-0 px-4 sm:px-6 py-3">{toolbar}</div>}
 
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
 
         {footer !== null && (
-          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-[#f0f1f5] bg-[#fafbfc] px-6 py-4">
+          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-[#f0f1f5] bg-[#fafbfc] px-4 sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">
             {footer ?? (
               <button
                 type="button"

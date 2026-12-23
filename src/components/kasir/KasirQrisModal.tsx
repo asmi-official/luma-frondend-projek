@@ -34,7 +34,7 @@ export function KasirQrisModal({ total, onBack, onConfirm, isProcessing = false 
     <ModalShell open>
       <KasirPaymentModalHeader title="Bayar via QRIS" description="Scan QR dengan aplikasi e-wallet" onBack={onBack} />
 
-      <div className="flex flex-col items-center gap-4 p-6">
+      <div className="flex flex-col items-center gap-4 p-4 sm:p-6">
         <img
           src={qrisSample}
           alt="Kode QRIS pembayaran"
@@ -61,7 +61,7 @@ export function KasirQrisModal({ total, onBack, onConfirm, isProcessing = false 
         </p>
       </div>
 
-      <div className="px-6 pb-6">
+      <div className="px-4 sm:px-6 pb-6">
         <button
           type="button"
           onClick={onConfirm}

@@ -279,7 +279,7 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
       }}
     >
       <form onSubmit={handleSubmit(submit)} className="flex h-full w-full flex-col items-start bg-white">
-        <div className="flex w-full shrink-0 items-center border-b border-[#e7e9ed] px-6 py-[18px]">
+        <div className="flex w-full shrink-0 items-center border-b border-[#e7e9ed] px-4 sm:px-6 py-[18px]">
           <p className="min-w-0 flex-1 text-base leading-[1.4] font-semibold text-[#20242d]">{copy.title}</p>
           <button
             type="button"
@@ -291,7 +291,7 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
           </button>
         </div>
 
-        <div className="flex min-h-0 w-full flex-1 flex-col items-start gap-5 overflow-y-auto p-6 [&>*]:shrink-0">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-start gap-5 overflow-y-auto p-4 sm:p-6 [&>*]:shrink-0">
           <p className="w-full text-sm leading-[1.4] text-[#6a7789]">{copy.description}</p>
 
           {formError && (
@@ -302,13 +302,13 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
 
           <p className="w-full text-sm leading-[1.4] font-semibold text-[#20242d]">Informasi Pengeluaran</p>
 
-          <div className="flex w-full items-start gap-4">
+          <div className="flex w-full flex-col items-start gap-5 sm:flex-row sm:gap-4">
             <Controller
               control={control}
               name="date"
               rules={{ required: 'Tanggal belanja wajib diisi' }}
               render={({ field, fieldState }) => (
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-1">
                   <FieldLabel required>Tanggal Belanja</FieldLabel>
                   <DateTimeInput
                     type="date"
@@ -330,7 +330,7 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
               name="branch"
               rules={{ required: 'Cabang wajib diisi' }}
               render={({ field, fieldState }) => (
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-1">
                   <FieldLabel required>Cabang</FieldLabel>
                   <SearchableSelect
                     value={field.value}
@@ -582,7 +582,7 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
             render={({ field }) => (
               <div className="flex w-full flex-col gap-2">
                 <FieldLabel required>Status</FieldLabel>
-                <div role="radiogroup" className="flex w-full items-stretch gap-3">
+                <div role="radiogroup" className="flex w-full flex-col items-stretch gap-2 sm:flex-row sm:gap-3">
                   {EXPENSE_STATUSES.map((option) => {
                     const checked = field.value === option
                     return (
@@ -592,7 +592,7 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
                         role="radio"
                         aria-checked={checked}
                         onClick={() => field.onChange(option)}
-                        className={`flex min-w-0 flex-1 items-start gap-2 rounded-xl border px-4 py-3 text-left ${
+                        className={`flex min-w-0 items-start gap-2 rounded-xl border px-4 py-3 text-left sm:flex-1 ${
                           checked ? 'border-[#4e5bd6] bg-[#f6f7fe]' : 'border-[#e9e9ea] bg-white hover:border-[#c7c9ce]'
                         }`}
                       >
@@ -626,7 +626,7 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
           />
         </div>
 
-        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-6 py-4">
+        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-4 sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">
           <Button
             type="button"
             variant="outlined"

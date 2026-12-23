@@ -157,7 +157,7 @@ export default function CreateCategoryModal({
       slotProps={{ paper: { sx: { borderRadius: '24px', width: '599px', maxWidth: '599px' } } }}
     >
       <form onSubmit={handleSubmit(submit)} className="flex w-full flex-col items-start">
-        <div className="flex w-full items-start gap-3 border-b border-[#f0f1f5] p-6">
+        <div className="flex w-full items-start gap-3 border-b border-[#f0f1f5] p-4 sm:p-6">
           <span
             className="flex size-11 shrink-0 items-center justify-center rounded-xl"
             style={{ backgroundColor: '#edeffb' }}
@@ -181,7 +181,7 @@ export default function CreateCategoryModal({
           </button>
         </div>
 
-        <div className="flex max-h-[70vh] w-full flex-col items-start gap-5 overflow-y-auto p-6">
+        <div className="flex max-h-[70vh] w-full flex-col items-start gap-5 overflow-y-auto p-4 sm:p-6">
           <Controller
             control={control}
             name="name"
@@ -269,7 +269,7 @@ export default function CreateCategoryModal({
           />
         </div>
 
-        <div className="flex w-full items-center gap-3 border-t border-[#f0f1f5] p-6">
+        <div className="flex w-full items-center gap-3 border-t border-[#f0f1f5] p-4 sm:p-6">
           <button
             type="button"
             onClick={handleClose}
