@@ -133,7 +133,8 @@ export default function FeedbackList() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+            {/* phones: 2 columns, the fifth card takes the full last row instead of sitting alone */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
               {STATUSES.map((key) => {
                 const style = FEEDBACK_STATUS_STYLES[key]
                 const Icon = style.icon

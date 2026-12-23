@@ -67,7 +67,7 @@ export default function Dashboard() {
 
   return (
     <DashboardLayout pageTitle="Dashboard">
-      <div className="flex w-full flex-col gap-6 px-4 pt-4 pb-8 sm:px-7 sm:pt-6">
+      <div className="flex w-full flex-col gap-4 px-4 pt-4 pb-8 sm:gap-6 sm:px-7 sm:pt-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-col gap-0.5">
             <h1 className="text-xl leading-[1.5] font-bold text-[#20242d] sm:text-[22px]">
@@ -83,7 +83,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {dashboard.kpis.map((kpi) => (
             <AccentSummaryCard
               key={kpi.label}
@@ -91,7 +91,7 @@ export default function Dashboard() {
               value={kpi.value}
               accentColor={kpi.accentColor}
               description={
-                <span className="flex items-center gap-1.5">
+                <span className="flex flex-wrap items-center gap-x-1.5">
                   <TrendIndicator changePercent={kpi.changePercent} />
                   {dashboard.compareLabel}
                 </span>

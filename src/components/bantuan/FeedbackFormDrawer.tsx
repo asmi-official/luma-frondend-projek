@@ -73,7 +73,7 @@ export function FeedbackFormDrawer({ open, onClose, onSubmit, isSubmitting = fal
           )}
 
           <FormField label="Tipe Laporan" required>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Tipe Laporan">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3" role="radiogroup" aria-label="Tipe Laporan">
               {(Object.keys(FEEDBACK_TYPES) as FeedbackType[]).map((type) => {
                 const { icon: Icon, bubble } = FEEDBACK_TYPE_STYLES[type]
                 const isActive = values.type === type
@@ -84,7 +84,7 @@ export function FeedbackFormDrawer({ open, onClose, onSubmit, isSubmitting = fal
                     role="radio"
                     aria-checked={isActive}
                     onClick={() => set('type', type)}
-                    className={`flex flex-col gap-2 rounded-xl border p-3 text-left ${
+                    className={`flex flex-col gap-2 rounded-xl border px-3 py-2.5 text-left sm:py-3 ${
                       isActive ? 'border-[#4e5bd6] bg-[#f6f7fe]' : 'border-[#ebedf1] bg-white hover:border-[#c7cbe9]'
                     }`}
                   >
@@ -92,7 +92,11 @@ export function FeedbackFormDrawer({ open, onClose, onSubmit, isSubmitting = fal
                       <span className={`flex size-8 shrink-0 items-center justify-center rounded-[10px] ${bubble}`}>
                         <Icon size={16} />
                       </span>
-                      <span className="flex-1 text-xs leading-[1.4] font-semibold text-[#20242d]">{FEEDBACK_TYPES[type].label}</span>
+                      {/* phones: the description sits beside the icon, so the four options take half the height */}
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="text-xs leading-[1.4] font-semibold text-[#20242d]">{FEEDBACK_TYPES[type].label}</span>
+                        <span className="text-[10px] leading-[1.4] text-[#6a7789] sm:hidden">{FEEDBACK_TYPES[type].description}</span>
+                      </span>
                       <span
                         className={`flex size-4 shrink-0 items-center justify-center rounded-full border ${
                           isActive ? 'border-[#4e5bd6]' : 'border-[#cbced2] bg-white'
@@ -101,7 +105,7 @@ export function FeedbackFormDrawer({ open, onClose, onSubmit, isSubmitting = fal
                         {isActive && <span className="size-2 rounded-full bg-[#4e5bd6]" />}
                       </span>
                     </span>
-                    <span className="text-[10px] leading-[1.4] text-[#6a7789]">{FEEDBACK_TYPES[type].description}</span>
+                    <span className="hidden text-[10px] leading-[1.4] text-[#6a7789] sm:block">{FEEDBACK_TYPES[type].description}</span>
                   </button>
                 )
               })}

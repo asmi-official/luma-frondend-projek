@@ -14,7 +14,7 @@ type DashboardCardProps = {
 /** White rounded card with a title row, the container of every dashboard widget */
 export function DashboardCard({ title, titleSuffix, subtitle, action, children, className = '' }: DashboardCardProps) {
   return (
-    <section className={`flex min-w-0 flex-col rounded-2xl bg-white p-5 ${className}`}>
+    <section className={`flex min-w-0 flex-col rounded-2xl bg-white p-4 sm:p-5 ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <h2 className="flex flex-wrap items-baseline gap-1 text-base leading-6 font-semibold text-[#20242d]">
@@ -23,7 +23,7 @@ export function DashboardCard({ title, titleSuffix, subtitle, action, children, 
           </h2>
           {subtitle && <p className="pt-0.5 text-xs leading-[18px] text-[#8f99a7]">{subtitle}</p>}
         </div>
-        {action}
+        {action && <div className="shrink-0">{action}</div>}
       </div>
       {children}
     </section>

@@ -83,8 +83,8 @@ export default function Kasir() {
       <div className="flex h-full w-full">
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {/* Extra bottom space on phones so the cart bar never covers the last products */}
-            <div className="flex w-full flex-col gap-4 px-4 pt-4 pb-24 sm:px-7 sm:pt-6 lg:pb-6">
+            {/* Extra bottom space below xl so the cart bar never covers the last products */}
+            <div className="flex w-full flex-col gap-4 px-4 pt-4 pb-24 sm:px-7 sm:pt-6 xl:pb-6">
               <PageHeader title="Kasir" description="Katalog produk untuk transaksi hari ini" />
 
               <div className="flex w-full flex-col gap-3">
@@ -105,14 +105,15 @@ export default function Kasir() {
             </div>
           </div>
 
-          {/* Phones show the cart bar here instead */}
-          <div className="hidden lg:block">
+          {/* Below xl the cart bar takes this place */}
+          <div className="hidden xl:block">
             <KasirStatusBar todayTotal={todaySummary.total} todayCount={todaySummary.count} />
           </div>
         </div>
 
-        {/* Wide screens: the order panel beside the catalog */}
-        <aside className="hidden w-[360px] shrink-0 border-l border-[#f0f1f5] lg:flex">{cartPanel}</aside>
+        {/* From xl the order panel sits beside the catalog. Below that (incl. 1024px tablets, where the sidebar
+            is still open) it would squeeze the catalog to ~400px, so the cart opens from the bottom bar instead */}
+        <aside className="hidden w-[340px] shrink-0 border-l border-[#f0f1f5] xl:flex 2xl:w-[360px]">{cartPanel}</aside>
       </div>
 
       <KasirMobileCart cart={cart}>{cartPanel}</KasirMobileCart>

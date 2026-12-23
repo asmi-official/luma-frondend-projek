@@ -81,9 +81,13 @@ export function OpportunitiesSection({ opportunities, onOpen }: OpportunitiesSec
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-base leading-6 font-semibold text-[#20242d]">Peluang Bisnis</h2>
-      <div className="grid gap-4 md:grid-cols-3">
+      {/* Phones: a row that swipes sideways and snaps per card; from md the three cards sit side by side */}
+      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:scroll-px-7 [scrollbar-width:none] sm:-mx-7 sm:px-7 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0">
         {opportunities.map((item) => (
-          <div key={item.title} className="flex flex-col items-start gap-3 rounded-2xl bg-white p-5">
+          <div
+            key={item.title}
+            className="flex w-[78%] shrink-0 snap-start flex-col items-start gap-3 rounded-2xl bg-white p-4 sm:w-[46%] sm:p-5 md:w-auto"
+          >
             <span className="flex size-10 items-center justify-center rounded-xl bg-[#edeffb] text-[#4e5bd6]">
               <DynamicLucideIcon name={item.icon} size={20} />
             </span>
@@ -102,15 +106,20 @@ export function AttentionCard({ items, onOpen }: { items: AttentionItem[]; onOpe
     <DashboardCard title="Perlu Perhatian">
       <ul className="flex flex-col pt-4">
         {items.map((item) => (
-          <li key={item.title} className="flex items-center gap-3 border-b border-[#f5f6f8] py-3.5 last:border-b-0">
+          <li key={item.title} className="flex items-start gap-3 border-b border-[#f5f6f8] py-3.5 last:border-b-0 sm:items-center">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#fef3e2] text-[#e08a00]">
               <TriangleAlert size={18} />
             </span>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <p className="text-sm leading-[21px] font-semibold text-[#20242d]">{item.title}</p>
-              <p className="text-[13px] leading-[19.5px] text-[#6a7789]">{item.description}</p>
+            {/* phones: the link sits under the text so the description keeps the full width */}
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+              <div className="flex min-w-0 flex-1 flex-col">
+                <p className="text-sm leading-[21px] font-semibold text-[#20242d]">{item.title}</p>
+                <p className="text-[13px] leading-[19.5px] text-[#6a7789]">{item.description}</p>
+              </div>
+              <span className="shrink-0">
+                <TextLink onClick={() => onOpen(item.kind)}>{item.linkLabel}</TextLink>
+              </span>
             </div>
-            <TextLink onClick={() => onOpen(item.kind)}>{item.linkLabel}</TextLink>
           </li>
         ))}
       </ul>
