@@ -1,9 +1,9 @@
 # CI/CD environment DEV (branch `main`).
 #
-#   Pull request ke main  -> CI saja: typecheck + build + cek Dockerfile bisa di-build.
+#   Pull request ke main  -> CI saja: typecheck + build + tes + cek Dockerfile bisa di-build.
 #                            Tidak ada yang di-push/deploy — PR gagal = jangan di-merge.
 #   Push / merge ke main   -> CI, lalu build image & push ke GHCR, lalu deploy ke VPS
-#                            dev lewat SSH (docker compose pull + up).
+#                            dev lewat SSH (deploy/deploy.sh: pull, up, rollback otomatis).
 #
 # Secrets yang wajib diisi (Settings -> Secrets and variables -> Actions -> New repository secret):
 #   DEV_VPS_HOST      IP / hostname VPS dev
@@ -23,20 +23,21 @@ on:
     branches: ["main"]
   workflow_dispatch:
 
-# Push beruntun ke main -> run lama dibatalkan, hanya yang terbaru yang dideploy.
+# Push beruntun ke PR -> run lama dibatalkan. Di main tidak: deploy yang diputus di tengah rollback berbahaya.
+# Run berikutnya antre, dan hanya yang terbaru di antrean yang dijalankan.
 concurrency:
   group: dev-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   IMAGE_NAME: ghcr.io/asmi-official/luma-frondend-projek
 
 jobs:
   # -------------------------------------------------------------------------------------------
-  # 1. CI: kode harus lolos typecheck & bisa di-build.
+  # 1. CI: kode harus lolos typecheck, bisa di-build, dan lolos tes.
   # -------------------------------------------------------------------------------------------
   check:
-    name: Typecheck & build
+    name: Typecheck, build & tes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,6 +52,9 @@ jobs:
 
       - name: Typecheck & build
         run: npm run build
+
+      - name: Tes
+        run: npm test
 
   # -------------------------------------------------------------------------------------------
   # 2. Build image Docker. PR: hanya dicek bisa di-build. Push ke main: di-push ke GHCR.
@@ -133,17 +137,17 @@ jobs:
           echo "Secret OK — cocokkan fingerprint di atas dengan: ssh-keygen -lf ~/.ssh/github_luma_frontend.pub"
 
       # docker-compose.yml selalu ikut versi terbaru di repo.
-      - name: Kirim docker-compose.yml ke VPS
+      - name: Kirim docker-compose.yml & deploy.sh ke VPS
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.DEV_VPS_HOST }}
           username: ${{ secrets.DEV_VPS_USER }}
           key: ${{ secrets.DEV_VPS_SSH_KEY }}
           port: ${{ secrets.DEV_VPS_PORT || 22 }}
-          source: docker-compose.yml
+          source: docker-compose.yml,deploy/deploy.sh
           target: ${{ secrets.DEV_VPS_APP_DIR }}
 
-      - name: Pull image & restart frontend
+      - name: Deploy (rollback otomatis)
         uses: appleboy/ssh-action@v1.2.0
         env:
           IMAGE_TAG: ${{ needs.image.outputs.tag }}
@@ -156,18 +160,8 @@ jobs:
           key: ${{ secrets.DEV_VPS_SSH_KEY }}
           port: ${{ secrets.DEV_VPS_PORT || 22 }}
           envs: IMAGE_TAG,GHCR_USER,GHCR_TOKEN,APP_DIR
+          command_timeout: 30m
           script: |
-            set -e
-            cd "$APP_DIR"
-            test -f .env.docker || { echo ".env.docker belum ada di $APP_DIR (alamat backend, lihat .env.docker.example)"; exit 1; }
-            # Variabel compose environment dev — container luma-frontend, port 127.0.0.1:4021.
-            printf 'IMAGE_TAG=%s\nCONTAINER_PREFIX=luma\nFRONTEND_PORT=4021\n' "$IMAGE_TAG" > .env
-            docker network inspect proxy-net >/dev/null 2>&1 || docker network create proxy-net
-            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-            docker compose pull frontend
-            docker logout ghcr.io
-            docker compose up -d --no-build --remove-orphans
-            docker image prune -f
-            sleep 5
-            docker compose ps
-            docker compose logs --tail 20 frontend
+            # Environment dev — container luma-frontend, port 127.0.0.1:4021. Langkahnya di deploy/deploy.sh.
+            export CONTAINER_PREFIX=luma FRONTEND_PORT=4021
+            bash "$APP_DIR/deploy/deploy.sh"

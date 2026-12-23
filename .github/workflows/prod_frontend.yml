@@ -1,6 +1,6 @@
 # CI/CD environment PRODUCTION (branch `production` + tag rilis).
 #
-#   Pull request ke production -> CI saja: typecheck + build + cek Dockerfile bisa di-build.
+#   Pull request ke production -> CI saja: typecheck + build + tes + cek Dockerfile bisa di-build.
 #                                 Tidak ada yang di-push/deploy — PR gagal = jangan di-merge.
 #   Push tag rilis vX.Y.Z      -> pastikan commit tag ada di branch `production`, lalu CI, build
 #                                 image & push ke GHCR (tag vX.Y.Z), deploy ke
@@ -26,7 +26,7 @@ on:
 
 # Rilis tidak dibatalkan di tengah jalan (deploy prod setengah jadi berbahaya); antre satu per satu.
 concurrency:
-  group: prod-${{ github.ref }}
+  group: prod-${{ github.event_name == 'push' && 'release' || github.ref }}
   cancel-in-progress: false
 
 env:
@@ -59,10 +59,10 @@ jobs:
           echo "OK: ${GITHUB_REF_NAME} (${GITHUB_SHA::7}) ada di branch production"
 
   # -------------------------------------------------------------------------------------------
-  # 1. CI: kode harus lolos typecheck & bisa di-build.
+  # 1. CI: kode harus lolos typecheck, bisa di-build, dan lolos tes.
   # -------------------------------------------------------------------------------------------
   check:
-    name: Typecheck & build
+    name: Typecheck, build & tes
     needs: guard
     # Jalan untuk PR (guard dilewati) maupun tag (guard harus lolos).
     if: always() && (needs.guard.result == 'success' || needs.guard.result == 'skipped')
@@ -80,6 +80,9 @@ jobs:
 
       - name: Typecheck & build
         run: npm run build
+
+      - name: Tes
+        run: npm test
 
   # -------------------------------------------------------------------------------------------
   # 2. Image Docker. PR: hanya dicek bisa di-build. Tag rilis: push ke GHCR (vX.Y.Z).
@@ -153,17 +156,17 @@ jobs:
             || fail "DEV_VPS_SSH_KEY bukan private key yang valid"
           rm -f "$RUNNER_TEMP/deploy_key"
 
-      - name: Kirim docker-compose.yml ke VPS
+      - name: Kirim docker-compose.yml & deploy.sh ke VPS
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.DEV_VPS_HOST }}
           username: ${{ secrets.DEV_VPS_USER }}
           key: ${{ secrets.DEV_VPS_SSH_KEY }}
           port: ${{ secrets.DEV_VPS_PORT || 22 }}
-          source: docker-compose.yml
+          source: docker-compose.yml,deploy/deploy.sh
           target: ${{ secrets.PROD_VPS_APP_DIR }}
 
-      - name: Pull image & restart frontend
+      - name: Deploy (rollback otomatis)
         uses: appleboy/ssh-action@v1.2.0
         env:
           IMAGE_TAG: ${{ github.ref_name }}
@@ -176,22 +179,11 @@ jobs:
           key: ${{ secrets.DEV_VPS_SSH_KEY }}
           port: ${{ secrets.DEV_VPS_PORT || 22 }}
           envs: IMAGE_TAG,GHCR_USER,GHCR_TOKEN,APP_DIR
+          command_timeout: 30m
           script: |
-            set -e
-            cd "$APP_DIR"
-            test -f .env.docker || { echo ".env.docker belum ada di $APP_DIR (alamat backend, lihat .env.docker.example)"; exit 1; }
-            # Variabel compose environment prod — container luma-prod-frontend, port 127.0.0.1:4020,
-            # supaya tidak bentrok dengan dev di VPS yang sama.
-            printf 'IMAGE_TAG=%s\nCONTAINER_PREFIX=luma-prod\nFRONTEND_PORT=4020\n' "$IMAGE_TAG" > .env
-            docker network inspect proxy-net >/dev/null 2>&1 || docker network create proxy-net
-            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-            docker compose pull frontend
-            docker logout ghcr.io
-            docker compose up -d --no-build --remove-orphans
-            docker image prune -f
-            sleep 5
-            docker compose ps
-            docker compose logs --tail 20 frontend
+            # Environment prod — container luma-prod-frontend, port 127.0.0.1:4020. Langkahnya di deploy/deploy.sh.
+            export CONTAINER_PREFIX=luma-prod FRONTEND_PORT=4020
+            bash "$APP_DIR/deploy/deploy.sh"
 
   # -------------------------------------------------------------------------------------------
   # 4. GitHub Release untuk tag ini (catatan rilis otomatis dari commit/PR sejak rilis sebelumnya).
