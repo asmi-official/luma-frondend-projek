@@ -109,6 +109,19 @@ export function usePromos(query?: PromoListQuery) {
   })
 }
 
+/** Promos running right now; the backend switches their status by date and hour every 5 minutes */
+export function useActivePromos() {
+  return useQuery({
+    queryKey: [...PROMOS_QUERY_KEY, 'active'],
+    queryFn: async () => {
+      const { data } = await api.get<{ status: string; message: string; data: Promo[] }>('/promos/active')
+      return data
+    },
+    // The cashier page stays open all day, so a promo that starts or ends has to show up by itself
+    refetchInterval: 60_000,
+  })
+}
+
 export type CreatePromoProduct = {
   id: string
   /** Rupiah taken off this product's price, or the product's own price for a special price promo */

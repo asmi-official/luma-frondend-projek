@@ -1,17 +1,18 @@
 import { Plus } from 'lucide-react'
 import type { Product } from '../../api/product'
-import { getUnitPrice } from '../../pages/kasir/types'
+import { getNormalPrice, getUnitPrice, type ProductPromo } from '../../pages/kasir/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import ProductThumbnail from '../global/ProductThumbnail'
 
 type KasirProductCardProps = {
   product: Product
+  promo?: ProductPromo
   /** How many of this product are already in the order */
   quantityInCart: number
   onAdd: () => void
 }
 
-export default function KasirProductCard({ product, quantityInCart, onAdd }: KasirProductCardProps) {
+export default function KasirProductCard({ product, promo, quantityInCart, onAdd }: KasirProductCardProps) {
   const isOutOfStock = product.stock <= 0
   // Stock is the limit: once the order holds all of it, the product cannot be added again
   const canAdd = !isOutOfStock && quantityInCart < product.stock
@@ -32,6 +33,14 @@ export default function KasirProductCard({ product, quantityInCart, onAdd }: Kas
           placeholderClassName="bg-[#f7f8fc]"
           iconSize={28}
         />
+        {promo && (
+          <span
+            title={promo.name}
+            className="absolute top-2 left-2 rounded-full bg-[#d1293d] px-2 py-0.5 text-[11px] leading-[1.4] font-semibold text-white"
+          >
+            {promo.label}
+          </span>
+        )}
         {isOutOfStock && (
           <span className="absolute inset-0 flex items-center justify-center bg-white/70 text-xs font-semibold text-[#d1293d]">
             Stok habis
@@ -47,9 +56,16 @@ export default function KasirProductCard({ product, quantityInCart, onAdd }: Kas
           {product.description || product.category}
         </p>
         <div className="flex items-center justify-between gap-2 pt-0.5">
-          <p className="truncate text-sm leading-[16.25px] font-semibold text-[#4e5bd6]">
-            {formatRupiahWithPrefix(getUnitPrice(product))}
-          </p>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            {promo && (
+              <p className="truncate text-[11px] leading-[14px] text-[#8f99a7] line-through">
+                {formatRupiahWithPrefix(getNormalPrice(product))}
+              </p>
+            )}
+            <p className="truncate text-sm leading-[16.25px] font-semibold text-[#4e5bd6]">
+              {formatRupiahWithPrefix(getUnitPrice({ product, promo }))}
+            </p>
+          </div>
           <button
             type="button"
             onClick={onAdd}

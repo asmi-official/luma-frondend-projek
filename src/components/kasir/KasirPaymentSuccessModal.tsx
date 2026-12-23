@@ -50,7 +50,7 @@ export function KasirPaymentSuccessModal({ receipt, onClose }: KasirPaymentSucce
                 transactionNo: receipt.transactionNo,
                 paidAt: receipt.paidAt,
                 methodLabel: PAYMENT_METHOD_RECEIPT_LABELS[receipt.method],
-                lines: receipt.items.map(({ product, quantity }) => ({ name: product.name, quantity, unitPrice: getUnitPrice(product) })),
+                lines: receipt.items.map((item) => ({ name: item.product.name, quantity: item.quantity, unitPrice: getUnitPrice(item) })),
                 subtotal: receipt.subtotal,
                 tax: receipt.tax,
                 total: receipt.total,

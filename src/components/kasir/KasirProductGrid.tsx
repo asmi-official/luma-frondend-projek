@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react'
 import type { Product } from '../../api/product'
+import type { ProductPromos } from '../../pages/kasir/types'
 import KasirProductCard from './KasirProductCard'
 
 type KasirProductGridProps = {
   products: Product[]
+  promos: ProductPromos
   isLoading: boolean
   isError: boolean
   hasNextPage: boolean
@@ -16,6 +18,7 @@ type KasirProductGridProps = {
 /** Product catalog with loading / empty / error states; loads the next page when its end scrolls into view */
 export function KasirProductGrid({
   products,
+  promos,
   isLoading,
   isError,
   hasNextPage,
@@ -50,6 +53,7 @@ export function KasirProductGrid({
           <KasirProductCard
             key={product.id}
             product={product}
+            promo={promos.get(product.id)}
             quantityInCart={quantityOf(product.id)}
             onAdd={() => onAdd(product)}
           />
