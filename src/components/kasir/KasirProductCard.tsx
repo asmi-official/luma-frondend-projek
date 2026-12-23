@@ -1,0 +1,72 @@
+import { Plus } from 'lucide-react'
+import type { Product } from '../../api/product'
+import { getUnitPrice } from '../../pages/kasir/types'
+import { formatRupiahWithPrefix } from '../../utils/currency'
+import ProductThumbnail from '../global/ProductThumbnail'
+
+type KasirProductCardProps = {
+  product: Product
+  /** How many of this product are already in the order */
+  quantityInCart: number
+  onAdd: () => void
+}
+
+export default function KasirProductCard({ product, quantityInCart, onAdd }: KasirProductCardProps) {
+  const isOutOfStock = product.stock <= 0
+  // Stock is the limit: once the order holds all of it, the product cannot be added again
+  const canAdd = !isOutOfStock && quantityInCart < product.stock
+
+  return (
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-[#f0f1f5] bg-white">
+      <button
+        type="button"
+        onClick={onAdd}
+        disabled={!canAdd}
+        aria-label={`Tambah ${product.name}`}
+        className="relative w-full disabled:cursor-not-allowed"
+      >
+        <ProductThumbnail
+          src={product.photo_url}
+          alt={product.name}
+          className="aspect-[245/179] w-full"
+          placeholderClassName="bg-[#f7f8fc]"
+          iconSize={28}
+        />
+        {isOutOfStock && (
+          <span className="absolute inset-0 flex items-center justify-center bg-white/70 text-xs font-semibold text-[#d1293d]">
+            Stok habis
+          </span>
+        )}
+      </button>
+
+      <div className="flex flex-1 flex-col gap-1 p-3">
+        <p className="truncate text-sm leading-[16.25px] font-semibold text-[#20242d]" title={product.name}>
+          {product.name}
+        </p>
+        <p className="truncate text-xs leading-[13.75px] text-[#8f99a7]" title={product.description ?? undefined}>
+          {product.description || product.category}
+        </p>
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <p className="truncate text-sm leading-[16.25px] font-semibold text-[#4e5bd6]">
+            {formatRupiahWithPrefix(getUnitPrice(product))}
+          </p>
+          <button
+            type="button"
+            onClick={onAdd}
+            disabled={!canAdd}
+            aria-label={`Tambah ${product.name}`}
+            title={canAdd ? 'Tambah ke pesanan' : 'Stok tidak mencukupi'}
+            className="relative flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#4e5bd6] text-[#fdfeff] hover:bg-[#3f4bc0] disabled:bg-[#c7cbe9]"
+          >
+            <Plus size={18} />
+            {quantityInCart > 0 && (
+              <span className="absolute -top-2 -right-2 flex min-w-4 items-center justify-center rounded-full border-2 border-white bg-[#20242d] px-1 text-[10px] leading-none font-semibold text-white">
+                {quantityInCart}
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

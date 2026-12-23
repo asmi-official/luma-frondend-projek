@@ -1,7 +1,7 @@
 import type { Product } from '../../api/product'
 import StatusBadge from '../data-master/category/StatusBadge'
-import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import ProductRowActionsMenu from './ProductRowActionsMenu'
+import ProductThumbnail from '../global/ProductThumbnail'
 
 function formatPrice(price: string) {
   return `Rp ${Number(price).toLocaleString('id-ID')}`
@@ -29,17 +29,7 @@ export default function ProductTableRow({
   return (
     <div className={`flex w-full items-center ${isAlternate ? 'bg-[#fafafb]' : 'bg-white'}`}>
       <div className="flex min-w-0 flex-1 items-center gap-3 py-3 pr-2 pl-4">
-        {product.photo_url ? (
-          <img
-            src={product.photo_url}
-            alt={product.name}
-            className="size-10 shrink-0 rounded-lg object-cover"
-          />
-        ) : (
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#f0f1f5]">
-            <DynamicLucideIcon name="package" size={18} className="text-[#8f99a7]" />
-          </span>
-        )}
+        <ProductThumbnail src={product.photo_url} alt={product.name} />
         <div className="flex min-w-0 flex-col items-start whitespace-nowrap">
           <p className="text-sm font-medium leading-[1.4] text-[#20242d]">{product.name}</p>
           <p className="text-xs leading-[1.4] text-[#8f99a7]">{product.sku}</p>

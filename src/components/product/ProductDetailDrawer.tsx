@@ -3,6 +3,7 @@ import type { Product } from '../../api/product'
 import StatusBadge from '../data-master/category/StatusBadge'
 import CloseIcon from '../../icon/CloseIcon'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
+import ProductThumbnail from '../global/ProductThumbnail'
 
 function formatPrice(price: string) {
   return `Rp ${Number(price).toLocaleString('id-ID')}`
@@ -53,17 +54,7 @@ export default function ProductDetailDrawer({
 
           <div className="flex w-full flex-1 flex-col items-start gap-5 overflow-y-auto p-5">
             <div className="flex w-full items-center gap-3.5">
-              {product.photo_url ? (
-                <img
-                  src={product.photo_url}
-                  alt={product.name}
-                  className="size-16 shrink-0 rounded-xl object-cover"
-                />
-              ) : (
-                <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-[#f0f1f5]">
-                  <DynamicLucideIcon name="package" size={24} className="text-[#8f99a7]" />
-                </span>
-              )}
+              <ProductThumbnail src={product.photo_url} alt={product.name} className="size-16 rounded-xl" iconSize={24} />
               <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
                 <p className="text-base leading-[normal] font-semibold text-[#20242d]">
                   {product.name}

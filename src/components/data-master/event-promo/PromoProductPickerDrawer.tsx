@@ -8,6 +8,7 @@ import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
 import type { PromoProduct } from '../../../pages/data-master/event-promo/types'
 import { formatRupiahWithPrefix } from '../../../utils/currency'
 import FilterDropdown from '../../global/FilterDropdown'
+import ProductThumbnail from '../../global/ProductThumbnail'
 
 const PAGE_SIZE = 20
 
@@ -168,13 +169,7 @@ function PickerContent({ selected, onClose, onConfirm }: PickerContentProps) {
                   {isSelected && <CheckIcon size={11} />}
                 </span>
 
-                {product.photo_url ? (
-                  <img src={product.photo_url} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
-                ) : (
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#f0f1f5]">
-                    <DynamicLucideIcon name="package" size={18} className="text-[#8f99a7]" />
-                  </span>
-                )}
+                <ProductThumbnail src={product.photo_url} />
 
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="text-sm leading-[1.4] font-semibold text-[#20242d]">{product.name}</span>

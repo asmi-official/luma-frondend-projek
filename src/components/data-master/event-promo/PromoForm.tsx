@@ -30,6 +30,7 @@ import {
 import { formatRupiah, formatRupiahWithPrefix, parseRupiah } from '../../../utils/currency'
 import DateTimeInput from '../../global/DateTimeInput'
 import PromoProductPickerDrawer from './PromoProductPickerDrawer'
+import ProductThumbnail from '../../global/ProductThumbnail'
 
 const inputSx = {
   '& .MuiOutlinedInput-root': {
@@ -182,13 +183,7 @@ function RadioIndicator({ checked }: { checked: boolean }) {
 function ProductInfo({ product }: { product: PromoProduct }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3">
-      {product.photoUrl ? (
-        <img src={product.photoUrl} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
-      ) : (
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#f0f1f5]">
-          <DynamicLucideIcon name="package" size={18} className="text-[#8f99a7]" />
-        </span>
-      )}
+      <ProductThumbnail src={product.photoUrl} />
       <div className="flex min-w-0 flex-col gap-0.5 leading-[1.4]">
         <p className="text-sm font-semibold text-[#20242d]">{product.name}</p>
         <p className="flex items-center gap-[5px] text-xs whitespace-nowrap text-[#8f99a7]">
@@ -369,13 +364,7 @@ function PromoPreview({ control }: { control: Control<PromoFormValues> }) {
             key={product.id}
             className="flex items-center gap-2 rounded-xl border border-[#c9e8d4] bg-[#e9f6f1] px-4 py-3"
           >
-            {product.photoUrl ? (
-              <img src={product.photoUrl} alt="" className="size-12 shrink-0 rounded-[10px] object-cover" />
-            ) : (
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-[10px] bg-white/60">
-                <DynamicLucideIcon name="package" size={20} className="text-[#8f99a7]" />
-              </span>
-            )}
+            <ProductThumbnail src={product.photoUrl} className="size-12 rounded-[10px]" placeholderClassName="bg-white/60" iconSize={20} />
 
             <div className="flex flex-col gap-1">
               <p className="flex items-center gap-1 whitespace-nowrap">
