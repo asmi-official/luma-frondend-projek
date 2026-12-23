@@ -16,7 +16,7 @@ const MAX_IMAGE_SIDE = 1600
 
 export const fileExtension = (name: string) => name.split('.').pop()?.toLowerCase() ?? ''
 
-export const isImageFile = (file: File) => IMAGE_EXTENSIONS.includes(fileExtension(file.name))
+export const isImageName = (name: string) => IMAGE_EXTENSIONS.includes(fileExtension(name))
 
 const loadImage = (file: File) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
@@ -36,7 +36,7 @@ const loadImage = (file: File) =>
 async function toSmallPhoto(file: File): Promise<File> {
   const image = await loadImage(file)
   const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(image.naturalWidth, image.naturalHeight))
-  if (scale === 1 && isImageFile(file) && file.size <= MB) return file
+  if (scale === 1 && isImageName(file.name) && file.size <= MB) return file
 
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(image.naturalWidth * scale)
@@ -56,7 +56,7 @@ export async function prepareFile(file: File): Promise<File> {
   const extension = fileExtension(file.name)
 
   // Any photo the browser can open is accepted, because it is saved again as JPEG
-  if (isImageFile(file) || file.type.startsWith('image/')) {
+  if (isImageName(file.name) || file.type.startsWith('image/')) {
     try {
       return await toSmallPhoto(file)
     } catch {
