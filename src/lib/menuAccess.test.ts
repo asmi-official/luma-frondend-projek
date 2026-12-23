@@ -3,7 +3,7 @@ import { canOpenPath } from './menuAccess'
 
 describe('canOpenPath', () => {
   it('lets the owner open everything', () => {
-    expect(canOpenPath(null, '/luma-ai/analis')).toBe(true)
+    expect(canOpenPath(null, '/luma-ai/chat')).toBe(true)
   })
 
   it('limits an employee to the menus of their role, including the pages under them', () => {

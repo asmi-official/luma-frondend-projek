@@ -9,7 +9,7 @@ export const routeByLabel: Record<string, string> = {
   'Data Master': '/data-master',
   'Luma AI': '/luma-ai',
   'AI Connect': '/luma-ai/ai-connect',
-  'Analis AI': '/luma-ai/analis',
+  'Chat AI': '/luma-ai/chat',
   'Brief & Aset': '/pemasaran/brief',
   'Pustaka Aset': '/pemasaran/pustaka-aset',
   Konten: '/pemasaran/konten',

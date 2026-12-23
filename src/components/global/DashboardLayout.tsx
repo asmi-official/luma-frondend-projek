@@ -11,7 +11,7 @@ export default function DashboardLayout({ pageTitle, children }: DashboardLayout
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
   return (
-    <div className="flex h-screen w-full items-start bg-[#fbfbfb]">
+    <div className="flex h-dvh w-full items-start bg-[#fbfbfb]">
       <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
       <div className="flex h-full flex-1 flex-col overflow-hidden">
         <Topbar pageTitle={pageTitle} onMenuClick={() => setIsSidebarOpen(true)} />

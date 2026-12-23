@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
 /**
- * Shows an Analis AI answer: paragraphs, bullet or numbered lists, headings, **bold** and pipe tables, the parts
- * of markdown the analyst writes. Text only (no HTML is interpreted), so an answer cannot inject markup.
+ * Shows a Chat AI answer: paragraphs, bullet or numbered lists, headings, **bold** and pipe tables, the parts
+ * of markdown the AI writes. Text only (no HTML is interpreted), so an answer cannot inject markup.
  */
 
 function inline(text: string): ReactNode[] {
@@ -132,5 +132,5 @@ export default function AnswerMarkdown({ text }: { text: string }) {
     )
   }
 
-  return <div className="flex w-full flex-col gap-3 text-sm leading-[1.55] text-[#4a5361]">{blocks}</div>
+  return <div className="flex w-full flex-col gap-3 text-[15px] leading-relaxed text-[#4a5361]">{blocks}</div>
 }
