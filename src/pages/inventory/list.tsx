@@ -16,6 +16,8 @@ import ExportDateRangeModal, { type ExportDateRange } from '../../components/glo
 import FilterDropdown, { type FilterDropdownOption } from '../../components/global/FilterDropdown'
 import Pagination from '../../components/global/Pagination'
 import { SuccessToast } from '../../components/global/SuccessToast'
+import BatchFormDrawer, { type BatchFormTarget } from '../../components/inventory/BatchFormDrawer'
+import BatchList from '../../components/inventory/BatchList'
 import InventoryAdjustmentDrawer, {
   type AdjustmentDrawerTarget,
 } from '../../components/inventory/InventoryAdjustmentDrawer'
@@ -46,7 +48,16 @@ const TYPE_OPTIONS: FilterDropdownOption<string>[] = Object.values(STOCK_ADJUSTM
   label: value,
 }))
 
+type InventoryTab = 'batches' | 'adjustments'
+
+const TAB_OPTIONS: { value: InventoryTab; label: string }[] = [
+  { value: 'batches', label: 'Stok Masuk' },
+  { value: 'adjustments', label: 'Penyesuaian Stok' },
+]
+
 export default function InventoryList() {
+  const [tab, setTab] = useState<InventoryTab>('batches')
+  const [batchTarget, setBatchTarget] = useState<BatchFormTarget | null>(null)
   const [search, setSearch] = useState('')
   const [companyId, setCompanyId] = useState<string | null>(null)
   const [adjustmentType, setAdjustmentType] = useState<string | null>(null)
@@ -141,156 +152,186 @@ export default function InventoryList() {
 
         <PageHeader
           title="Inventory"
-          description="Catat dan pantau penyesuaian stok produk di setiap cabang."
-          actionLabel="Penyesuaian Stok"
-          onAction={() => setAdjustmentTarget({ mode: 'create' })}
+          description="Catat belanjaan dan produk yang memakainya, serta penyesuaian stok di setiap cabang."
+          actionLabel={tab === 'batches' ? 'Tambah Stok Masuk' : 'Penyesuaian Stok'}
+          onAction={() => (tab === 'batches' ? setBatchTarget({ mode: 'create' }) : setAdjustmentTarget({ mode: 'create' }))}
         />
 
-        <div className="grid w-full grid-cols-2 gap-4 lg:flex">
-          <AccentSummaryCard
-            label="Total Dokumen"
-            value={(draftCount + finishedCount).toLocaleString('id-ID')}
-            unit="Dokumen"
-            description="Seluruh penyesuaian stok"
-            accentColor="#ced2ff"
-            iconBg="#dcdef7"
-            icon={<DynamicLucideIcon name="file-text" size={16} className="text-[#4e5bd6]" />}
-          />
-          <AccentSummaryCard
-            label="Produk Disesuaikan"
-            value={productCount.toLocaleString('id-ID')}
-            unit="Produk"
-            description="Produk dengan penyesuaian stok"
-            accentColor="#c1fffb"
-            iconBg="#e8f8f7"
-            icon={<DynamicLucideIcon name="package" size={16} className="text-[#1a9e94]" />}
-          />
-          <AccentSummaryCard
-            label="Draft"
-            value={draftCount.toLocaleString('id-ID')}
-            unit="Dokumen"
-            description="Masih bisa diubah"
-            accentColor="#ffeccf"
-            iconBg="#fff5e5"
-            icon={<DynamicLucideIcon name="file-pen-line" size={16} className="text-[#cb7b00]" />}
-          />
-          <AccentSummaryCard
-            label="Selesai"
-            value={finishedCount.toLocaleString('id-ID')}
-            unit="Dokumen"
-            description="Sudah final, tidak bisa diubah"
-            accentColor="#d3f5e1"
-            iconBg="#e7f4ec"
-            icon={<DynamicLucideIcon name="circle-check" size={16} className="text-[#149042]" />}
-          />
+        <div role="tablist" className="flex w-full gap-6 overflow-x-auto border-b border-[#ebedf1]">
+          {TAB_OPTIONS.map((option) => {
+            const isActive = option.value === tab
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setTab(option.value)}
+                className={`shrink-0 border-b-2 pb-2.5 text-sm leading-[1.4] whitespace-nowrap ${
+                  isActive ? 'border-[#4e5bd6] font-semibold text-[#4e5bd6]' : 'border-transparent font-medium text-[#6a7789]'
+                }`}
+              >
+                {option.label}
+              </button>
+            )
+          })}
         </div>
 
-        <ListToolbar
-          search={
-            <ToolbarSearch
-              value={search}
-              onChange={(value) => {
-                setSearch(value)
-                resetPage()
-              }}
-              placeholder="Cari produk, SKU, cabang, atau alasan..."
-            />
-          }
-        >
-          <FilterDropdown
-            allLabel="Semua Cabang"
-            icon="store"
-            searchPlaceholder="Cari cabang..."
-            options={companyOptions}
-            value={companyId}
-            onChange={(value) => {
-              setCompanyId(value)
-              resetPage()
-            }}
+        {tab === 'batches' ? (
+          <BatchList
+            onEdit={(batch) => setBatchTarget({ mode: 'edit', batch })}
+            onBuyAgain={(previous) => setBatchTarget({ mode: 'create', previous })}
+            onDeleted={showToast}
           />
-
-          <FilterDropdown
-            allLabel="Semua Jenis"
-            icon="arrow-up-down"
-            options={TYPE_OPTIONS}
-            value={adjustmentType}
-            onChange={(value) => {
-              setAdjustmentType(value)
-              resetPage()
-            }}
-          />
-
-          <FilterDropdown
-            allLabel="Semua Status"
-            icon="circle-dot"
-            options={STATUS_OPTIONS}
-            value={status}
-            onChange={(value) => {
-              setStatus(value)
-              resetPage()
-            }}
-          />
-
-          <ToolbarExportButton onClick={() => setIsExportOpen(true)} />
-        </ListToolbar>
-
-        <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
-          <div className="flex min-w-[1180px] flex-col items-start">
-            <div className="flex h-[41px] w-full items-center gap-4 border-b border-[#ebedf1] bg-[#fafafb] px-4">
-              <p className="min-w-0 flex-1 text-xs leading-[1.4] font-medium text-[#797c81]">Produk</p>
-              <p className="w-[150px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Cabang</p>
-              <p className="w-[110px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Jenis</p>
-              <p className="w-24 shrink-0 text-right text-xs leading-[1.4] font-medium text-[#797c81]">Jumlah</p>
-              <p className="w-[140px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Alasan</p>
-              <p className="w-[96px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Status</p>
-              <p className="w-[170px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Dibuat Oleh</p>
-              <p className="w-[132px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">
-                Terakhir Diperbarui
-              </p>
-              <p className="w-14 shrink-0 text-center text-xs leading-[1.4] font-medium text-[#797c81]">Aksi</p>
+        ) : (
+          <>
+            <div className="grid w-full grid-cols-2 gap-4 lg:flex">
+              <AccentSummaryCard
+                label="Total Dokumen"
+                value={(draftCount + finishedCount).toLocaleString('id-ID')}
+                unit="Dokumen"
+                description="Seluruh penyesuaian stok"
+                accentColor="#ced2ff"
+                iconBg="#dcdef7"
+                icon={<DynamicLucideIcon name="file-text" size={16} className="text-[#4e5bd6]" />}
+              />
+              <AccentSummaryCard
+                label="Produk Disesuaikan"
+                value={productCount.toLocaleString('id-ID')}
+                unit="Produk"
+                description="Produk dengan penyesuaian stok"
+                accentColor="#c1fffb"
+                iconBg="#e8f8f7"
+                icon={<DynamicLucideIcon name="package" size={16} className="text-[#1a9e94]" />}
+              />
+              <AccentSummaryCard
+                label="Draft"
+                value={draftCount.toLocaleString('id-ID')}
+                unit="Dokumen"
+                description="Masih bisa diubah"
+                accentColor="#ffeccf"
+                iconBg="#fff5e5"
+                icon={<DynamicLucideIcon name="file-pen-line" size={16} className="text-[#cb7b00]" />}
+              />
+              <AccentSummaryCard
+                label="Selesai"
+                value={finishedCount.toLocaleString('id-ID')}
+                unit="Dokumen"
+                description="Sudah final, tidak bisa diubah"
+                accentColor="#d3f5e1"
+                iconBg="#e7f4ec"
+                icon={<DynamicLucideIcon name="circle-check" size={16} className="text-[#149042]" />}
+              />
             </div>
 
-            {isLoading && <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Memuat data inventory...</p>}
-
-            {isError && (
-              <p className="w-full py-10 text-center text-sm text-[#d1293d]">
-                Data inventory gagal dimuat. Silakan coba lagi.
-              </p>
-            )}
-
-            {!isLoading && !isError && inventories.length === 0 && (
-              <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Belum ada penyesuaian stok</p>
-            )}
-
-            {inventories.map((inventory, index) => (
-              <InventoryTableRow
-                key={inventory.id}
-                inventory={inventory}
-                isAlternate={index % 2 === 1}
-                isMenuOpen={openMenuId === inventory.id}
-                onToggleMenu={() => setOpenMenuId((current) => (current === inventory.id ? null : inventory.id))}
-                onViewDetail={() => {
-                  setOpenMenuId(null)
-                  setSelectedId(inventory.id)
-                }}
-                onEdit={() => {
-                  setOpenMenuId(null)
-                  setAdjustmentTarget({ mode: 'edit', inventory })
+            <ListToolbar
+              search={
+                <ToolbarSearch
+                  value={search}
+                  onChange={(value) => {
+                    setSearch(value)
+                    resetPage()
+                  }}
+                  placeholder="Cari produk, SKU, cabang, atau alasan..."
+                />
+              }
+            >
+              <FilterDropdown
+                allLabel="Semua Cabang"
+                icon="store"
+                searchPlaceholder="Cari cabang..."
+                options={companyOptions}
+                value={companyId}
+                onChange={(value) => {
+                  setCompanyId(value)
+                  resetPage()
                 }}
               />
-            ))}
-          </div>
-        </div>
 
-        <Pagination
-          page={currentPage}
-          totalPages={totalPages}
-          onChange={setPage}
-          rangeStart={rangeStart}
-          rangeEnd={rangeEnd}
-          totalItems={totalItems}
-          itemLabel="dokumen"
-        />
+              <FilterDropdown
+                allLabel="Semua Jenis"
+                icon="arrow-up-down"
+                options={TYPE_OPTIONS}
+                value={adjustmentType}
+                onChange={(value) => {
+                  setAdjustmentType(value)
+                  resetPage()
+                }}
+              />
+
+              <FilterDropdown
+                allLabel="Semua Status"
+                icon="circle-dot"
+                options={STATUS_OPTIONS}
+                value={status}
+                onChange={(value) => {
+                  setStatus(value)
+                  resetPage()
+                }}
+              />
+
+              <ToolbarExportButton onClick={() => setIsExportOpen(true)} />
+            </ListToolbar>
+
+            <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
+              <div className="flex min-w-[1180px] flex-col items-start">
+                <div className="flex h-[41px] w-full items-center gap-4 border-b border-[#ebedf1] bg-[#fafafb] px-4">
+                  <p className="min-w-0 flex-1 text-xs leading-[1.4] font-medium text-[#797c81]">Produk</p>
+                  <p className="w-[150px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Cabang</p>
+                  <p className="w-[110px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Jenis</p>
+                  <p className="w-24 shrink-0 text-right text-xs leading-[1.4] font-medium text-[#797c81]">Jumlah</p>
+                  <p className="w-[140px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Alasan</p>
+                  <p className="w-[96px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Status</p>
+                  <p className="w-[170px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">Dibuat Oleh</p>
+                  <p className="w-[132px] shrink-0 text-xs leading-[1.4] font-medium text-[#797c81]">
+                    Terakhir Diperbarui
+                  </p>
+                  <p className="w-14 shrink-0 text-center text-xs leading-[1.4] font-medium text-[#797c81]">Aksi</p>
+                </div>
+
+                {isLoading && <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Memuat data inventory...</p>}
+
+                {isError && (
+                  <p className="w-full py-10 text-center text-sm text-[#d1293d]">
+                    Data inventory gagal dimuat. Silakan coba lagi.
+                  </p>
+                )}
+
+                {!isLoading && !isError && inventories.length === 0 && (
+                  <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Belum ada penyesuaian stok</p>
+                )}
+
+                {inventories.map((inventory, index) => (
+                  <InventoryTableRow
+                    key={inventory.id}
+                    inventory={inventory}
+                    isAlternate={index % 2 === 1}
+                    isMenuOpen={openMenuId === inventory.id}
+                    onToggleMenu={() => setOpenMenuId((current) => (current === inventory.id ? null : inventory.id))}
+                    onViewDetail={() => {
+                      setOpenMenuId(null)
+                      setSelectedId(inventory.id)
+                    }}
+                    onEdit={() => {
+                      setOpenMenuId(null)
+                      setAdjustmentTarget({ mode: 'edit', inventory })
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <Pagination
+              page={currentPage}
+              totalPages={totalPages}
+              onChange={setPage}
+              rangeStart={rangeStart}
+              rangeEnd={rangeEnd}
+              totalItems={totalItems}
+              itemLabel="dokumen"
+            />
+          </>
+        )}
       </div>
 
       <InventoryDetailDrawer
@@ -308,6 +349,17 @@ export default function InventoryList() {
         onExport={handleExport}
         itemLabel="inventory"
       />
+
+      {batchTarget && (
+        <BatchFormDrawer
+          target={batchTarget}
+          onClose={() => setBatchTarget(null)}
+          onSaved={(message) => {
+            setBatchTarget(null)
+            showToast(message)
+          }}
+        />
+      )}
 
       <InventoryAdjustmentDrawer
         target={adjustmentTarget}
