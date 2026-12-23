@@ -18,6 +18,7 @@ import { AccountPicker, CategoryField, ChipButton, FieldLabel, MediaTypeField, R
 const wibInputValue = (at: Date) => new Date(at.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 16)
 
 type ContentFormDrawerProps = {
+  branchId: string
   open: boolean
   onClose: () => void
   onQueued: (contents: MarketingContent[]) => void
@@ -28,10 +29,10 @@ type ContentFormDrawerProps = {
  * accounts ALLOWED to post it, caption category, an optional request, style references, and when it goes out.
  * One content is made per platform; automatic accounts post it, manual accounts wait for approval.
  */
-export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFormDrawerProps) {
-  const briefs = useMarketingBriefs({ limit: 100 })
-  const socialAccounts = useSocialAccounts({ limit: 100 })
-  const categories = useContentCategories()
+export default function ContentFormDrawer({ branchId, open, onClose, onQueued }: ContentFormDrawerProps) {
+  const briefs = useMarketingBriefs({ company_id: branchId, limit: 100 })
+  const socialAccounts = useSocialAccounts({ company_id: branchId, limit: 100 })
+  const categories = useContentCategories(branchId)
   const generate = useGenerateContent()
 
   const activeBriefs = (briefs.data?.data ?? []).filter((brief) => brief.is_active)
@@ -196,7 +197,7 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
 
           <div className="flex w-full flex-col gap-2">
             <FieldLabel hint={`Opsional, maksimal ${MAX_REFERENCES}. AI meniru gaya editingnya, warnanya tetap warna brand.`}>Referensi Gaya</FieldLabel>
-            <ReferencesField value={references} onChange={setReferences} />
+            <ReferencesField branchId={branchId} value={references} onChange={setReferences} />
           </div>
         </div>
 

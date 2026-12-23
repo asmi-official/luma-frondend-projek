@@ -17,13 +17,16 @@ export type MarketingScheduleListResponse = {
   meta: { page: number; limit: number; total: number; total_pages: number }
 }
 
-export async function getMarketingSchedules() {
-  const { data } = await api.get<MarketingScheduleListResponse>('/marketing-schedules', { params: { page: 1, limit: 100 } })
+export async function getMarketingSchedules(companyId: string) {
+  const { data } = await api.get<MarketingScheduleListResponse>('/marketing-schedules', {
+    params: { page: 1, limit: 100, company_id: companyId },
+  })
   return data
 }
 
-export function useMarketingSchedules() {
-  return useQuery({ queryKey: MARKETING_SCHEDULE_QUERY_KEY, queryFn: getMarketingSchedules })
+/** Schedules of one branch */
+export function useMarketingSchedules(companyId: string) {
+  return useQuery({ queryKey: [...MARKETING_SCHEDULE_QUERY_KEY, companyId], queryFn: () => getMarketingSchedules(companyId) })
 }
 
 /** The whole schedule is sent on update too. Pick a category (category_id) or type a new one (category_name) */
@@ -101,7 +104,7 @@ export function useDeleteMarketingSchedule() {
 // ---------- publications (calendar) ----------
 
 /** from / to are ISO dates or times; at most ~2 months apart */
-export type MarketingPublicationQuery = { from: string; to: string; schedule_id?: string }
+export type MarketingPublicationQuery = { company_id: string; from: string; to: string; schedule_id?: string }
 
 /** Refreshed every 30 seconds so posts going out show up without reloading */
 const PUBLICATION_POLL_MS = 30000

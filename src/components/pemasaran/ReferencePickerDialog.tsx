@@ -9,6 +9,7 @@ import AssetThumb from './AssetThumb'
 export const MAX_REFERENCES = 3
 
 type ReferencePickerDialogProps = {
+  branchId: string
   open: boolean
   /** already picked; kept when switching folders. Mount the dialog only while open, so it starts from this */
   value: MarketingAsset[]
@@ -17,8 +18,8 @@ type ReferencePickerDialogProps = {
 }
 
 /** Pick up to 3 assets of the Pustaka Aset, from any folder, whose editing style the AI copies */
-export default function ReferencePickerDialog({ open, value, onClose, onConfirm }: ReferencePickerDialogProps) {
-  const folders = useAssetFolders()
+export default function ReferencePickerDialog({ branchId, open, value, onClose, onConfirm }: ReferencePickerDialogProps) {
+  const folders = useAssetFolders(branchId)
   const folderList = folders.data?.data ?? []
   const [pickedFolderId, setFolderId] = useState<string | null>(null)
   const folderId = pickedFolderId ?? folderList[0]?.id ?? null

@@ -129,13 +129,14 @@ const toDraftAssets = (brief: MarketingBrief | null): DraftBriefAsset[] =>
 export type BriefFormTarget = { mode: 'create' } | { mode: 'edit'; brief: MarketingBrief }
 
 type BriefFormDrawerProps = {
+  branchId: string
   target: BriefFormTarget | null
   onClose: () => void
   onSaved: (brief: MarketingBrief, message: { title: string; description: string }) => void
 }
 
 /** Create or edit a brief with its assets; the assets are uploaded or removed when the brief is saved */
-export default function BriefFormDrawer({ target, onClose, onSaved }: BriefFormDrawerProps) {
+export default function BriefFormDrawer({ branchId, target, onClose, onSaved }: BriefFormDrawerProps) {
   const editingBrief = target?.mode === 'edit' ? target.brief : null
   const title = editingBrief ? 'Edit Brief' : 'Buat Brief'
   const { control, handleSubmit, reset, setError } = useForm<BriefFormValues>({ defaultValues: EMPTY_VALUES })
@@ -178,6 +179,7 @@ export default function BriefFormDrawer({ target, onClose, onSaved }: BriefFormD
       hashtags: values.hashtags,
       notes: values.notes,
       is_active: values.is_active,
+      company_id: branchId,
     }
     const keptIds = new Set(assets.map((asset) => asset.savedId).filter(Boolean))
 
@@ -325,7 +327,7 @@ export default function BriefFormDrawer({ target, onClose, onSaved }: BriefFormD
             title="Logo & Foto Produk"
             description="Dipakai AI apa adanya: botol, kemasan, label, dan logo tidak digambar ulang. Foto referensi gaya simpan di Pustaka Aset."
           >
-            <BriefAssetsField value={assets} onChange={setAssets} />
+            <BriefAssetsField branchId={branchId} value={assets} onChange={setAssets} />
           </Section>
 
           <Section title="Catatan untuk AI" description="Opsional. Gaya bahasa caption diatur lewat Kategori Konten saat membuat konten.">

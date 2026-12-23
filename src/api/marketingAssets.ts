@@ -9,19 +9,23 @@ type ApiResponse<T> = { status: string; message: string; data: T }
 
 // ---------- folders ----------
 
-export async function getAssetFolders() {
-  const { data } = await api.get<ApiResponse<MarketingAssetFolder[]>>('/marketing-asset-folders')
+export async function getAssetFolders(companyId: string) {
+  const { data } = await api.get<ApiResponse<MarketingAssetFolder[]>>('/marketing-asset-folders', {
+    params: { company_id: companyId },
+  })
   return data
 }
 
-export function useAssetFolders() {
-  return useQuery({ queryKey: MARKETING_ASSET_FOLDER_QUERY_KEY, queryFn: getAssetFolders })
+/** Folders of one branch */
+export function useAssetFolders(companyId: string) {
+  return useQuery({ queryKey: [...MARKETING_ASSET_FOLDER_QUERY_KEY, companyId], queryFn: () => getAssetFolders(companyId) })
 }
 
-export async function saveAssetFolder({ id, name }: { id?: string; name: string }) {
+/** companyId: the branch of a new folder; it cannot be moved afterwards */
+export async function saveAssetFolder({ id, name, companyId }: { id?: string; name: string; companyId: string }) {
   const { data } = id
     ? await api.put<ApiResponse<MarketingAssetFolder>>(`/marketing-asset-folders/${id}`, { name })
-    : await api.post<ApiResponse<MarketingAssetFolder>>('/marketing-asset-folders', { name })
+    : await api.post<ApiResponse<MarketingAssetFolder>>('/marketing-asset-folders', { name, company_id: companyId })
   return data
 }
 

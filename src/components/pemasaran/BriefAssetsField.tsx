@@ -1,7 +1,6 @@
 import { ImagePlus, Package, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useProducts } from '../../api/product'
-import { useActiveBranch } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { BRIEF_ASSET_KINDS, type BriefAssetKind } from '../../pages/pemasaran/types'
 import SearchableSelect from '../global/SearchableSelect'
@@ -20,24 +19,24 @@ export type DraftBriefAsset = {
 }
 
 type BriefAssetsFieldProps = {
+  branchId: string
   value: DraftBriefAsset[]
   onChange: (value: DraftBriefAsset[]) => void
 }
 
 /** Logo and real product photos the AI works from: uploaded images, or photos of Luma products */
-export default function BriefAssetsField({ value, onChange }: BriefAssetsFieldProps) {
+export default function BriefAssetsField({ branchId, value, onChange }: BriefAssetsFieldProps) {
   const [kind, setKind] = useState<BriefAssetKind>('foto_produk')
   const [isPickingProduct, setIsPickingProduct] = useState(false)
   const [productSearch, setProductSearch] = useState('')
   const [error, setError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const debouncedSearch = useDebouncedValue(productSearch, 300)
-  const { branchId } = useActiveBranch()
   const products = useProducts({
     page: 1,
     limit: 20,
     search: debouncedSearch || undefined,
-    filter: branchId ? [{ key: 'company_id', operator: 'equal', value: branchId }] : [],
+    filter: [{ key: 'company_id', operator: 'equal', value: branchId }],
   })
   // only products with a photo can be an asset
   const productOptions = (products.data?.data ?? [])

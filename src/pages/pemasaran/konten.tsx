@@ -2,7 +2,7 @@ import { CalendarClock, Loader2, Play } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMarketingContents } from '../../api/marketingContents'
-import DashboardLayout from '../../components/global/DashboardLayout'
+import BranchPage from '../../components/global/BranchPage'
 import PageHeader from '../../components/global/PageHeader'
 import Pagination from '../../components/global/Pagination'
 import { SuccessToast } from '../../components/global/SuccessToast'
@@ -99,10 +99,15 @@ function ContentCard({ content, onOpen }: { content: MarketingContent; onOpen: (
 }
 
 export default function MarketingContentPage() {
+  return <BranchPage pageTitle="Konten">{(branch) => <ContentList branchId={branch.id} />}</BranchPage>
+}
+
+function ContentList({ branchId }: { branchId: string }) {
   const [tab, setTab] = useState('all')
   const [page, setPage] = useState(1)
   const statuses = STATUS_TABS.find((item) => item.key === tab)?.statuses ?? null
   const { data, isLoading, isError, error } = useMarketingContents({
+    company_id: branchId,
     status: statuses?.join(','),
     page,
     limit: PAGE_SIZE,
@@ -127,7 +132,7 @@ export default function MarketingContentPage() {
     tabStatuses ? tabStatuses.reduce((sum, status) => sum + (countByStatus[status] ?? 0), 0) : totalAll
 
   return (
-    <DashboardLayout pageTitle="Konten">
+    <>
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         {toast && <SuccessToast message={toast.message} description={toast.description} onClose={closeToast} />}
 
@@ -217,6 +222,7 @@ export default function MarketingContentPage() {
       </div>
 
       <ContentFormDrawer
+        branchId={branchId}
         key={formKey}
         open={formOpen}
         onClose={() => setFormOpen(false)}
@@ -238,6 +244,6 @@ export default function MarketingContentPage() {
         onClose={() => setOpenContentId(null)}
         onDone={(message) => setToast({ message: message.title, description: message.description })}
       />
-    </DashboardLayout>
+    </>
   )
 }

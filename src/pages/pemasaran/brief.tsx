@@ -4,7 +4,7 @@ import { Pencil, Power, PowerOff, Trash2 } from 'lucide-react'
 import { useDeleteMarketingBrief, useMarketingBriefs, useToggleMarketingBrief } from '../../api/marketingBrief'
 import ActionMenu, { type ActionMenuItem } from '../../components/global/ActionMenu'
 import CustomConfirmModal from '../../components/global/CustomConfirmModal'
-import DashboardLayout from '../../components/global/DashboardLayout'
+import BranchPage from '../../components/global/BranchPage'
 import ListToolbar, { ToolbarSearch } from '../../components/global/ListToolbar'
 import PageHeader from '../../components/global/PageHeader'
 import Pagination from '../../components/global/Pagination'
@@ -116,10 +116,15 @@ function BriefCard({ brief, isMenuOpen, onToggleMenu, onEdit, onToggleActive, on
 }
 
 export default function BriefPage() {
+  return <BranchPage pageTitle="Brief & Aset">{(branch) => <BriefContent branchId={branch.id} />}</BranchPage>
+}
+
+function BriefContent({ branchId }: { branchId: string }) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const debouncedSearch = useDebouncedValue(search, 300)
   const { data, isLoading, isError, error } = useMarketingBriefs({
+    company_id: branchId,
     page,
     limit: PAGE_SIZE,
     search: debouncedSearch.trim() || undefined,
@@ -155,7 +160,7 @@ export default function BriefPage() {
   }
 
   return (
-    <DashboardLayout pageTitle="Brief & Aset">
+    <>
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         {toast && <SuccessToast message={toast.message} description={toast.description} onClose={closeToast} />}
 
@@ -238,6 +243,7 @@ export default function BriefPage() {
       </div>
 
       <BriefFormDrawer
+        branchId={branchId}
         target={formTarget}
         onClose={() => setFormTarget(null)}
         onSaved={(_, message) => setToast({ message: message.title, description: message.description })}
@@ -270,6 +276,6 @@ export default function BriefPage() {
           deleteBrief.reset()
         }}
       />
-    </DashboardLayout>
+    </>
   )
 }
