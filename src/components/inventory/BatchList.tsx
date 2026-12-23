@@ -1,6 +1,7 @@
 import { Package } from 'lucide-react'
 import { useState } from 'react'
 import { useDeleteInventoryBatch, useInventoryBatches, type InventoryBatch } from '../../api/inventoryBatch'
+import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { formatQuantity } from '../../utils/quantity'
@@ -22,7 +23,8 @@ type BatchListProps = {
 /** Every purchase with what is left of it and the products that use it, in the order they are used */
 export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListProps) {
   const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
+  const { branchId } = useActiveBranch()
+  const [page, setPage] = useBranchPage(branchId)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [toDelete, setToDelete] = useState<InventoryBatch | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -31,6 +33,7 @@ export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListPr
 
   const { data, isLoading, isError } = useInventoryBatches({
     search: debouncedSearch || undefined,
+    filter: branchId ? [{ key: 'company_id', operator: 'equal', value: branchId }] : [],
     page,
     limit: PAGE_SIZE,
   })

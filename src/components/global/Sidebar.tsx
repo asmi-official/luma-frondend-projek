@@ -1,7 +1,6 @@
 import { FolderOpen, Megaphone, MessageSquareText } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { useCabangs } from '../../api/cabang'
 import { useFlexParams, type FlexParam } from '../../api/flexParams'
 import logo from '../../assets/logo.svg'
 import { useAccess } from '../../hooks/useAccess'
@@ -12,7 +11,6 @@ import Building2Icon from '../../icon/Building2Icon'
 import CalendarClockIcon from '../../icon/CalendarClockIcon'
 import ChartColumnIncreasingIcon from '../../icon/ChartColumnIncreasingIcon'
 import ChevronDownIcon from '../../icon/ChevronDownIcon'
-import ChevronUpIcon from '../../icon/ChevronUpIcon'
 import CloseIcon from '../../icon/CloseIcon'
 import CreditCardIcon from '../../icon/CreditCardIcon'
 import FileTextIcon from '../../icon/FileTextIcon'
@@ -28,6 +26,7 @@ import Share2Icon from '../../icon/Share2Icon'
 import ShoppingCartIcon from '../../icon/ShoppingCartIcon'
 import TagsIcon from '../../icon/TagsIcon'
 import UsersRoundIcon from '../../icon/UsersRoundIcon'
+import BranchSwitcher from './BranchSwitcher'
 import WalletIcon from '../../icon/WalletIcon'
 import WandSparklesIcon from '../../icon/WandSparklesIcon'
 
@@ -389,12 +388,6 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const location = useLocation()
 
   const { isLoading: isAccessLoading, isOwner, menus } = useAccess()
-  // The owner sees their head office; an employee sees the branches they manage
-  const { data: branchData } = useCabangs({ sort: 'company_cabang', order: 'asc', limit: 100 })
-  const branches = branchData?.data ?? []
-  const isMultiBranch = !isOwner && branches.length > 1
-  const companyName = isMultiBranch ? `${branches.length} cabang` : (branches[0]?.company_name ?? '-')
-  const companyLabel = !branches[0] || isMultiBranch ? '' : branches[0].company_cabang ? 'Cabang' : 'Pusat'
 
   const { data } = useFlexParams({
     filter: [
@@ -441,19 +434,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             </button>
           </div>
 
-          <button
-            type="button"
-            className="mt-2 flex w-full items-center justify-between rounded-xl bg-[#f7f8fc] px-3 py-2.5"
-          >
-            <span className="flex min-w-0 flex-col items-start gap-1">
-              <span className="text-[11px] font-medium text-[#8f99a7]">Bisnis</span>
-              <span className="max-w-full truncate text-[13px] font-semibold text-[#20242d]">{companyName}</span>
-            </span>
-            <span className="flex shrink-0 items-center gap-1">
-              <span className="text-[11px] font-medium text-[#8f99a7]">{companyLabel}</span>
-              <ChevronUpIcon size={18} className="rotate-180 text-[#8f99a7]" />
-            </span>
-          </button>
+          <BranchSwitcher onSwitch={onClose} />
 
           <div className="mt-4 h-px w-full bg-[#f0f1f5]" />
         </div>

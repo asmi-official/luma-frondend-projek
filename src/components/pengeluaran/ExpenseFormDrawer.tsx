@@ -10,7 +10,7 @@ import { Controller, useFieldArray, useForm, useWatch, type Path } from 'react-h
 import { useCabangs } from '../../api/cabang'
 import { useCreatePurchase, useUpdatePurchase, type Purchase, type PurchaseStatus } from '../../api/purchase'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { useOnlyBranch } from '../../hooks/useOnlyBranch'
+import { branchLabel, useActiveBranch } from '../../hooks/useActiveBranch'
 import { attachmentFromUrl, EXPENSE_STATUSES, type ExpenseAttachment } from '../../pages/pengeluaran/types'
 import { formatRupiah, parseRupiah } from '../../utils/currency'
 import DateTimeInput from '../global/DateTimeInput'
@@ -181,9 +181,11 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
     value: company.id,
     label: company.company_cabang ? company.company_name : `${company.company_name} (Pusat)`,
   }))
+  const { branches, activeBranch } = useActiveBranch()
+  // The filled-in branch may be outside the 20 loaded options
   const fallbackBranch: SearchableSelectOption | null = editingPurchase?.company
     ? { value: editingPurchase.company.id, label: editingPurchase.company.company_name }
-    : null
+    : activeBranch && { value: activeBranch.id, label: branchLabel(activeBranch) }
 
   // Every time the drawer opens: an edit starts from the saved values, a new expense from today with one empty item
   useEffect(() => {
@@ -218,11 +220,10 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
     setFormError(null)
   }, [target, reset])
 
-  // The only branch the user may manage is filled in; declared after the reset above, so it is not cleared by it
-  const onlyBranch = useOnlyBranch()
+  // Starts at the branch picked in the sidebar, or the only one there is; declared after the reset above, so it is not cleared by it
   useEffect(() => {
-    if (target?.mode === 'create' && onlyBranch && !getValues('branch')) setValue('branch', onlyBranch.id)
-  }, [target, onlyBranch, getValues, setValue])
+    if (target?.mode === 'create' && activeBranch && !getValues('branch')) setValue('branch', activeBranch.id)
+  }, [target, activeBranch, getValues, setValue])
 
   const subtotals = watchedItems.map((item) => (Number(item?.quantity) || 0) * (item?.price || 0))
   const total = subtotals.reduce((sum, value) => sum + value, 0)
@@ -351,7 +352,7 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
                     placeholder="Cari atau pilih cabang"
                     onSearchChange={setBranchSearch}
                     loading={isBranchLoading}
-                    disabled={!!field.value && field.value === onlyBranch?.id}
+                    disabled={branches.length === 1 && !!field.value}
                     noOptionsText="Cabang tidak ditemukan"
                     error={fieldState.error?.message}
                     sx={searchableSx}

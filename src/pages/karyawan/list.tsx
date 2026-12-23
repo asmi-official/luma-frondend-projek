@@ -14,6 +14,7 @@ import { EmployeeModals } from "../../components/karyawan/EmployeeModals";
 import { EmployeeSummary } from "../../components/karyawan/EmployeeSummary";
 import { EmployeeTable } from "../../components/karyawan/EmployeeTable";
 import { SuccessToast } from "../../components/global/SuccessToast";
+import { useActiveBranch, useBranchPage } from "../../hooks/useActiveBranch";
 import DashboardLayout from "../../components/global/DashboardLayout";
 import EmptyState from "../../components/global/EmptyState";
 import PageHeader from "../../components/global/PageHeader";
@@ -37,7 +38,8 @@ export default function KaryawanList() {
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<string | null>(null);
   const [status, setStatus] = useState<"active" | "inactive" | null>(null);
-  const [page, setPage] = useState(1);
+  const { branchId } = useActiveBranch();
+  const [page, setPage] = useBranchPage(branchId);
   const [employeeToDelete, setEmployeeToDelete] = useState<Employee | null>(null);
   const [employeeToToggleActive, setEmployeeToToggleActive] = useState<Employee | null>(null);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
@@ -59,6 +61,7 @@ export default function KaryawanList() {
     search: search.trim() || undefined,
     role: role ?? undefined,
     status: status ?? undefined,
+    cabangId: branchId ?? undefined,
     sort: "created_at",
     order: "desc",
     page,

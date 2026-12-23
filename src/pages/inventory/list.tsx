@@ -1,7 +1,6 @@
 import PageHeader from '../../components/global/PageHeader'
 import ListToolbar, { ToolbarSearch, ToolbarExportButton } from '../../components/global/ListToolbar'
 import { useCallback, useState } from 'react'
-import { useCabangs } from '../../api/cabang'
 import { isAxiosError } from 'axios'
 import {
   getInventories,
@@ -23,6 +22,7 @@ import InventoryAdjustmentDrawer, {
 } from '../../components/inventory/InventoryAdjustmentDrawer'
 import InventoryDetailDrawer from '../../components/inventory/InventoryDetailDrawer'
 import InventoryTableRow from '../../components/inventory/InventoryTableRow'
+import { branchLabel, useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import { downloadCsv } from '../../utils/csv'
@@ -59,10 +59,11 @@ export default function InventoryList() {
   const [tab, setTab] = useState<InventoryTab>('batches')
   const [batchTarget, setBatchTarget] = useState<BatchFormTarget | null>(null)
   const [search, setSearch] = useState('')
-  const [companyId, setCompanyId] = useState<string | null>(null)
+  // The branch is shared with the sidebar: picking one here moves the whole app to it
+  const { branches, branchId, setBranchId } = useActiveBranch()
   const [adjustmentType, setAdjustmentType] = useState<string | null>(null)
   const [status, setStatus] = useState<StatusDocument | null>(null)
-  const [page, setPage] = useState(1)
+  const [page, setPage] = useBranchPage(branchId)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [adjustmentTarget, setAdjustmentTarget] = useState<AdjustmentDrawerTarget | null>(null)
@@ -71,16 +72,15 @@ export default function InventoryList() {
   const closeToast = useCallback(() => setToast(null), [])
   const debouncedSearch = useDebouncedValue(search.trim())
 
-  const { data: cabangsData } = useCabangs({ sort: 'company_name', order: 'asc', limit: 100 })
-  const companyOptions: FilterDropdownOption<string>[] = (cabangsData?.data ?? []).map((company) => ({
-    value: company.id,
-    label: company.company_cabang ? company.company_name : `${company.company_name} (Pusat)`,
+  const branchOptions: FilterDropdownOption<string>[] = branches.map((branch) => ({
+    value: branch.id,
+    label: branchLabel(branch),
   }))
 
   const listQuery: InventoryListQuery = {
     search: debouncedSearch || undefined,
     filter: [
-      ...(companyId ? [{ key: 'company_id' as const, operator: 'equal' as const, value: companyId }] : []),
+      ...(branchId ? [{ key: 'company_id' as const, operator: 'equal' as const, value: branchId }] : []),
       ...(adjustmentType
         ? [{ key: 'type_of_adjustment' as const, operator: 'equal' as const, value: adjustmentType }]
         : []),
@@ -237,17 +237,14 @@ export default function InventoryList() {
               }
             >
               {/* Nothing to choose when the user may manage only one branch */}
-              {companyOptions.length > 1 && (
+              {branchOptions.length > 1 && (
                 <FilterDropdown
                   allLabel="Semua Cabang"
                   icon="store"
                   searchPlaceholder="Cari cabang..."
-                  options={companyOptions}
-                  value={companyId}
-                  onChange={(value) => {
-                    setCompanyId(value)
-                    resetPage()
-                  }}
+                  options={branchOptions}
+                  value={branchId}
+                  onChange={setBranchId}
                 />
               )}
 
