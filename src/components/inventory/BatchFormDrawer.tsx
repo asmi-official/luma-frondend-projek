@@ -65,6 +65,7 @@ const validateQuantity = (text: string) => (parseQuantity(text) > 0 ? true : 'Is
 
 /** Picks a product that uses the item */
 function ProductSelect({
+  branchId,
   value,
   onChange,
   onBlur,
@@ -72,6 +73,8 @@ function ProductSelect({
   initialOption,
   excludedIds,
 }: {
+  /** Only products of the branch the item is bought for */
+  branchId: string
   value: string
   onChange: (value: string) => void
   onBlur: () => void
@@ -84,6 +87,7 @@ function ProductSelect({
   const debouncedSearch = useDebouncedValue(search.trim())
   const { data, isFetching } = useProducts({
     search: debouncedSearch || undefined,
+    filter: branchId ? [{ key: 'company_id', operator: 'equal', value: branchId }] : [],
     sort: 'name',
     order: 'asc',
     limit: PRODUCT_SEARCH_LIMIT,
@@ -149,7 +153,7 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
     },
   })
   const { fields, append, remove } = useFieldArray({ control, name: 'products' })
-  const [unitId, stockText, lines] = useWatch({ control, name: ['unitId', 'stock', 'products'] })
+  const [companyId, unitId, stockText, lines] = useWatch({ control, name: ['companyId', 'unitId', 'stock', 'products'] })
 
   const stockUnit = units.find((unit) => unit.id === unitId)
   const portionUnits = stockUnit ? units.filter((unit) => isSameUnitKind(unit, stockUnit)) : []
@@ -162,6 +166,12 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
     if (!stockUnit || !portionUnit || !(quantity > 0) || !(stock > 0) || !isSameUnitKind(portionUnit, stockUnit)) return null
     const count = Math.floor(Number((stock / convertQuantity(quantity, portionUnit, stockUnit)).toFixed(6)))
     return `Stok ${formatQuantity(stock)} ${stockUnit.value_param} cukup untuk ${formatQuantity(count)} produk`
+  }
+
+  const handleCompanyChange = (nextCompanyId: string) => {
+    setValue('companyId', nextCompanyId, { shouldValidate: true })
+    // Every branch has its own products
+    getValues('products').forEach((_, i) => setValue(`products.${i}.productId`, ''))
   }
 
   const handleUnitChange = (nextUnitId: string) => {
@@ -259,6 +269,7 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
               <TextField
                 {...field}
                 select
+                onChange={(e) => handleCompanyChange(e.target.value)}
                 // The value must be among the options, which load later
                 value={companies.length > 0 ? field.value || defaultCompanyId : ''}
                 disabled={Boolean(batch) || companies.length === 1}
@@ -363,6 +374,7 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
                     }}
                     render={({ field, fieldState }) => (
                       <ProductSelect
+                        branchId={companyId || defaultCompanyId}
                         value={field.value}
                         onChange={field.onChange}
                         onBlur={field.onBlur}

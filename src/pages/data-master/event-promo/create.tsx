@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useCreatePromo } from '../../../api/promo'
 import PromoForm from '../../../components/data-master/event-promo/PromoForm'
-import DashboardLayout from '../../../components/global/DashboardLayout'
+import BranchPage from '../../../components/global/BranchPage'
 import FormPageHeader from '../../../components/global/FormPageHeader'
 import {
     PROMO_DISCOUNT_TYPE_DESCRIPTION,
@@ -15,6 +15,14 @@ import {
 const LIST_PATH = '/data-master/event-promo'
 
 export default function CreatePromo() {
+    return (
+        <BranchPage pageTitle="Promo & Event">
+            {(branch) => <CreatePromoContent branchId={branch.id} />}
+        </BranchPage>
+    )
+}
+
+function CreatePromoContent({ branchId }: { branchId: string }) {
     const navigate = useNavigate()
     const createPromoMutation = useCreatePromo()
     const [serverError, setServerError] = useState<string | null>(null)
@@ -42,6 +50,7 @@ export default function CreatePromo() {
 
         createPromoMutation.mutate(
             {
+                company_id: branchId,
                 name: values.name.trim(),
                 description: values.description.trim(),
                 discount_type: values.discountType,
@@ -82,7 +91,7 @@ export default function CreatePromo() {
     }
 
     return (
-        <DashboardLayout pageTitle="Promo & Event">
+        <>
             <form
                 onSubmit={handleSubmit(onSubmit)}
                 className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6"
@@ -101,8 +110,8 @@ export default function CreatePromo() {
                     </p>
                 )}
 
-                <PromoForm control={control} setValue={setValue} />
+                <PromoForm control={control} setValue={setValue} branchId={branchId} />
             </form>
-        </DashboardLayout>
+        </>
     )
 }

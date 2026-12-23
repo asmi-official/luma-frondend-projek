@@ -14,7 +14,7 @@ import ProductTableRow from "../../components/product/ProductTableRow";
 import ProductDetailDrawer from "../../components/product/ProductDetailDrawer";
 import ProductSalesAnalyticsDrawer from "../../components/product/ProductSalesAnalyticsDrawer";
 import ConfirmDeleteModal from "../../components/global/ConfirmDeleteModal";
-import DashboardLayout from "../../components/global/DashboardLayout";
+import BranchPage from "../../components/global/BranchPage";
 import FilterDropdown, {
   type FilterDropdownOption,
 } from "../../components/global/FilterDropdown";
@@ -33,6 +33,14 @@ const STATUS_OPTIONS: FilterDropdownOption<ProductStatusValue>[] = [
 ];
 
 export default function ProductList() {
+  return (
+    <BranchPage pageTitle="Produk">
+      {(branch) => <ProductListContent branchId={branch.id} />}
+    </BranchPage>
+  );
+}
+
+function ProductListContent({ branchId }: { branchId: string }) {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -47,6 +55,7 @@ export default function ProductList() {
   const { data, isLoading } = useProducts({
     search: search.trim() || undefined,
     filter: [
+      { key: "company_id", operator: "equal", value: branchId },
       ...(categoryId
         ? [
             {
@@ -72,7 +81,7 @@ export default function ProductList() {
     limit: PAGE_SIZE,
   });
 
-  const categoryOptions = useProductCategoryOptions();
+  const categoryOptions = useProductCategoryOptions(branchId);
 
   const products = data?.data ?? [];
   const totalProducts = (data?.total_active ?? 0) + (data?.total_inactive ?? 0);
@@ -133,7 +142,7 @@ export default function ProductList() {
   ];
 
   return (
-    <DashboardLayout pageTitle="Produk">
+    <>
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         <PageHeader
           title="Produk"
@@ -286,6 +295,6 @@ export default function ProductList() {
         onCancel={() => setProductToDelete(null)}
         onConfirm={handleConfirmDelete}
       />
-    </DashboardLayout>
+    </>
   );
 }

@@ -11,6 +11,7 @@ export type FlexParamColumn =
   | 'description'
   | 'user_id'
   | 'owner_id'
+  | 'company_id'
   | 'photo_id'
   | 'photo_url'
   | 'header_id'
@@ -31,6 +32,8 @@ export type FlexParam = {
   description: string | null
   user_id: string
   owner_id: string | null
+  /** Only for product categories: the branch they belong to */
+  company_id: string | null
   photo_id: string | null
   photo_url: string | null
   header_id: string | null
@@ -133,6 +136,8 @@ export function useBulkCreateFlexParams() {
 }
 
 export type CreateFlexParamPayload = {
+  /** Only for product categories: the branch they belong to */
+  company_id?: string
   type_param: string
   value_param: string
   description?: string
@@ -155,6 +160,7 @@ export async function createFlexParam(payload: CreateFlexParamPayload) {
   formData.append('type_param', payload.type_param)
   formData.append('value_param', payload.value_param)
 
+  if (payload.company_id !== undefined) formData.append('company_id', payload.company_id)
   if (payload.description !== undefined) formData.append('description', payload.description)
   if (payload.header_id !== undefined) formData.append('header_id', payload.header_id)
   if (payload.icon !== undefined) formData.append('icon', payload.icon)

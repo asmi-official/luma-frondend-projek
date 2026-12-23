@@ -1,12 +1,20 @@
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useCreateProduct } from '../../api/product'
-import DashboardLayout from '../../components/global/DashboardLayout'
+import BranchPage from '../../components/global/BranchPage'
 import FormPageHeader from '../../components/global/FormPageHeader'
 import ProductForm from '../../components/product/ProductForm'
 import type { ProductFormValues } from './types'
 
 export default function CreateProduct() {
+    return (
+        <BranchPage pageTitle="Produk">
+            {(branch) => <CreateProductContent branchId={branch.id} />}
+        </BranchPage>
+    )
+}
+
+function CreateProductContent({ branchId }: { branchId: string }) {
     const navigate = useNavigate()
     const { control, handleSubmit, setValue } = useForm<ProductFormValues>({
         defaultValues: {
@@ -29,6 +37,7 @@ export default function CreateProduct() {
     const onSubmit = (values: ProductFormValues) => {
         createProductMutation.mutate(
             {
+                company_id: branchId,
                 name: values.name,
                 category: values.category,
                 category_id: values.category_id,
@@ -47,7 +56,7 @@ export default function CreateProduct() {
     }
 
     return (
-        <DashboardLayout pageTitle="Produk">
+        <>
             <form
                 onSubmit={handleSubmit(onSubmit)}
                 className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6"
@@ -60,8 +69,8 @@ export default function CreateProduct() {
                     onCancel={() => navigate('/product')}
                 />
 
-                <ProductForm control={control} setValue={setValue} />
+                <ProductForm control={control} setValue={setValue} branchId={branchId} />
             </form>
-        </DashboardLayout>
+        </>
     )
 }

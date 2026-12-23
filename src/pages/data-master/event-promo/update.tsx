@@ -161,7 +161,7 @@ export default function UpdatePromo() {
                     </p>
                 )}
 
-                <PromoForm control={control} setValue={setValue} originalStartDate={promo.start_date} />
+                <PromoForm control={control} setValue={setValue} branchId={promo.company_id} originalStartDate={promo.start_date} />
             </form>
         </DashboardLayout>
     )

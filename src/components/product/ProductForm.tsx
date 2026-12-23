@@ -4,13 +4,11 @@ import TextField from '@mui/material/TextField'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Control, FieldValues, Path, RegisterOptions, UseFormSetValue } from 'react-hook-form'
 import { Controller } from 'react-hook-form'
-import { useFlexParams } from '../../api/flexParams'
+import { useProductCategoryOptions } from '../../api/productCategory'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import type { ProductFormValues } from '../../pages/product/types'
 import { formatRupiah, parseRupiah } from '../../utils/currency'
 import ProductPhotoUpload from './ProductPhotoUpload'
-
-const CATEGORY_TYPE_PARAM = 'CATEGORY_OWNER'
 
 const inputSx = {
   '& .MuiOutlinedInput-root': {
@@ -103,9 +101,11 @@ function FormField<T extends FieldValues>({
 }
 
 function CategorySelect({
+  branchId,
   value,
   onSelect,
 }: {
+  branchId: string | null
   value: string
   onSelect: (categoryId: string, categoryName: string) => void
 }) {
@@ -113,16 +113,11 @@ function CategorySelect({
   const [search, setSearch] = useState('')
   const containerRef = useRef<HTMLDivElement>(null)
 
-  const { data } = useFlexParams({
-    filter: [{ key: 'type_param', operator: 'equal', value: CATEGORY_TYPE_PARAM }],
-    limit: 100,
-  })
-
-  const categoryOptions = data?.data ?? []
-  const selectedOption = categoryOptions.find((option) => option.id === value)
+  const categoryOptions = useProductCategoryOptions(branchId)
+  const selectedOption = categoryOptions.find((option) => option.value === value)
   const filteredOptions = search.trim()
     ? categoryOptions.filter((option) =>
-        option.value_param.toLowerCase().includes(search.trim().toLowerCase()),
+        option.label.toLowerCase().includes(search.trim().toLowerCase()),
       )
     : categoryOptions
 
@@ -149,7 +144,7 @@ function CategorySelect({
         className="flex h-[55px] w-full items-center justify-between rounded-xl border border-[#e9e9ea] px-3.5 text-left text-sm hover:border-[#c7c9ce]"
       >
         <span className={selectedOption ? 'text-[#20242d]' : 'text-[#8f99a7]'}>
-          {selectedOption?.value_param ?? 'Pilih Kategori'}
+          {selectedOption?.label ?? 'Pilih Kategori'}
         </span>
         <DynamicLucideIcon name="chevron-down" size={16} className="text-[#8f99a7]" />
       </button>
@@ -173,16 +168,16 @@ function CategorySelect({
             )}
             {filteredOptions.map((option) => (
               <button
-                key={option.id}
+                key={option.value}
                 type="button"
                 onClick={() => {
-                  onSelect(option.id, option.value_param)
+                  onSelect(option.value, option.label)
                   setIsOpen(false)
                   setSearch('')
                 }}
                 className="flex w-full items-center px-3.5 py-2.5 text-left text-sm text-[#20242d] hover:bg-[#f7f8fc]"
               >
-                {option.value_param}
+                {option.label}
               </button>
             ))}
           </div>
@@ -193,9 +188,11 @@ function CategorySelect({
 }
 
 function CategoryField({
+  branchId,
   control,
   setValue,
 }: {
+  branchId: string | null
   control: Control<ProductFormValues>
   setValue: UseFormSetValue<ProductFormValues>
 }) {
@@ -207,6 +204,7 @@ function CategoryField({
       render={({ field, fieldState }) => (
         <div className="flex w-full flex-col gap-1.5">
           <CategorySelect
+            branchId={branchId}
             value={field.value}
             onSelect={(categoryId, categoryName) => {
               field.onChange(categoryId)
@@ -266,10 +264,12 @@ function CurrencyField({ control, name, label, required = false, rules }: Curren
 type ProductFormProps = {
   control: Control<ProductFormValues>
   setValue: UseFormSetValue<ProductFormValues>
+  /** The product's branch: its category is one of that branch */
+  branchId: string | null
   existingPhotoUrl?: string | null
 }
 
-export default function ProductForm({ control, setValue, existingPhotoUrl }: ProductFormProps) {
+export default function ProductForm({ control, setValue, branchId, existingPhotoUrl }: ProductFormProps) {
   return (
     <div className="flex w-full flex-col items-start gap-5 xl:flex-row">
       <div className="flex w-full min-w-0 flex-col gap-5 xl:flex-1">
@@ -291,7 +291,7 @@ export default function ProductForm({ control, setValue, existingPhotoUrl }: Pro
               placeholder="SKU dibuat otomatis oleh sistem"
               disabled
             />
-            <CategoryField control={control} setValue={setValue} />
+            <CategoryField branchId={branchId} control={control} setValue={setValue} />
           </div>
 
           <FormField

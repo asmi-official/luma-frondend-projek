@@ -24,6 +24,8 @@ function toPromoProduct(product: Product): PromoProduct {
 
 type PromoProductPickerDrawerProps = {
   open: boolean
+  /** The promo's branch: only its products can be picked */
+  branchId: string | null
   selected: PromoProduct[]
   onClose: () => void
   onConfirm: (selected: PromoProduct[]) => void
@@ -31,6 +33,7 @@ type PromoProductPickerDrawerProps = {
 
 export default function PromoProductPickerDrawer({
   open,
+  branchId,
   selected,
   onClose,
   onConfirm,
@@ -46,14 +49,14 @@ export default function PromoProductPickerDrawer({
       }}
     >
       {/* Drawer content mounts on open, so the draft selection always starts from the current value */}
-      <PickerContent selected={selected} onClose={onClose} onConfirm={onConfirm} />
+      <PickerContent branchId={branchId} selected={selected} onClose={onClose} onConfirm={onConfirm} />
     </Drawer>
   )
 }
 
 type PickerContentProps = Omit<PromoProductPickerDrawerProps, 'open'>
 
-function PickerContent({ selected, onClose, onConfirm }: PickerContentProps) {
+function PickerContent({ branchId, selected, onClose, onConfirm }: PickerContentProps) {
   const [draft, setDraft] = useState<PromoProduct[]>(selected)
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState<string | null>(null)
@@ -61,11 +64,12 @@ function PickerContent({ selected, onClose, onConfirm }: PickerContentProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
 
-  const categoryOptions = useProductCategoryOptions()
+  const categoryOptions = useProductCategoryOptions(branchId)
 
   const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteProducts({
     search: search.trim() || undefined,
     filter: [
+      ...(branchId ? [{ key: 'company_id' as const, operator: 'equal' as const, value: branchId }] : []),
       { key: 'active', operator: 'equal', value: true },
       ...(categoryId ? [{ key: 'category_id' as const, operator: 'equal' as const, value: categoryId }] : []),
     ],

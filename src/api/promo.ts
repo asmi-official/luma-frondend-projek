@@ -42,6 +42,7 @@ export type Promo = {
   status: PromoStatus
   user_id: string
   owner_id: string
+  company_id: string | null
   created_at: string
   created_by: string
   updated_at: string
@@ -54,6 +55,7 @@ export type Promo = {
 export type PromoColumn =
   | 'id'
   | 'name'
+  | 'company_id'
   | 'discount_type'
   | 'discount_value'
   | 'discount_text'
@@ -109,12 +111,15 @@ export function usePromos(query?: PromoListQuery) {
   })
 }
 
-/** Promos running right now; the backend switches their status by date and hour every 5 minutes */
-export function useActivePromos() {
+/** Promos of a branch running right now; the backend switches their status by date and hour every 5 minutes */
+export function useActivePromos(branchId: string) {
   return useQuery({
-    queryKey: [...PROMOS_QUERY_KEY, 'active'],
+    queryKey: [...PROMOS_QUERY_KEY, 'active', branchId],
     queryFn: async () => {
-      const { data } = await api.get<{ status: string; message: string; data: Promo[] }>('/promos/active')
+      const params = buildListQueryParams<PromoColumn>({
+        filter: [{ key: 'company_id', operator: 'equal', value: branchId }],
+      })
+      const { data } = await api.get<{ status: string; message: string; data: Promo[] }>('/promos/active', { params })
       return data
     },
     // The cashier page stays open all day, so a promo that starts or ends has to show up by itself
@@ -129,6 +134,7 @@ export type CreatePromoProduct = {
 }
 
 export type CreatePromoPayload = {
+  company_id: string
   name: string
   description: string
   discount_type: string
@@ -190,7 +196,7 @@ export function usePromoDetail(id: string | undefined) {
   })
 }
 
-export type UpdatePromoPayload = Omit<CreatePromoPayload, 'start_date' | 'start_time' | 'end_time'> & {
+export type UpdatePromoPayload = Omit<CreatePromoPayload, 'company_id' | 'start_date' | 'start_time' | 'end_time'> & {
   id: string
   /** Only send when the start date was changed: the API rejects a start date before today */
   start_date?: string
