@@ -140,7 +140,7 @@ function FeedbackDetailBody({ feedback }: { feedback: FeedbackDetail }) {
   const attachment = feedbackAttachment(feedback)
 
   return (
-    <div className="flex flex-col gap-6 p-6">
+    <div className="flex flex-col gap-6 p-4 sm:p-6">
       <div className="grid grid-cols-2 gap-4 rounded-xl border border-[#ebedf1] bg-[#fafafb] p-4">
         <div className="flex flex-col gap-1">
           <p className="text-[10px] leading-[1.4] text-[#6a7789]">ID Laporan</p>

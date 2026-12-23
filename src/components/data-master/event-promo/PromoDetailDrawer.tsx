@@ -157,7 +157,7 @@ function DrawerContent({
         </div>
       </div>
 
-      <div className="flex w-full shrink-0 items-start gap-3 border-t border-[#e7e9ed] bg-white px-6 py-4">
+      <div className="flex w-full shrink-0 items-start gap-3 border-t border-[#e7e9ed] bg-white px-4 sm:px-6 py-4">
         {canDeactivate && (
           <button
             type="button"

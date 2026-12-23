@@ -50,7 +50,7 @@ export function TransactionDetailDrawer({ transaction, onClose }: TransactionDet
       }
     >
       {transaction && (
-        <div className="flex flex-col gap-6 p-6">
+        <div className="flex flex-col gap-6 p-4 sm:p-6">
           {transaction.statusNote && (
             <div
               className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs leading-[1.4] ${

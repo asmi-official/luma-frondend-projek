@@ -103,10 +103,10 @@ export default function ExportDateRangeModal({
       onClose={isExporting ? undefined : onClose}
       maxWidth={false}
       slotProps={{
-        paper: { sx: { borderRadius: "20px", width: "480px", maxWidth: "calc(100vw - 32px)", padding: "8px" } },
+        paper: { sx: { borderRadius: "20px", width: "480px", maxWidth: "calc(100vw - 32px)", padding: { xs: 0, sm: "8px" } } },
       }}
     >
-      <div className="flex w-full flex-col items-start gap-5 p-6">
+      <div className="flex w-full flex-col items-start gap-5 p-4 sm:p-6">
         <div className="flex w-full items-start justify-between">
           <div className="flex items-center gap-3.5">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#eef2ff] text-[#4e5bd6]">
@@ -128,8 +128,8 @@ export default function ExportDateRangeModal({
           </button>
         </div>
 
-        <div className="flex w-full items-start gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex w-full flex-col items-start gap-4 sm:flex-row sm:gap-3">
+          <div className="flex w-full min-w-0 flex-col gap-1.5 sm:flex-1">
             <label className="flex items-center gap-1 text-[13px] font-medium text-[#20242d]">
               Tanggal Awal <span className="text-[#a72131]">*</span>
             </label>
@@ -143,7 +143,7 @@ export default function ExportDateRangeModal({
               hasError={Boolean(error) && !startDate}
             />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex w-full min-w-0 flex-col gap-1.5 sm:flex-1">
             <label className="flex items-center gap-1 text-[13px] font-medium text-[#20242d]">
               Tanggal Akhir <span className="text-[#a72131]">*</span>
             </label>

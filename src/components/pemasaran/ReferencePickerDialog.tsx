@@ -46,7 +46,7 @@ export default function ReferencePickerDialog({ open, value, onClose, onConfirm 
       }}
     >
       <div className="flex h-full w-full flex-col">
-        <div className="flex w-full shrink-0 items-start gap-3 border-b border-[#e7e9ed] px-6 py-4">
+        <div className="flex w-full shrink-0 items-start gap-3 border-b border-[#e7e9ed] px-4 sm:px-6 py-4">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="text-base leading-[1.4] font-semibold text-[#20242d]">Pilih Referensi Gaya</p>
             <p className="text-xs leading-[1.5] text-[#8f99a7]">
@@ -59,7 +59,7 @@ export default function ReferencePickerDialog({ open, value, onClose, onConfirm 
         </div>
 
         {folderList.length > 0 && (
-          <div className="flex w-full shrink-0 gap-2 overflow-x-auto border-b [scrollbar-width:none] border-[#e7e9ed] px-6 py-3">
+          <div className="flex w-full shrink-0 gap-2 overflow-x-auto border-b [scrollbar-width:none] border-[#e7e9ed] px-4 sm:px-6 py-3">
             {folderList.map((folder) => (
               <button
                 key={folder.id}
@@ -75,7 +75,7 @@ export default function ReferencePickerDialog({ open, value, onClose, onConfirm 
           </div>
         )}
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-6 py-4">
           {folders.isLoading || assets.isLoading ? (
             <p className="py-10 text-center text-sm text-[#8f99a7]">Memuat aset...</p>
           ) : folderList.length === 0 ? (
@@ -113,7 +113,7 @@ export default function ReferencePickerDialog({ open, value, onClose, onConfirm 
           )}
         </div>
 
-        <div className="flex w-full shrink-0 items-center gap-3 border-t border-[#e7e9ed] px-6 py-4">
+        <div className="flex w-full shrink-0 items-center gap-3 border-t border-[#e7e9ed] px-4 sm:px-6 py-4">
           <p className="flex-1 text-xs text-[#6a7789]">
             {picked.length}/{MAX_REFERENCES} dipilih
           </p>

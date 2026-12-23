@@ -146,7 +146,8 @@ export default function EmployeeDetailDrawer({
               onClick={onToggleActive}
               disabled={!employee.userId}
               sx={{
-                flex: 1,
+                flex: "1 1 auto",
+                whiteSpace: "nowrap",
                 height: "40px",
                 borderColor: employee.active ? "#d1293d" : "#4e5bd6",
                 color: employee.active ? "#d1293d" : "#4e5bd6",
@@ -170,7 +171,8 @@ export default function EmployeeDetailDrawer({
                 onEdit(employee);
               }}
               sx={{
-                flex: 1,
+                flex: "1 1 auto",
+                whiteSpace: "nowrap",
                 height: "40px",
                 bgcolor: "#4e5bd6",
                 color: "#fdfeff",

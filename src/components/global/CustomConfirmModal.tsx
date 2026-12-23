@@ -40,12 +40,12 @@ export default function CustomConfirmModal({
             borderRadius: "20px",
             width: "420px",
             maxWidth: "420px",
-            padding: "8px",
+            padding: { xs: 0, sm: "8px" },
           },
         },
       }}
     >
-      <div className="flex w-full flex-col items-start gap-5 p-6">
+      <div className="flex w-full flex-col items-start gap-5 p-4 sm:p-6">
         {icon && (
           <span className={`flex size-12 items-center justify-center rounded-full ${iconBgClassName}`}>
             {icon}

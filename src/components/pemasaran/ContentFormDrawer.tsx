@@ -90,7 +90,7 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
       }}
     >
       <div className="flex h-full w-full flex-col bg-white">
-        <div className="flex w-full shrink-0 items-center border-b border-[#e7e9ed] px-6 py-[18px]">
+        <div className="flex w-full shrink-0 items-center border-b border-[#e7e9ed] px-4 sm:px-6 py-[18px]">
           <div className="flex min-w-0 flex-1 flex-col">
             <p className="text-base leading-[1.4] font-semibold text-[#20242d]">Buat Konten dengan AI</p>
             <p className="text-xs leading-[1.4] text-[#8f99a7]">Sekali buat, tanpa jadwal. Satu konten per platform dari akun yang dipilih</p>
@@ -106,7 +106,7 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
           </button>
         </div>
 
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-5 overflow-y-auto p-6 [&>*]:shrink-0">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6 [&>*]:shrink-0">
           {formError && <p className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">{formError}</p>}
 
           <div className="flex w-full flex-col gap-2">
@@ -200,7 +200,7 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
           </div>
         </div>
 
-        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-6 py-4">
+        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-4 sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">
           <Button
             type="button"
             variant="outlined"

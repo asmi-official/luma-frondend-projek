@@ -289,7 +289,7 @@ export default function ConnectMidtransDrawer({
           </div>
         </div>
 
-        <div className="flex w-full items-start gap-3 border-t border-[#e7e9ed] px-6 py-4">
+        <div className="flex w-full items-start gap-3 border-t border-[#e7e9ed] px-4 sm:px-6 py-4">
           <button
             type="button"
             onClick={handleClose}

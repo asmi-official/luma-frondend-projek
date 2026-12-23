@@ -23,7 +23,7 @@ export default function ConnectSocialModal({ open, platforms, onClose, onSelect 
       maxWidth={false}
       slotProps={{ paper: { sx: { borderRadius: '16px', width: '460px', maxWidth: 'calc(100vw - 32px)' } } }}
     >
-      <div className="flex w-full flex-col items-start gap-5 p-6">
+      <div className="flex w-full flex-col items-start gap-5 p-4 sm:p-6">
         <div className="flex w-full items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <p className="text-base leading-[1.4] font-semibold text-[#20242d]">Hubungkan Akun Sosial Media</p>

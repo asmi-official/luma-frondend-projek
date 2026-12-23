@@ -65,7 +65,7 @@ export function FeedbackFormDrawer({ open, onClose, onSubmit, isSubmitting = fal
           </>
         }
       >
-        <div className="flex flex-col gap-5 p-6">
+        <div className="flex flex-col gap-5 p-4 sm:p-6">
           {error && (
             <p role="alert" className="rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs leading-[1.4] text-[#a72131]">
               {error}

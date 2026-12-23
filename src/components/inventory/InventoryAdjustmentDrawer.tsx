@@ -86,7 +86,7 @@ function RadioDot({ checked }: { checked: boolean }) {
   )
 }
 
-function PreviewBlock({ label, value, valueClassName }: { label: string; value: string; valueClassName: string }) {
+function PreviewBlock({ label, value, valueClassName }: { label: ReactNode; value: string; valueClassName: string }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col justify-end gap-1 leading-[1.4]">
       <p className="text-xs text-[#8f99a7]">{label}</p>
@@ -296,7 +296,7 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
       }}
     >
       <form onSubmit={handleSubmit(submit)} className="flex h-full w-full flex-col items-start bg-white">
-        <div className="flex w-full shrink-0 items-center justify-between border-b border-[#ebedf1] px-6 py-5">
+        <div className="flex w-full shrink-0 items-center justify-between border-b border-[#ebedf1] px-4 sm:px-6 py-5">
           <p className="text-base leading-[1.4] font-semibold text-[#20242d]">
             {editing ? 'Ubah Penyesuaian Stok' : 'Penyesuaian Stok'}
           </p>
@@ -310,7 +310,7 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
           </button>
         </div>
 
-        <div className="flex min-h-0 w-full flex-1 flex-col items-start gap-5 overflow-y-auto p-6 [&>*]:shrink-0">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-start gap-5 overflow-y-auto p-4 sm:p-6 [&>*]:shrink-0">
           <p className="w-full text-sm leading-[1.4] text-[#6a7789]">
             Sesuaikan jumlah stok berdasarkan kondisi aktual di cabang
           </p>
@@ -446,7 +446,12 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
               <PreviewBlock label="Penyesuaian" value={adjustmentLabel} valueClassName={`text-base ${adjustmentColor}`} />
               <ArrowRight size={18} strokeWidth={1} absoluteStrokeWidth className="mb-1.5 shrink-0 self-end text-[#a6a7ab]" />
               <PreviewBlock
-                label="Stok Setelah Penyesuaian"
+                label={
+                  <>
+                    <span className="sm:hidden">Stok Akhir</span>
+                    <span className="hidden sm:inline">Stok Setelah Penyesuaian</span>
+                  </>
+                }
                 value={selectedProduct ? withUnit(Math.max(0, selectedProduct.stock + delta)) : '-'}
                 valueClassName="text-xl text-[#3e49ab]"
               />
@@ -567,7 +572,7 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
           />
         </div>
 
-        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#ebedf1] px-6 py-4">
+        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#ebedf1] px-4 sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">
           <Button
             type="button"
             variant="outlined"

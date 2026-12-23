@@ -71,7 +71,7 @@ export function KasirCardModal({ total, onBack, onConfirm, isProcessing = false 
           onBack={onBack}
         />
 
-        <div className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-4 p-4 sm:p-6">
           <FormField label="Nomor Kartu" helperText={errorText(errors.cardNumber)}>
             <TextField
               fullWidth
@@ -131,7 +131,7 @@ export function KasirCardModal({ total, onBack, onConfirm, isProcessing = false 
           </div>
         </div>
 
-        <div className="px-6 pb-6">
+        <div className="px-4 sm:px-6 pb-6">
           <button
             type="submit"
             disabled={!isValid || isProcessing}
