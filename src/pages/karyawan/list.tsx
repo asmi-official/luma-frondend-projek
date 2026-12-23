@@ -74,7 +74,7 @@ export default function KaryawanList() {
 
   const employees = data?.data ?? [];
   const isEmpty = !isLoading && employees.length === 0;
-  const hasActiveFilters = Boolean(search.trim() || role || status);
+  const hasActiveFilters = Boolean(search.trim() || role || status || branchId);
   const totalEmployees = (data?.total_active ?? 0) + (data?.total_inactive ?? 0);
   const activeEmployees = data?.total_active ?? 0;
   const inactiveEmployees = data?.total_inactive ?? 0;

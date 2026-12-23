@@ -12,6 +12,7 @@ import {
 import DashboardLayout from '../../components/global/DashboardLayout'
 import type { ActionMenuItem } from '../../components/global/ActionMenu'
 import ExportDateRangeModal, { type ExportDateRange } from '../../components/global/ExportDateRangeModal'
+import BranchFilter from '../../components/global/BranchFilter'
 import FilterDropdown, { type FilterDropdownOption } from '../../components/global/FilterDropdown'
 import Pagination from '../../components/global/Pagination'
 import ResponsiveList from '../../components/global/ResponsiveList'
@@ -20,7 +21,7 @@ import ExpenseDetailDrawer from '../../components/pengeluaran/ExpenseDetailDrawe
 import ExpenseFormDrawer, { type ExpenseFormTarget } from '../../components/pengeluaran/ExpenseFormDrawer'
 import ExpenseCard from '../../components/pengeluaran/ExpenseCard'
 import ExpenseTableRow from '../../components/pengeluaran/ExpenseTableRow'
-import { branchLabel, useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
+import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { downloadCsv } from '../../utils/csv'
 import { getApiErrorMessage } from '../../lib/apiError'
@@ -75,8 +76,7 @@ export default function ExpenseList() {
   const [search, setSearch] = useState('')
   const [period, setPeriod] = useState<Period | null>('this_month')
   const [status, setStatus] = useState<PurchaseStatus | null>(null)
-  // The branch is shared with the sidebar: picking one here moves the whole app to it
-  const { branches, branchId, setBranchId } = useActiveBranch()
+  const { branches, branchId } = useActiveBranch()
   const [page, setPage] = useBranchPage(branchId)
   const [isExportOpen, setIsExportOpen] = useState(false)
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<string | null>(null)
@@ -86,11 +86,6 @@ export default function ExpenseList() {
   const [toast, setToast] = useState<{ message: string; description: string } | null>(null)
   const closeToast = useCallback(() => setToast(null), [])
   const debouncedSearch = useDebouncedValue(search.trim())
-
-  const branchOptions: FilterDropdownOption<string>[] = branches.map((branch) => ({
-    value: branch.id,
-    label: branchLabel(branch),
-  }))
 
   const periodRange = getPeriodRange(period)
   const listQuery: PurchaseListQuery = {
@@ -266,17 +261,7 @@ export default function ExpenseList() {
 
           <FilterDropdown allLabel="Semua Status" icon="circle-dot" options={STATUS_OPTIONS} value={status} onChange={resetPage(setStatus)} />
 
-          {/* Nothing to choose when the user may manage only one branch */}
-          {branchOptions.length > 1 && (
-            <FilterDropdown
-              allLabel="Semua Cabang"
-              icon="store"
-              searchPlaceholder="Cari cabang..."
-              options={branchOptions}
-              value={branchId}
-              onChange={setBranchId}
-            />
-          )}
+          {branches.length > 1 && <BranchFilter />}
 
           <ToolbarExportButton onClick={() => setIsExportOpen(true)} />
         </ListToolbar>

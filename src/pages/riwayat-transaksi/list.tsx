@@ -5,6 +5,7 @@ import EmptyState from '../../components/global/EmptyState'
 import ShoppingCartIcon from '../../icon/ShoppingCartIcon'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import ExportDateRangeModal, { type ExportDateRange } from '../../components/global/ExportDateRangeModal'
+import BranchFilter from '../../components/global/BranchFilter'
 import FilterDropdown, { type FilterDropdownOption } from '../../components/global/FilterDropdown'
 import ListToolbar, { ToolbarExportButton, ToolbarSearch } from '../../components/global/ListToolbar'
 import PageHeader from '../../components/global/PageHeader'
@@ -12,7 +13,7 @@ import Pagination from '../../components/global/Pagination'
 import SummaryStrip, { SummaryDot } from '../../components/global/SummaryStrip'
 import { TransactionDetailDrawer } from '../../components/riwayat-transaksi/TransactionDetailDrawer'
 import { TransactionTable } from '../../components/riwayat-transaksi/TransactionTable'
-import { branchLabel, useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
+import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { useTransactionStore } from '../../store/transactionStore'
 import { formatRupiahWithPrefix } from '../../utils/currency'
@@ -73,17 +74,11 @@ export default function TransactionHistory() {
   const [period, setPeriod] = useState<Period | null>('this_month')
   const [method, setMethod] = useState<PaymentMethod | null>(null)
   const [status, setStatus] = useState<TransactionStatus | null>(null)
-  // The branch is shared with the sidebar: picking one here moves the whole app to it
-  const { branches, branchId, setBranchId } = useActiveBranch()
+  const { branches, branchId } = useActiveBranch()
   const [page, setPage] = useBranchPage(branchId)
   const [selected, setSelected] = useState<Transaction | null>(null)
   const [isExportOpen, setIsExportOpen] = useState(false)
   const debouncedSearch = useDebouncedValue(search.trim().toLowerCase())
-
-  const branchOptions: FilterDropdownOption<string>[] = branches.map((branch) => ({
-    value: branch.id,
-    label: branchLabel(branch),
-  }))
 
   const periodRange = getPeriodRange(period)
 
@@ -226,14 +221,7 @@ export default function TransactionHistory() {
               <FilterDropdown allLabel="Semua Periode" icon="calendar" options={PERIOD_OPTIONS} value={period} onChange={resetPage(setPeriod)} />
               <FilterDropdown allLabel="Semua Metode" icon="wallet" options={METHOD_OPTIONS} value={method} onChange={resetPage(setMethod)} />
               <FilterDropdown allLabel="Semua Status" icon="circle-dot" options={STATUS_OPTIONS} value={status} onChange={resetPage(setStatus)} />
-              <FilterDropdown
-                allLabel="Semua Cabang"
-                icon="store"
-                searchPlaceholder="Cari cabang..."
-                options={branchOptions}
-                value={branchId}
-                onChange={setBranchId}
-              />
+              {branches.length > 1 && <BranchFilter />}
               <ToolbarExportButton onClick={() => setIsExportOpen(true)} />
             </ListToolbar>
 
