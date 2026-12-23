@@ -4,6 +4,7 @@ import { useProfile } from '../../api/auth'
 import { getAIConnectorErrorMessage } from '../../api/aiConnector'
 import { useAskAI, type ChatMessage } from '../../api/aiChat'
 import DashboardLayout from '../../components/global/DashboardLayout'
+import AnswerFileCard from '../../components/luma-ai/AnswerFileCard'
 import AnswerMarkdown from '../../components/luma-ai/AnswerMarkdown'
 import ChatComposer from '../../components/luma-ai/ChatComposer'
 import ChatFileChip from '../../components/luma-ai/ChatFileChip'
@@ -22,7 +23,16 @@ const EXAMPLES = [
 const newConversationId = () => `luma-chat-${crypto.randomUUID()}`
 
 function Message({ message }: { message: ChatMessage }) {
-  if (message.role === 'assistant') return <AnswerMarkdown text={message.content} />
+  if (message.role === 'assistant') {
+    return (
+      <div className="flex w-full flex-col gap-3">
+        <AnswerMarkdown text={message.content} />
+        {message.answerFiles?.map((file, i) => (
+          <AnswerFileCard key={i} file={file} />
+        ))}
+      </div>
+    )
+  }
   return (
     <div className="flex flex-col items-end gap-2">
       {!!message.files?.length && (
@@ -56,7 +66,7 @@ export default function AIChat() {
   const request = (conversation: ChatMessage[]) =>
     ask.mutate(
       { messages: conversation.slice(-MAX_HISTORY), conversationId },
-      { onSuccess: (answer) => setMessages([...conversation, { role: 'assistant', content: answer }]) },
+      { onSuccess: ({ answer, files }) => setMessages([...conversation, { role: 'assistant', content: answer, answerFiles: files }]) },
     )
 
   const send = (content: string, files: File[] = []) => {
