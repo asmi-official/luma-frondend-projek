@@ -128,7 +128,7 @@ export default function EmployeeDetailDrawer({
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <p className="text-[11px] text-[#8f99a7]">Hari ini, 13:54</p>
-                  <p className="text-[#20242d]">Melakukan penyesuaian stok</p>
+                  <p className="text-[#20242d]">Mencatat stok masuk</p>
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <p className="text-[11px] text-[#8f99a7]">Hari ini, 08:42</p>

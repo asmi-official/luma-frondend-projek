@@ -145,7 +145,7 @@ export const DUMMY_ACTIVITIES: Activity[] = [
   { kind: 'promo', title: 'Happy Hour Aktif', description: 'Diskon 20% untuk semua minuman 14.00–17.00', timeAgo: '1 jam lalu' },
   { kind: 'transaction', title: 'Transaksi #TRX-1040', description: 'Cappuccino × 1, Banana Bread × 2', amount: 118_000, timeAgo: '1 jam lalu' },
   { kind: 'expense', title: 'Pengeluaran Listrik', description: 'Tagihan bulan Agustus 2026', amount: -850_000, timeAgo: '2 jam lalu' },
-  { kind: 'stock', title: 'Stok Update', description: 'Gula pasir -10 kg (penyesuaian)', timeAgo: '2 jam lalu' },
+  { kind: 'stock', title: 'Stok Update', description: 'Gula pasir +10 kg', timeAgo: '2 jam lalu' },
   { kind: 'transaction', title: 'Transaksi #TRX-1039', description: 'Cold Brew × 2, Sandwich Keju × 1', amount: 148_000, timeAgo: '3 jam lalu' },
   { kind: 'promo', title: 'Weekend Bundle Launch', description: 'Paket Americano + Croissant Rp55.000 diaktifkan', timeAgo: '3 jam lalu' },
   { kind: 'transaction', title: 'Transaksi #TRX-1038', description: 'Caramel Macchiato × 2', amount: 70_000, timeAgo: '3 jam lalu' },
