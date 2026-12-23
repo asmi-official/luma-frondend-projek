@@ -17,6 +17,7 @@ import { KasirStatusBar } from '../../components/kasir/KasirStatusBar'
 import { useKasirCart } from '../../components/kasir/useKasirCart'
 import { useKasirCheckout } from '../../components/kasir/useKasirCheckout'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { useOnlyBranch } from '../../hooks/useOnlyBranch'
 import { useTransactionStore } from '../../store/transactionStore'
 import { getProductPromos, getUnitPrice } from './types'
 
@@ -34,12 +35,13 @@ export default function Kasir() {
   const { data: profile } = useProfile()
   const transactions = useTransactionStore((state) => state.transactions)
   const addTransaction = useTransactionStore((state) => state.addTransaction)
+  const onlyBranch = useOnlyBranch()
   const checkout = useKasirCheckout(cart, (receipt) =>
     addTransaction({
       id: receipt.transactionNo,
       paidAt: receipt.paidAt.toISOString(),
-      // The branch of a sale is not known until the cashier is tied to a branch in the backend
-      branch: '-',
+      // Unknown for a user of several branches, until the sale is stored with its branch in the backend
+      branch: onlyBranch?.company_name ?? '-',
       cashier: profile?.data.full_name || 'Kasir',
       method: receipt.method,
       lines: receipt.items.map((item) => ({ name: item.product.name, quantity: item.quantity, unitPrice: getUnitPrice(item) })),

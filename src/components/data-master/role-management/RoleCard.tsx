@@ -11,11 +11,12 @@ type RoleCardProps = {
   icon: ReactNode
   iconBg: string
   borderColor: string
+  canManage: boolean
   onEdit?: () => void
   onDelete?: () => void
 }
 
-export default function RoleCard({ role, icon, iconBg, borderColor, onEdit, onDelete }: RoleCardProps) {
+export default function RoleCard({ role, icon, iconBg, borderColor, canManage, onEdit, onDelete }: RoleCardProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -49,42 +50,44 @@ export default function RoleCard({ role, icon, iconBg, borderColor, onEdit, onDe
           <p className="pt-0.5 text-xs leading-[1.4] text-[#8f99a7]">{role.description}</p>
         </div>
 
-        <div ref={menuRef} className="relative shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsMenuOpen((prev) => !prev)}
-            className="flex size-8 items-center justify-center rounded-lg hover:bg-[#f7f8fc]"
-          >
-            <EllipsisVerticalIcon size={18} className="text-[#4d5057]" />
-          </button>
-
-          {isMenuOpen && (
-            <div className="absolute right-0 top-9 z-10 flex w-40 flex-col overflow-hidden rounded-lg border border-[#f0f1f5] bg-white py-1 shadow-lg">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMenuOpen(false)
-                  onEdit?.()
-                }}
-                className="flex items-center gap-2 px-3 py-2 text-left text-xs font-medium text-[#20242d] hover:bg-[#f7f8fc]"
-              >
-                <DynamicLucideIcon name="pencil" size={14} className="text-[#6a7789]" />
-                Ubah Role
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMenuOpen(false)
-                  onDelete?.()
-                }}
-                className="flex items-center gap-2 px-3 py-2 text-left text-xs font-medium text-[#d1293d] hover:bg-[#fef2f2]"
-              >
-                <DynamicLucideIcon name="trash-2" size={14} className="text-[#d1293d]" />
-                Hapus Role
-              </button>
-            </div>
-          )}
-        </div>
+        {canManage && (
+          <div ref={menuRef} className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen((prev) => !prev)}
+              className="flex size-8 items-center justify-center rounded-lg hover:bg-[#f7f8fc]"
+            >
+              <EllipsisVerticalIcon size={18} className="text-[#4d5057]" />
+            </button>
+  
+            {isMenuOpen && (
+              <div className="absolute right-0 top-9 z-10 flex w-40 flex-col overflow-hidden rounded-lg border border-[#f0f1f5] bg-white py-1 shadow-lg">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false)
+                    onEdit?.()
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 text-left text-xs font-medium text-[#20242d] hover:bg-[#f7f8fc]"
+                >
+                  <DynamicLucideIcon name="pencil" size={14} className="text-[#6a7789]" />
+                  Ubah Role
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false)
+                    onDelete?.()
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 text-left text-xs font-medium text-[#d1293d] hover:bg-[#fef2f2]"
+                >
+                  <DynamicLucideIcon name="trash-2" size={14} className="text-[#d1293d]" />
+                  Hapus Role
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-start gap-1.5 pt-4">

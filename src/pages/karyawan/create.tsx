@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../../components/global/DashboardLayout";
@@ -7,24 +7,32 @@ import KaryawanForm from "../../components/karyawan/KaryawanForm";
 import { useKaryawanRoles } from "../../components/karyawan/useKaryawanRoles";
 import { useCabangs } from "../../api/cabang";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { useOnlyBranch } from "../../hooks/useOnlyBranch";
 import { useCreateKaryawan } from "../../api/karyawan";
+import { getApiErrorMessage } from "../../lib/apiError";
 import type { KaryawanFormValues } from "./types";
 
 export default function KaryawanCreate() {
   const navigate = useNavigate();
-  const { control, handleSubmit } = useForm<KaryawanFormValues>({
+  const { control, handleSubmit, setValue, getValues } = useForm<KaryawanFormValues>({
     defaultValues: {
       namaLengkap: "",
       email: "",
       nomorHp: "",
       idKaryawan: "",
       cabangId: "",
+      cabangIds: [],
       flexParamsRoleId: "",
       loginAccess: false,
       username: "",
       password: "",
     },
   });
+  const onlyBranch = useOnlyBranch();
+  useEffect(() => {
+    if (onlyBranch && !getValues("cabangId")) setValue("cabangId", onlyBranch.id);
+  }, [onlyBranch, getValues, setValue]);
+
   const [branchSearch, setBranchSearch] = useState("");
   const [roleSearch, setRoleSearch] = useState("");
   const debouncedBranchSearch = useDebouncedValue(branchSearch.trim());
@@ -53,6 +61,7 @@ export default function KaryawanCreate() {
         nomorHp: values.nomorHp,
         idKaryawan: values.idKaryawan.trim() || undefined,
         cabangId: values.cabangId,
+        cabangIds: values.cabangIds,
         // Backend tetap butuh nama role; nilainya disamakan dengan value_param role yang dipilih
         role: roles.find((role) => role.id === values.flexParamsRoleId)?.value_param ?? "",
         flexParamsRoleId: values.flexParamsRoleId,
@@ -82,6 +91,12 @@ export default function KaryawanCreate() {
           isSubmitting={createKaryawanMutation.isPending}
           onCancel={() => navigate("/karyawan")}
         />
+
+        {createKaryawanMutation.isError && (
+          <p role="alert" className="rounded-xl border border-[#f8d7da] bg-[#fffafa] px-4 py-3 text-sm text-[#d1293d]">
+            {getApiErrorMessage(createKaryawanMutation.error, "Karyawan gagal disimpan. Silakan coba lagi.")}
+          </p>
+        )}
 
         <KaryawanForm control={control} branchOptions={branchOptions} roleOptions={roleOptions}
           onBranchSearch={setBranchSearch}

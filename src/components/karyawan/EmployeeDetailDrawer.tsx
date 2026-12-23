@@ -79,6 +79,12 @@ export default function EmployeeDetailDrawer({
                   </p>
                 </div>
                 <div className="flex w-full flex-col gap-0.5">
+                  <p className="text-[11px] text-[#8f99a7]">Cabang yang boleh dikelola</p>
+                  <p className="font-medium text-[#20242d]">
+                    {employee.aksesCabang.map((branch) => branch.name).join(", ") || "-"}
+                  </p>
+                </div>
+                <div className="flex w-full flex-col gap-0.5">
                   <p className="text-[11px] text-[#8f99a7]">Role</p>
                   <p className="font-medium text-[#20242d]">{employee.role}</p>
                 </div>

@@ -8,6 +8,7 @@ import DashboardLayout from "../../components/global/DashboardLayout";
 import FormPageHeader from "../../components/global/FormPageHeader";
 import KaryawanForm from "../../components/karyawan/KaryawanForm";
 import { useKaryawanRoles } from "../../components/karyawan/useKaryawanRoles";
+import { getApiErrorMessage } from "../../lib/apiError";
 import type { KaryawanFormValues } from "./types";
 
 export default function KaryawanUpdate() {
@@ -20,6 +21,7 @@ export default function KaryawanUpdate() {
       nomorHp: "",
       idKaryawan: "",
       cabangId: "",
+      cabangIds: [],
       flexParamsRoleId: "",
       loginAccess: false,
       username: "",
@@ -57,6 +59,7 @@ export default function KaryawanUpdate() {
       nomorHp: employee.nomorHp,
       idKaryawan: employee.idKaryawan,
       cabangId: employee.cabangId,
+      cabangIds: employee.aksesCabang.map((branch) => branch.id).filter((branchId) => branchId !== employee.cabangId),
       flexParamsRoleId: employee.flexParamsRoleId ?? "",
       loginAccess: employee.loginAccess,
       username: "",
@@ -85,6 +88,7 @@ export default function KaryawanUpdate() {
         nomorHp: values.nomorHp,
         idKaryawan: values.idKaryawan,
         cabangId: values.cabangId,
+        cabangIds: values.cabangIds,
         // Backend tetap butuh nama role; nilainya disamakan dengan value_param role yang dipilih
         role:
           roles.find((role) => role.id === values.flexParamsRoleId)?.value_param ??
@@ -122,6 +126,12 @@ export default function KaryawanUpdate() {
           isDisabled={!employeeDetail}
           onCancel={() => navigate("/karyawan")}
         />
+
+        {updateKaryawanMutation.isError && (
+          <p role="alert" className="rounded-xl border border-[#f8d7da] bg-[#fffafa] px-4 py-3 text-sm text-[#d1293d]">
+            {getApiErrorMessage(updateKaryawanMutation.error, "Karyawan gagal disimpan. Silakan coba lagi.")}
+          </p>
+        )}
 
         <KaryawanForm
           control={control}

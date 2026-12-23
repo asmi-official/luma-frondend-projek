@@ -11,6 +11,8 @@ interface BranchTableProps {
   isLoading: boolean;
   isError: boolean;
   branches: Cabang[];
+  /** Only the owner may change or delete a branch */
+  canManage: boolean;
   onViewDetail: (id: string) => void;
   onEditBranch: (id: string) => void;
   onDeleteBranch: (branch: Cabang) => void;
@@ -22,6 +24,7 @@ export function BranchTable({
   isLoading,
   isError,
   branches,
+  canManage,
   onViewDetail,
   onEditBranch,
   onDeleteBranch,
@@ -57,6 +60,7 @@ export function BranchTable({
           menu={
             <BranchActionMenu
               branch={branch}
+              canManage={canManage}
               onViewDetail={() => onViewDetail(branch.id)}
               onEdit={() => onEditBranch(branch.id)}
               onDelete={() => onDeleteBranch(branch)}
@@ -122,6 +126,7 @@ export function BranchTable({
               <div className="flex w-[56px] shrink-0 items-center justify-end px-4 py-3">
                 <BranchActionMenu
                   branch={branch}
+                  canManage={canManage}
                   onViewDetail={() => onViewDetail(branch.id)}
                   onEdit={() => onEditBranch(branch.id)}
                   onDelete={() => onDeleteBranch(branch)}

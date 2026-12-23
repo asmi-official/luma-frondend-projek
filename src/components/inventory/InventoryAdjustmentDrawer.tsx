@@ -10,6 +10,7 @@ import { useCabangs } from '../../api/cabang'
 import { useCreateInventory, useUpdateInventory, type Inventory, type StatusDocument } from '../../api/inventory'
 import { useProducts } from '../../api/product'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { useOnlyBranch } from '../../hooks/useOnlyBranch'
 import {
   INVENTORY_SERVER_FIELD_MAP,
   STATUS_DOCUMENTS,
@@ -49,6 +50,8 @@ const inputSx = {
   },
   '& .MuiOutlinedInput-input': { padding: '12px', lineHeight: 1.4, height: 'auto' },
   '& .MuiOutlinedInput-input::placeholder': { color: '#a6a7ab', opacity: 1 },
+  // A filled-in branch that cannot be changed must not look like a placeholder
+  '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: '#6a7789' },
   '& .MuiSelect-icon': { right: '12px', color: '#a6a7ab' },
   '& .MuiSelect-select.MuiOutlinedInput-input': { paddingRight: '38px' },
 }
@@ -122,7 +125,7 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
   const editing = target?.mode === 'edit' ? target.inventory : null
   const prefill = target?.mode === 'create' ? target.prefill ?? null : editing
 
-  const { control, handleSubmit, reset, setError } = useForm<StockAdjustmentFormValues>({
+  const { control, handleSubmit, reset, setError, setValue, getValues } = useForm<StockAdjustmentFormValues>({
     defaultValues: emptyValues,
   })
   const createMutation = useCreateInventory()
@@ -182,6 +185,12 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
     setCompanySearch('')
     setProductSearch('')
   }, [target, reset])
+
+  // The only branch the user may manage is filled in; declared after the reset above, so it is not cleared by it
+  const onlyBranch = useOnlyBranch()
+  useEffect(() => {
+    if (target?.mode === 'create' && onlyBranch && !getValues('companyId')) setValue('companyId', onlyBranch.id)
+  }, [target, onlyBranch, getValues, setValue])
 
   const { data: cabangsData, isFetching: isCompanyLoading } = useCabangs({
     search: debouncedCompanySearch || undefined,
@@ -337,6 +346,7 @@ export default function InventoryAdjustmentDrawer({ target, onClose, onSaved }: 
                   placeholder="Cari atau pilih cabang"
                   onSearchChange={setCompanySearch}
                   loading={isCompanyLoading}
+                  disabled={!!field.value && field.value === onlyBranch?.id}
                   noOptionsText="Cabang tidak ditemukan"
                   error={fieldState.error?.message}
                   sx={searchableSx}
