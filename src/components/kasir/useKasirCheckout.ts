@@ -1,25 +1,29 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { getProductDetail, PRODUCTS_QUERY_KEY, updateProductStock } from '../../api/product'
-import { getApiErrorMessage } from '../../lib/apiError'
+import { isAxiosError } from 'axios'
+import { useEffect, useRef, useState } from 'react'
+import { INGREDIENTS_QUERY_KEY } from '../../api/ingredient'
+import { INVENTORY_QUERY_KEY } from '../../api/inventory'
+import { getProductDetail, PRODUCTS_QUERY_KEY } from '../../api/product'
+import { createSale, SALES_QUERY_KEY, type CreateSalePayload } from '../../api/sale'
 import type { KasirReceipt, PaymentMethod } from '../../pages/kasir/types'
 import type { KasirCartState } from './useKasirCart'
 
-/** e.g. TRX-20261223-4821 */
-function createTransactionNo(date: Date) {
-  const day = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`
-  return `TRX-${day}-${String(Math.floor(Math.random() * 10_000)).padStart(4, '0')}`
+/** Every reason the sale was refused (the API lists each short product or ingredient) */
+function getSaleErrorMessage(error: unknown) {
+  const data = isAxiosError(error)
+    ? (error.response?.data as { message?: string; errors?: { message: string }[] } | undefined)
+    : undefined
+  const reasons = data?.errors?.map((item) => item.message).join('. ') || data?.message
+  return reasons ? `Pembayaran dibatalkan: ${reasons}.` : 'Pembayaran gagal diproses. Periksa koneksi lalu coba lagi.'
 }
 
 /**
  * Paying for the cart: Tunai finishes right away, QRIS first shows the QR to scan, Kartu first asks for the card details.
  *
- * On payment the sold quantities are taken off each product's stock through the product API
- * (PUT /products/:id with only `stock`), after checking the current stock on the server.
- * The sale itself is not stored on the server yet — the backend has no transaction API —
- * so `onPaid` receives the receipt for the in-app history.
+ * The API records the sale and takes the stock in one step: ingredients for products that use them,
+ * the product's own stock otherwise. When anything is short, nothing changes.
  */
-export function useKasirCheckout(cart: KasirCartState, onPaid: (receipt: KasirReceipt) => void) {
+export function useKasirCheckout(cart: KasirCartState) {
   const queryClient = useQueryClient()
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash')
   /** The QRIS / card step that is open, if any */
@@ -28,61 +32,53 @@ export function useKasirCheckout(cart: KasirCartState, onPaid: (receipt: KasirRe
   const [isPaying, setIsPaying] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  /** Re-reads every product, so the check uses the stock as it is now, not as it was when the catalog loaded */
-  const checkStock = async () => {
-    const latest = await Promise.all(cart.items.map((item) => getProductDetail(item.product.id)))
-    const problems = latest.flatMap(({ data: product }, i) => {
-      const quantity = cart.items[i].quantity
-      if (!product.active) return [`${product.name} sedang tidak aktif`]
-      if (product.stock < quantity) return [`Stok ${product.name} tersisa ${product.stock}`]
-      return []
-    })
-    return { latest, problems }
-  }
+  // The same order keeps its reference, so paying again after a lost connection cannot record it twice.
+  // A changed order is a different payment, and an emptied cart means the next customer
+  const attemptRef = useRef<{ order: string; reference: string } | null>(null)
+  const isCartEmpty = cart.items.length === 0
+  useEffect(() => {
+    if (isCartEmpty) attemptRef.current = null
+  }, [isCartEmpty])
 
   const completePayment = async () => {
     if (isPaying || cart.items.length === 0) return
     setIsPaying(true)
     setError(null)
 
-    try {
-      const { latest, problems } = await checkStock()
-      if (problems.length > 0) {
-        setError(`Pembayaran dibatalkan: ${problems.join(', ')}.`)
-        setOpenStep(null)
-        return
-      }
-
-      // Sequential, so a failure stops before the remaining products are touched
-      for (const [i, { data: product }] of latest.entries()) {
-        await updateProductStock(product.id, product.stock - cart.items[i].quantity)
-      }
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Pembayaran gagal diproses. Periksa koneksi lalu coba lagi.'))
-      setOpenStep(null)
-      // Some stock may already have changed, so the catalog is reloaded either way
-      queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
-      return
-    } finally {
-      setIsPaying(false)
-    }
-
-    queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
-
-    const paidAt = new Date()
-    const paid: KasirReceipt = {
-      transactionNo: createTransactionNo(paidAt),
-      method: paymentMethod,
-      items: cart.items,
-      subtotal: cart.subtotal,
-      tax: cart.tax,
+    const order: Omit<CreateSalePayload, 'client_reference'> = {
+      payment_method: paymentMethod,
       total: cart.total,
-      paidAt,
+      items: cart.items.map((item) => ({ product_id: item.product.id, quantity: item.quantity })),
     }
-    setOpenStep(null)
-    setReceipt(paid)
-    cart.clear()
-    onPaid(paid)
+    const orderKey = JSON.stringify(order)
+    if (attemptRef.current?.order !== orderKey) attemptRef.current = { order: orderKey, reference: crypto.randomUUID() }
+
+    try {
+      const { data: sale } = await createSale({ ...order, client_reference: attemptRef.current.reference })
+      setReceipt({
+        transactionNo: sale.sale_number,
+        method: paymentMethod,
+        items: cart.items,
+        subtotal: cart.subtotal,
+        tax: cart.tax,
+        total: cart.total,
+        paidAt: new Date(sale.created_at),
+      })
+      cart.clear()
+    } catch (err) {
+      setError(getSaleErrorMessage(err))
+      // The price or stock is not what the cart shows any more
+      if (isAxiosError(err) && err.response?.status === 409) {
+        const latest = await Promise.all(cart.items.map((item) => getProductDetail(item.product.id))).catch(() => [])
+        cart.refreshProducts(latest.map(({ data }) => data))
+      }
+    } finally {
+      setOpenStep(null)
+      setIsPaying(false)
+      for (const queryKey of [PRODUCTS_QUERY_KEY, INGREDIENTS_QUERY_KEY, INVENTORY_QUERY_KEY, SALES_QUERY_KEY]) {
+        queryClient.invalidateQueries({ queryKey })
+      }
+    }
   }
 
   const pay = () => {
@@ -103,7 +99,7 @@ export function useKasirCheckout(cart: KasirCartState, onPaid: (receipt: KasirRe
     confirmStep: () => void completePayment(),
     receipt,
     closeReceipt: () => setReceipt(null),
-    /** True while the stock is being checked and updated */
+    /** True while the sale is being recorded */
     isPaying,
     /** Why the last payment did not go through */
     error,

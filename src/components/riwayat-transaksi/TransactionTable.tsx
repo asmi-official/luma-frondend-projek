@@ -67,14 +67,14 @@ function TransactionCards({ rows, onView }: TransactionTableProps) {
   )
 }
 
-/** Wide screens: the table; the branch column only from 2xl, since it is not filled yet */
+/** Wide screens: the table: the branch column only from 2xl */
 function TransactionRows({ rows, onView }: TransactionTableProps) {
   return (
     <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
-      <div className="flex min-w-[920px] flex-col 2xl:min-w-[1060px]">
+      <div className="flex min-w-[948px] flex-col 2xl:min-w-[1088px]">
         <div className="flex h-[41px] w-full items-center gap-3 border-b border-[#ebedf1] bg-[#fafafb] px-4 text-xs leading-[1.4] font-medium whitespace-nowrap text-[#797c81]">
           <p className="w-[88px] shrink-0">Tanggal</p>
-          <p className="w-[136px] shrink-0">No. Transaksi</p>
+          <p className="w-[164px] shrink-0">No. Transaksi</p>
           <p className="min-w-[160px] flex-1">Item</p>
           <p className="hidden w-[120px] shrink-0 2xl:block">Cabang</p>
           <p className="w-[80px] shrink-0">Kasir</p>
@@ -100,7 +100,7 @@ function TransactionRows({ rows, onView }: TransactionTableProps) {
               <button
                 type="button"
                 onClick={() => onView(transaction)}
-                className="w-[136px] shrink-0 truncate text-left font-medium whitespace-nowrap text-[#4e5bd6] hover:underline"
+                className="w-[164px] shrink-0 truncate text-left font-medium whitespace-nowrap text-[#4e5bd6] hover:underline"
               >
                 {transaction.id}
               </button>

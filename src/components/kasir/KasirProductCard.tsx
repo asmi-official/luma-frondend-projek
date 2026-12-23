@@ -12,9 +12,9 @@ type KasirProductCardProps = {
 }
 
 export default function KasirProductCard({ product, quantityInCart, onAdd }: KasirProductCardProps) {
-  const isOutOfStock = product.stock <= 0
+  const isOutOfStock = product.available_stock <= 0
   // Stock is the limit: once the order holds all of it, the product cannot be added again
-  const canAdd = !isOutOfStock && quantityInCart < product.stock
+  const canAdd = !isOutOfStock && quantityInCart < product.available_stock
 
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-[#f0f1f5] bg-white">
@@ -55,7 +55,7 @@ export default function KasirProductCard({ product, quantityInCart, onAdd }: Kas
             onClick={onAdd}
             disabled={!canAdd}
             aria-label={`Tambah ${product.name}`}
-            title={canAdd ? 'Tambah ke pesanan' : 'Stok tidak mencukupi'}
+            title={canAdd ? 'Tambah ke pesanan' : product.uses_ingredients ? 'Bahan tidak mencukupi' : 'Stok tidak mencukupi'}
             className="relative flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#4e5bd6] text-[#fdfeff] hover:bg-[#3f4bc0] disabled:bg-[#c7cbe9]"
           >
             <Plus size={18} />

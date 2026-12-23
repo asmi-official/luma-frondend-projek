@@ -3,7 +3,9 @@ import Drawer from '@mui/material/Drawer'
 import { CircleCheck, Minus, Package, Pencil, Plus, Store, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useInventories, useInventoryDetail, useUpdateInventory, type Inventory } from '../../api/inventory'
-import { formatAdjustedQuantity, isSubtraction } from '../../pages/inventory/types'
+import { getApiErrorMessage } from '../../lib/apiError'
+import { formatAdjustedQuantity, getInventoryItem, isSubtraction } from '../../pages/inventory/types'
+import { formatQuantity } from '../../utils/quantity'
 import { formatLastUpdated } from '../../utils/relativeTime'
 import CustomConfirmModal from '../global/CustomConfirmModal'
 import { HeadOfficeBadge } from '../cabang/HeadOfficeBadge'
@@ -31,11 +33,13 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-/** Other adjustment documents for the same product at the same branch */
+/** Other documents for the same product or ingredient at the same branch */
 function StockHistory({ inventory, onSelect }: { inventory: Inventory; onSelect: (id: string) => void }) {
   const { data, isLoading, isError } = useInventories({
     filter: [
-      { key: 'product_id', operator: 'equal', value: inventory.product_id },
+      inventory.ingredient_id
+        ? { key: 'ingredient_id', operator: 'equal', value: inventory.ingredient_id }
+        : { key: 'product_id', operator: 'equal', value: inventory.product_id ?? '' },
       { key: 'company_id', operator: 'equal', value: inventory.company_id },
     ],
     sort: 'created_at',
@@ -94,7 +98,7 @@ type InventoryDetailDrawerProps = {
   onSelect: (id: string) => void
   /** Opens the adjustment form for this Draft */
   onEdit: (inventory: Inventory) => void
-  /** Opens a new adjustment for the same branch and product */
+  /** Opens a new adjustment for the same branch and item */
   onAdjustAgain: (inventory: Inventory) => void
   onFinalized: (message: { title: string; description: string }) => void
 }
@@ -113,6 +117,7 @@ export default function InventoryDetailDrawer({
   const { data, isLoading, isError } = useInventoryDetail(inventoryId)
   const updateMutation = useUpdateInventory()
   const inventory = data?.data ?? null
+  const item = inventory && getInventoryItem(inventory)
 
   // Every newly opened document starts on the Overview tab
   useEffect(() => {
@@ -130,12 +135,12 @@ export default function InventoryDetailDrawer({
           setIsConfirmingFinalize(false)
           onFinalized({
             title: 'Penyesuaian stok diselesaikan',
-            description: `Dokumen penyesuaian ${inventory.product?.name ?? ''} sudah final`,
+            description: `Dokumen penyesuaian ${item?.name ?? ''} sudah final dan stoknya sudah berubah`,
           })
         },
-        onError: () => {
+        onError: (error) => {
           setIsConfirmingFinalize(false)
-          setFinalizeError('Dokumen gagal diselesaikan. Silakan coba lagi.')
+          setFinalizeError(getApiErrorMessage(error, 'Dokumen gagal diselesaikan. Silakan coba lagi.'))
         },
       },
     )
@@ -188,10 +193,10 @@ export default function InventoryDetailDrawer({
 
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
                   <p className="max-w-full truncate text-lg leading-[1.4] font-semibold text-[#20242d]">
-                    {inventory.product?.name ?? '-'}
+                    {item?.name}
                   </p>
                   <div className="flex items-center gap-2 text-sm leading-[1.4] whitespace-nowrap text-[#a6a7ab]">
-                    <span>{inventory.product?.sku ?? '-'}</span>
+                    <span>{item?.code}</span>
                     <span className="size-[5px] shrink-0 rounded-full bg-[#e9e9ea]" />
                     <Store size={14} strokeWidth={1} absoluteStrokeWidth className="shrink-0" />
                     <span>{inventory.company?.company_name ?? '-'}</span>
@@ -250,8 +255,8 @@ export default function InventoryDetailDrawer({
                     <div className="flex items-center gap-1.5 text-[#6a7789]">
                       <CircleCheck size={16} strokeWidth={1} absoluteStrokeWidth className="shrink-0" />
                       <p className="text-xs leading-[1.4] font-medium">
-                        {inventory.type_of_adjustment} · stok produk saat ini{' '}
-                        {(inventory.product?.stock ?? 0).toLocaleString('id-ID')} {inventory.product?.unit ?? ''}
+                        {inventory.type_of_adjustment} · stok saat ini{' '}
+                        {formatQuantity(item?.stock ?? 0)} {item?.unit}
                       </p>
                     </div>
                   </div>
@@ -259,7 +264,7 @@ export default function InventoryDetailDrawer({
                   <div className="flex w-full flex-col items-start gap-4 text-sm leading-[1.4]">
                     <p className="font-semibold text-[#20242d]">Informasi Penyesuaian</p>
                     <div className="flex w-full flex-col items-start gap-3">
-                      <InfoRow label="SKU" value={inventory.product?.sku ?? '-'} />
+                      <InfoRow label={inventory.ingredient ? 'Jenis Barang' : 'SKU'} value={item?.code ?? '-'} />
                       <InfoRow label="Cabang" value={inventory.company?.company_name ?? '-'} />
                       <InfoRow label="Jenis" value={inventory.type_of_adjustment} />
                       <InfoRow label="Alasan" value={inventory.reason} />
@@ -347,8 +352,8 @@ export default function InventoryDetailDrawer({
         title="Selesaikan penyesuaian stok?"
         description={
           <>
-            Dokumen penyesuaian <span className="font-medium">{inventory?.product?.name}</span> akan berstatus
-            Selesai dan tidak dapat diubah lagi.
+            Dokumen penyesuaian <span className="font-medium">{item?.name}</span> akan berstatus
+            Selesai, stoknya langsung berubah, dan dokumennya tidak dapat diubah lagi.
           </>
         }
         icon={<CircleCheck size={22} />}

@@ -9,16 +9,19 @@ export const INVENTORY_QUERY_KEY = ['inventories']
 export type StatusDocument = 'Draft' | 'Selesai'
 
 /**
- * A stock adjustment document for one product at one company (branch or head office).
- * It is a record only: the API does not change products.stock.
+ * A stock change of one product or one ingredient, recorded at one company (branch or head office).
+ * Draft leaves the stock alone; Selesai has been applied to it. Sales at the cashier add their own (sale_id).
  */
 export type Inventory = {
   id: string
   company_id: string
-  product_id: string
-  /** Free text from the frontend, see STOCK_ADJUSTMENT_TYPES */
+  /** Exactly one of product_id and ingredient_id is set */
+  product_id: string | null
+  ingredient_id: string | null
+  sale_id: string | null
+  /** One of STOCK_ADJUSTMENT_TYPES */
   type_of_adjustment: string
-  /** Adjusted quantity, always >= 0; the direction comes from type_of_adjustment */
+  /** Adjusted quantity (whole for products, may be a fraction for ingredients), always >= 0; the direction comes from type_of_adjustment */
   stock: number
   reason: string
   notes: string | null
@@ -26,6 +29,7 @@ export type Inventory = {
   user_id: string
   owner_id: string
   product: { id: string; sku: string; name: string; unit: string; stock: number } | null
+  ingredient: { id: string; name: string; stock: number; unit_id: string; unit: { id: string; value_param: string } | null } | null
   company: { id: string; company_name: string; company_code: string; company_cabang: boolean } | null
   created_at: string
   created_by: string
@@ -39,6 +43,7 @@ export type InventoryColumn =
   | 'id'
   | 'company_id'
   | 'product_id'
+  | 'ingredient_id'
   | 'type_of_adjustment'
   | 'stock'
   | 'reason'
@@ -62,7 +67,7 @@ export type InventoryListResponse = {
 }
 
 export type InventoryListQuery = ListQueryParams<InventoryColumn> & {
-  /** Case-insensitive search on reason, notes, product name, product SKU and branch name */
+  /** Case-insensitive search on reason, notes, product name, product SKU, ingredient name and branch name */
   search?: string
   /** YYYY-MM-DD; with end_date, limits created_at to this range (max 90 days, sent together) */
   start_date?: string
@@ -112,7 +117,8 @@ export function useInventoryDetail(id: string | null) {
 
 export type CreateInventoryPayload = {
   company_id: string
-  product_id: string
+  product_id?: string
+  ingredient_id?: string
   type_of_adjustment: string
   stock: number
   reason: string
@@ -142,6 +148,7 @@ function useInvalidateInventories() {
   return () => {
     queryClient.invalidateQueries({ queryKey: INVENTORY_QUERY_KEY })
     queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
+    queryClient.invalidateQueries({ queryKey: ['ingredients'] })
   }
 }
 
