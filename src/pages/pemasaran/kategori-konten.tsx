@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react'
 import { useContentCategories, useDeleteContentCategory, useSaveContentCategory } from '../../api/marketingContents'
 import ActionMenu from '../../components/global/ActionMenu'
 import CustomConfirmModal from '../../components/global/CustomConfirmModal'
-import DashboardLayout from '../../components/global/DashboardLayout'
+import BranchPage from '../../components/global/BranchPage'
 import PageHeader from '../../components/global/PageHeader'
 import { SuccessToast } from '../../components/global/SuccessToast'
 import FormDialog from '../../components/pemasaran/FormDialog'
@@ -77,7 +77,11 @@ function CategoryRow({
 }
 
 export default function ContentCategoryPage() {
-  const categories = useContentCategories()
+  return <BranchPage pageTitle="Kategori Konten">{(branch) => <CategoryContent branchId={branch.id} />}</BranchPage>
+}
+
+function CategoryContent({ branchId }: { branchId: string }) {
+  const categories = useContentCategories(branchId)
   const saveCategory = useSaveContentCategory()
   const deleteCategory = useDeleteContentCategory()
   const canManage = categories.data?.can_manage ?? false
@@ -109,7 +113,13 @@ export default function ContentCategoryPage() {
     if (!formTarget) return
     if (!name.trim()) return setDialogError('Nama kategori wajib diisi')
     saveCategory.mutate(
-      { id: formTarget.mode === 'edit' ? formTarget.category.id : undefined, name: name.trim(), description: description.trim(), active },
+      {
+        id: formTarget.mode === 'edit' ? formTarget.category.id : undefined,
+        name: name.trim(),
+        description: description.trim(),
+        active,
+        company_id: branchId,
+      },
       {
         onSuccess: ({ data }) => {
           setFormTarget(null)
@@ -158,7 +168,7 @@ export default function ContentCategoryPage() {
   )
 
   return (
-    <DashboardLayout pageTitle="Kategori Konten">
+    <>
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         {toast && <SuccessToast message={toast.message} description={toast.description} onClose={closeToast} />}
 
@@ -275,6 +285,6 @@ export default function ContentCategoryPage() {
         }}
         onCancel={() => setDeleteTarget(null)}
       />
-    </DashboardLayout>
+    </>
   )
 }

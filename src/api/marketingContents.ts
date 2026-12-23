@@ -18,16 +18,20 @@ export type ContentCategoryListResponse = ApiResponse<ContentCategory[]> & {
   can_manage: boolean
 }
 
-export async function getContentCategories() {
-  const { data } = await api.get<ContentCategoryListResponse>('/marketing-content-categories')
+export async function getContentCategories(companyId: string) {
+  const { data } = await api.get<ContentCategoryListResponse>('/marketing-content-categories', {
+    params: { company_id: companyId },
+  })
   return data
 }
 
-export function useContentCategories() {
-  return useQuery({ queryKey: CONTENT_CATEGORY_QUERY_KEY, queryFn: getContentCategories })
+/** Luma's own categories and those of one branch */
+export function useContentCategories(companyId: string) {
+  return useQuery({ queryKey: [...CONTENT_CATEGORY_QUERY_KEY, companyId], queryFn: () => getContentCategories(companyId) })
 }
 
-export type ContentCategoryPayload = { name: string; description: string; active?: boolean }
+/** company_id: the branch of a new category; cannot be changed afterwards */
+export type ContentCategoryPayload = { name: string; description: string; active?: boolean; company_id?: string }
 
 export async function saveContentCategory({ id, ...payload }: ContentCategoryPayload & { id?: string }) {
   const { data } = id
@@ -62,13 +66,15 @@ export function useDeleteContentCategory() {
 export type MarketingContentListResponse = {
   status: string
   message: string
-  /** Counted over every content of the business, without the active filters */
+  /** Counted over every content of the branch, without the active filters */
   count_by_status: Partial<Record<MarketingContentStatus, number>>
   data: MarketingContent[]
   meta: { page: number; limit: number; total: number; total_pages: number }
 }
 
 export type MarketingContentListQuery = {
+  /** Only contents of this branch */
+  company_id: string
   /** one status, or several separated by commas */
   status?: string
   schedule_id?: string

@@ -13,7 +13,7 @@ import {
 } from '../../api/marketingAssets'
 import ActionMenu, { type ActionMenuItem } from '../../components/global/ActionMenu'
 import CustomConfirmModal from '../../components/global/CustomConfirmModal'
-import DashboardLayout from '../../components/global/DashboardLayout'
+import BranchPage from '../../components/global/BranchPage'
 import FilterDropdown from '../../components/global/FilterDropdown'
 import ListToolbar, { ToolbarSearch } from '../../components/global/ListToolbar'
 import PageHeader from '../../components/global/PageHeader'
@@ -40,7 +40,11 @@ type NameTarget = { kind: 'new-folder' } | { kind: 'rename-folder'; folder: Mark
 type DeleteTarget = { kind: 'folder'; folder: MarketingAssetFolder } | { kind: 'asset'; asset: MarketingAsset }
 
 export default function AssetLibraryPage() {
-  const folders = useAssetFolders()
+  return <BranchPage pageTitle="Pustaka Aset">{(branch) => <AssetLibraryContent branchId={branch.id} />}</BranchPage>
+}
+
+function AssetLibraryContent({ branchId }: { branchId: string }) {
+  const folders = useAssetFolders(branchId)
   const [pickedFolderId, setFolderId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [mediaType, setMediaType] = useState<MarketingAssetMediaType | null>(null)
@@ -106,7 +110,7 @@ export default function AssetLibraryPage() {
       return
     }
     saveFolder.mutate(
-      { id: nameTarget.kind === 'rename-folder' ? nameTarget.folder.id : undefined, name },
+      { id: nameTarget.kind === 'rename-folder' ? nameTarget.folder.id : undefined, name, companyId: branchId },
       {
         onSuccess: ({ data }) => {
           if (nameTarget.kind === 'new-folder') {
@@ -207,7 +211,7 @@ export default function AssetLibraryPage() {
   const isFiltering = debouncedSearch.trim() !== '' || mediaType !== null
 
   return (
-    <DashboardLayout pageTitle="Pustaka Aset">
+    <>
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         {toast && <SuccessToast message={toast.message} description={toast.description} onClose={closeToast} />}
 
@@ -452,6 +456,6 @@ export default function AssetLibraryPage() {
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />
-    </DashboardLayout>
+    </>
   )
 }

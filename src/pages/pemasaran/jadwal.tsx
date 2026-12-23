@@ -12,7 +12,7 @@ import {
 } from '../../api/marketingSchedules'
 import ActionMenu, { type ActionMenuItem } from '../../components/global/ActionMenu'
 import CustomConfirmModal from '../../components/global/CustomConfirmModal'
-import DashboardLayout from '../../components/global/DashboardLayout'
+import BranchPage from '../../components/global/BranchPage'
 import PageHeader from '../../components/global/PageHeader'
 import { SuccessToast } from '../../components/global/SuccessToast'
 import FormDialog from '../../components/pemasaran/FormDialog'
@@ -434,8 +434,12 @@ function ScheduleCard({ schedule, isMenuOpen, onToggleMenu, onEdit, onToggleActi
 }
 
 export default function MarketingSchedulePage() {
+  return <BranchPage pageTitle="Jadwal Tayang">{(branch) => <ScheduleContent branchId={branch.id} />}</BranchPage>
+}
+
+function ScheduleContent({ branchId }: { branchId: string }) {
   const navigate = useNavigate()
-  const schedules = useMarketingSchedules()
+  const schedules = useMarketingSchedules(branchId)
   const setActive = useSetMarketingScheduleActive()
   const deleteSchedule = useDeleteMarketingSchedule()
   const publicationAction = usePublicationAction()
@@ -448,15 +452,15 @@ export default function MarketingSchedulePage() {
       to: new Date(now + UPCOMING_DAYS * DAY_MS).toISOString(),
     }
   })
-  const upcoming = useMarketingPublications(range)
+  const upcoming = useMarketingPublications({ company_id: branchId, ...range })
   const [historyRange] = useState(() => {
     const now = Date.now()
     return { from: new Date(now - HISTORY_DAYS * DAY_MS).toISOString(), to: new Date(now).toISOString() }
   })
-  const history = useMarketingPublications(historyRange)
+  const history = useMarketingPublications({ company_id: branchId, ...historyRange })
 
   const [tab, setTab] = useState<PageTab>('publications')
-  const categories = useContentCategories()
+  const categories = useContentCategories(branchId)
   const categoryList = categories.data?.data ?? []
   const [publicationSearch, setPublicationSearch] = useState('')
   const [publicationCategory, setPublicationCategory] = useState(ALL_CATEGORIES)
@@ -596,7 +600,7 @@ export default function MarketingSchedulePage() {
   }
 
   return (
-    <DashboardLayout pageTitle="Jadwal Tayang">
+    <>
       <div className="flex w-full flex-col gap-6 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         {toast && <SuccessToast message={toast.message} description={toast.description} onClose={closeToast} />}
 
@@ -793,6 +797,7 @@ export default function MarketingSchedulePage() {
       </div>
 
       <ScheduleFormDrawer
+        branchId={branchId}
         key={formKey}
         target={formTarget}
         onClose={() => setFormTarget(null)}
@@ -904,6 +909,6 @@ export default function MarketingSchedulePage() {
         }}
         onCancel={() => setDeleteTarget(null)}
       />
-    </DashboardLayout>
+    </>
   )
 }

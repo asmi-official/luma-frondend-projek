@@ -166,7 +166,15 @@ export function CategoryField({
 }
 
 /** Up to MAX_REFERENCES Pustaka Aset items whose editing style the AI copies (colors stay the brand's) */
-export function ReferencesField({ value, onChange }: { value: MarketingAsset[]; onChange: (assets: MarketingAsset[]) => void }) {
+export function ReferencesField({
+  branchId,
+  value,
+  onChange,
+}: {
+  branchId: string
+  value: MarketingAsset[]
+  onChange: (assets: MarketingAsset[]) => void
+}) {
   const [pickerOpen, setPickerOpen] = useState(false)
   return (
     <>
@@ -196,6 +204,7 @@ export function ReferencesField({ value, onChange }: { value: MarketingAsset[]; 
       </div>
       {pickerOpen && (
         <ReferencePickerDialog
+          branchId={branchId}
           open
           value={value}
           onClose={() => setPickerOpen(false)}

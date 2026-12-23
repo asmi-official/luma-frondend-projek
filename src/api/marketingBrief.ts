@@ -10,7 +10,7 @@ export type MarketingBriefColumn = 'id' | 'brand_name' | 'version' | 'is_active'
 export type MarketingBriefListResponse = {
   status: string
   message: string
-  /** Counted over every brief of the business, without the active filters */
+  /** Counted over every brief of the branch, without the active filters */
   count_total: number
   count_active: number
   data: MarketingBrief[]
@@ -20,18 +20,20 @@ export type MarketingBriefListResponse = {
 export type MarketingBriefListQuery = ListQueryParams<MarketingBriefColumn> & {
   /** Case-insensitive search on the brand name */
   search?: string
+  /** Only briefs of this branch */
+  company_id: string
 }
 
-export async function getMarketingBriefs(query?: MarketingBriefListQuery) {
-  const { search, ...rest } = query ?? {}
+export async function getMarketingBriefs({ search, company_id, ...rest }: MarketingBriefListQuery) {
   const params = buildListQueryParams(rest)
+  params.company_id = company_id
   if (search) params.search = search
 
   const { data } = await api.get<MarketingBriefListResponse>('/marketing-briefs', { params })
   return data
 }
 
-export function useMarketingBriefs(query?: MarketingBriefListQuery) {
+export function useMarketingBriefs(query: MarketingBriefListQuery) {
   return useQuery({
     queryKey: [...MARKETING_BRIEF_QUERY_KEY, query],
     queryFn: () => getMarketingBriefs(query),
@@ -49,6 +51,8 @@ export type MarketingBriefPayload = {
   hashtags: string[]
   notes: string
   is_active: boolean
+  /** Branch of a new brief; cannot be changed afterwards */
+  company_id?: string
 }
 
 export async function createMarketingBrief(payload: MarketingBriefPayload) {

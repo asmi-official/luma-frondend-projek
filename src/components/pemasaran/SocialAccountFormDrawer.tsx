@@ -74,13 +74,14 @@ const FORM_FIELDS: Path<SocialAccountFormValues>[] = [
 ]
 
 type SocialAccountFormDrawerProps = {
+  branchId: string
   target: SocialAccountFormTarget | null
   onClose: () => void
   onSaved: (account: SocialAccount, message: { title: string; description: string }) => void
 }
 
 /** Connect a new account (after the platform is picked) or edit / reconnect a saved one */
-export default function SocialAccountFormDrawer({ target, onClose, onSaved }: SocialAccountFormDrawerProps) {
+export default function SocialAccountFormDrawer({ branchId, target, onClose, onSaved }: SocialAccountFormDrawerProps) {
   const editingAccount = target?.mode === 'edit' ? target.account : null
   const platform = target?.mode === 'edit' ? target.account.platform : (target?.platform ?? null)
   const title = editingAccount ? 'Edit Akun Sosial Media' : `Tambah Akun ${platform?.value_param ?? ''}`.trim()
@@ -172,7 +173,7 @@ export default function SocialAccountFormDrawer({ target, onClose, onSaved }: So
     if (!target) return
     setFormError(null)
     const isApi = values.publish_mode === 'api'
-    const payload: Omit<CreateSocialAccountPayload, 'platform_id'> = {
+    const payload: Omit<CreateSocialAccountPayload, 'platform_id' | 'company_id'> = {
       publish_mode: values.publish_mode,
       is_active: values.is_active,
       ...(isApi && {
@@ -198,7 +199,7 @@ export default function SocialAccountFormDrawer({ target, onClose, onSaved }: So
     if (editingAccount) {
       updateMutation.mutate({ id: editingAccount.id, ...payload }, { onSuccess: handleSaved, onError: handleError })
     } else if (target.mode === 'create') {
-      createMutation.mutate({ platform_id: target.platform.id, ...payload }, { onSuccess: handleSaved, onError: handleError })
+      createMutation.mutate({ platform_id: target.platform.id, company_id: branchId, ...payload }, { onSuccess: handleSaved, onError: handleError })
     }
   }
 

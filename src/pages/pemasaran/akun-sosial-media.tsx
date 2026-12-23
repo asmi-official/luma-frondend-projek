@@ -12,7 +12,7 @@ import {
 import AccentSummaryCard from '../../components/global/AccentSummaryCard'
 import type { ActionMenuItem } from '../../components/global/ActionMenu'
 import CustomConfirmModal from '../../components/global/CustomConfirmModal'
-import DashboardLayout from '../../components/global/DashboardLayout'
+import BranchPage from '../../components/global/BranchPage'
 import FilterDropdown, { type FilterDropdownOption } from '../../components/global/FilterDropdown'
 import ListToolbar, { ToolbarSearch } from '../../components/global/ListToolbar'
 import PageHeader from '../../components/global/PageHeader'
@@ -45,6 +45,10 @@ function getApiErrorMessage(error: unknown) {
 }
 
 export default function SocialAccounts() {
+  return <BranchPage pageTitle="Akun Sosial Media">{(branch) => <SocialAccountsContent branchId={branch.id} />}</BranchPage>
+}
+
+function SocialAccountsContent({ branchId }: { branchId: string }) {
   const [search, setSearch] = useState('')
   /** flex_params id of the platform */
   const [platformId, setPlatformId] = useState<string | null>(null)
@@ -72,6 +76,7 @@ export default function SocialAccounts() {
   }))
 
   const listQuery: SocialAccountListQuery = {
+    company_id: branchId,
     search: debouncedSearch || undefined,
     filter: [
       ...(platformId ? [{ key: 'platform_id' as const, operator: 'equal' as const, value: platformId }] : []),
@@ -84,7 +89,7 @@ export default function SocialAccounts() {
   }
   const { data, isLoading, isError } = useSocialAccounts(listQuery)
   const accounts = data?.data ?? []
-  // The summary counts every account of the business, whatever the filters
+  // The summary counts every account of the branch, whatever the filters
   const countByPlatform = data?.count_by_platform ?? {}
   const needsAttention = data?.count_needs_attention ?? 0
   const hasAnyAccount = Object.values(countByPlatform).some((count) => count > 0)
@@ -170,7 +175,7 @@ export default function SocialAccounts() {
       setActionError(`${result.title}: ${result.message}`)
     }
   }, [])
-  const oauth = useSocialOAuthPopup(handleOAuthResult)
+  const oauth = useSocialOAuthPopup(branchId, handleOAuthResult)
 
   const resetPage =
     <T,>(setter: (value: T) => void) =>
@@ -236,7 +241,7 @@ export default function SocialAccounts() {
   }
 
   return (
-    <DashboardLayout pageTitle="Akun Sosial Media">
+    <>
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         {toast && <SuccessToast message={toast.message} description={toast.description} onClose={closeToast} />}
 
@@ -365,7 +370,7 @@ export default function SocialAccounts() {
         }}
       />
 
-      <SocialAccountFormDrawer target={formTarget} onClose={() => setFormTarget(null)} onSaved={handleSaved} />
+      <SocialAccountFormDrawer branchId={branchId} target={formTarget} onClose={() => setFormTarget(null)} onSaved={handleSaved} />
 
       <CustomConfirmModal
         open={disconnectTarget !== null}
@@ -382,6 +387,6 @@ export default function SocialAccounts() {
         onConfirm={handleDisconnect}
         onCancel={() => setDisconnectTarget(null)}
       />
-    </DashboardLayout>
+    </>
   )
 }

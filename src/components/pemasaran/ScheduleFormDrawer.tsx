@@ -32,6 +32,7 @@ const todayWib = () => new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().s
 export type ScheduleFormTarget = { mode: 'create' } | { mode: 'edit'; schedule: MarketingSchedule }
 
 type ScheduleFormDrawerProps = {
+  branchId: string
   /** give the drawer a new key each time it opens, so the form starts from this target */
   target: ScheduleFormTarget | null
   onClose: () => void
@@ -43,11 +44,11 @@ type ScheduleFormDrawerProps = {
  * an optional theme and style references. Before each publish time Luma makes one AI content per platform
  * and posts it to the chosen accounts, after approval unless approval is turned off.
  */
-export default function ScheduleFormDrawer({ target, onClose, onSaved }: ScheduleFormDrawerProps) {
+export default function ScheduleFormDrawer({ branchId, target, onClose, onSaved }: ScheduleFormDrawerProps) {
   const editing = target?.mode === 'edit' ? target.schedule : null
-  const briefs = useMarketingBriefs({ limit: 100 })
-  const socialAccounts = useSocialAccounts({ limit: 100 })
-  const categories = useContentCategories()
+  const briefs = useMarketingBriefs({ company_id: branchId, limit: 100 })
+  const socialAccounts = useSocialAccounts({ company_id: branchId, limit: 100 })
+  const categories = useContentCategories(branchId)
   const save = useSaveMarketingSchedule()
 
   const activeBriefs = (briefs.data?.data ?? []).filter((brief) => brief.is_active || brief.id === editing?.brief_id)
@@ -301,7 +302,7 @@ export default function ScheduleFormDrawer({ target, onClose, onSaved }: Schedul
 
           <div className="flex w-full flex-col gap-2">
             <FieldLabel hint={`Opsional, maksimal ${MAX_REFERENCES}. AI meniru gaya editingnya, warnanya tetap warna brand.`}>Referensi Gaya</FieldLabel>
-            <ReferencesField value={references} onChange={setReferences} />
+            <ReferencesField branchId={branchId} value={references} onChange={setReferences} />
           </div>
 
           <div className="flex w-full items-start gap-3 rounded-xl border border-[#ebedf1] px-4 py-3">
