@@ -48,7 +48,7 @@ const iconByLabel: Record<string, IconComponent> = {
   'Data Master': FolderCogIcon,
   'Luma AI': WandSparklesIcon,
   'AI Connect': PlugZapIcon,
-  'Analis AI': MessageSquareTextIcon,
+  'Chat AI': MessageSquareTextIcon,
   Pemasaran: MegaphoneIcon,
   'Brief & Aset': FileTextIcon,
   'Pustaka Aset': FolderOpenIcon,
@@ -155,7 +155,7 @@ const defaultMenuTree: {
           icon: WandSparklesIcon,
           children: [
             { id: 'ai-connect', label: 'AI Connect', to: '/luma-ai/ai-connect', icon: PlugZapIcon, children: [] },
-            { id: 'ai-analyst', label: 'Analis AI', to: '/luma-ai/analis', icon: MessageSquareTextIcon, children: [] },
+            { id: 'ai-chat', label: 'Chat AI', to: '/luma-ai/chat', icon: MessageSquareTextIcon, children: [] },
           ],
         },
         { id: 'report', label: 'Laporan', to: '/laporan', icon: ChartColumnIncreasingIcon, children: [] },
@@ -256,15 +256,15 @@ function buildMenuTree(flexParams: FlexParam[]) {
   return { standaloneItems, groups: nestMarketingInBusiness(groups) }
 }
 
-// Analis AI is not a menu row in the database yet: it is added under "Luma AI" for the Owner only (the server
+// Chat AI is not a menu row in the database yet: it is added under "Luma AI" for the Owner only (the server
 // refuses anyone else), and left out for other roles even when the default tree has it.
-const ANALYST_MENU: MenuNode = { id: 'ai-analyst', label: 'Analis AI', to: '/luma-ai/analis', icon: MessageSquareTextIcon, children: [] }
+const CHAT_MENU: MenuNode = { id: 'ai-chat', label: 'Chat AI', to: '/luma-ai/chat', icon: MessageSquareTextIcon, children: [] }
 
-function withAnalystMenu(tree: typeof defaultMenuTree, isOwner: boolean): typeof defaultMenuTree {
+function withChatMenu(tree: typeof defaultMenuTree, isOwner: boolean): typeof defaultMenuTree {
   const fix = (items: MenuNode[]): MenuNode[] =>
     items.map((item) => {
-      const children = item.children.filter((child) => child.label !== ANALYST_MENU.label)
-      if (item.label === 'Luma AI' && isOwner) children.push(ANALYST_MENU)
+      const children = item.children.filter((child) => child.label !== CHAT_MENU.label)
+      if (item.label === 'Luma AI' && isOwner) children.push(CHAT_MENU)
       return { ...item, children: fix(children) }
     })
   return { standaloneItems: fix(tree.standaloneItems), groups: tree.groups.map((group) => ({ ...group, items: fix(group.items) })) }
@@ -397,7 +397,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     limit: 100,
   })
 
-  const menuTree = withAnalystMenu(data?.data?.length ? buildMenuTree(data.data) : defaultMenuTree, isOwner)
+  const menuTree = withChatMenu(data?.data?.length ? buildMenuTree(data.data) : defaultMenuTree, isOwner)
   // Until the profile is loaded only the menus open to everyone are shown, so none appears and then disappears
   const { standaloneItems, groups } = filterByAccess(menuTree, isAccessLoading ? [] : menus)
   const topItems = standaloneItems.filter((item) => item.label !== 'Bantuan & Feedback')
