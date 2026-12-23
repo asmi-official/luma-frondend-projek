@@ -127,7 +127,7 @@ export default function ChatComposer({ isBusy, onSend }: ChatComposerProps) {
         {files.length > 0 && (
           <div className="flex gap-3 overflow-x-auto px-2 pt-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {files.map((file, i) => (
-              <ChatFileChip key={`${file.name}-${i}`} file={file} onRemove={() => setFiles(files.filter((_, index) => index !== i))} />
+              <ChatFileChip key={`${file.name}-${i}`} name={file.name} file={file} onRemove={() => setFiles(files.filter((_, index) => index !== i))} />
             ))}
           </div>
         )}
