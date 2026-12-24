@@ -4,6 +4,7 @@ import { useProfile } from '../../api/auth'
 import { useDashboard } from '../../api/dashboard'
 import { DashboardContent } from '../../components/dashboard/DashboardContent'
 import { periodPhrase } from '../../components/dashboard/dashboardText'
+import StartGuideCard from '../../components/dashboard/StartGuideCard'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import EmptyState from '../../components/global/EmptyState'
 import PeriodDropdown from '../../components/global/PeriodDropdown'
@@ -24,7 +25,7 @@ export default function Dashboard() {
   const [period, setPeriod] = useState<PeriodSelection>({ key: '7d' })
   const { data: profile } = useProfile()
   const firstName = profile?.data.full_name?.split(' ')[0] ?? ''
-  const { isLoading: isAccessLoading, menus } = useAccess()
+  const { isLoading: isAccessLoading, isOwner, menus } = useAccess()
   // Sales and profit are for the Owner and for employees who manage branches; the backend refuses others as well
   const canSeeFigures = !isAccessLoading && canOpenMenu(menus, 'Cabang')
   const { branchId, status } = useActiveBranch()
@@ -50,6 +51,8 @@ export default function Dashboard() {
             </div>
           )}
         </div>
+
+        {isOwner && <StartGuideCard />}
 
         {dashboard ? (
           // Another period or branch starts with its popups closed

@@ -1,0 +1,85 @@
+import type { GuideTopic } from '../types'
+
+export const SELLING_TOPICS: GuideTopic[] = [
+  {
+    id: 'kasir',
+    title: 'Kasir',
+    summary: 'Buka kasir, jualan, tutup kasir',
+    menu: 'Kasir',
+    sections: [
+      {
+        title: 'Menjual',
+        steps: [
+          'Klik **Buka Kasir** dan isi **Modal di Laci**, yaitu uang kembalian yang sudah ada.',
+          'Ketuk produk yang dibeli dan atur jumlahnya. Harga promo dipakai otomatis.',
+          'Pilih **Tunai** atau **QRIS**. Untuk Tunai, isi **Uang Diterima** supaya kembaliannya terlihat.',
+          'Klik bayar. **Cetak Struk** kalau pembeli memintanya.',
+        ],
+      },
+      {
+        title: 'Ganti shift atau tutup toko',
+        steps: ['Klik **Tutup Kasir** di kanan atas.', 'Hitung semua uang tunai di laci, termasuk modalnya, lalu isi **Uang di Laci**.', 'Luma memberi tahu hasilnya: pas, kurang, atau lebih.'],
+      },
+      {
+        title: 'Kalau ada masalah',
+        points: [
+          'Metode bayar tidak bisa dipilih: minta Owner menyalakannya di **Metode Pembayaran**.',
+          'Tulisan **Stok habis**: tambah stoknya lewat **Ubah Produk**.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'riwayat-transaksi',
+    title: 'Riwayat Transaksi',
+    summary: 'Cari penjualan, batalkan, lihat laporan kasir',
+    menu: 'Riwayat Transaksi',
+    sections: [
+      {
+        title: 'Membatalkan transaksi yang sudah lunas',
+        steps: ['Cari transaksinya dan buka detailnya.', 'Klik **Batalkan Transaksi** dan isi alasannya.'],
+        note: 'Stok kembali otomatis. Uang pembeli dikembalikan sendiri olehmu, termasuk yang dibayar lewat QRIS.',
+      },
+      {
+        title: 'Laporan tutup kasir',
+        points: ['Buka tab **Tutup Kasir** untuk melihat modal, penjualan tunai, dan selisih tiap kasir.'],
+      },
+    ],
+  },
+  {
+    id: 'metode-pembayaran',
+    title: 'Metode Pembayaran',
+    summary: 'Menyalakan Tunai dan QRIS',
+    menu: 'Metode Pembayaran',
+    sections: [
+      { title: 'Tunai', steps: ['Klik **Tambah Metode**, lalu pilih **Tunai**.', 'Pastikan tombolnya menyala. Tunai tidak butuh Midtrans.'] },
+      {
+        title: 'QRIS (hanya Owner)',
+        steps: [
+          'Siapkan akun Midtrans. QRIS di Luma berjalan lewat Midtrans.',
+          'Di **Koneksi Midtrans**, klik **Hubungkan** di **Sandbox** untuk mencoba, atau **Production** untuk pembayaran asli.',
+          'Ikuti petunjuknya: salin Merchant ID, Client Key, dan Server Key dari Midtrans.',
+          'Klik **Tambah Metode**, pilih **QRIS**, lalu nyalakan.',
+        ],
+        note: 'Selama Sandbox dipakai, Kasir menampilkan **Mode tes** dan uangnya tidak sungguhan. Ganti ke Production sebelum menerima pembeli.',
+      },
+    ],
+  },
+  {
+    id: 'promo',
+    title: 'Event Promo',
+    summary: 'Diskon yang berlaku otomatis di Kasir',
+    menu: 'Event Promo',
+    sections: [
+      {
+        title: 'Membuat promo',
+        steps: [
+          'Klik **Tambah Promo** dan isi nama promonya.',
+          'Pilih jenisnya, Diskon atau Harga Spesial, lalu isi nilainya.',
+          'Isi tanggal mulai dan berakhir. Jamnya boleh dikosongkan.',
+          'Pilih produknya, lalu simpan. Harga promo dipakai di Kasir selama promonya aktif.',
+        ],
+      },
+    ],
+  },
+]

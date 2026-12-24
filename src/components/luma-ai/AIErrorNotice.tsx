@@ -2,6 +2,7 @@ import { CloudOff, Gauge, Hourglass, RefreshCw, TriangleAlert } from 'lucide-rea
 import { Link } from 'react-router-dom'
 import { useProfile } from '../../api/auth'
 import { routeByLabel } from '../../lib/menuAccess'
+import { guidePath } from '../panduan/guide'
 
 /** Why the AI did not answer, as sent by the backend; anything else is shown as a general failure */
 const AI_ERRORS: Record<string, { icon: typeof Gauge; title: string }> = {
@@ -51,6 +52,11 @@ export default function AIErrorNotice({ code, message, fallbackTitle, onRetry, i
           {canConnect && (
             <Link to={routeByLabel['AI Connect']} className="text-[13px] font-semibold text-[#4e5bd6] hover:underline">
               Buka AI Connect
+            </Link>
+          )}
+          {canConnect && (
+            <Link to={guidePath('chat-ai')} className="text-[13px] font-semibold text-[#4e5bd6] hover:underline">
+              Baca Panduan
             </Link>
           )}
         </div>

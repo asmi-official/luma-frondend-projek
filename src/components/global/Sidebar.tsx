@@ -1,4 +1,4 @@
-import { Blocks, FolderOpen, Megaphone, MessageSquareText } from 'lucide-react'
+import { Blocks, BookOpen, FolderOpen, Megaphone, MessageSquareText } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useFlexParams, type FlexParam } from '../../api/flexParams'
@@ -34,6 +34,7 @@ type IconComponent = (props: { size?: number; className?: string }) => React.JSX
 // Luma's own icons use a 1px line; lucide's default is thicker at this size
 const LUCIDE_STROKE = 1.35
 const BlocksIcon: IconComponent = (props) => <Blocks strokeWidth={LUCIDE_STROKE} {...props} />
+const BookOpenIcon: IconComponent = (props) => <BookOpen strokeWidth={LUCIDE_STROKE} {...props} />
 const FolderOpenIcon: IconComponent = (props) => <FolderOpen strokeWidth={LUCIDE_STROKE} {...props} />
 const MegaphoneIcon: IconComponent = (props) => <Megaphone strokeWidth={LUCIDE_STROKE} {...props} />
 const MessageSquareTextIcon: IconComponent = (props) => <MessageSquareText strokeWidth={LUCIDE_STROKE} {...props} />
@@ -260,6 +261,9 @@ const OWNER_AI_MENUS: MenuNode[] = [
   { id: 'luma-mcp', label: 'Luma MCP', to: '/luma-ai/mcp', icon: BlocksIcon, children: [] },
 ]
 
+// Not a menu row either: a role never has to be given the guide
+const GUIDE_MENU: MenuNode = { id: 'guide', label: 'Panduan', to: routeByLabel.Panduan, icon: BookOpenIcon, children: [] }
+
 function withOwnerMenus(tree: typeof defaultMenuTree, isOwner: boolean): typeof defaultMenuTree {
   const fix = (items: MenuNode[]): MenuNode[] =>
     items.map((item) => {
@@ -401,7 +405,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   // Until the profile is loaded only the menus open to everyone are shown, so none appears and then disappears
   const { standaloneItems, groups } = filterByAccess(menuTree, isAccessLoading ? [] : menus)
   const topItems = standaloneItems.filter((item) => item.label !== 'Bantuan & Feedback')
-  const bottomItems = standaloneItems.filter((item) => item.label === 'Bantuan & Feedback')
+  const bottomItems = [GUIDE_MENU, ...standaloneItems.filter((item) => item.label === 'Bantuan & Feedback')]
 
   useEffect(() => {
     onClose()
@@ -469,11 +473,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
           <div className="mt-4 h-px w-full bg-[#f0f1f5]" />
 
-          {bottomItems.map((item) => (
-            <div key={item.id} className="w-full pt-4">
-              <MenuLink item={item} isActive={isPathInside(location.pathname, item.to)} />
-            </div>
-          ))}
+          <div className="flex w-full flex-col gap-0.5 pt-4">
+            {bottomItems.map((item) => (
+              <MenuLink key={item.id} item={item} isActive={isPathInside(location.pathname, item.to)} />
+            ))}
+          </div>
         </nav>
       </aside>
     </>

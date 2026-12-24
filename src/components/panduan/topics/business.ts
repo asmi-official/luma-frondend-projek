@@ -1,0 +1,99 @@
+import type { GuideTopic } from '../types'
+
+export const BUSINESS_TOPICS: GuideTopic[] = [
+  {
+    id: 'produk',
+    title: 'Produk',
+    summary: 'Tambah produk, ubah stok, salin ke cabang lain',
+    menu: 'Produk',
+    sections: [
+      {
+        title: 'Menambah produk',
+        steps: [
+          'Buat kategorinya dulu di **Data Master → Kategori** kalau belum ada.',
+          'Klik **Tambah Produk**. Isi nama, kategori, satuan, dan deskripsi.',
+          'Isi **Harga Beli (Modal)**, **Harga Jual**, dan **Stok Awal**. Harga modal dipakai untuk menghitung laba.',
+          'Tambahkan foto kalau ada, lalu simpan.',
+        ],
+      },
+      {
+        title: 'Menyalin ke cabang lain',
+        steps: [
+          'Buka cabang asalnya, lalu klik **Salin ke Cabang**.',
+          'Pilih **Semua produk** atau **Pilih produk**, lalu centang cabang tujuannya.',
+          'Untuk produk yang sudah ada di sana, pilih **Perbarui** atau **Lewati**, lalu klik **Salin Produk**.',
+        ],
+        note: 'Produk baru tersalin lengkap dengan harga, stok, dan kategorinya. Stok produk yang sudah ada tidak berubah. Tombolnya muncul kalau cabangmu lebih dari satu.',
+      },
+    ],
+  },
+  {
+    id: 'kategori',
+    title: 'Kategori',
+    summary: 'Kelompok produk di tiap cabang',
+    menu: 'Kategori',
+    sections: [
+      { title: 'Menambah kategori', steps: ['Klik **Tambah Kategori**.', 'Isi nama dan deskripsinya, pilih ikon dan warna, lalu simpan.'] },
+      {
+        title: 'Menyalin ke cabang lain',
+        steps: ['Klik **Salin ke Cabang**.', 'Pilih kategorinya, centang cabang tujuannya, lalu klik **Salin Kategori**.'],
+        note: 'Kalau produknya juga mau disalin, cukup pakai **Salin ke Cabang** di menu Produk. Kategorinya ikut.',
+      },
+    ],
+  },
+  {
+    id: 'inventory',
+    title: 'Inventory',
+    summary: 'Catat bahan yang masuk dan takarannya',
+    menu: 'Inventory',
+    sections: [
+      {
+        title: 'Mencatat bahan masuk',
+        steps: [
+          'Klik **Tambah Stok Masuk** dan pilih cabangnya.',
+          'Isi nama barang, satuan, dan jumlahnya.',
+          'Pilih produk yang memakainya dan isi **Takaran** untuk satu produk, lalu simpan.',
+        ],
+        note: 'Belanja barang yang sama lagi? Pakai **Belanja Lagi** di menu titik tiga.',
+      },
+      { title: 'Yang perlu diketahui', points: ['Penjualan di Kasir mengurangi stok produk, belum mengurangi stok bahan di sini.'] },
+    ],
+  },
+  {
+    id: 'pengeluaran',
+    title: 'Pengeluaran',
+    summary: 'Catat belanja dan biaya usaha',
+    menu: 'Pengeluaran',
+    sections: [
+      {
+        title: 'Mencatat pengeluaran',
+        steps: [
+          'Klik **Catat Pengeluaran**. Isi tanggal, cabang, dan supplier.',
+          'Tambahkan barangnya: nama, jumlah, satuan, dan harga. Totalnya dihitung otomatis.',
+          'Unggah foto struk kalau ada, lalu simpan.',
+        ],
+        note: 'Hanya pengeluaran berstatus Draft yang masih bisa diubah.',
+      },
+    ],
+  },
+  {
+    id: 'pemasaran',
+    title: 'Pemasaran',
+    summary: 'Konten promosi buatan AI dan jadwal tayang',
+    menu: 'Konten',
+    alsoFor: ['Brief & Aset', 'Pustaka Aset', 'Kategori Konten', 'Jadwal Tayang', 'Akun Sosial Media'],
+    sections: [
+      {
+        title: 'Urutan yang disarankan',
+        steps: [
+          'Owner menghubungkan akun AI di **AI Connect**. Ini wajib untuk membuat gambar dan video.',
+          'Owner menghubungkan Instagram, Facebook, atau TikTok di **Akun Sosial Media**.',
+          'Isi data brand di **Brief & Aset** dengan **Buat Brief**. Warna brand wajib diisi.',
+          'Buka **Konten**, klik **Buat Konten**, lalu tunggu gambar dan caption-nya jadi.',
+          'Tinjau hasilnya, lalu setujui supaya bisa tayang.',
+        ],
+      },
+      { title: 'Tayang rutin', points: ['Pakai **Jadwal Tayang** supaya konten dibuat dan diposting otomatis pada hari dan jam pilihanmu.'] },
+    ],
+  },
+]

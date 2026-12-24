@@ -19,6 +19,7 @@ export const routeByLabel: Record<string, string> = {
   'Akun Sosial Media': '/pemasaran/akun-sosial-media',
   Karyawan: '/karyawan',
   Cabang: '/cabang',
+  Panduan: '/panduan',
   'Bantuan & Feedback': '/bantuan',
   Kategori: '/data-master/kategori',
   'Role Pengguna': '/data-master/role-pengguna',
@@ -31,7 +32,7 @@ export const routeByLabel: Record<string, string> = {
 export const SHIFT_REPORT_PATH = `${routeByLabel['Riwayat Transaksi']}/tutup-kasir`
 
 // These are not in the role form, so every employee gets them
-const OPEN_TO_ALL = ['Dashboard', 'Bantuan & Feedback']
+const OPEN_TO_ALL = ['Dashboard', 'Panduan', 'Bantuan & Feedback']
 
 /** `menus` comes from GET /users/profile; null means every menu (Owner) */
 export function canOpenMenu(menus: string[] | null, label: string) {
