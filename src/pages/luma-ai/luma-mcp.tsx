@@ -1,0 +1,110 @@
+import { useCallback, useState } from 'react'
+import { useDeleteMcpConnection, useMcpConnections, type McpConnection } from '../../api/mcpConnections'
+import CopyButton from '../../components/global/CopyButton'
+import CustomConfirmModal from '../../components/global/CustomConfirmModal'
+import DashboardLayout from '../../components/global/DashboardLayout'
+import PageHeader from '../../components/global/PageHeader'
+import { SuccessToast } from '../../components/global/SuccessToast'
+import CreateKeyDialog from '../../components/luma-ai/mcp/CreateKeyDialog'
+import McpConnectionList from '../../components/luma-ai/mcp/McpConnectionList'
+import McpGuide from '../../components/luma-ai/mcp/McpGuide'
+import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
+import { getApiErrorMessage } from '../../lib/apiError'
+
+function McpAddress({ url }: { url: string }) {
+  return (
+    <section className="flex w-full flex-col gap-3 rounded-2xl border border-[#ebedf1] bg-white p-4 sm:p-5">
+      <h2 className="text-base leading-[1.4] font-semibold text-[#20242d]">Alamat Luma MCP</h2>
+      <div className="flex w-full items-center gap-3 rounded-xl bg-[#f7f8fc] p-3">
+        <code className="min-w-0 flex-1 text-sm leading-[1.5] break-all text-[#20242d]">{url}</code>
+        <CopyButton value={url} label="alamat Luma MCP" />
+      </div>
+      <p className="text-xs leading-[1.5] text-[#8f99a7]">
+        AI hanya bisa membaca data usahamu, tidak bisa mengubahnya. Data yang dibaca akan diproses oleh penyedia AI yang kamu
+        pakai.
+      </p>
+    </section>
+  )
+}
+
+export default function LumaMcp() {
+  const { data: status, isLoading, isError, error } = useMcpConnections()
+  const disconnect = useDeleteMcpConnection()
+  const [isCreating, setIsCreating] = useState(false)
+  const [disconnectTarget, setDisconnectTarget] = useState<McpConnection | null>(null)
+  const [disconnectedName, setDisconnectedName] = useState<string | null>(null)
+  const closeToast = useCallback(() => setDisconnectedName(null), [])
+
+  const handleDisconnect = () => {
+    if (!disconnectTarget) return
+    disconnect.mutate(disconnectTarget.id, {
+      onSuccess: () => {
+        setDisconnectedName(disconnectTarget.name)
+        setDisconnectTarget(null)
+      },
+    })
+  }
+
+  return (
+    <DashboardLayout pageTitle="Luma MCP">
+      <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
+        {disconnectedName && (
+          <SuccessToast message="Sambungan diputuskan" description={`${disconnectedName} tidak bisa membaca data usahamu lagi.`} onClose={closeToast} />
+        )}
+
+        <PageHeader title="Luma MCP" description="Sambungkan AI yang biasa kamu pakai supaya bisa menjawab dari data usahamu di Luma." />
+
+        {isLoading && <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Memuat sambungan AI...</p>}
+
+        {isError && (
+          <p className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs leading-[1.4] text-[#c83e50]">
+            {getApiErrorMessage(error, 'Sambungan AI gagal dimuat. Silakan coba lagi.')}
+          </p>
+        )}
+
+        {status && !status.url && (
+          <div className="flex w-full items-start gap-3 rounded-2xl border border-[#ebedf1] bg-white p-4 text-sm leading-[1.5] text-[#6a7789]">
+            <DynamicLucideIcon name="unplug" size={20} className="shrink-0" />
+            Luma MCP belum disiapkan di server ini. Hubungi admin Luma untuk menyalakannya.
+          </div>
+        )}
+
+        {status?.url && (
+          <>
+            <McpAddress url={status.url} />
+            <McpGuide url={status.url} />
+          </>
+        )}
+        {status && (status.url || status.connections.length > 0) && (
+          <McpConnectionList connections={status.connections} onCreateKey={() => setIsCreating(true)} onDisconnect={setDisconnectTarget} />
+        )}
+      </div>
+
+      {isCreating && <CreateKeyDialog onClose={() => setIsCreating(false)} />}
+
+      <CustomConfirmModal
+        open={disconnectTarget !== null}
+        title="Putuskan AI Ini?"
+        description={
+          <>
+            <span className="font-medium">{disconnectTarget?.name}</span> langsung tidak bisa membaca data usahamu lagi. Untuk
+            memakainya lagi, kamu perlu menyambungkannya dari awal.
+            {disconnect.isError && (
+              <span className="mt-2 block text-[#c83e50]">
+                {getApiErrorMessage(disconnect.error, 'Sambungan gagal diputuskan. Silakan coba lagi.')}
+              </span>
+            )}
+          </>
+        }
+        icon={<DynamicLucideIcon name="unlink" size={22} />}
+        confirmText="Ya, Putuskan"
+        isLoading={disconnect.isPending}
+        onConfirm={handleDisconnect}
+        onCancel={() => {
+          setDisconnectTarget(null)
+          disconnect.reset()
+        }}
+      />
+    </DashboardLayout>
+  )
+}
