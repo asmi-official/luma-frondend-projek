@@ -13,6 +13,7 @@ import ListToolbar, { ToolbarSearch } from '../../components/global/ListToolbar'
 import PageHeader from '../../components/global/PageHeader'
 import Pagination from '../../components/global/Pagination'
 import { SuccessToast } from '../../components/global/SuccessToast'
+import { useDetailParam } from '../../hooks/useDetailParam'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { lastDaysRange } from '../../utils/period'
@@ -49,6 +50,7 @@ export default function FeedbackList() {
   const [page, setPage] = useState(1)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [linkedId, clearLinkedId] = useDetailParam()
   const [showToast, setShowToast] = useState(false)
   const debouncedSearch = useDebouncedValue(search.trim())
   // The period counts back from when the page was opened, so the query key stays stable across renders
@@ -85,6 +87,11 @@ export default function FeedbackList() {
       setter(value)
       setPage(1)
     }
+
+  const closeDetail = () => {
+    setSelectedId(null)
+    if (linkedId) clearLinkedId()
+  }
 
   const openForm = () => {
     createFeedback.reset()
@@ -195,7 +202,7 @@ export default function FeedbackList() {
           error={createFeedback.isError ? getApiErrorMessage(createFeedback.error, 'Feedback gagal dikirim. Silakan coba lagi.') : null}
         />
       )}
-      <FeedbackDetailDrawer feedbackId={selectedId} onClose={() => setSelectedId(null)} />
+      <FeedbackDetailDrawer feedbackId={selectedId ?? linkedId} onClose={closeDetail} />
     </DashboardLayout>
   )
 }

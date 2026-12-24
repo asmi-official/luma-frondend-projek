@@ -52,6 +52,12 @@ export const cashierShiftsOptions = (query: ShiftListQuery) =>
     queryFn: async () => (await api.get<ShiftListResponse>('/cashier-shifts', { params: query })).data,
   })
 
+export const cashierShiftDetailOptions = (id: string) =>
+  queryOptions({
+    queryKey: [...CASHIER_SHIFTS_QUERY_KEY, 'detail', id],
+    queryFn: async () => (await api.get<Response<CashierShiftReport>>(`/cashier-shifts/${id}`)).data.data,
+  })
+
 /** Also after a failure: the shift may have been opened or closed on another device */
 function useRefreshShifts() {
   const queryClient = useQueryClient()

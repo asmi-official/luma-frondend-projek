@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   useDeletePromo,
+  promoDetailOptions,
   promosOptions,
   useUpdatePromoStatus,
   type Promo,
@@ -13,6 +14,7 @@ import PromoCard from "../../../components/data-master/event-promo/PromoCard";
 import PromoTableRow from "../../../components/data-master/event-promo/PromoTableRow";
 import ConfirmDeleteModal from "../../../components/global/ConfirmDeleteModal";
 import BranchPage from "../../../components/global/BranchPage";
+import DetailMissingNotice from "../../../components/global/DetailMissingNotice";
 import FilterDropdown, {
   type FilterDropdownOption,
 } from "../../../components/global/FilterDropdown";
@@ -21,6 +23,7 @@ import Pagination from "../../../components/global/Pagination";
 import ResponsiveList from "../../../components/global/ResponsiveList";
 import PageHeader from "../../../components/global/PageHeader";
 import { PROMO_STATUSES, type PromoStatus } from "./types";
+import { useDetailView } from "../../../hooks/useDetailParam";
 import { usePagedQuery } from "../../../hooks/usePagedQuery";
 import { usePageSize } from "../../../hooks/usePageSize";
 
@@ -48,7 +51,7 @@ function EventPromoListContent({ branchId }: { branchId: string }) {
   const [status, setStatus] = useState<PromoStatus | null>(null);
   const [page, setPage] = useState(1);
   const [promoToDelete, setPromoToDelete] = useState<Promo | null>(null);
-  const [promoToView, setPromoToView] = useState<Promo | null>(null);
+  const { view: promoToView, setView: setPromoToView, isMissing, dismissMissing } = useDetailView(promoDetailOptions);
 
   const { data, isLoading, more } = usePagedQuery((page) => promosOptions({
     search: search.trim() || undefined,
@@ -74,9 +77,7 @@ function EventPromoListContent({ branchId }: { branchId: string }) {
     deletePromoMutation.mutate(promoToDelete.id, {
       onSuccess: () => {
         setPromoToDelete(null);
-        setPromoToView((current) =>
-          current?.id === promoToDelete.id ? null : current,
-        );
+        setPromoToView(null);
       },
     });
   };
@@ -123,6 +124,8 @@ function EventPromoListContent({ branchId }: { branchId: string }) {
           actionLabel="Tambah Promo"
           onAction={() => navigate(CREATE_PATH)}
         />
+
+        {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
 
         <ListToolbar
           search={

@@ -1,7 +1,8 @@
 import { History } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getTransactions, transactionsOptions, type TransactionListQuery } from '../../api/transaction'
+import { getTransactions, transactionDetailOptions, transactionsOptions, type TransactionListQuery } from '../../api/transaction'
+import DetailMissingNotice from '../../components/global/DetailMissingNotice'
 import EmptyState from '../../components/global/EmptyState'
 import ShoppingCartIcon from '../../icon/ShoppingCartIcon'
 import DashboardLayout from '../../components/global/DashboardLayout'
@@ -18,6 +19,7 @@ import { TransactionTable } from '../../components/riwayat-transaksi/Transaction
 import { usePaymentMethodOptions } from '../../components/riwayat-transaksi/usePaymentMethodOptions'
 import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { useDetailView } from '../../hooks/useDetailParam'
 import { usePagedQuery } from '../../hooks/usePagedQuery'
 import { usePageSize } from '../../hooks/usePageSize'
 import { getApiErrorMessage } from '../../lib/apiError'
@@ -78,7 +80,7 @@ export default function TransactionHistory() {
   const methodOptions = usePaymentMethodOptions()
   const { branches, branchId } = useActiveBranch()
   const [page, setPage] = useBranchPage(branchId)
-  const [selected, setSelected] = useState<Transaction | null>(null)
+  const { view: selected, setView: setSelected, isMissing, dismissMissing } = useDetailView(transactionDetailOptions)
   const [isExportOpen, setIsExportOpen] = useState(false)
   const debouncedSearch = useDebouncedValue(search.trim())
 
@@ -184,6 +186,7 @@ export default function TransactionHistory() {
           onAction={() => navigate('/kasir')}
         />
         <HistoryTabs />
+        {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
 
         <SummaryStrip
           items={[

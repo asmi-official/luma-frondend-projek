@@ -24,6 +24,7 @@ import { dialogInputSx } from '../global/inputStyles'
 import { MAX_REFERENCES } from './ReferencePickerDialog'
 import { DEFAULT_MEDIA_CHOICE, mediaChoicePayload } from './mediaChoice'
 import { AccountPicker, CategoryField, ChipButton, MediaTypeField, ReferencesField, type CategoryValue } from './PublishFields'
+import MenuLink from '../global/MenuLink'
 
 const MAX_TIMES = 6
 
@@ -182,7 +183,7 @@ export default function ScheduleFormDrawer({ branchId, target, onClose, onSaved 
               ))}
             </TextField>
             {missingColors && (
-              <p className="text-xs text-[#a65e00]">Brief ini belum punya Warna Brand. Isi dulu di menu Brief & Aset.</p>
+              <p className="text-xs text-[#a65e00]">Brief ini belum punya Warna Brand. Isi dulu di <MenuLink menu="Brief & Aset" />.</p>
             )}
           </div>
 

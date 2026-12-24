@@ -23,7 +23,7 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
           'Buka **Produk** di cabang asalnya, lalu klik **Salin ke Cabang**.',
           'Pilih **Semua produk** atau **Pilih produk**, lalu centang cabang tujuannya.',
           'Untuk produk yang sudah ada di sana, pilih **Perbarui** atau **Lewati**, lalu klik **Salin Produk**.',
-          'Kamu bisa langsung membuka menu lain. Persennya terlihat di halaman Produk, dan laporannya masuk ke notifikasi.',
+          'Kamu bisa langsung membuka menu lain. Persennya terlihat di halaman Produk, dan hasilnya masuk ke notifikasi. Klik **Lihat Detail** di sana untuk melihat apa yang kurang.',
         ],
         note: 'Produk yang kategorinya belum ada di cabang tujuan dilewati. Produk baru tersalin lengkap dengan harga dan stoknya. Stok produk yang sudah ada tidak berubah. Tombolnya muncul kalau cabangmu lebih dari satu.',
       },

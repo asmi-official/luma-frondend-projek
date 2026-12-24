@@ -15,6 +15,7 @@ import AssetThumb from './AssetThumb'
 import { dialogInputSx } from '../global/inputStyles'
 import ReferencePickerDialog, { MAX_REFERENCES } from './ReferencePickerDialog'
 import type { MediaChoice } from './mediaChoice'
+import MenuLink from '../global/MenuLink'
 
 /**
  * Fields shared by the publishing forms (Jadwal Tayang and Buat Konten): the accounts allowed to post, the caption
@@ -59,7 +60,7 @@ export function AccountPicker({ accounts, value, onChange }: { accounts: SocialA
     groups.set(platform, [...(groups.get(platform) ?? []), account])
   }
   if (accounts.length === 0) {
-    return <p className="text-xs text-[#a65e00]">Belum ada akun sosial media. Tambahkan dulu di menu Akun Sosial Media.</p>
+    return <p className="text-xs text-[#a65e00]">Belum ada akun sosial media. Tambahkan dulu di <MenuLink menu="Akun Sosial Media" />.</p>
   }
 
   return (

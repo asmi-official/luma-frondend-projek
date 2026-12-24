@@ -14,6 +14,7 @@ import { dialogInputSx } from '../global/inputStyles'
 import { MAX_REFERENCES } from './ReferencePickerDialog'
 import { DEFAULT_MEDIA_CHOICE, mediaChoicePayload } from './mediaChoice'
 import { AccountPicker, CategoryField, ChipButton, MediaTypeField, ReferencesField, type CategoryValue } from './PublishFields'
+import MenuLink from '../global/MenuLink'
 
 /** "YYYY-MM-DDTHH:MM" in WIB, the value a datetime-local input shows */
 const wibInputValue = (at: Date) => new Date(at.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 16)
@@ -127,7 +128,7 @@ export default function ContentFormDrawer({ branchId, open, onClose, onQueued }:
                 </MenuItem>
               ))}
             </TextField>
-            {missingColors && <p className="text-xs text-[#a65e00]">Brief ini belum punya Warna Brand. Isi dulu di menu Brief & Aset.</p>}
+            {missingColors && <p className="text-xs text-[#a65e00]">Brief ini belum punya Warna Brand. Isi dulu di <MenuLink menu="Brief & Aset" />.</p>}
           </div>
 
           <div className="flex w-full flex-col gap-2">

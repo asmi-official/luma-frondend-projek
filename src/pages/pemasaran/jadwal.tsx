@@ -2,14 +2,17 @@ import { useCallback, useMemo, useState } from 'react'
 import { useContentCategories } from '../../api/marketingContents'
 import { useMarketingPublications, useMarketingSchedules } from '../../api/marketingSchedules'
 import BranchPage from '../../components/global/BranchPage'
+import DetailMissingNotice from '../../components/global/DetailMissingNotice'
 import PageHeader from '../../components/global/PageHeader'
 import { SuccessToast } from '../../components/global/SuccessToast'
+import TextLink from '../../components/global/TextLink'
 import PublicationsTab from '../../components/pemasaran/jadwal/PublicationsTab'
 import { formatDateTime } from '../../components/pemasaran/jadwal/scheduleFormat'
 import { HISTORY_DAYS, UPCOMING_DAYS, type ToastMessage } from '../../components/pemasaran/jadwal/schedulePage'
 import SchedulesTab from '../../components/pemasaran/jadwal/SchedulesTab'
 import { usePublicationFilters, useScheduleListFilters } from '../../components/pemasaran/jadwal/useScheduleFilters'
 import ScheduleFormDrawer, { type ScheduleFormTarget } from '../../components/pemasaran/ScheduleFormDrawer'
+import { useDetailParam } from '../../hooks/useDetailParam'
 import type { MarketingPublication } from './types'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -36,12 +39,16 @@ export default function MarketingSchedulePage() {
 }
 
 function ScheduleContent({ branchId }: { branchId: string }) {
+  // From a notification: only that post, which has already gone out or failed
+  const [linkedId, clearLinkedId] = useDetailParam()
   const [tab, setTab] = useState<PageTab>('publications')
-  const isHistory = tab === 'history'
+  const shownTab = linkedId ? 'history' : tab
+  const isHistory = shownTab === 'history'
   const upcoming = usePublicationRange(branchId, 1, UPCOMING_DAYS)
   const history = usePublicationRange(branchId, HISTORY_DAYS, 0)
   const historyList = useMemo(() => [...history.list].sort(newestFirst), [history.list])
-  const publications = isHistory ? historyList : upcoming.list
+  const linkedList = useMemo(() => history.list.filter((publication) => publication.id === linkedId), [history.list, linkedId])
+  const publications = linkedId ? linkedList : isHistory ? historyList : upcoming.list
   const schedules = useMarketingSchedules(branchId)
   const scheduleList = schedules.data?.data ?? []
   const categories = useContentCategories(branchId).data?.data ?? []
@@ -61,6 +68,11 @@ function ScheduleContent({ branchId }: { branchId: string }) {
     { key: 'history', label: `Riwayat (${HISTORY_DAYS} hari)`, count: historyList.length },
     { key: 'schedules', label: 'Jadwal', count: scheduleList.length },
   ]
+
+  const openTab = (next: PageTab) => {
+    setTab(next)
+    if (linkedId) clearLinkedId()
+  }
 
   const openForm = (target: ScheduleFormTarget) => {
     setFormKey((key) => key + 1)
@@ -87,10 +99,10 @@ function ScheduleContent({ branchId }: { branchId: string }) {
               key={item.key}
               type="button"
               role="tab"
-              aria-selected={tab === item.key}
-              onClick={() => setTab(item.key)}
+              aria-selected={shownTab === item.key}
+              onClick={() => openTab(item.key)}
               className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm ${
-                tab === item.key
+                shownTab === item.key
                   ? 'border-[#4e5bd6] bg-[#f6f7fe] font-medium text-[#4e5bd6]'
                   : 'border-[#e9e9ea] bg-white text-[#20242d] hover:border-[#c7c9ce]'
               }`}
@@ -101,7 +113,15 @@ function ScheduleContent({ branchId }: { branchId: string }) {
           ))}
         </div>
 
-        {tab === 'schedules' ? (
+        {linkedId && !history.isLoading && (linkedList.length === 0 ? (
+          <DetailMissingNotice onClose={() => openTab('history')} />
+        ) : (
+          <TextLink onClick={() => openTab('history')} className="self-start">
+            Tampilkan semua riwayat
+          </TextLink>
+        ))}
+
+        {shownTab === 'schedules' ? (
           <SchedulesTab
             isLoading={schedules.isLoading}
             schedules={scheduleList}
@@ -131,7 +151,7 @@ function ScheduleContent({ branchId }: { branchId: string }) {
         onClose={() => setFormTarget(null)}
         onSaved={(schedule, isNew) => {
           setFormTarget(null)
-          setTab('schedules')
+          openTab('schedules')
           setToast({
             message: isNew ? 'Jadwal dibuat' : 'Jadwal diperbarui',
             description: schedule.next_publish_at

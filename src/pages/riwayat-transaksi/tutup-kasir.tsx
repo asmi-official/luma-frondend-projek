@@ -1,9 +1,10 @@
 import { LockKeyhole } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { cashierShiftsOptions, type CashierShift, type CashierShiftReport } from '../../api/cashierShift'
+import { cashierShiftDetailOptions, cashierShiftsOptions, type CashierShift } from '../../api/cashierShift'
 import BranchFilter from '../../components/global/BranchFilter'
 import DashboardLayout from '../../components/global/DashboardLayout'
+import DetailMissingNotice from '../../components/global/DetailMissingNotice'
 import EmptyState from '../../components/global/EmptyState'
 import PageHeader from '../../components/global/PageHeader'
 import Pagination from '../../components/global/Pagination'
@@ -12,6 +13,7 @@ import CloseShiftDialog from '../../components/tutup-kasir/CloseShiftDialog'
 import ShiftDetailDialog from '../../components/tutup-kasir/ShiftDetailDialog'
 import ShiftTable from '../../components/tutup-kasir/ShiftTable'
 import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
+import { useDetailView } from '../../hooks/useDetailParam'
 import { usePagedQuery } from '../../hooks/usePagedQuery'
 import { usePageSize } from '../../hooks/usePageSize'
 import ShoppingCartIcon from '../../icon/ShoppingCartIcon'
@@ -22,7 +24,7 @@ export default function CashierShiftHistory() {
   const pageSize = usePageSize()
   const { branches, branchId } = useActiveBranch()
   const [page, setPage] = useBranchPage(branchId)
-  const [selected, setSelected] = useState<CashierShiftReport | null>(null)
+  const { view: selected, setView: setSelected, isMissing, dismissMissing } = useDetailView(cashierShiftDetailOptions)
   const [closing, setClosing] = useState<CashierShift | null>(null)
 
   const { data, isLoading, isError, more } = usePagedQuery(
@@ -59,6 +61,7 @@ export default function CashierShiftHistory() {
           onAction={() => navigate('/kasir')}
         />
         <HistoryTabs />
+        {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
         {branches.length > 1 && (
           <div className="flex w-full">
             <BranchFilter />

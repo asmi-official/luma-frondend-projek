@@ -187,6 +187,10 @@ export async function getPromoDetail(id: string) {
   return data
 }
 
+/** For the detail drawer; under the promos key, so it is refreshed together with the list */
+export const promoDetailOptions = (id: string) =>
+  queryOptions({ queryKey: [...PROMOS_QUERY_KEY, 'detail', id], queryFn: async () => (await getPromoDetail(id)).data })
+
 export function usePromoDetail(id: string | undefined) {
   return useQuery({
     queryKey: [...PROMOS_QUERY_KEY, id],

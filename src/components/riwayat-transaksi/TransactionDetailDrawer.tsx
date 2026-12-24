@@ -14,6 +14,7 @@ import { PaymentProofCard } from './PaymentProofCard'
 import { RefundTransaction } from './RefundTransaction'
 import { PaymentMethodChip, TransactionStatusBadge } from './TransactionParts'
 import { VaDetails } from './VaDetails'
+import MenuLink from '../global/MenuLink'
 
 const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
@@ -99,7 +100,13 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
                 {checkError ??
                   (isPending
                     ? 'Uangnya belum diterima Midtrans. Statusnya diperbarui otomatis setelah pelanggan membayar atau batas waktunya habis.'
-                    : `${transaction.refund ? `Dibatalkan ${transaction.refund.by}, ${formatDateTime(transaction.refund.date)}. Alasan: ` : ''}${transaction.statusNote}.${isVoid ? ' Nominalnya tidak dihitung dalam total penjualan.' : ' Cek stoknya di menu Produk.'}`)}
+                    : `${transaction.refund ? `Dibatalkan ${transaction.refund.by}, ${formatDateTime(transaction.refund.date)}. Alasan: ` : ''}${transaction.statusNote}.${isVoid ? ' Nominalnya tidak dihitung dalam total penjualan.' : ''}`)}
+                {!checkError && !isPending && !isVoid && (
+                  <>
+                    {' '}
+                    Cek stoknya di <MenuLink menu="Produk" />.
+                  </>
+                )}
               </span>
             </div>
           )}

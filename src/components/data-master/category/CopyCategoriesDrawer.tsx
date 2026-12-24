@@ -9,6 +9,7 @@ import FormDrawer, { FormErrorMessage } from '../../global/FormDrawer'
 import PickedItems from '../../global/PickedItems'
 import RadioCards from '../../global/RadioCards'
 import CategoryPickerDrawer, { type PickedCategory } from './CategoryPickerDrawer'
+import MenuLink from '../../global/MenuLink'
 
 /** One category from its card menu, or null to choose in the drawer */
 export type CopyCategoriesTarget = { category: Category | null }
@@ -97,7 +98,7 @@ export default function CopyCategoriesDrawer({ branchId, target, onClose }: Copy
         </div>
 
         <p className="w-full rounded-lg bg-[#f7f8fc] px-4 py-3 text-xs leading-[1.6] text-[#6a7789]">
-          Yang tersalin hanya kategorinya. Setelah ini, salin produknya lewat Salin ke Cabang di menu Produk.
+          Yang tersalin hanya kategorinya. Setelah ini, salin produknya lewat Salin ke Cabang di <MenuLink menu="Produk" />.
         </p>
       </FormDrawer>
 

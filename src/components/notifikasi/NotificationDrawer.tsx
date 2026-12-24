@@ -56,7 +56,7 @@ export default function NotificationDrawer({ open, onClose, query, onOpen }: Not
             <section key={label} className="flex flex-col gap-2">
               <h3 className="text-xs leading-[1.4] font-semibold text-[#8f99a7]">{label}</h3>
               {rows.map((notification) => (
-                <NotificationRow key={notification.id} notification={notification} onOpen={onOpen} />
+                <NotificationRow key={notification.id} notification={notification} onOpen={onOpen} onRead={(id) => readNotifications.mutate([id])} />
               ))}
             </section>
           ))}

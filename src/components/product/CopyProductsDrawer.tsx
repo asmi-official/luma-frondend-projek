@@ -10,6 +10,7 @@ import FieldLabel from '../global/FieldLabel'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import PickedItems from '../global/PickedItems'
 import RadioCards from '../global/RadioCards'
+import MenuLink from '../global/MenuLink'
 
 /** One product from its row menu, or null to choose in the drawer */
 export type CopyProductsTarget = { product: Product | null }
@@ -117,7 +118,7 @@ export default function CopyProductsDrawer({ branchId, target, onClose }: CopyPr
         )}
 
         <p className="w-full rounded-lg bg-[#f7f8fc] px-4 py-3 text-xs leading-[1.6] text-[#6a7789]">
-          Kategorinya harus sudah ada di cabang tujuan. Produk yang kategorinya belum ada di sana dilewati. Produk baru
+          Kategorinya harus sudah ada di cabang tujuan; salin dulu lewat <MenuLink menu="Kategori" />. Produk yang kategorinya belum ada di sana dilewati. Produk baru
           tersalin lengkap dengan harga dan stoknya, promo tidak ikut, dan menyalin lagi tidak membuat produk dobel.
         </p>
       </FormDrawer>
