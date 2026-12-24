@@ -1,12 +1,12 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
-import type { PaymentMethod } from '../pages/kasir/types'
+import type { PaymentMethod, VaBank } from '../pages/kasir/types'
 import { METHOD_NAMES, toTransaction, type ApiTransaction } from '../pages/riwayat-transaksi/types'
 
 export const TRANSACTIONS_QUERY_KEY = ['transactions']
 
-/** QRIS requests wait for Midtrans, up to 10 seconds per step */
+/** QRIS and virtual account requests wait for Midtrans, up to 10 seconds per step */
 const PAYMENT_TIMEOUT_MS = 25_000
 
 /** Midtrans asks not to check a payment more often than every 10 seconds */
@@ -20,25 +20,30 @@ type Response<T> = { status: string; message: string; data: T }
 /** The QR made by Midtrans for a sale that is still pending */
 export type QrisCode = { qr_url: string; expires_at: string }
 
+/** The number to transfer to, for a sale that is still pending */
+export type VaNumber = { bank: VaBank; va_number: string; biller_code: string | null; expires_at: string }
+
 export type TransactionPayload = {
   company_id: string
   method: PaymentMethod
+  /** Virtual account only */
+  bank?: VaBank
   /** What the cashier sees; the API refuses the sale when its own total differs */
   total: number
   items: { product_id: string; quantity: number }[]
 }
 
-/** Tunai comes back paid; QRIS comes back pending, with the QR to show */
+/** Tunai comes back paid; QRIS and virtual account come back pending, with the QR or the number to show */
 export async function createTransaction({ method, ...payload }: TransactionPayload) {
-  const { data } = await api.post<Response<{ transaction: ApiTransaction; qris?: QrisCode }>>(
+  const { data } = await api.post<Response<{ transaction: ApiTransaction; qris?: QrisCode; va?: VaNumber }>>(
     '/transactions',
     { ...payload, payment_method: METHOD_NAMES[method] },
     { timeout: PAYMENT_TIMEOUT_MS },
   )
-  return { transaction: toTransaction(data.data.transaction), qris: data.data.qris }
+  return { transaction: toTransaction(data.data.transaction), qris: data.data.qris, va: data.data.va }
 }
 
-/** Matches a pending QRIS sale with Midtrans and gives the sale as it is now */
+/** Matches a pending sale with Midtrans and gives the sale as it is now */
 export async function checkPayment(id: string) {
   const { data } = await api.post<Response<ApiTransaction>>(`/transactions/${id}/check-payment`, undefined, { timeout: PAYMENT_TIMEOUT_MS })
   return toTransaction(data.data)
@@ -49,7 +54,7 @@ async function getTransaction(id: string) {
   return toTransaction(data.data)
 }
 
-/** Closes an unpaid QR; the sale is still "paid" when the customer was just in time */
+/** Closes an unpaid QR or virtual account; the sale is still "paid" when the customer was just in time */
 export async function cancelPayment(id: string) {
   const { data } = await api.post<Response<ApiTransaction>>(`/transactions/${id}/cancel-payment`, undefined, { timeout: PAYMENT_TIMEOUT_MS })
   return toTransaction(data.data)

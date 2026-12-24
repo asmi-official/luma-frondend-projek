@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react'
 import ShoppingCartIcon from '../../icon/ShoppingCartIcon'
-import type { PaymentMethod } from '../../pages/kasir/types'
+import type { PaymentMethod, VaBank } from '../../pages/kasir/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import EmptyState from '../global/EmptyState'
 import { KasirCartItem } from './KasirCartItem'
@@ -14,6 +14,9 @@ type KasirCartProps = {
   paymentMethod: PaymentMethod | null
   paymentMethods: KasirPaymentMethodsState
   onPaymentMethodChange: (method: PaymentMethod) => void
+  /** Bank of the virtual account */
+  bank: VaBank
+  onBankChange: (bank: VaBank) => void
   onPay: () => void
   /** The payment is being processed (stock check and update) */
   isPaying?: boolean
@@ -27,6 +30,8 @@ export function KasirCart({
   paymentMethod,
   paymentMethods,
   onPaymentMethodChange,
+  bank,
+  onBankChange,
   onPay,
   isPaying = false,
   error,
@@ -98,7 +103,13 @@ export function KasirCart({
               </div>
             </div>
 
-            <KasirPaymentMethodPicker value={paymentMethod} onChange={onPaymentMethodChange} methods={paymentMethods} />
+            <KasirPaymentMethodPicker
+              value={paymentMethod}
+              onChange={onPaymentMethodChange}
+              bank={bank}
+              onBankChange={onBankChange}
+              methods={paymentMethods}
+            />
 
             <div className="flex flex-col gap-2">
               {error && (
