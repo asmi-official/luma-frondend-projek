@@ -105,6 +105,32 @@ export function useInfiniteProducts(query?: Omit<ProductListQuery, 'page'>) {
   })
 }
 
+/** The last `days` days against the same number of days before them; only paid sales, money before tax */
+export type ProductSalesAnalytics = {
+  days: number
+  sold: number
+  /** null when the days before had no sales to compare with */
+  sold_growth_percent: number | null
+  revenue: number
+  revenue_growth_percent: number | null
+  /** Average sold per day, Monday to Sunday */
+  average_per_weekday: number[]
+  category: string
+  /** null when the product was not sold */
+  category_rank: number | null
+}
+
+export function useProductSalesAnalytics(productId: string | null) {
+  return useQuery({
+    queryKey: [...PRODUCTS_QUERY_KEY, 'sales-analytics', productId],
+    queryFn: async () => {
+      const { data } = await api.get<{ data: ProductSalesAnalytics }>(`/products/${productId}/sales-analytics`)
+      return data
+    },
+    enabled: productId !== null,
+  })
+}
+
 export type CreateProductPayload = {
   company_id: string
   name: string
