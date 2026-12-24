@@ -3,7 +3,7 @@ import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
 import type { PaymentMethodItem } from '../../../api/paymentMethod'
 import { toPaymentMethod } from '../../../pages/kasir/types'
 import { getPaymentMethodIconStyle } from './paymentMethodIconStyles'
-import VaBankLogos from './VaBankLogos'
+import PaymentProviderLogos from './PaymentProviderLogos'
 
 type PaymentMethodRowProps = {
   method: PaymentMethodItem
@@ -13,6 +13,7 @@ type PaymentMethodRowProps = {
 
 export default function PaymentMethodRow({ method, isAlternate, onToggleActive }: PaymentMethodRowProps) {
   const param = method.key_payment
+  const kind = toPaymentMethod(param.value_param)
   const fallbackStyle = getPaymentMethodIconStyle(param.icon ?? '')
   const iconBg = param.color_bg_icon ?? fallbackStyle.bg
   const iconColor = param.color_icon ?? fallbackStyle.color
@@ -45,7 +46,8 @@ export default function PaymentMethodRow({ method, isAlternate, onToggleActive }
         />
       </button>
 
-      {toPaymentMethod(param.value_param) === 'va' && <VaBankLogos />}
+      {kind === 'va' && <PaymentProviderLogos type="VA_BANK" />}
+      {kind === 'ewallet' && <PaymentProviderLogos type="EWALLET" />}
     </div>
   )
 }
