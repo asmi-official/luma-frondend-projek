@@ -18,6 +18,8 @@ export type ApiKey = {
     modules: Record<string, ApiAccessLevel>
     /** null = every branch */
     branch_ids: string[] | null
+    /** opens the sample business instead of the Owner's own data */
+    test?: boolean
   }
   last_used_at: string | null
   /** null = until it is revoked */
@@ -32,6 +34,7 @@ export type CreateApiKeyPayload = {
   modules: Record<string, ApiAccessLevel>
   branch_ids: string[] | null
   expires_in_days: number | null
+  test: boolean
 }
 
 type ApiResponse<T> = { status: string; message: string; data: T }
@@ -60,5 +63,14 @@ export function useDeleteApiKey() {
       await api.delete(`/api-keys/${id}`)
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: API_KEYS_QUERY_KEY }),
+  })
+}
+
+/** Puts the sample business of the test keys back to how it started */
+export function useResetApiSandbox() {
+  return useMutation({
+    mutationFn: async () => {
+      await api.post('/api-keys/sandbox/reset')
+    },
   })
 }

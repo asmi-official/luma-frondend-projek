@@ -19,6 +19,7 @@ export default function ApiKeyItem({ apiKey, modules, onRevoke }: ApiKeyItemProp
     .filter(({ key }) => access.modules[key])
     .map(({ key, label }) => `${label} (${access.modules[key] === 'write' ? 'baca & ubah' : 'baca'})`)
   const branches = access.branch_ids ? `${access.branch_ids.length} cabang` : 'Semua cabang'
+  const scope = access.test ? 'Usaha contoh' : branches
   const validity = expires_at ? `Berlaku sampai ${formatDate(expires_at)}` : 'Berlaku sampai dicabut'
   const usage = last_used_at ? `Terakhir dipakai: ${formatLastUpdated(last_used_at)}` : 'Belum pernah dipakai'
 
@@ -30,12 +31,13 @@ export default function ApiKeyItem({ apiKey, modules, onRevoke }: ApiKeyItemProp
       <div className="flex min-w-0 flex-1 flex-col gap-1 text-xs leading-[1.5] text-[#6a7789]">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm font-semibold wrap-anywhere text-[#20242d]">{name}</p>
+          {access.test && <StatusPill tone="amber">Uji coba</StatusPill>}
           {isExpired && <StatusPill tone="red">Kedaluwarsa</StatusPill>}
         </div>
         <code className="break-all">{key_prefix}…</code>
         <p>{opened.join(', ')}</p>
         <p className="text-[#8f99a7]">
-          {branches} · {validity} · {usage}
+          {scope} · {validity} · {usage}
         </p>
       </div>
       <button

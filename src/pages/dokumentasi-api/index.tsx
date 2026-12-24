@@ -71,6 +71,23 @@ export default function ApiDocs() {
           <p>Key hanya membuka data dan cabang yang dipilih Owner, dan bisa dicabut kapan saja.</p>
         </DocSection>
 
+        <DocSection title="Mencoba tanpa data asli">
+          <p>
+            Minta key uji coba dulu ke Owner. Key ini berawalan luma_test_ dan hanya membuka usaha contoh, jadi kamu bebas menambah, mengubah,
+            dan menghapus data dari laptop sendiri. Alamat dan bentuk balasannya sama dengan key asli.
+          </p>
+          <ul className="flex list-disc flex-col gap-1 pl-5">
+            <li>Pembayaran QRIS, VA, dan e-wallet hanya simulasi. Pesanan berstatus pending, lalu lunas saat kamu memanggil check-payment.</li>
+            <li>Croissant sengaja hanya punya stok 2, untuk mencoba penolakan stok kurang.</li>
+            <li>Konten AI dan posting ke sosial media tidak jalan di usaha contoh.</li>
+            <li>Owner bisa mengembalikan data contoh kapan saja lewat Reset Data Contoh di Profil. ID datanya ikut berubah.</li>
+          </ul>
+          <p>
+            Kalau aplikasinya sudah siap, ganti dengan key asli yang berawalan luma_api_. ID produk, cabang, dan data lain berbeda, jadi ambil
+            dari API, jangan ditulis tetap di kode.
+          </p>
+        </DocSection>
+
         <DocSection title="Membaca daftar">
           <p>
             Semua daftar dibagi per halaman dengan page dan limit (maksimal 100). Banyak daftar juga menerima search, sort, order, dan filter

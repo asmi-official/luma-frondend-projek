@@ -9,6 +9,7 @@ import { FormErrorMessage } from '../../global/FormDrawer'
 import { FormSection } from '../../global/FormSection'
 import ApiKeyItem from './ApiKeyItem'
 import CreateApiKeyDialog from './CreateApiKeyDialog'
+import ResetSandbox from './ResetSandbox'
 
 /** x-api-keys for apps outside Luma. Only for the Owner: the backend refuses everyone else */
 export default function ApiIntegrationSection() {
@@ -63,6 +64,8 @@ export default function ApiIntegrationSection() {
           ))}
         </ul>
       )}
+
+      {data?.keys.some((key) => key.access.test) && <ResetSandbox />}
 
       {isCreating && data && <CreateApiKeyDialog modules={data.modules} onClose={() => setIsCreating(false)} />}
 

@@ -15,6 +15,18 @@ import SegmentedChoice from './SegmentedChoice'
 const NAME_MAX_LENGTH = 60
 const FORM_ID = 'create-api-key'
 
+type KeyKind = 'test' | 'live'
+
+const KIND_OPTIONS: { value: KeyKind; label: string }[] = [
+  { value: 'test', label: 'Uji coba' },
+  { value: 'live', label: 'Data asli' },
+]
+
+const KIND_HINTS: Record<KeyKind, string> = {
+  test: 'Hanya membuka usaha contoh, jadi developer bebas mencoba. Pembayarannya simulasi.',
+  live: 'Membuka data usahamu yang sebenarnya. Berikan kalau aplikasinya sudah siap dipakai.',
+}
+
 const EXPIRY_OPTIONS = [
   { value: '30', label: '30 hari' },
   { value: '90', label: '90 hari' },
@@ -36,13 +48,15 @@ const buttonSx = {
 /** Mount it when it opens, so a finished key is never still there the next time */
 export default function CreateApiKeyDialog({ modules, onClose }: { modules: ApiModule[]; onClose: () => void }) {
   const [name, setName] = useState('')
+  const [kind, setKind] = useState<KeyKind>('test')
   const [access, setAccess] = useState<Record<string, ApiAccessLevel>>({})
   const [branchIds, setBranchIds] = useState<string[] | null>(null)
   const [expiry, setExpiry] = useState('365')
   const create = useCreateApiKey()
   const key = create.data?.key
 
-  const isComplete = name.trim() !== '' && Object.keys(access).length > 0 && branchIds?.length !== 0
+  const isTest = kind === 'test'
+  const isComplete = name.trim() !== '' && Object.keys(access).length > 0 && (isTest || branchIds?.length !== 0)
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -50,8 +64,9 @@ export default function CreateApiKeyDialog({ modules, onClose }: { modules: ApiM
     create.mutate({
       name: name.trim(),
       modules: access,
-      branch_ids: branchIds,
+      branch_ids: isTest ? null : branchIds,
       expires_in_days: expiry === 'never' ? null : Number(expiry),
+      test: isTest,
     })
   }
 
@@ -97,15 +112,23 @@ export default function CreateApiKeyDialog({ modules, onClose }: { modules: ApiM
             />
           </div>
           <div className="flex flex-col gap-2">
+            <FieldLabel required hint={KIND_HINTS[kind]}>
+              Jenis Key
+            </FieldLabel>
+            <SegmentedChoice label="Jenis key" options={KIND_OPTIONS} value={kind} onChange={setKind} />
+          </div>
+          <div className="flex flex-col gap-2">
             <FieldLabel required hint="Buka seperlunya saja. Yang tidak dibuka tidak bisa dibaca aplikasi itu.">
               Data yang Dibuka
             </FieldLabel>
             <ModuleAccessPicker modules={modules} value={access} onChange={setAccess} />
           </div>
-          <div className="flex flex-col gap-2">
-            <FieldLabel required>Cabang</FieldLabel>
-            <BranchAccessPicker value={branchIds} onChange={setBranchIds} />
-          </div>
+          {!isTest && (
+            <div className="flex flex-col gap-2">
+              <FieldLabel required>Cabang</FieldLabel>
+              <BranchAccessPicker value={branchIds} onChange={setBranchIds} />
+            </div>
+          )}
           <div className="flex flex-col gap-2">
             <FieldLabel required>Masa Berlaku</FieldLabel>
             <SegmentedChoice label="Masa berlaku" options={EXPIRY_OPTIONS} value={expiry} onChange={setExpiry} />
