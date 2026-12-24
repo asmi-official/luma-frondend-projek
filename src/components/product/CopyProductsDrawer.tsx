@@ -27,13 +27,13 @@ const SCOPE_OPTIONS = [
 ]
 
 const EXISTING_OPTIONS = [
-  { value: 'update' as const, title: 'Perbarui', description: 'Nama, foto, kategori, dan harga disamakan. Stok tetap' },
+  { value: 'update' as const, title: 'Perbarui', description: 'Nama, foto, dan kategori disamakan. Stok tetap' },
   { value: 'skip' as const, title: 'Lewati', description: 'Hanya produk baru yang masuk' },
 ]
 
-const STOCK_OPTIONS = [
-  { value: 'zero' as const, title: 'Mulai dari 0', description: 'Isi stoknya nanti di cabang tujuan' },
-  { value: 'same' as const, title: 'Sama seperti di sini', description: 'Angka stok ikut disalin' },
+const PRICE_OPTIONS = [
+  { value: 'keep' as const, title: 'Harga cabang tetap', description: 'Untuk harga yang beda tiap wilayah' },
+  { value: 'same' as const, title: 'Samakan harga', description: 'Ikut harga di cabang ini' },
 ]
 
 /** e.g. "Ke 3 cabang: 12 produk baru, 5 diperbarui, 1 dilewati." */
@@ -54,7 +54,7 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
   const [products, setProducts] = useState<PromoProduct[]>(target.product ? [toPromoProduct(target.product)] : [])
   const [companyIds, setCompanyIds] = useState<string[]>(otherBranches.length === 1 ? [otherBranches[0].id] : [])
   const [existing, setExisting] = useState<'update' | 'skip'>('update')
-  const [stock, setStock] = useState<'zero' | 'same'>('zero')
+  const [price, setPrice] = useState<'keep' | 'same'>('keep')
   const [isPicking, setIsPicking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const copyProducts = useCopyProducts()
@@ -76,7 +76,7 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
         company_ids: companyIds,
         product_ids: scope === 'picked' ? products.map((product) => product.id) : undefined,
         update_existing: existing === 'update',
-        copy_stock: stock === 'same',
+        update_price: existing === 'update' && price === 'same',
       },
       { onSuccess: (results) => onCopied(summarize(results)), onError: (failure) => setError(getApiErrorMessage(failure)) },
     )
@@ -111,14 +111,16 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
           <RadioCards options={EXISTING_OPTIONS} value={existing} onChange={setExisting} />
         </div>
 
-        <div className="flex w-full flex-col gap-2">
-          <FieldLabel>Stok produk baru</FieldLabel>
-          <RadioCards options={STOCK_OPTIONS} value={stock} onChange={setStock} />
-        </div>
+        {existing === 'update' && (
+          <div className="flex w-full flex-col gap-2">
+            <FieldLabel>Harga produk yang sudah ada</FieldLabel>
+            <RadioCards options={PRICE_OPTIONS} value={price} onChange={setPrice} />
+          </div>
+        )}
 
         <p className="w-full rounded-lg bg-[#f7f8fc] px-4 py-3 text-xs leading-[1.6] text-[#6a7789]">
-          Promo tidak ikut tersalin. Produk hasil salin tetap dikenali walau namanya sudah diganti di cabang tujuan, jadi
-          menyalin lagi tidak membuatnya dobel.
+          Produk yang baru di cabang tujuan tersalin lengkap dengan harga dan stoknya. Promo tidak ikut. Menyalin lagi
+          tidak membuat produk dobel, walau namanya sudah diganti di sana.
         </p>
       </FormDrawer>
 

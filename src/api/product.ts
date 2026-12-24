@@ -190,10 +190,10 @@ export type CopyProductsPayload = {
   company_ids: string[]
   /** Left out: every product of the source branch */
   product_ids?: string[]
-  /** true: products the branch already has get the source's name, photo, category and prices; else they are skipped */
+  /** true: products the branch already has get the source's name, photo and category; else they are skipped */
   update_existing: boolean
-  /** For new products only; false: stock starts at 0 in the target branches */
-  copy_stock: boolean
+  /** true: the prices of those products follow the source too. Their stock never changes. */
+  update_price: boolean
 }
 
 /** Per target branch */
