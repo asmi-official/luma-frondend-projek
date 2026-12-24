@@ -25,6 +25,10 @@ export type TransactionPayload = {
   method: KasirPaymentMethod
   /** What the cashier sees; the API refuses the sale when its own total differs */
   total: number
+  /** Tunai only; null = exact money */
+  cash_received: number | null
+  /** The cashier's open shift, so the sale counts in its cash report */
+  shift_id: string
   items: { product_id: string; quantity: number }[]
 }
 
@@ -52,6 +56,12 @@ async function getTransaction(id: string) {
 /** Closes an unpaid QR; the sale is still "paid" when the customer was just in time */
 export async function cancelPayment(id: string) {
   const { data } = await api.post<Response<ApiTransaction>>(`/transactions/${id}/cancel-payment`, undefined, { timeout: PAYMENT_TIMEOUT_MS })
+  return toTransaction(data.data)
+}
+
+/** Cancels a paid sale: the stock comes back and the sale no longer counts. The money is given back by hand. */
+export async function refundTransaction({ id, reason }: { id: string; reason: string }) {
+  const { data } = await api.post<Response<ApiTransaction>>(`/transactions/${id}/refund`, { reason })
   return toTransaction(data.data)
 }
 

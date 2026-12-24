@@ -52,6 +52,7 @@ export const ENDPOINT_GROUPS: EndpointGroup[] = [
       { method: 'POST', path: '/transactions', description: 'Buat pesanan (lihat contoh di atas)' },
       { method: 'POST', path: '/transactions/:id/check-payment', description: 'Cek status pembayaran QRIS, VA, atau e-wallet' },
       { method: 'POST', path: '/transactions/:id/cancel-payment', description: 'Batalkan pembayaran yang belum lunas' },
+      { method: 'POST', path: '/transactions/:id/refund', description: 'Batalkan transaksi lunas dengan reason; stok kembali, uangnya dikembalikan sendiri ke pelanggan' },
     ],
   },
   {

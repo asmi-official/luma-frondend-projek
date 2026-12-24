@@ -11,6 +11,7 @@ import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import {
   CABANG_SERVER_FIELD_MAP,
   EMPTY_CABANG_FORM_VALUES,
+  parseTaxRate,
   type CabangFormValues,
 } from "./types";
 
@@ -60,6 +61,7 @@ export default function CreateCabang() {
         phone: values.telepon.trim(),
         open_time: values.jamBuka,
         close_time: values.jamTutup,
+        tax_rate: parseTaxRate(values.pajak),
         manager: values.managerAccess
           ? {
               username: (values.username ?? "").trim(),

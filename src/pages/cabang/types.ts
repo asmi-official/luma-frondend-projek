@@ -6,6 +6,8 @@ export type CabangFormValues = {
   jamBuka: string;
   /** "HH:mm" */
   jamTutup: string;
+  /** Percent as typed, e.g. "11" or "2,5"; empty = no tax */
+  pajak: string;
   /** Branch manager account (branches only; the head office is managed by the owner) */
   managerAccess: boolean;
   username: string;
@@ -24,6 +26,7 @@ export const CABANG_SERVER_FIELD_MAP: Record<string, keyof CabangFormValues> = {
   phone: "telepon",
   open_time: "jamBuka",
   close_time: "jamTutup",
+  tax_rate: "pajak",
   "manager.username": "username",
   "manager.full_name": "namaPengguna",
   "manager.email": "email",
@@ -38,6 +41,7 @@ export const EMPTY_CABANG_FORM_VALUES: CabangFormValues = {
   telepon: "",
   jamBuka: "",
   jamTutup: "",
+  pajak: "",
   managerAccess: false,
   username: "",
   namaPengguna: "",
@@ -46,3 +50,15 @@ export const EMPTY_CABANG_FORM_VALUES: CabangFormValues = {
   managerRole: "",
   password: "",
 };
+
+/** "2,5" -> 2.5; empty -> 0; NaN when it is not a percentage the API takes */
+export function parseTaxRate(text: string) {
+  const value = text.trim().replace(",", ".");
+  if (!/^(\d{1,3}(\.\d{1,2})?)?$/.test(value) || Number(value) > 100) return NaN;
+  return Number(value);
+}
+
+/** "11.00" -> "11", "2.50" -> "2,5", "0.00" -> "" */
+export const formatTaxRateInput = (rate: string) => (Number(rate) ? String(Number(rate)).replace(".", ",") : "");
+
+export const TAX_RATE_ERROR = "Pajak harus angka 0 sampai 100, paling banyak 2 angka di belakang koma";

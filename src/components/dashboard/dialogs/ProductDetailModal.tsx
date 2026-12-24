@@ -26,7 +26,7 @@ export function ProductDetailModal({ product, scope, onClose }: ProductDetailMod
   const growth = product.growth_percent
   const isUp = growth !== null && growth >= 0
   const stats = [
-    { label: 'Total Penjualan', value: formatRupiahWithPrefix(product.revenue), note: 'sebelum PPN' },
+    { label: 'Total Penjualan', value: formatRupiahWithPrefix(product.revenue), note: 'sebelum pajak' },
     { label: 'Jumlah Terjual', value: formatNumber(product.sold), note: periodPhrase(scope.period) },
     {
       label: 'Pertumbuhan',

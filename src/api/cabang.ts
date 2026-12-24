@@ -26,6 +26,8 @@ export type Cabang = {
   open_time: string | null
   /** "HH:mm:ss" */
   close_time: string | null
+  /** Percent added to every sale, e.g. "11.00"; "0.00" = no tax */
+  tax_rate: string
   user_id: string
   owner_id: string | null
   /** The owner's head-office company */
@@ -110,6 +112,8 @@ export type CreateCabangPayload = {
   /** "HH:mm" or "HH:mm:ss" */
   open_time: string
   close_time: string
+  /** Percent, 0 to 100 */
+  tax_rate?: number
   manager?: CabangManagerPayload | null
 }
 

@@ -14,9 +14,13 @@ import { KasirMobileCart } from '../../components/kasir/KasirMobileCart'
 import { KasirPaymentSuccessModal } from '../../components/kasir/KasirPaymentSuccessModal'
 import { KasirProductGrid } from '../../components/kasir/KasirProductGrid'
 import { KasirQrisModal } from '../../components/kasir/KasirQrisModal'
+import { KasirClosedBanner, KasirShiftActions } from '../../components/kasir/KasirShiftStatus'
 import { KasirStatusBar } from '../../components/kasir/KasirStatusBar'
 import { useKasirCart } from '../../components/kasir/useKasirCart'
 import { useKasirCheckout } from '../../components/kasir/useKasirCheckout'
+import { useKasirShift } from '../../components/kasir/useKasirShift'
+import CloseShiftDialog from '../../components/tutup-kasir/CloseShiftDialog'
+import OpenShiftDialog from '../../components/tutup-kasir/OpenShiftDialog'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { toIsoDate } from '../../utils/period'
 import { getProductPromos } from './types'
@@ -37,9 +41,9 @@ function KasirContent({ branch }: { branch: Cabang }) {
   const debouncedSearch = useDebouncedValue(search.trim())
   const { data: activePromos } = useActivePromos(branch.id)
   const promos = useMemo(() => getProductPromos(activePromos?.data ?? []), [activePromos])
-  const cart = useKasirCart(promos)
-
-  const checkout = useKasirCheckout(cart, branch.id)
+  const cart = useKasirCart(promos, Number(branch.tax_rate))
+  const shift = useKasirShift(branch.id)
+  const checkout = useKasirCheckout(cart, branch.id, shift.current?.id)
   const today = toIsoDate(new Date())
   const { data: todaySales } = useQuery(
     transactionsOptions({
@@ -67,17 +71,7 @@ function KasirContent({ branch }: { branch: Cabang }) {
 
   const products = productsQuery.data?.pages.flatMap((page) => page.data) ?? []
 
-  const cartPanel = (
-    <KasirCart
-      cart={cart}
-      paymentMethod={checkout.paymentMethod}
-      paymentMethods={checkout.paymentMethods}
-      onPaymentMethodChange={checkout.setPaymentMethod}
-      onPay={checkout.pay}
-      isPaying={checkout.isPaying}
-      error={checkout.error}
-    />
-  )
+  const cartPanel = <KasirCart branch={branch} cart={cart} checkout={checkout} shift={shift} />
 
   return (
     <>
@@ -86,7 +80,10 @@ function KasirContent({ branch }: { branch: Cabang }) {
           <div className="min-h-0 flex-1 overflow-y-auto">
             {/* Extra bottom space below xl so the cart bar never covers the last products */}
             <div className="flex w-full flex-col gap-4 px-4 pt-4 pb-24 sm:px-7 sm:pt-6 xl:pb-6">
-              <PageHeader title="Kasir" description="Katalog produk untuk transaksi hari ini" />
+              <PageHeader title="Kasir" description="Katalog produk untuk transaksi hari ini">
+                <KasirShiftActions shift={shift} />
+              </PageHeader>
+              <KasirClosedBanner shift={shift} />
 
               <div className="flex w-full flex-col gap-3">
                 <ToolbarSearch value={search} onChange={setSearch} placeholder="Cari Produk..." />
@@ -120,6 +117,8 @@ function KasirContent({ branch }: { branch: Cabang }) {
 
       <KasirMobileCart cart={cart}>{cartPanel}</KasirMobileCart>
 
+      {shift.isOpening && <OpenShiftDialog branch={branch} onClose={shift.closeDialogs} />}
+      {shift.closing && <CloseShiftDialog shift={shift.closing} onClose={shift.closeDialogs} />}
       {checkout.pendingQris && (
         <KasirQrisModal
           key={checkout.pendingQris.transaction.id}

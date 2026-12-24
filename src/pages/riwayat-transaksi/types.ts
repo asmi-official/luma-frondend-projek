@@ -49,11 +49,16 @@ export type Transaction = {
   subtotal: number
   /** Taken off by promos, already out of the subtotal */
   discount: number
+  /** Percent at the time of the sale */
+  taxRate: number
   tax: number
   total: number
+  /** Tunai only; null when the cashier did not fill it in */
+  cashReceived: number | null
   status: TransactionStatus
   /** Why it was cancelled or refunded, or what still needs attention on a paid sale */
   statusNote: string | null
+  refund: { date: string; by: string } | null
   proof: PaymentProof | null
   /** Paid through Midtrans Sandbox: no real money, and not counted as a sale */
   isTest: boolean
@@ -70,8 +75,12 @@ export type ApiTransaction = {
   status_note: string | null
   subtotal: string
   discount: string
+  tax_rate: string
   tax: string
   total: string
+  cash_received: string | null
+  refunded_at: string | null
+  refunder: { full_name: string } | null
   paid_at: string | null
   created_at: string
   payment_proof: PaymentProof | null
@@ -95,10 +104,13 @@ export const toTransaction = (row: ApiTransaction): Transaction => ({
   lines: row.items.map((item) => ({ id: item.id, name: item.product_name, quantity: item.quantity, unitPrice: Number(item.price) })),
   subtotal: Number(row.subtotal),
   discount: Number(row.discount),
+  taxRate: Number(row.tax_rate),
   tax: Number(row.tax),
   total: Number(row.total),
+  cashReceived: row.cash_received === null ? null : Number(row.cash_received),
   status: row.status,
   statusNote: row.status_note,
+  refund: row.refunded_at ? { date: row.refunded_at, by: row.refunder?.full_name ?? '-' } : null,
   proof: row.payment_proof,
   isTest: row.is_test,
 })
@@ -115,8 +127,10 @@ export function toReceiptPrintData(transaction: Transaction): ReceiptPrintData {
     methodLabel: PAYMENT_METHOD_LABELS[transaction.method],
     lines: transaction.lines,
     subtotal: transaction.subtotal,
+    taxRate: transaction.taxRate,
     tax: transaction.tax,
     total: transaction.total,
+    cashReceived: transaction.cashReceived,
     meta: [transaction.branch, `Kasir: ${transaction.cashier}`, ...(transaction.isTest ? ['TRANSAKSI TES'] : [])],
   }
 }

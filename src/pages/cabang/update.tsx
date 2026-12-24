@@ -11,6 +11,8 @@ import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import {
   CABANG_SERVER_FIELD_MAP,
   EMPTY_CABANG_FORM_VALUES,
+  formatTaxRateInput,
+  parseTaxRate,
   type CabangFormValues,
 } from "./types";
 
@@ -49,6 +51,7 @@ export default function UpdateCabang() {
       // The API returns "HH:mm:ss"; the time picker works with "HH:mm"
       jamBuka: branch.open_time?.slice(0, 5) ?? "",
       jamTutup: branch.close_time?.slice(0, 5) ?? "",
+      pajak: formatTaxRateInput(branch.tax_rate),
       managerAccess: Boolean(branch.manager),
       username: branch.manager?.username ?? "",
       namaPengguna: branch.manager?.full_name ?? "",
@@ -106,6 +109,7 @@ export default function UpdateCabang() {
         phone: values.telepon.trim(),
         open_time: values.jamBuka,
         close_time: values.jamTutup,
+        tax_rate: parseTaxRate(values.pajak),
         ...(sendManager && {
           manager: {
             username: text(values.username),

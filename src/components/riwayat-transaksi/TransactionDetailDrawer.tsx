@@ -1,14 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CircleAlert, Printer, Receipt, RefreshCw, ShieldCheck } from 'lucide-react'
+import { CircleAlert, Printer, Receipt, RefreshCw } from 'lucide-react'
 import { checkPayment, TRANSACTIONS_QUERY_KEY } from '../../api/transaction'
 import { PRODUCTS_QUERY_KEY } from '../../api/product'
 import { getApiErrorMessage } from '../../lib/apiError'
-import { PAYMENT_METHOD_LABELS, VA_BANK_LABELS } from '../../pages/kasir/types'
-import { countItems, toReceiptPrintData, type PaymentProof, type Transaction } from '../../pages/riwayat-transaksi/types'
+import { PAYMENT_METHOD_LABELS } from '../../pages/kasir/types'
+import { countItems, toReceiptPrintData, type Transaction } from '../../pages/riwayat-transaksi/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { printReceipt } from '../../utils/printReceipt'
 import DrawerPanel from '../global/DrawerPanel'
 import ProductThumbnail from '../global/ProductThumbnail'
+import { OrderTotals } from '../kasir/OrderTotals'
+import { PaymentProofCard } from './PaymentProofCard'
+import { RefundTransaction } from './RefundTransaction'
 import { PaymentMethodChip, TransactionStatusBadge } from './TransactionParts'
 import { VaDetails } from './VaDetails'
 
@@ -18,7 +21,7 @@ const formatDateTime = (iso: string) =>
 type TransactionDetailDrawerProps = {
   transaction: Transaction | null
   onClose: () => void
-  /** The payment was checked again */
+  /** The payment was checked again, or the sale was cancelled */
   onUpdated: (transaction: Transaction) => void
 }
 
@@ -96,7 +99,7 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
                 {checkError ??
                   (isPending
                     ? 'Uangnya belum diterima Midtrans. Statusnya diperbarui otomatis setelah pelanggan membayar atau batas waktunya habis.'
-                    : `${transaction.statusNote}.${isVoid ? ' Nominalnya tidak dihitung dalam total penjualan.' : ' Cek stoknya di menu Produk.'}`)}
+                    : `${transaction.refund ? `Dibatalkan ${transaction.refund.by}, ${formatDateTime(transaction.refund.date)}. Alasan: ` : ''}${transaction.statusNote}.${isVoid ? ' Nominalnya tidak dihitung dalam total penjualan.' : ' Cek stoknya di menu Produk.'}`)}
               </span>
             </div>
           )}
@@ -155,69 +158,26 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
           </section>
 
           <section className="flex flex-col gap-3 rounded-xl border border-[#ebedf1] p-4 text-sm leading-[1.4]">
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[#8f99a7]">Subtotal</span>
-                <span className="text-[#20242d]">{formatRupiahWithPrefix(transaction.subtotal)}</span>
-              </div>
-              {transaction.discount > 0 && (
-                <div className="flex items-center justify-between text-[#149042]">
-                  <span>Hemat dari promo</span>
-                  <span>{formatRupiahWithPrefix(transaction.discount)}</span>
-                </div>
-              )}
-              <div className="flex items-center justify-between">
-                <span className="text-[#8f99a7]">PPN 10%</span>
-                <span className="text-[#20242d]">{formatRupiahWithPrefix(transaction.tax)}</span>
-              </div>
-            </div>
-            <div className="flex items-center justify-between border-t border-dashed border-[#e4e6ed] pt-3 text-base font-semibold">
-              <span className="text-[#20242d]">Total</span>
-              <span className={isVoid ? 'text-[#8f99a7] line-through' : 'text-[#4e5bd6]'}>{formatRupiahWithPrefix(transaction.total)}</span>
-            </div>
+            <OrderTotals
+              subtotal={transaction.subtotal}
+              discount={transaction.discount}
+              taxRate={transaction.taxRate}
+              tax={transaction.tax}
+              total={transaction.total}
+              isVoid={isVoid}
+            />
             <p className="text-xs text-[#8f99a7]">
               {isPaid ? 'Dibayar dengan' : 'Metode'} {PAYMENT_METHOD_LABELS[transaction.method]}
               {transaction.isTest && ' (tes di Midtrans Sandbox, tidak dihitung sebagai penjualan)'}
+              {transaction.cashReceived !== null &&
+                `. Diterima ${formatRupiahWithPrefix(transaction.cashReceived)}, kembalian ${formatRupiahWithPrefix(transaction.cashReceived - transaction.total)}`}
             </p>
           </section>
 
           {isPaid && transaction.proof && <PaymentProofCard proof={transaction.proof} />}
+          {isPaid && <RefundTransaction key={transaction.id} transaction={transaction} onRefunded={onUpdated} />}
         </div>
       )}
     </DrawerPanel>
-  )
-}
-
-/** Proof from Midtrans that the money arrived, to match with the Midtrans dashboard */
-function PaymentProofCard({ proof }: { proof: PaymentProof }) {
-  const rows = [
-    { label: 'ID transaksi Midtrans', value: proof.transaction_id },
-    { label: 'No. referensi', value: proof.reference_id },
-    { label: 'Bank', value: proof.bank && VA_BANK_LABELS[proof.bank] },
-    { label: 'Kode perusahaan', value: proof.biller_code },
-    { label: proof.biller_code ? 'Kode bayar' : 'Nomor VA', value: proof.va_number },
-    { label: 'Dibayar lewat', value: proof.issuer?.toUpperCase() },
-    { label: 'Nominal diterima', value: proof.gross_amount && formatRupiahWithPrefix(Number(proof.gross_amount)) },
-    { label: 'Waktu lunas', value: proof.settlement_time && `${proof.settlement_time} WIB` },
-    { label: 'Status', value: proof.transaction_status },
-  ]
-  return (
-    <section className="flex flex-col gap-3 rounded-xl border border-[#c8e9d4] bg-[#f4fbf7] p-4 text-xs leading-[1.4]">
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-[#20242d]">
-        <ShieldCheck size={16} className="text-[#149042]" />
-        Bukti Pembayaran Midtrans
-      </h3>
-      <dl className="flex flex-col gap-2">
-        {rows.map(
-          ({ label, value }) =>
-            value && (
-              <div key={label} className="flex items-start justify-between gap-4">
-                <dt className="shrink-0 text-[#6a7789]">{label}</dt>
-                <dd className="text-right font-medium break-all text-[#20242d]">{value}</dd>
-              </div>
-            ),
-        )}
-      </dl>
-    </section>
   )
 }

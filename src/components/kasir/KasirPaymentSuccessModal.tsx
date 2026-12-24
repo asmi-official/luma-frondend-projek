@@ -16,6 +16,12 @@ export function KasirPaymentSuccessModal({ receipt, onClose }: KasirPaymentSucce
     { label: 'No. Transaksi', value: receipt.number },
     { label: 'Metode Bayar', value: PAYMENT_METHOD_LABELS[receipt.method] },
     { label: 'Total Bayar', value: formatRupiahWithPrefix(receipt.total), highlight: true },
+    ...(receipt.cashReceived === null
+      ? []
+      : [
+          { label: 'Uang Diterima', value: formatRupiahWithPrefix(receipt.cashReceived) },
+          { label: 'Kembalian', value: formatRupiahWithPrefix(receipt.cashReceived - receipt.total), highlight: true },
+        ]),
   ]
 
   return (
@@ -33,7 +39,7 @@ export function KasirPaymentSuccessModal({ receipt, onClose }: KasirPaymentSucce
           {rows.map((row) => (
             <div key={row.label} className="flex items-center justify-between gap-3">
               <span className="shrink-0 text-[#8f99a7]">{row.label}</span>
-              <span className={`text-right text-[13px] font-semibold whitespace-nowrap ${row.highlight ? 'text-[#4e5bd6]' : 'text-[#20242d]'}`}>{row.value}</span>
+              <span className={`min-w-0 text-right text-[13px] font-semibold break-all ${row.highlight ? 'text-[#4e5bd6]' : 'text-[#20242d]'}`}>{row.value}</span>
             </div>
           ))}
         </div>

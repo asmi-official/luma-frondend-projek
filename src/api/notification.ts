@@ -8,6 +8,8 @@ const POLL_INTERVAL_MS = 30_000
 export type NotificationType =
   | 'PAYMENT_SUCCESS'
   | 'PAYMENT_STOCK_SHORT'
+  | 'TRANSACTION_REFUNDED'
+  | 'SHIFT_DIFFERENCE'
   | 'STOCK_LOW'
   | 'STOCK_EMPTY'
   | 'PROMO_ENDING'
