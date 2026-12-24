@@ -1,9 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { getPaymentMethods, PAYMENT_METHODS_QUERY_KEY } from '../../api/paymentMethod'
 import { getProductDetail, PRODUCTS_QUERY_KEY, updateProductStock } from '../../api/product'
 import { getApiErrorMessage } from '../../lib/apiError'
-import type { KasirReceipt, PaymentMethod } from '../../pages/kasir/types'
+import { getActiveMethods, PAYMENT_METHOD_LABELS, type KasirReceipt, type PaymentMethod } from '../../pages/kasir/types'
 import type { KasirCartState } from './useKasirCart'
+import { KASIR_PAYMENT_METHODS_QUERY, useKasirPaymentMethods } from './useKasirPaymentMethods'
 
 /** e.g. TRX-20261223-4821 */
 function createTransactionNo(date: Date) {
@@ -12,7 +14,8 @@ function createTransactionNo(date: Date) {
 }
 
 /**
- * Paying for the cart: Tunai finishes right away, QRIS first shows the QR to scan, Kartu first asks for the card details.
+ * Paying for the cart: Tunai finishes right away, QRIS first shows the QR to scan.
+ * Only methods that are on in the Metode Pembayaran menu can be used.
  *
  * On payment the sold quantities are taken off each product's stock through the product API
  * (PUT /products/:id with only `stock`), after checking the current stock on the server.
@@ -21,12 +24,25 @@ function createTransactionNo(date: Date) {
  */
 export function useKasirCheckout(cart: KasirCartState, onPaid: (receipt: KasirReceipt) => void) {
   const queryClient = useQueryClient()
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash')
-  /** The QRIS / card step that is open, if any */
-  const [openStep, setOpenStep] = useState<Exclude<PaymentMethod, 'cash'> | null>(null)
+  const paymentMethods = useKasirPaymentMethods()
+  const [pickedMethod, setPickedMethod] = useState<PaymentMethod>('cash')
+  const [isQrisOpen, setIsQrisOpen] = useState(false)
   const [receipt, setReceipt] = useState<KasirReceipt | null>(null)
   const [isPaying, setIsPaying] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const activeMethods = paymentMethods.activeMethods ?? []
+  /** The picked method, or the one that is on when the picked one is off */
+  const paymentMethod = activeMethods.includes(pickedMethod) ? pickedMethod : (activeMethods[0] ?? null)
+
+  /** Re-read like the stock: the owner may have switched the method off on another device */
+  const isMethodActive = async (method: PaymentMethod) => {
+    const latest = await queryClient.fetchQuery({
+      queryKey: [...PAYMENT_METHODS_QUERY_KEY, KASIR_PAYMENT_METHODS_QUERY],
+      queryFn: () => getPaymentMethods(KASIR_PAYMENT_METHODS_QUERY),
+    })
+    return getActiveMethods(latest.data).includes(method)
+  }
 
   /** Re-reads every product, so the check uses the stock as it is now, not as it was when the catalog loaded */
   const checkStock = async () => {
@@ -40,16 +56,17 @@ export function useKasirCheckout(cart: KasirCartState, onPaid: (receipt: KasirRe
     return { latest, problems }
   }
 
-  const completePayment = async () => {
+  const completePayment = async (method: PaymentMethod) => {
     if (isPaying || cart.items.length === 0) return
     setIsPaying(true)
     setError(null)
 
     try {
-      const { latest, problems } = await checkStock()
+      const [isActive, { latest, problems }] = await Promise.all([isMethodActive(method), checkStock()])
+      if (!isActive) problems.unshift(`${PAYMENT_METHOD_LABELS[method]} sedang nonaktif`)
       if (problems.length > 0) {
         setError(`Pembayaran dibatalkan: ${problems.join(', ')}.`)
-        setOpenStep(null)
+        setIsQrisOpen(false)
         return
       }
 
@@ -59,7 +76,7 @@ export function useKasirCheckout(cart: KasirCartState, onPaid: (receipt: KasirRe
       }
     } catch (err) {
       setError(getApiErrorMessage(err, 'Pembayaran gagal diproses. Periksa koneksi lalu coba lagi.'))
-      setOpenStep(null)
+      setIsQrisOpen(false)
       // Some stock may already have changed, so the catalog is reloaded either way
       queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
       return
@@ -72,35 +89,36 @@ export function useKasirCheckout(cart: KasirCartState, onPaid: (receipt: KasirRe
     const paidAt = new Date()
     const paid: KasirReceipt = {
       transactionNo: createTransactionNo(paidAt),
-      method: paymentMethod,
+      method,
       items: cart.items,
       subtotal: cart.subtotal,
       tax: cart.tax,
       total: cart.total,
       paidAt,
     }
-    setOpenStep(null)
+    setIsQrisOpen(false)
     setReceipt(paid)
     cart.clear()
     onPaid(paid)
   }
 
   const pay = () => {
-    if (cart.items.length === 0 || isPaying) return
+    if (cart.items.length === 0 || isPaying || !paymentMethod) return
     setError(null)
-    if (paymentMethod === 'cash') void completePayment()
-    else setOpenStep(paymentMethod)
+    if (paymentMethod === 'cash') void completePayment('cash')
+    else setIsQrisOpen(true)
   }
 
   return {
     paymentMethod,
-    setPaymentMethod,
+    setPaymentMethod: setPickedMethod,
+    paymentMethods,
     pay,
-    openStep,
-    /** Back from the QRIS / card step to the order */
-    closeStep: () => setOpenStep(null),
-    /** The QRIS / card payment went through */
-    confirmStep: () => void completePayment(),
+    isQrisOpen,
+    /** Back from the QR to the order */
+    closeQris: () => setIsQrisOpen(false),
+    /** The QRIS payment went through */
+    confirmQris: () => void completePayment('qris'),
     receipt,
     closeReceipt: () => setReceipt(null),
     /** True while the stock is being checked and updated */

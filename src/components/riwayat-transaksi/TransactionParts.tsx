@@ -9,7 +9,7 @@ export function TransactionStatusBadge({ status }: { status: TransactionStatus }
   return <StatusPill tone={STATUS_TONES[status]}>{TRANSACTION_STATUS_LABELS[status]}</StatusPill>
 }
 
-/** "Tunai" / "QRIS" / "Kartu" with the same icon as the cashier's method picker */
+/** "Tunai" / "QRIS" with the same icon as the cashier's method picker */
 export function PaymentMethodChip({ method }: { method: PaymentMethod }) {
   const Icon = PAYMENT_METHOD_ICONS[method]
   return (

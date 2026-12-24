@@ -8,7 +8,6 @@ import BranchPage from '../../components/global/BranchPage'
 import FilterChips from '../../components/global/FilterChips'
 import { ToolbarSearch } from '../../components/global/ListToolbar'
 import PageHeader from '../../components/global/PageHeader'
-import { KasirCardModal } from '../../components/kasir/KasirCardModal'
 import { KasirCart } from '../../components/kasir/KasirCart'
 import { KasirMobileCart } from '../../components/kasir/KasirMobileCart'
 import { KasirPaymentSuccessModal } from '../../components/kasir/KasirPaymentSuccessModal'
@@ -86,6 +85,7 @@ function KasirContent({ branch }: { branch: Cabang }) {
     <KasirCart
       cart={cart}
       paymentMethod={checkout.paymentMethod}
+      paymentMethods={checkout.paymentMethods}
       onPaymentMethodChange={checkout.setPaymentMethod}
       onPay={checkout.pay}
       isPaying={checkout.isPaying}
@@ -134,11 +134,8 @@ function KasirContent({ branch }: { branch: Cabang }) {
 
       <KasirMobileCart cart={cart}>{cartPanel}</KasirMobileCart>
 
-      {checkout.openStep === 'qris' && (
-        <KasirQrisModal total={cart.total} onBack={checkout.closeStep} onConfirm={checkout.confirmStep} isProcessing={checkout.isPaying} />
-      )}
-      {checkout.openStep === 'card' && (
-        <KasirCardModal total={cart.total} onBack={checkout.closeStep} onConfirm={checkout.confirmStep} isProcessing={checkout.isPaying} />
+      {checkout.isQrisOpen && (
+        <KasirQrisModal total={cart.total} onBack={checkout.closeQris} onConfirm={checkout.confirmQris} isProcessing={checkout.isPaying} />
       )}
       {checkout.receipt && <KasirPaymentSuccessModal receipt={checkout.receipt} onClose={checkout.closeReceipt} />}
     </>

@@ -1,3 +1,4 @@
+import type { PaymentMethodItem } from '../../api/paymentMethod'
 import type { Product } from '../../api/product'
 import type { Promo } from '../../api/promo'
 import { calculatePromoPrice, formatPromoDiscount } from '../data-master/event-promo/format'
@@ -46,21 +47,29 @@ export function getProductPromos(promos: Promo[]): ProductPromos {
   return productPromos
 }
 
-export type PaymentMethod = 'cash' | 'qris' | 'card'
+export type PaymentMethod = 'cash' | 'qris'
 
 /** Short labels for the method picker */
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: 'Tunai',
   qris: 'QRIS',
-  card: 'Kartu',
 }
 
 /** Full labels for the success modal and the receipt */
 export const PAYMENT_METHOD_RECEIPT_LABELS: Record<PaymentMethod, string> = {
   cash: 'Tunai',
   qris: 'QRIS',
-  card: 'Kartu Debit/Kredit',
 }
+
+/** Name of each cashier method in the Metode Pembayaran menu (flex param PAYMENT_METHODS) */
+const METHOD_BY_NAME: Record<string, PaymentMethod | undefined> = { TUNAI: 'cash', QRIS: 'qris' }
+
+/** The cashier methods switched on in the menu; a method that was never added there is off */
+export const getActiveMethods = (items: Pick<PaymentMethodItem, 'active' | 'key_payment'>[]): PaymentMethod[] =>
+  items.flatMap(({ active, key_payment }) => {
+    const method = METHOD_BY_NAME[key_payment?.value_param.trim().toUpperCase()]
+    return active && method ? [method] : []
+  })
 
 /** PPN charged on top of the order's subtotal */
 export const TAX_RATE = 0.1

@@ -4,7 +4,7 @@ import { formatRupiahWithPrefix } from './currency'
 export type ReceiptPrintData = {
   transactionNo: string
   paidAt: Date
-  /** e.g. "Tunai", "Kartu Debit/Kredit" */
+  /** e.g. "Tunai", "QRIS" */
   methodLabel: string
   lines: { name: string; quantity: number; unitPrice: number }[]
   subtotal: number

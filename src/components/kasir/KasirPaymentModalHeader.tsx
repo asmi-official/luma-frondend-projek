@@ -6,7 +6,7 @@ type KasirPaymentModalHeaderProps = {
   onBack: () => void
 }
 
-/** Back button + title of the QRIS / card payment modals */
+/** Back button + title of the QRIS payment modal */
 export function KasirPaymentModalHeader({ title, description, onBack }: KasirPaymentModalHeaderProps) {
   return (
     <div className="flex items-center gap-3 border-b border-[#f0f1f5] px-4 sm:px-6 pt-6 pb-4">

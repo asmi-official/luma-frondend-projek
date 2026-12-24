@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import type { PaymentMethodItem } from '../../api/paymentMethod'
 import type { Promo, PromoItemProduct } from '../../api/promo'
-import { getProductPromos } from './types'
+import { getActiveMethods, getProductPromos } from './types'
 
 const promo = (fields: Partial<Promo>, ...products: Partial<PromoItemProduct>[]) =>
   ({ name: 'Promo', ...fields, products: products.map((product) => ({ sell_price: '20000.00', promo_discount: null, ...product })) }) as Promo
@@ -30,5 +31,19 @@ describe('getProductPromos', () => {
       promo({ discount_type: 'percentage', discount_value: '0' }, { id: 'c' }),
     ])
     expect(promos.size).toBe(0)
+  })
+})
+
+const item = (value_param: string, active: boolean) => ({ active, key_payment: { value_param } }) as PaymentMethodItem
+
+describe('getActiveMethods', () => {
+  it('gives the methods that are on in the menu', () => {
+    expect(getActiveMethods([item('Tunai', true), item('QRIS', false)])).toEqual(['cash'])
+    expect(getActiveMethods([item(' qris ', true), item('TUNAI', false)])).toEqual(['qris'])
+  })
+
+  it('ignores methods the cashier does not have, and is empty when nothing was added', () => {
+    expect(getActiveMethods([item('Virtual Account', true)])).toEqual([])
+    expect(getActiveMethods([])).toEqual([])
   })
 })
