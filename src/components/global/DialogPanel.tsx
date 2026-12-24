@@ -5,6 +5,8 @@ import ModalShell from './ModalShell'
 type DialogPanelProps = {
   open: boolean
   onClose: () => void
+  /** Only the buttons close it, not a tap outside or Escape */
+  isStatic?: boolean
   title: ReactNode
   subtitle?: ReactNode
   /** Icon or badge left of the title */
@@ -25,6 +27,7 @@ type DialogPanelProps = {
 export default function DialogPanel({
   open,
   onClose,
+  isStatic = false,
   title,
   subtitle,
   leading,
@@ -34,7 +37,7 @@ export default function DialogPanel({
   children,
 }: DialogPanelProps) {
   return (
-    <ModalShell open={open} onClose={onClose} width={width}>
+    <ModalShell open={open} onClose={isStatic ? undefined : onClose} width={width}>
       <div className="flex max-h-[calc(100vh-32px)] min-h-0 flex-col">
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#f0f1f5] px-4 pt-5 pb-4 sm:px-7 sm:pt-6 sm:pb-5">
           <div className="flex min-w-0 items-start gap-3">

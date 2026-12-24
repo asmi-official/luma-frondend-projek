@@ -27,6 +27,9 @@ import Register from "./pages/register";
 import KaryawanList from "./pages/karyawan/list";
 import AIConnect from "./pages/luma-ai/ai-connect";
 import AIChat from "./pages/luma-ai/chat";
+import LumaMcp from "./pages/luma-ai/luma-mcp";
+import ConnectAI from "./pages/hubungkan-ai";
+import { CONSENT_PATH } from "./lib/loginReturn";
 import MarketingBrief from "./pages/pemasaran/brief";
 import MarketingContent from "./pages/pemasaran/konten";
 import AssetLibrary from "./pages/pemasaran/pustaka-aset";
@@ -47,6 +50,7 @@ function App() {
       </Route>
 
       <Route element={<ProtectedRoute />}>
+        <Route path={CONSENT_PATH} element={<ConnectAI />} />
         <Route element={<MenuRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/kasir" element={<Kasir />} />
@@ -80,6 +84,7 @@ function App() {
           <Route path="/data-master/event-promo" element={<EventPromoList />} />
           <Route path="/luma-ai/ai-connect" element={<AIConnect />} />
           <Route path="/luma-ai/chat" element={<AIChat />} />
+          <Route path="/luma-ai/mcp" element={<LumaMcp />} />
           {/* The old address, for bookmarks */}
           <Route path="/luma-ai/analis" element={<Navigate to="/luma-ai/chat" replace />} />
           <Route path="/pemasaran" element={<Navigate to="/pemasaran/brief" replace />} />

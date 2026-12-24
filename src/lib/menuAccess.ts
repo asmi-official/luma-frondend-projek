@@ -10,6 +10,7 @@ export const routeByLabel: Record<string, string> = {
   'Luma AI': '/luma-ai',
   'AI Connect': '/luma-ai/ai-connect',
   'Chat AI': '/luma-ai/chat',
+  'Luma MCP': '/luma-ai/mcp',
   'Brief & Aset': '/pemasaran/brief',
   'Pustaka Aset': '/pemasaran/pustaka-aset',
   Konten: '/pemasaran/konten',

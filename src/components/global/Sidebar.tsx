@@ -1,4 +1,4 @@
-import { FolderOpen, Megaphone, MessageSquareText } from 'lucide-react'
+import { Blocks, FolderOpen, Megaphone, MessageSquareText } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useFlexParams, type FlexParam } from '../../api/flexParams'
@@ -34,6 +34,7 @@ type IconComponent = (props: { size?: number; className?: string }) => React.JSX
 
 // Luma's own icons use a 1px line; lucide's default is thicker at this size
 const LUCIDE_STROKE = 1.35
+const BlocksIcon: IconComponent = (props) => <Blocks strokeWidth={LUCIDE_STROKE} {...props} />
 const FolderOpenIcon: IconComponent = (props) => <FolderOpen strokeWidth={LUCIDE_STROKE} {...props} />
 const MegaphoneIcon: IconComponent = (props) => <Megaphone strokeWidth={LUCIDE_STROKE} {...props} />
 const MessageSquareTextIcon: IconComponent = (props) => <MessageSquareText strokeWidth={LUCIDE_STROKE} {...props} />
@@ -49,6 +50,7 @@ const iconByLabel: Record<string, IconComponent> = {
   'Luma AI': WandSparklesIcon,
   'AI Connect': PlugZapIcon,
   'Chat AI': MessageSquareTextIcon,
+  'Luma MCP': BlocksIcon,
   Pemasaran: MegaphoneIcon,
   'Brief & Aset': FileTextIcon,
   'Pustaka Aset': FolderOpenIcon,
@@ -155,7 +157,6 @@ const defaultMenuTree: {
           icon: WandSparklesIcon,
           children: [
             { id: 'ai-connect', label: 'AI Connect', to: '/luma-ai/ai-connect', icon: PlugZapIcon, children: [] },
-            { id: 'ai-chat', label: 'Chat AI', to: '/luma-ai/chat', icon: MessageSquareTextIcon, children: [] },
           ],
         },
         { id: 'report', label: 'Laporan', to: '/laporan', icon: ChartColumnIncreasingIcon, children: [] },
@@ -256,15 +257,18 @@ function buildMenuTree(flexParams: FlexParam[]) {
   return { standaloneItems, groups: nestMarketingInBusiness(groups) }
 }
 
-// Chat AI is not a menu row in the database yet: it is added under "Luma AI" for the Owner only (the server
-// refuses anyone else), and left out for other roles even when the default tree has it.
-const CHAT_MENU: MenuNode = { id: 'ai-chat', label: 'Chat AI', to: '/luma-ai/chat', icon: MessageSquareTextIcon, children: [] }
+// These are not menu rows in the database: they are added under "Luma AI" for the Owner only (the server
+// refuses anyone else), and left out for other roles even when the database has them.
+const OWNER_AI_MENUS: MenuNode[] = [
+  { id: 'ai-chat', label: 'Chat AI', to: '/luma-ai/chat', icon: MessageSquareTextIcon, children: [] },
+  { id: 'luma-mcp', label: 'Luma MCP', to: '/luma-ai/mcp', icon: BlocksIcon, children: [] },
+]
 
-function withChatMenu(tree: typeof defaultMenuTree, isOwner: boolean): typeof defaultMenuTree {
+function withOwnerMenus(tree: typeof defaultMenuTree, isOwner: boolean): typeof defaultMenuTree {
   const fix = (items: MenuNode[]): MenuNode[] =>
     items.map((item) => {
-      const children = item.children.filter((child) => child.label !== CHAT_MENU.label)
-      if (item.label === 'Luma AI' && isOwner) children.push(CHAT_MENU)
+      const children = item.children.filter((child) => !OWNER_AI_MENUS.some(({ label }) => label === child.label))
+      if (item.label === 'Luma AI' && isOwner) children.push(...OWNER_AI_MENUS)
       return { ...item, children: fix(children) }
     })
   return { standaloneItems: fix(tree.standaloneItems), groups: tree.groups.map((group) => ({ ...group, items: fix(group.items) })) }
@@ -397,7 +401,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     limit: 100,
   })
 
-  const menuTree = withChatMenu(data?.data?.length ? buildMenuTree(data.data) : defaultMenuTree, isOwner)
+  const menuTree = withOwnerMenus(data?.data?.length ? buildMenuTree(data.data) : defaultMenuTree, isOwner)
   // Until the profile is loaded only the menus open to everyone are shown, so none appears and then disappears
   const { standaloneItems, groups } = filterByAccess(menuTree, isAccessLoading ? [] : menus)
   const topItems = standaloneItems.filter((item) => item.label !== 'Bantuan & Feedback')

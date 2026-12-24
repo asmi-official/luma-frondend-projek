@@ -4,11 +4,12 @@ import Button from "@mui/material/Button";
 import { useMutation } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../api/auth";
 import AuthLayout from "../components/auth/AuthLayout";
 import AuthTextField from "../components/auth/AuthTextField";
 import { setAuthTokens } from "../lib/authToken";
+import { pageAfterLogin } from "../lib/loginReturn";
 
 type LoginFormValues = {
   email: string;
@@ -21,6 +22,7 @@ type ServerErrorResponse = {
 
 export default function Login() {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const { control, handleSubmit, setError } = useForm<LoginFormValues>({
     defaultValues: { email: "", password: "" },
   });
@@ -29,7 +31,7 @@ export default function Login() {
     mutationFn: loginUser,
     onSuccess: (response) => {
       setAuthTokens(response.data.access_token, response.data.refresh_token);
-      navigate("/dashboard");
+      navigate(pageAfterLogin(search));
     },
     onError: (error) => {
       if (!isAxiosError(error)) return;
