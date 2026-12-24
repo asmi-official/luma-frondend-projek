@@ -9,24 +9,17 @@ import type { PromoProduct } from '../../../pages/data-master/event-promo/types'
 import { formatRupiahWithPrefix } from '../../../utils/currency'
 import FilterDropdown from '../../global/FilterDropdown'
 import ProductThumbnail from '../../global/ProductThumbnail'
+import { toPromoProduct } from './toPromoProduct'
 
 const PAGE_SIZE = 20
-
-function toPromoProduct(product: Product): PromoProduct {
-  return {
-    id: product.id,
-    name: product.name,
-    category: product.category,
-    price: Number(product.sell_price),
-    photoUrl: product.photo_url,
-  }
-}
 
 type PromoProductPickerDrawerProps = {
   open: boolean
   /** The promo's branch: only its products can be picked */
   branchId: string | null
   selected: PromoProduct[]
+  /** Also list products that are not for sale right now */
+  includeInactive?: boolean
   onClose: () => void
   onConfirm: (selected: PromoProduct[]) => void
 }
@@ -35,6 +28,7 @@ export default function PromoProductPickerDrawer({
   open,
   branchId,
   selected,
+  includeInactive = false,
   onClose,
   onConfirm,
 }: PromoProductPickerDrawerProps) {
@@ -49,14 +43,20 @@ export default function PromoProductPickerDrawer({
       }}
     >
       {/* Drawer content mounts on open, so the draft selection always starts from the current value */}
-      <PickerContent branchId={branchId} selected={selected} onClose={onClose} onConfirm={onConfirm} />
+      <PickerContent
+        branchId={branchId}
+        selected={selected}
+        includeInactive={includeInactive}
+        onClose={onClose}
+        onConfirm={onConfirm}
+      />
     </Drawer>
   )
 }
 
 type PickerContentProps = Omit<PromoProductPickerDrawerProps, 'open'>
 
-function PickerContent({ branchId, selected, onClose, onConfirm }: PickerContentProps) {
+function PickerContent({ branchId, selected, includeInactive, onClose, onConfirm }: PickerContentProps) {
   const [draft, setDraft] = useState<PromoProduct[]>(selected)
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState<string | null>(null)
@@ -70,7 +70,7 @@ function PickerContent({ branchId, selected, onClose, onConfirm }: PickerContent
     search: search.trim() || undefined,
     filter: [
       ...(branchId ? [{ key: 'company_id' as const, operator: 'equal' as const, value: branchId }] : []),
-      { key: 'active', operator: 'equal', value: true },
+      ...(includeInactive ? [] : [{ key: 'active' as const, operator: 'equal' as const, value: true }]),
       ...(categoryId ? [{ key: 'category_id' as const, operator: 'equal' as const, value: categoryId }] : []),
     ],
     sort: 'created_at',

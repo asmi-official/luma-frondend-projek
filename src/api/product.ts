@@ -1,6 +1,7 @@
 import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
+import { FLEX_PARAMS_QUERY_KEY } from './flexParams'
 
 export const PRODUCTS_QUERY_KEY = ['products']
 
@@ -177,6 +178,35 @@ export function useCreateProduct() {
     mutationFn: createProduct,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
+    },
+  })
+}
+
+export type CopyProductsPayload = {
+  from_company_id: string
+  /** Target branches */
+  company_ids: string[]
+  /** Left out: every product of the source branch */
+  product_ids?: string[]
+  /** false: stock starts at 0 in the target branches */
+  copy_stock: boolean
+}
+
+/** Per target branch; skipped = the branch already has a product with that name */
+export type CopyProductsResult = { company_id: string; company_name: string; copied: number; skipped: number }
+
+export function useCopyProducts() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (payload: CopyProductsPayload) => {
+      const { data } = await api.post<{ data: CopyProductsResult[] }>('/products/copy', payload)
+      return data.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
+      // Missing categories are created in the target branch
+      queryClient.invalidateQueries({ queryKey: FLEX_PARAMS_QUERY_KEY })
     },
   })
 }

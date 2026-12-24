@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 
-const FLEX_PARAMS_QUERY_KEY = ['flex-params']
+export const FLEX_PARAMS_QUERY_KEY = ['flex-params']
 
 export type FlexParamColumn =
   | 'id'

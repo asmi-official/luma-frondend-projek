@@ -17,6 +17,7 @@ export const ENDPOINT_GROUPS: EndpointGroup[] = [
       { method: 'GET', path: '/products/:id', description: 'Detail produk' },
       { method: 'GET', path: '/products/:id/sales-analytics', description: 'Angka penjualan satu produk' },
       { method: 'POST', path: '/products', description: 'Tambah produk: name, category, category_id, unit, cost_price, sell_price, stock' },
+      { method: 'POST', path: '/products/copy', description: 'Salin produk ke cabang lain: from_company_id, company_ids, product_ids (kosongkan untuk semua), copy_stock' },
       { method: 'PUT', path: '/products/:id', description: 'Ubah produk; kirim isian yang berubah saja' },
       { method: 'DELETE', path: '/products/:id', description: 'Hapus produk' },
     ],
