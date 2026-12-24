@@ -76,7 +76,7 @@ export type OpportunityAdvice = { id: OpportunityId; subject: string; suggestion
 export type Insight =
   | { status: 'empty' }
   | { status: 'processing' }
-  | { status: 'failed'; message: string }
+  | { status: 'failed'; message: string; code?: string }
   | {
       status: 'done'
       generated_at: string

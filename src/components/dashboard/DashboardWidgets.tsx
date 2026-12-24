@@ -71,16 +71,21 @@ export function TopProductsCard({ products, periodShort, onSeeAll, onSelect }: T
 
 type OpportunitiesSectionProps = {
   opportunities: Opportunity[]
+  /** The cards then show Luma's standard advice */
+  isAiFailed: boolean
   onOpen: (id: OpportunityId) => void
 }
 
-export function OpportunitiesSection({ opportunities, onOpen }: OpportunitiesSectionProps) {
+export function OpportunitiesSection({ opportunities, isAiFailed, onOpen }: OpportunitiesSectionProps) {
   return (
     <section className="flex flex-col gap-4">
       <h2 className="flex items-center gap-2 text-base leading-6 font-semibold text-[#20242d]">
         Peluang Bisnis
         {opportunities.some((item) => item.isAiWritten) && <Pill tone="blue">AI</Pill>}
       </h2>
+      {isAiFailed && (
+        <p className="-mt-2 text-[13px] leading-5 text-[#8f99a7]">AI belum bisa menulis saran baru, jadi yang tampil saran bawaan Luma.</p>
+      )}
       {/* Phones: a row that swipes sideways and snaps per card; from md the three cards sit side by side */}
       <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:scroll-px-7 [scrollbar-width:none] sm:-mx-7 sm:px-7 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0">
         {opportunities.map((item) => (
