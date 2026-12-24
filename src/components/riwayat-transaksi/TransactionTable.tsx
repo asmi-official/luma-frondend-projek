@@ -43,7 +43,7 @@ function TransactionCards({ rows, message, onView }: TransactionTableProps) {
           <ListItemCard
             key={transaction.id}
             heading={transaction.number}
-            badge={<TransactionStatusBadge status={transaction.status} />}
+            badge={<TransactionStatusBadge status={transaction.status} isTest={transaction.isTest} />}
             onView={() => onView(transaction)}
             viewLabel={`Lihat detail ${transaction.number}`}
             fields={[
@@ -123,7 +123,7 @@ function TransactionRows({ rows, message, onView }: TransactionTableProps) {
                 {formatRupiahWithPrefix(transaction.total)}
               </span>
               <span className="w-[92px] shrink-0">
-                <TransactionStatusBadge status={transaction.status} />
+                <TransactionStatusBadge status={transaction.status} isTest={transaction.isTest} />
               </span>
               <span className="flex w-10 shrink-0 justify-center">
                 <button

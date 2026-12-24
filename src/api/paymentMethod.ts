@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
+import type { GatewayEnvironment } from './paymentGateway'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 
 export const PAYMENT_METHODS_QUERY_KEY = ['payment-methods']
@@ -29,7 +30,8 @@ export type PaymentMethodItem = {
   updated_at: string
   deleted_at: string | null
   key_payment: PaymentMethodParam
-  payment_gateway: unknown | null
+  /** Null for Tunai, and until the method was switched on once */
+  payment_gateway: { environment: GatewayEnvironment; is_connected: boolean } | null
 }
 
 export type PaymentMethodColumn = 'id' | 'active' | 'created_at' | 'updated_at'

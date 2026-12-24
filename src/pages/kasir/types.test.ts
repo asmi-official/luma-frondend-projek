@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PaymentMethodItem } from '../../api/paymentMethod'
 import type { Promo, PromoItemProduct } from '../../api/promo'
-import { getActiveMethods, getProductPromos } from './types'
+import { getActiveMethods, getProductPromos, isQrisTest } from './types'
 
 const promo = (fields: Partial<Promo>, ...products: Partial<PromoItemProduct>[]) =>
   ({ name: 'Promo', ...fields, products: products.map((product) => ({ sell_price: '20000.00', promo_discount: null, ...product })) }) as Promo
@@ -45,5 +45,15 @@ describe('getActiveMethods', () => {
   it('ignores methods the cashier does not have, and is empty when nothing was added', () => {
     expect(getActiveMethods([item('Virtual Account', true)])).toEqual([])
     expect(getActiveMethods([])).toEqual([])
+  })
+})
+
+describe('isQrisTest', () => {
+  const via = (environment: 'sandbox' | 'production', method: PaymentMethodItem) => ({ ...method, payment_gateway: { environment, is_connected: true } })
+
+  it('is only on while QRIS itself goes to Sandbox', () => {
+    expect(isQrisTest([via('sandbox', item('QRIS', true))])).toBe(true)
+    expect(isQrisTest([via('production', item('QRIS', true)), via('sandbox', item('VA', true))])).toBe(false)
+    expect(isQrisTest([via('sandbox', item('QRIS', false)), { ...item('Tunai', true), payment_gateway: null }])).toBe(false)
   })
 })

@@ -55,6 +55,8 @@ export type Transaction = {
   /** Why it was cancelled or refunded, or what still needs attention on a paid sale */
   statusNote: string | null
   proof: PaymentProof | null
+  /** Paid through Midtrans Sandbox: no real money, and not counted as a sale */
+  isTest: boolean
 }
 
 /** Name of each method in the API (flex param PAYMENT_METHODS) */
@@ -73,6 +75,7 @@ export type ApiTransaction = {
   paid_at: string | null
   created_at: string
   payment_proof: PaymentProof | null
+  is_test: boolean
   company_id: string
   source: { value_param: string; description: string | null } | null
   payment_method: { value_param: string } | null
@@ -97,6 +100,7 @@ export const toTransaction = (row: ApiTransaction): Transaction => ({
   status: row.status,
   statusNote: row.status_note,
   proof: row.payment_proof,
+  isTest: row.is_test,
 })
 
 /** "Americano ×2, Croissant ×1" */
@@ -113,6 +117,6 @@ export function toReceiptPrintData(transaction: Transaction): ReceiptPrintData {
     subtotal: transaction.subtotal,
     tax: transaction.tax,
     total: transaction.total,
-    meta: [transaction.branch, `Kasir: ${transaction.cashier}`],
+    meta: [transaction.branch, `Kasir: ${transaction.cashier}`, ...(transaction.isTest ? ['TRANSAKSI TES'] : [])],
   }
 }
