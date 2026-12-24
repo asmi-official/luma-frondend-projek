@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 import type { BriefAssetKind, MarketingBrief, MarketingBriefAsset } from '../pages/pemasaran/types'
@@ -33,11 +33,14 @@ export async function getMarketingBriefs({ search, company_id, ...rest }: Market
   return data
 }
 
-export function useMarketingBriefs(query: MarketingBriefListQuery) {
-  return useQuery({
+export const marketingBriefsOptions = (query: MarketingBriefListQuery) =>
+  queryOptions({
     queryKey: [...MARKETING_BRIEF_QUERY_KEY, query],
     queryFn: () => getMarketingBriefs(query),
   })
+
+export function useMarketingBriefs(query: MarketingBriefListQuery) {
+  return useQuery(marketingBriefsOptions(query))
 }
 
 type ApiResponse<T> = { status: string; message: string; data: T }

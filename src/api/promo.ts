@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 import type { PromoDiscountType, PromoStatus } from '../pages/data-master/event-promo/types'
@@ -104,12 +104,11 @@ export async function getPromos(query?: PromoListQuery) {
   return data
 }
 
-export function usePromos(query?: PromoListQuery) {
-  return useQuery({
+export const promosOptions = (query?: PromoListQuery) =>
+  queryOptions({
     queryKey: [...PROMOS_QUERY_KEY, query],
     queryFn: () => getPromos(query),
   })
-}
 
 /** Promos of a branch running right now; the backend switches their status by date and hour every 5 minutes */
 export function useActivePromos(branchId: string) {

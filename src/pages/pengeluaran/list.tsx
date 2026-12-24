@@ -4,7 +4,7 @@ import { Eye, Pencil } from 'lucide-react'
 import { useCallback, useState, type ReactNode } from 'react'
 import {
   getPurchases,
-  usePurchases,
+  purchasesOptions,
   type Purchase,
   type PurchaseListQuery,
   type PurchaseStatus,
@@ -28,8 +28,9 @@ import { getApiErrorMessage } from '../../lib/apiError'
 import { toIsoDate } from '../../utils/period'
 import SummaryStrip, { SummaryDot } from '../../components/global/SummaryStrip'
 import { EXPENSE_STATUSES, formatQuantity, formatRupiahAmount } from './types'
+import { usePagedQuery } from '../../hooks/usePagedQuery'
+import { usePageSize } from '../../hooks/usePageSize'
 
-const PAGE_SIZE = 10
 /** The API caps `limit` at 100 */
 const EXPORT_PAGE_SIZE = 100
 
@@ -73,6 +74,7 @@ function getPeriodRange(period: Period | null): { start?: string; end?: string; 
 }
 
 export default function ExpenseList() {
+  const pageSize = usePageSize()
   const [search, setSearch] = useState('')
   const [period, setPeriod] = useState<Period | null>('this_month')
   const [status, setStatus] = useState<PurchaseStatus | null>(null)
@@ -100,7 +102,7 @@ export default function ExpenseList() {
     order: 'desc',
   }
 
-  const { data, isLoading, isError } = usePurchases({ ...listQuery, page, limit: PAGE_SIZE })
+  const { data, isLoading, isError, more } = usePagedQuery((page) => purchasesOptions({ ...listQuery, page, limit: pageSize }), page)
   const purchases = data?.data ?? []
   // The summary follows the period, branch and search filters but not the status filter
   const draftCount = data?.count_draft ?? 0
@@ -111,7 +113,7 @@ export default function ExpenseList() {
   const currentPage = data?.meta.page ?? page
   const totalPages = Math.max(1, data?.meta.total_pages ?? 1)
   const totalItems = data?.meta.total ?? 0
-  const rangeStart = purchases.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1
+  const rangeStart = purchases.length === 0 ? 0 : (currentPage - 1) * pageSize + 1
   const rangeEnd = rangeStart === 0 ? 0 : rangeStart + purchases.length - 1
 
   const openEdit = (purchase: Purchase, fromDetail: boolean) => {
@@ -310,6 +312,7 @@ export default function ExpenseList() {
           rangeEnd={rangeEnd}
           totalItems={totalItems}
           itemLabel="pengeluaran"
+          more={more}
         />
       </div>
 

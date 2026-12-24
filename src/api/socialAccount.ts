@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 import type { PublishMode, SocialAccount, SocialPlatformOption } from '../pages/pemasaran/types'
@@ -48,11 +48,14 @@ export async function getSocialAccounts({ search, company_id, ...rest }: SocialA
   return data
 }
 
-export function useSocialAccounts(query: SocialAccountListQuery) {
-  return useQuery({
+export const socialAccountsOptions = (query: SocialAccountListQuery) =>
+  queryOptions({
     queryKey: [...SOCIAL_ACCOUNT_QUERY_KEY, query],
     queryFn: () => getSocialAccounts(query),
   })
+
+export function useSocialAccounts(query: SocialAccountListQuery) {
+  return useQuery(socialAccountsOptions(query))
 }
 
 type SocialAccountResponse = {

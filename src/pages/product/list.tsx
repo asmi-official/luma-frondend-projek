@@ -4,7 +4,7 @@ import ListToolbar, { ToolbarSearch } from "../../components/global/ListToolbar"
 import { useNavigate } from "react-router-dom";
 import {
   useDeleteProduct,
-  useProducts,
+  productsOptions,
   useUpdateProduct,
   type Product,
 } from "../../api/product";
@@ -22,8 +22,9 @@ import PageHeader from "../../components/global/PageHeader";
 import Pagination from "../../components/global/Pagination";
 import ResponsiveList from "../../components/global/ResponsiveList";
 import type { ActionMenuItem } from "../../components/global/ActionMenu";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
+import { usePageSize } from "../../hooks/usePageSize";
 
-const PAGE_SIZE = 15;
 
 type ProductStatusValue = "active" | "inactive";
 
@@ -41,6 +42,7 @@ export default function ProductList() {
 }
 
 function ProductListContent({ branchId }: { branchId: string }) {
+  const pageSize = usePageSize();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -52,7 +54,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
     null,
   );
 
-  const { data, isLoading } = useProducts({
+  const { data, isLoading, more } = usePagedQuery((page) => productsOptions({
     search: search.trim() || undefined,
     filter: [
       { key: "company_id", operator: "equal", value: branchId },
@@ -78,8 +80,8 @@ function ProductListContent({ branchId }: { branchId: string }) {
     sort: "created_at",
     order: "desc",
     page,
-    limit: PAGE_SIZE,
-  });
+    limit: pageSize,
+  }), page);
 
   const categoryOptions = useProductCategoryOptions(branchId);
 
@@ -131,7 +133,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
   const totalPages = data?.meta.total_pages ?? 1;
   const currentPage = data?.meta.page ?? page;
   const rangeStart =
-    products.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+    products.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const rangeEnd = rangeStart === 0 ? 0 : rangeStart + products.length - 1;
 
   const getMenuItems = (product: Product): ActionMenuItem[] => [
@@ -260,6 +262,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
           rangeEnd={rangeEnd}
           totalItems={data?.meta.total ?? 0}
           itemLabel="produk"
+          more={more}
         />
       </div>
 

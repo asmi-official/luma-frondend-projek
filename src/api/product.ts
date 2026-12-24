@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 
@@ -83,11 +83,14 @@ export async function getProducts(query?: ProductListQuery) {
   return data
 }
 
-export function useProducts(query?: ProductListQuery) {
-  return useQuery({
+export const productsOptions = (query?: ProductListQuery) =>
+  queryOptions({
     queryKey: [...PRODUCTS_QUERY_KEY, query],
     queryFn: () => getProducts(query),
   })
+
+export function useProducts(query?: ProductListQuery) {
+  return useQuery(productsOptions(query))
 }
 
 export function useInfiniteProducts(query?: Omit<ProductListQuery, 'page'>) {

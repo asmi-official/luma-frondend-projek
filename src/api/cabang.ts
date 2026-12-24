@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 
@@ -86,11 +86,14 @@ export async function getCabangs(query?: CabangListQuery) {
   return data
 }
 
-export function useCabangs(query?: CabangListQuery) {
-  return useQuery({
+export const cabangsOptions = (query?: CabangListQuery) =>
+  queryOptions({
     queryKey: [...CABANG_QUERY_KEY, query],
     queryFn: () => getCabangs(query),
   })
+
+export function useCabangs(query?: CabangListQuery) {
+  return useQuery(cabangsOptions(query))
 }
 
 /** Optional branch manager account, created together with the branch */

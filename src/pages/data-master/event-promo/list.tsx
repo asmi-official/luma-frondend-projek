@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   useDeletePromo,
-  usePromos,
+  promosOptions,
   useUpdatePromoStatus,
   type Promo,
 } from "../../../api/promo";
@@ -21,8 +21,9 @@ import Pagination from "../../../components/global/Pagination";
 import ResponsiveList from "../../../components/global/ResponsiveList";
 import PageHeader from "../../../components/global/PageHeader";
 import { PROMO_STATUSES, type PromoStatus } from "./types";
+import { usePagedQuery } from "../../../hooks/usePagedQuery";
+import { usePageSize } from "../../../hooks/usePageSize";
 
-const PAGE_SIZE = 10;
 const CREATE_PATH = "/data-master/event-promo/create";
 
 const STATUS_OPTIONS: FilterDropdownOption<PromoStatus>[] = PROMO_STATUSES.map(
@@ -41,6 +42,7 @@ export default function EventPromoList() {
 }
 
 function EventPromoListContent({ branchId }: { branchId: string }) {
+  const pageSize = usePageSize();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<PromoStatus | null>(null);
@@ -48,7 +50,7 @@ function EventPromoListContent({ branchId }: { branchId: string }) {
   const [promoToDelete, setPromoToDelete] = useState<Promo | null>(null);
   const [promoToView, setPromoToView] = useState<Promo | null>(null);
 
-  const { data, isLoading } = usePromos({
+  const { data, isLoading, more } = usePagedQuery((page) => promosOptions({
     search: search.trim() || undefined,
     filter: [
       { key: "company_id", operator: "equal", value: branchId },
@@ -59,8 +61,8 @@ function EventPromoListContent({ branchId }: { branchId: string }) {
     sort: "created_at",
     order: "desc",
     page,
-    limit: PAGE_SIZE,
-  });
+    limit: pageSize,
+  }), page);
 
   const promos = data?.data ?? [];
 
@@ -103,7 +105,7 @@ function EventPromoListContent({ branchId }: { branchId: string }) {
   const totalPages = data?.meta.total_pages ?? 1;
   const currentPage = data?.meta.page ?? page;
   const rangeStart =
-    promos.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+    promos.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const rangeEnd = rangeStart === 0 ? 0 : rangeStart + promos.length - 1;
 
   const getMenuItems = (promo: Promo): ActionMenuItem[] => [
@@ -227,6 +229,7 @@ function EventPromoListContent({ branchId }: { branchId: string }) {
           rangeEnd={rangeEnd}
           totalItems={data?.meta.total ?? 0}
           itemLabel="promo & event"
+          more={more}
         />
       </div>
 

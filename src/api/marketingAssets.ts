@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import type { MarketingAsset, MarketingAssetFolder, MarketingAssetMediaType } from '../pages/pemasaran/types'
 
@@ -73,12 +73,15 @@ export async function getAssets(query: MarketingAssetListQuery) {
   return data
 }
 
-export function useAssets(query: MarketingAssetListQuery, options?: { enabled?: boolean }) {
-  return useQuery({
+export const assetsOptions = (query: MarketingAssetListQuery, options?: { enabled?: boolean }) =>
+  queryOptions({
     queryKey: [...MARKETING_ASSET_QUERY_KEY, query],
     queryFn: () => getAssets(query),
     enabled: options?.enabled ?? true,
   })
+
+export function useAssets(query: MarketingAssetListQuery, options?: { enabled?: boolean }) {
+  return useQuery(assetsOptions(query, options))
 }
 
 /** A video is sent with a frame of it (thumbnail): the preview, and what the AI sees when it is a reference */

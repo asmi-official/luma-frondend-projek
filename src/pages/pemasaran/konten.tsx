@@ -1,7 +1,7 @@
 import { CalendarClock, Loader2, Play } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMarketingContents } from '../../api/marketingContents'
+import { marketingContentsOptions } from '../../api/marketingContents'
 import BranchPage from '../../components/global/BranchPage'
 import PageHeader from '../../components/global/PageHeader'
 import Pagination from '../../components/global/Pagination'
@@ -12,8 +12,9 @@ import MarketingEmptyCard from '../../components/pemasaran/MarketingEmptyCard'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { MARKETING_CONTENT_STATUSES, type MarketingContent, type MarketingContentStatus } from './types'
+import { usePagedQuery } from '../../hooks/usePagedQuery'
+import { usePageSize } from '../../hooks/usePageSize'
 
-const PAGE_SIZE = 12
 
 /** "Sen, 7 Des · 10:00" in WIB */
 const formatPublishAt = (iso: string) =>
@@ -103,15 +104,16 @@ export default function MarketingContentPage() {
 }
 
 function ContentList({ branchId }: { branchId: string }) {
+  const pageSize = usePageSize()
   const [tab, setTab] = useState('all')
   const [page, setPage] = useState(1)
   const statuses = STATUS_TABS.find((item) => item.key === tab)?.statuses ?? null
-  const { data, isLoading, isError, error } = useMarketingContents({
+  const { data, isLoading, isError, error, more } = usePagedQuery((page) => marketingContentsOptions({
     company_id: branchId,
     status: statuses?.join(','),
     page,
-    limit: PAGE_SIZE,
-  })
+    limit: pageSize,
+  }), page)
   const navigate = useNavigate()
   const [formOpen, setFormOpen] = useState(false)
   // new key on every open: the form starts empty
@@ -208,15 +210,16 @@ function ContentList({ branchId }: { branchId: string }) {
           </div>
         )}
 
-        {totalPages > 1 && (
+        {totalItems > 0 && (
           <Pagination
             page={page}
             totalPages={totalPages}
             onChange={setPage}
-            rangeStart={(page - 1) * PAGE_SIZE + 1}
-            rangeEnd={Math.min(page * PAGE_SIZE, totalItems)}
+            rangeStart={(page - 1) * pageSize + 1}
+            rangeEnd={Math.min(page * pageSize, totalItems)}
             totalItems={totalItems}
             itemLabel="konten"
+            more={more}
           />
         )}
       </div>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useCreateFeedback, useFeedbacks, type FeedbackListQuery } from '../../api/feedback'
+import { useCreateFeedback, feedbacksOptions, useFeedbacks, type FeedbackListQuery } from '../../api/feedback'
 import emptyFeedbackImage from '../../assets/empty-feedback.png'
 import { FeedbackDetailDrawer } from '../../components/bantuan/FeedbackDetailDrawer'
 import { FeedbackFormDrawer } from '../../components/bantuan/FeedbackFormDrawer'
@@ -23,8 +23,9 @@ import {
   type FeedbackStatus,
   type FeedbackType,
 } from './types'
+import { usePagedQuery } from '../../hooks/usePagedQuery'
+import { usePageSize } from '../../hooks/usePageSize'
 
-const PAGE_SIZE = 10
 
 type PeriodFilter = '7d' | '30d' | '90d'
 // 90 days is the longest range the API accepts
@@ -40,6 +41,7 @@ const STATUS_OPTIONS = STATUSES.map((status) => ({ value: status, label: FEEDBAC
 const TYPE_OPTIONS = (Object.keys(FEEDBACK_TYPES) as FeedbackType[]).map((type) => ({ value: type, label: FEEDBACK_TYPES[type].label }))
 
 export default function FeedbackList() {
+  const pageSize = usePageSize()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<FeedbackStatus | null>(null)
   const [type, setType] = useState<FeedbackType | null>(null)
@@ -55,8 +57,7 @@ export default function FeedbackList() {
 
   const listQuery = useMemo<FeedbackListQuery>(
     () => ({
-      page,
-      limit: PAGE_SIZE,
+      limit: pageSize,
       sort: 'created_at',
       order: 'desc',
       filter: [
@@ -66,9 +67,9 @@ export default function FeedbackList() {
       search: debouncedSearch || undefined,
       ...(period ? lastDaysRange(PERIOD_DAYS[period], openedAt) : {}),
     }),
-    [page, status, type, period, debouncedSearch, openedAt],
+    [pageSize, status, type, period, debouncedSearch, openedAt],
   )
-  const { data, isLoading, isError, refetch } = useFeedbacks(listQuery)
+  const { data, isLoading, isError, refetch, more } = usePagedQuery((page) => feedbacksOptions({ ...listQuery, page }), page)
   // Unfiltered count, only to tell "never sent a report" (empty state) apart from "nothing matches the filters"
   const { data: anyReport } = useFeedbacks({ page: 1, limit: 1 })
   const hasNoReports = anyReport?.meta.total === 0
@@ -175,10 +176,11 @@ export default function FeedbackList() {
               page={currentPage}
               totalPages={totalPages}
               onChange={setPage}
-              rangeStart={total ? (currentPage - 1) * PAGE_SIZE + 1 : 0}
-              rangeEnd={Math.min(currentPage * PAGE_SIZE, total)}
+              rangeStart={total ? (currentPage - 1) * pageSize + 1 : 0}
+              rangeEnd={Math.min(currentPage * pageSize, total)}
               totalItems={total}
               itemLabel="laporan"
+              more={more}
             />
           </>
         )}

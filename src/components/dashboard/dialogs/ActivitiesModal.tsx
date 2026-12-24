@@ -7,8 +7,9 @@ import FilterDropdown from '../../global/FilterDropdown'
 import { ToolbarSearch } from '../../global/ListToolbar'
 import Pagination from '../../global/Pagination'
 import { ACTIVITY_STYLES } from './activityStyles'
+import { useIsMobile } from '../../../hooks/useIsMobile'
+import { usePageSize } from '../../../hooks/usePageSize'
 
-const PAGE_SIZE = 10
 
 const KIND_OPTIONS = (Object.keys(ACTIVITY_STYLES) as ActivityKind[]).map((kind) => ({
   value: kind,
@@ -17,6 +18,7 @@ const KIND_OPTIONS = (Object.keys(ACTIVITY_STYLES) as ActivityKind[]).map((kind)
 
 /** "Semua Aktivitas" — transactions, expenses, stock updates and promos, searchable and paged */
 export function ActivitiesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const pageSize = usePageSize()
   const [search, setSearch] = useState('')
   const [kind, setKind] = useState<ActivityKind | null>(null)
   const [page, setPage] = useState(1)
@@ -30,9 +32,22 @@ export function ActivitiesModal({ open, onClose }: { open: boolean; onClose: () 
     )
   }, [search, kind])
 
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const isMobile = useIsMobile()
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize))
   const currentPage = Math.min(page, totalPages)
-  const pageRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const pageRows = rows.slice(isMobile ? 0 : (currentPage - 1) * pageSize, currentPage * pageSize)
+
+  const pagination = (
+    <Pagination
+      page={currentPage}
+      totalPages={totalPages}
+      onChange={setPage}
+      rangeStart={rows.length ? (currentPage - 1) * pageSize + 1 : 0}
+      rangeEnd={Math.min(currentPage * pageSize, rows.length)}
+      totalItems={rows.length}
+      itemLabel="aktivitas"
+    />
+  )
 
   return (
     <DialogPanel
@@ -63,17 +78,7 @@ export function ActivitiesModal({ open, onClose }: { open: boolean; onClose: () 
           />
         </div>
       }
-      footer={
-        <Pagination
-          page={currentPage}
-          totalPages={totalPages}
-          onChange={setPage}
-          rangeStart={rows.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}
-          rangeEnd={Math.min(currentPage * PAGE_SIZE, rows.length)}
-          totalItems={rows.length}
-          itemLabel="aktivitas"
-        />
-      }
+      footer={isMobile ? null : pagination}
     >
       <ul className="flex flex-col px-4 sm:px-6 pb-2">
         {pageRows.length === 0 && <li className="py-12 text-center text-sm text-[#8f99a7]">Tidak ada aktivitas ditemukan</li>}
@@ -100,6 +105,8 @@ export function ActivitiesModal({ open, onClose }: { open: boolean; onClose: () 
           )
         })}
       </ul>
+      {/* Inside the scrolling part, where it can tell that the end is reached */}
+      {isMobile && <div className="px-4 pb-4">{pagination}</div>}
     </DialogPanel>
   )
 }
