@@ -1,7 +1,10 @@
-import { Link } from 'react-router-dom'
+import { CircleQuestionMark } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
 import { useProfile } from '../../api/auth'
+import { useAccess } from '../../hooks/useAccess'
 import MenuIcon from '../../icon/MenuIcon'
 import NotificationBell from '../notifikasi/NotificationBell'
+import { guidePath, topicIdOfPage } from '../panduan/guide'
 import UserAvatar from './UserAvatar'
 
 type TopbarProps = {
@@ -11,6 +14,8 @@ type TopbarProps = {
 
 export default function Topbar({ pageTitle, onMenuClick }: TopbarProps) {
   const { data } = useProfile()
+  const { menus } = useAccess()
+  const { pathname } = useLocation()
   const userName = data?.data.full_name ?? ''
   const userRole = data?.data.role ?? ''
 
@@ -32,6 +37,14 @@ export default function Topbar({ pageTitle, onMenuClick }: TopbarProps) {
       </div>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <Link
+          to={guidePath(topicIdOfPage(menus, pathname))}
+          aria-label="Panduan halaman ini"
+          title="Panduan halaman ini"
+          className="flex size-9 items-center justify-center rounded-lg bg-[#f7f8fc] text-[#6a7789] hover:bg-[#eef0f5]"
+        >
+          <CircleQuestionMark size={18} strokeWidth={1.5} />
+        </Link>
         <NotificationBell />
 
         <Link

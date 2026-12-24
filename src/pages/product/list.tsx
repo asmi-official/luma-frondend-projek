@@ -1,5 +1,5 @@
-import { ChartColumn, Eye, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ChartColumn, Copy, Eye, Pencil, Trash2 } from "lucide-react";
+import { useCallback, useState } from "react";
 import ListToolbar, { ToolbarSearch } from "../../components/global/ListToolbar";
 import { useNavigate } from "react-router-dom";
 import {
@@ -9,6 +9,10 @@ import {
   type Product,
 } from "../../api/product";
 import { useProductCategoryOptions } from "../../api/productCategory";
+import CopyToBranchButton from "../../components/global/CopyToBranchButton";
+import CopyProductsDrawer, {
+  type CopyProductsTarget,
+} from "../../components/product/CopyProductsDrawer";
 import ProductCard from "../../components/product/ProductCard";
 import ProductTableRow from "../../components/product/ProductTableRow";
 import ProductDetailDrawer from "../../components/product/ProductDetailDrawer";
@@ -19,12 +23,13 @@ import FilterDropdown, {
   type FilterDropdownOption,
 } from "../../components/global/FilterDropdown";
 import PageHeader from "../../components/global/PageHeader";
+import { SuccessToast } from "../../components/global/SuccessToast";
 import Pagination from "../../components/global/Pagination";
 import ResponsiveList from "../../components/global/ResponsiveList";
 import type { ActionMenuItem } from "../../components/global/ActionMenu";
 import { usePagedQuery } from "../../hooks/usePagedQuery";
 import { usePageSize } from "../../hooks/usePageSize";
-
+import { useActiveBranch } from "../../hooks/useActiveBranch";
 
 type ProductStatusValue = "active" | "inactive";
 
@@ -53,6 +58,12 @@ function ProductListContent({ branchId }: { branchId: string }) {
   const [productToAnalyze, setProductToAnalyze] = useState<Product | null>(
     null,
   );
+
+  const { branches } = useActiveBranch();
+  const canCopy = branches.length > 1;
+  const [copyTarget, setCopyTarget] = useState<CopyProductsTarget | null>(null);
+  const [copySummary, setCopySummary] = useState<string | null>(null);
+  const closeCopySummary = useCallback(() => setCopySummary(null), []);
 
   const { data, isLoading, more } = usePagedQuery((page) => productsOptions({
     search: search.trim() || undefined,
@@ -140,18 +151,27 @@ function ProductListContent({ branchId }: { branchId: string }) {
     { label: "Ubah Produk", icon: <Pencil size={16} />, onClick: () => navigate(`/product/${product.id}/update`) },
     { label: "Lihat Detail", icon: <Eye size={16} />, onClick: () => setProductToView(product) },
     { label: "Analitik Penjualan", icon: <ChartColumn size={16} />, onClick: () => setProductToAnalyze(product) },
+    ...(canCopy
+      ? [{ label: "Salin ke Cabang Lain", icon: <Copy size={16} />, onClick: () => setCopyTarget({ product }) }]
+      : []),
     { label: "Hapus Produk", icon: <Trash2 size={16} />, destructive: true, onClick: () => setProductToDelete(product) },
   ];
 
   return (
     <>
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
+        {copySummary && (
+          <SuccessToast message="Produk berhasil disalin" description={copySummary} onClose={closeCopySummary} />
+        )}
+
         <PageHeader
           title="Produk"
           description="Kelola produk yang tersedia di bisnis Anda."
           actionLabel="Tambah Produk"
           onAction={() => navigate("/product/create")}
-        />
+        >
+          {canCopy && <CopyToBranchButton onClick={() => setCopyTarget({ product: null })} />}
+        </PageHeader>
 
         <ListToolbar
           search={
@@ -282,6 +302,18 @@ function ProductListContent({ branchId }: { branchId: string }) {
         product={productToAnalyze}
         onClose={() => setProductToAnalyze(null)}
       />
+
+      {copyTarget && (
+        <CopyProductsDrawer
+          branchId={branchId}
+          target={copyTarget}
+          onClose={() => setCopyTarget(null)}
+          onCopied={(summary) => {
+            setCopyTarget(null);
+            setCopySummary(summary);
+          }}
+        />
+      )}
 
       <ConfirmDeleteModal
         open={productToDelete !== null}

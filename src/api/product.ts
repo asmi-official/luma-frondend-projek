@@ -1,6 +1,8 @@
 import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
+import type { CopyToBranchResult } from '../lib/copyToBranch'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
+import { FLEX_PARAMS_QUERY_KEY } from './flexParams'
 
 export const PRODUCTS_QUERY_KEY = ['products']
 
@@ -25,6 +27,8 @@ export type Product = {
   user_id: string
   owner_id: string | null
   company_id: string | null
+  /** Set on a copy from another branch: the very first product it comes from */
+  source_product_id: string | null
   created_at: string
   created_by: string
   updated_at: string
@@ -177,6 +181,34 @@ export function useCreateProduct() {
     mutationFn: createProduct,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
+    },
+  })
+}
+
+export type CopyProductsPayload = {
+  from_company_id: string
+  /** Target branches */
+  company_ids: string[]
+  /** Left out: every product of the source branch */
+  product_ids?: string[]
+  /** true: products the branch already has get the source's name, photo and category; else they are skipped */
+  update_existing: boolean
+  /** true: the prices of those products follow the source too. Their stock never changes. */
+  update_price: boolean
+}
+
+export function useCopyProducts() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (payload: CopyProductsPayload) => {
+      const { data } = await api.post<{ data: CopyToBranchResult[] }>('/products/copy', payload)
+      return data.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
+      // Missing categories are created in the target branch
+      queryClient.invalidateQueries({ queryKey: FLEX_PARAMS_QUERY_KEY })
     },
   })
 }

@@ -1,0 +1,59 @@
+import type { GuideTopic } from '../types'
+
+export const MANAGEMENT_TOPICS: GuideTopic[] = [
+  {
+    id: 'cabang',
+    title: 'Cabang',
+    summary: 'Menambah cabang dan mengisinya',
+    menu: 'Cabang',
+    ownerOnly: true,
+    sections: [
+      {
+        title: 'Menambah cabang',
+        steps: [
+          'Klik **Tambah Cabang**. Isi nama, alamat, nomor telepon, dan jam operasional.',
+          'Nyalakan **Aktifkan akun pengelola** kalau cabang itu dipegang orang lain, lalu simpan.',
+          'Isi produknya dengan **Salin ke Cabang** di menu **Produk**, tidak perlu mengetik ulang.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'karyawan',
+    title: 'Karyawan dan aksesnya',
+    summary: 'Membuat role, lalu akun login karyawan',
+    menu: 'Karyawan',
+    alsoFor: ['Role Pengguna'],
+    sections: [
+      {
+        title: 'Buat role dulu (hanya Owner)',
+        steps: ['Buka **Data Master → Role Pengguna**, klik **Tambah Role**. Contoh: Kasir.', 'Centang menu yang boleh dibuka role itu, lalu simpan.'],
+      },
+      {
+        title: 'Lalu tambah karyawannya',
+        steps: [
+          'Buka **Karyawan**, klik **Tambah Karyawan**. Isi datanya, role, dan cabangnya.',
+          'Nyalakan **Aktifkan akses login**, isi username dan password, lalu simpan.',
+          'Karyawan masuk di halaman login dengan email dan password itu. Karyawan tidak perlu mendaftar sendiri.',
+        ],
+        note: 'Karyawan keluar atau lupa password? Buka titik tiga, lalu **Kelola Akses**.',
+      },
+    ],
+  },
+  {
+    id: 'bantuan',
+    title: 'Masih bingung?',
+    summary: 'Kirim laporan ke tim Luma',
+    menu: 'Bantuan & Feedback',
+    sections: [
+      {
+        title: 'Mengirim laporan',
+        steps: [
+          'Buka **Bantuan & Feedback**, klik **Tambah Masukan**.',
+          'Pilih tipenya, lalu ceritakan masalahnya: menu apa, tombol apa, dan pesan yang muncul.',
+          'Lampirkan tangkapan layar, lalu kirim. Tanggapan tim terlihat di detail laporannya.',
+        ],
+      },
+    ],
+  },
+]

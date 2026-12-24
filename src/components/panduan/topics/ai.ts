@@ -1,0 +1,100 @@
+import type { GuideTopic } from '../types'
+
+export const AI_TOPICS: GuideTopic[] = [
+  {
+    id: 'memilih-ai',
+    title: 'AI mana yang dipakai?',
+    summary: 'Beda Chat AI, AI Connect, dan Luma MCP',
+    ownerOnly: true,
+    sections: [
+      {
+        title: 'Tiga menu, tiga kegunaan',
+        points: [
+          '**Chat AI**: bertanya soal usahamu langsung di Luma. Bisa dicoba tanpa menyambungkan apa pun.',
+          '**AI Connect**: menghubungkan akun AI milikmu ke Luma. Dipakai untuk membuat gambar dan video, dan jadi cadangan saat AI bawaan Luma limit.',
+          '**Luma MCP**: kebalikannya. Claude atau ChatGPT yang biasa kamu pakai jadi bisa membaca data usahamu di Luma.',
+        ],
+      },
+      {
+        title: 'Tanpa AI pun Luma tetap jalan',
+        points: ['Kasir, produk, stok, pengeluaran, dan laporan tidak memakai AI. Kamu bisa jualan seperti biasa walau AI sedang limit.'],
+      },
+    ],
+  },
+  {
+    id: 'chat-ai',
+    title: 'Chat AI, dan saat AI limit',
+    summary: 'Cara bertanya, dan yang dilakukan kalau gagal menjawab',
+    menu: 'Chat AI',
+    ownerOnly: true,
+    sections: [
+      {
+        title: 'Bertanya',
+        steps: [
+          'Tulis pertanyaannya, misalnya "Berapa omzet hari ini?" atau "Produk mana yang stoknya habis?".',
+          'Lampirkan foto, PDF, atau Excel kalau perlu.',
+          'Minta hasilnya jadi PDF, Word, atau Excel kalau mau disimpan.',
+        ],
+        note: 'Chat AI hanya membaca data, tidak mengubahnya. Periksa lagi angka yang penting.',
+      },
+      {
+        title: 'Kalau muncul "AI sedang limit"',
+        steps: [
+          'Tunggu sebentar, lalu tekan **Coba Lagi**. Pertanyaanmu tidak hilang.',
+          'Supaya ada cadangan, hubungkan akun AI milikmu di **AI Connect**.',
+          'Butuh angka sekarang? Lihat **Dashboard**, **Riwayat Transaksi**, atau **Pengeluaran**. Semuanya jalan tanpa AI.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ai-connect',
+    title: 'AI Connect',
+    summary: 'Menghubungkan akun AI milikmu ke Luma',
+    menu: 'AI Connect',
+    ownerOnly: true,
+    sections: [
+      {
+        title: 'Menghubungkan akun',
+        steps: [
+          'Buka **Luma AI → AI Connect**.',
+          'Klik **Hubungkan** di layanan yang kamu punya, misalnya Google Gemini.',
+          'Login seperti biasa di jendela yang muncul, lalu tunggu sampai statusnya **Terhubung**.',
+        ],
+      },
+      {
+        title: 'Kalau ada masalah',
+        points: [
+          '**Perlu login ulang**: buka titik tiga di akunnya, lalu klik **Login Ulang**.',
+          '**Luma AI belum disambungkan**: ini dari sisi server Luma. Laporkan lewat **Bantuan & Feedback**.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'luma-mcp',
+    title: 'Luma MCP',
+    summary: 'Pakai Claude atau ChatGPT milikmu untuk membaca data Luma',
+    menu: 'Luma MCP',
+    ownerOnly: true,
+    sections: [
+      {
+        title: 'Menyambungkan',
+        steps: [
+          'Buka **Luma AI → Luma MCP** dan salin alamatnya.',
+          'Pilih aplikasi AI-mu di **Cara Menyambungkan**, lalu ikuti langkahnya.',
+          'Saat halaman izin Luma terbuka, klik **Izinkan**.',
+          'Tanyakan ke AI-mu, misalnya "Berapa penjualan Luma saya minggu ini?".',
+        ],
+        note: 'AI itu hanya bisa membaca. Klik **Putuskan** kapan saja untuk mencabutnya.',
+      },
+      {
+        title: 'Yang perlu diketahui',
+        points: [
+          'Pertanyaannya memakai kuota akun AI-mu sendiri, jadi tidak terpengaruh limit AI bawaan Luma.',
+          'Aplikasi Gemini di HP dan web belum bisa disambungkan. Yang bisa hanya Gemini CLI.',
+        ],
+      },
+    ],
+  },
+]
