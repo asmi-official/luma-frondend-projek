@@ -6,6 +6,9 @@ export function formatRupiah(value: number | string) {
   return numericValue ? rupiahFormatter.format(numericValue) : ''
 }
 
+/** Like formatRupiah, for counts: 0 stays "0" */
+export const formatNumber = (value: number) => rupiahFormatter.format(value)
+
 /** Formats a number with a "Rp" prefix, e.g. 10000 -> "Rp 10.000" */
 export function formatRupiahWithPrefix(value: number | string) {
   const formatted = formatRupiah(value)

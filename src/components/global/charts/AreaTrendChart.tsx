@@ -19,7 +19,7 @@ type AreaTrendChartProps = {
   color?: string
 }
 
-const PAD = { top: 8, right: 8, bottom: 24, left: 52 }
+const PAD = { top: 8, right: 8, bottom: 24, left: 60 }
 
 /** Builds a smooth line through the points without overshooting them (monotone cubic) */
 function smoothPath(points: { x: number; y: number }[]) {

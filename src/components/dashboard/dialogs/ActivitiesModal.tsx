@@ -1,61 +1,59 @@
-import { useMemo, useState } from 'react'
-import { DUMMY_ACTIVITIES } from '../../../pages/dashboard/dummyDetails'
-import type { ActivityKind } from '../../../pages/dashboard/types'
-import { formatRupiah } from '../../../utils/currency'
+import { useState } from 'react'
+import { activitiesOptions } from '../../../api/dashboard'
+import type { BranchActivity } from '../../../api/cabang'
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
+import { useIsMobile } from '../../../hooks/useIsMobile'
+import { usePagedQuery } from '../../../hooks/usePagedQuery'
+import { usePageSize } from '../../../hooks/usePageSize'
+import { formatRupiahWithPrefix } from '../../../utils/currency'
+import { formatLastUpdated } from '../../../utils/relativeTime'
 import DialogPanel from '../../global/DialogPanel'
 import FilterDropdown from '../../global/FilterDropdown'
 import { ToolbarSearch } from '../../global/ListToolbar'
 import Pagination from '../../global/Pagination'
 import { ACTIVITY_STYLES } from './activityStyles'
-import { useIsMobile } from '../../../hooks/useIsMobile'
-import { usePageSize } from '../../../hooks/usePageSize'
 
+type ActivityType = BranchActivity['type']
 
-const KIND_OPTIONS = (Object.keys(ACTIVITY_STYLES) as ActivityKind[]).map((kind) => ({
-  value: kind,
-  label: ACTIVITY_STYLES[kind].label,
-}))
+const TYPE_OPTIONS = (Object.keys(ACTIVITY_STYLES) as ActivityType[]).map((type) => ({ value: type, label: ACTIVITY_STYLES[type].label }))
 
-/** "Semua Aktivitas" — transactions, expenses, stock updates and promos, searchable and paged */
-export function ActivitiesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** "Semua Aktivitas": paid sales, expenses and incoming stock, searchable and paged */
+export function ActivitiesModal({ onClose, branchId }: { onClose: () => void; branchId: string | null }) {
+  const isMobile = useIsMobile()
   const pageSize = usePageSize()
   const [search, setSearch] = useState('')
-  const [kind, setKind] = useState<ActivityKind | null>(null)
+  const [type, setType] = useState<ActivityType | null>(null)
   const [page, setPage] = useState(1)
 
-  const rows = useMemo(() => {
-    const keyword = search.trim().toLowerCase()
-    return DUMMY_ACTIVITIES.filter(
-      (activity) =>
-        (!kind || activity.kind === kind) &&
-        (!keyword || `${activity.title} ${activity.description}`.toLowerCase().includes(keyword)),
-    )
-  }, [search, kind])
-
-  const isMobile = useIsMobile()
-  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize))
-  const currentPage = Math.min(page, totalPages)
-  const pageRows = rows.slice(isMobile ? 0 : (currentPage - 1) * pageSize, currentPage * pageSize)
+  const keyword = useDebouncedValue(search.trim())
+  const { data, isLoading, isError, more } = usePagedQuery(
+    (page) => activitiesOptions({ branchId, search: keyword || undefined, type: type ?? undefined, page, limit: pageSize }),
+    page,
+  )
+  const activities = data?.data ?? []
+  const currentPage = data?.meta.page ?? page
+  const rangeStart = activities.length === 0 ? 0 : (currentPage - 1) * pageSize + 1
 
   const pagination = (
     <Pagination
       page={currentPage}
-      totalPages={totalPages}
+      totalPages={data?.meta.total_pages ?? 1}
       onChange={setPage}
-      rangeStart={rows.length ? (currentPage - 1) * pageSize + 1 : 0}
-      rangeEnd={Math.min(currentPage * pageSize, rows.length)}
-      totalItems={rows.length}
+      rangeStart={rangeStart}
+      rangeEnd={rangeStart + activities.length - (activities.length ? 1 : 0)}
+      totalItems={data?.meta.total ?? 0}
       itemLabel="aktivitas"
+      more={more}
     />
   )
 
   return (
     <DialogPanel
-      open={open}
+      open
       onClose={onClose}
       width={640}
       title="Semua Aktivitas"
-      subtitle="Riwayat semua transaksi, pengeluaran, dan pembaruan stok"
+      subtitle="Transaksi lunas, pengeluaran, dan stok masuk"
       toolbar={
         <div className="flex items-stretch gap-2.5">
           <ToolbarSearch
@@ -65,14 +63,14 @@ export function ActivitiesModal({ open, onClose }: { open: boolean; onClose: () 
               setSearch(value)
               setPage(1)
             }}
-            placeholder="Cari aktivitas..."
+            placeholder="Cari nomor atau nama barang..."
           />
           <FilterDropdown
             allLabel="Semua"
-            options={KIND_OPTIONS}
-            value={kind}
+            options={TYPE_OPTIONS}
+            value={type}
             onChange={(value) => {
-              setKind(value)
+              setType(value)
               setPage(1)
             }}
           />
@@ -81,25 +79,30 @@ export function ActivitiesModal({ open, onClose }: { open: boolean; onClose: () 
       footer={isMobile ? null : pagination}
     >
       <ul className="flex flex-col px-4 sm:px-6 pb-2">
-        {pageRows.length === 0 && <li className="py-12 text-center text-sm text-[#8f99a7]">Tidak ada aktivitas ditemukan</li>}
-        {pageRows.map((activity, i) => {
-          const { icon: Icon, className } = ACTIVITY_STYLES[activity.kind]
+        {activities.length === 0 && (
+          <li className="py-12 text-center text-sm text-[#8f99a7]">
+            {isLoading ? 'Memuat...' : isError ? 'Aktivitas gagal dimuat. Coba buka lagi.' : 'Tidak ada aktivitas ditemukan'}
+          </li>
+        )}
+        {activities.map((activity) => {
+          const { icon: Icon, className } = ACTIVITY_STYLES[activity.type]
           return (
-            <li key={`${activity.title}-${i}`} className="flex items-center gap-3 border-b border-[#f5f6f8] py-4 last:border-b-0">
+            <li key={activity.id} className="flex items-center gap-3 border-b border-[#f5f6f8] py-4 last:border-b-0">
               <span className={`flex size-[38px] shrink-0 items-center justify-center rounded-lg ${className}`}>
                 <Icon size={18} />
               </span>
               <div className="flex min-w-0 flex-1 flex-col">
                 <p className="truncate text-[13.5px] leading-[16.9px] font-semibold text-[#20242d]">{activity.title}</p>
-                <p className="truncate pt-0.5 text-xs leading-[15px] text-[#8f99a7]">{activity.description}</p>
+                <p className="truncate pt-0.5 text-xs leading-[15px] text-[#8f99a7]">{[activity.detail, activity.user_name].filter(Boolean).join(' · ')}</p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
-                {activity.amount !== undefined && (
-                  <p className={`text-[13px] leading-[19.5px] font-semibold ${activity.amount >= 0 ? 'text-[#19875a]' : 'text-[#a72131]'}`}>
-                    {activity.amount >= 0 ? '+' : '-'}Rp{formatRupiah(Math.abs(activity.amount))}
+                {activity.amount !== null && (
+                  <p className={`text-[13px] leading-[19.5px] font-semibold ${activity.type === 'sale' ? 'text-[#19875a]' : 'text-[#a72131]'}`}>
+                    {activity.type === 'sale' ? '+' : '−'}
+                    {formatRupiahWithPrefix(activity.amount)}
                   </p>
                 )}
-                <p className="text-[11px] leading-[16.5px] text-[#b0b7c1]">{activity.timeAgo}</p>
+                <p className="text-[11px] leading-[16.5px] text-[#b0b7c1]">{formatLastUpdated(activity.created_at)}</p>
               </div>
             </li>
           )

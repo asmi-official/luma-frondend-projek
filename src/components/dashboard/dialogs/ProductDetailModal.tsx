@@ -1,28 +1,38 @@
 import { WandSparkles } from 'lucide-react'
-import { getProductHourlySales } from '../../../pages/dashboard/dummyDetails'
-import type { ProductSales } from '../../../pages/dashboard/types'
-import { formatCompactRupiah, formatRupiah, formatRupiahWithPrefix } from '../../../utils/currency'
+import { useDashboardProduct, type DashboardScope, type ProductSales } from '../../../api/dashboard'
+import { getApiErrorMessage } from '../../../lib/apiError'
+import { formatCompactRupiah, formatNumber, formatRupiahWithPrefix } from '../../../utils/currency'
 import AreaTrendChart from '../../global/charts/AreaTrendChart'
 import DialogPanel from '../../global/DialogPanel'
+import { compareLabel, formatPercent, periodPhrase, toChartPoints } from '../dashboardText'
 import { Pill } from './dialogParts'
 
 type ProductDetailModalProps = {
-  product: (ProductSales & { rank: number }) | null
+  product: ProductSales
+  scope: DashboardScope
   onClose: () => void
 }
 
-/** One product's sales: totals, today's hourly curve and Luma's suggestion */
-export function ProductDetailModal({ product, onClose }: ProductDetailModalProps) {
-  if (!product) return null
-  const isUp = product.changePercent >= 0
+function suggestion({ name, growth_percent: growth }: ProductSales) {
+  if (growth === null) return `${name} belum terjual di periode sebelumnya. Lihat lagi penjualannya setelah beberapa hari.`
+  return growth >= 0
+    ? `Penjualan ${name} bertahan atau naik. Pastikan stok dan bahannya cukup, dan tampilkan di urutan yang mudah dilihat pembeli.`
+    : `Penjualan ${name} turun ${formatPercent(Math.abs(growth))}. Coba promo atau paket, atau cek lagi harga dan kualitasnya.`
+}
+
+/** One product's sales in the period: totals, the curve per hour and a suggestion */
+export function ProductDetailModal({ product, scope, onClose }: ProductDetailModalProps) {
+  const { data, error } = useDashboardProduct(product.id, scope)
+  const growth = product.growth_percent
+  const isUp = growth !== null && growth >= 0
   const stats = [
-    { label: 'Total Penjualan', value: `Rp${formatRupiah(product.revenue)}`, note: 'periode ini' },
-    { label: 'Unit Terjual', value: `${formatRupiah(product.soldCount)} terjual`, note: 'transaksi' },
+    { label: 'Total Penjualan', value: formatRupiahWithPrefix(product.revenue), note: 'sebelum PPN' },
+    { label: 'Jumlah Terjual', value: formatNumber(product.sold), note: periodPhrase(scope.period) },
     {
       label: 'Pertumbuhan',
-      value: `${isUp ? '+' : '−'}${Math.abs(product.changePercent)}%`,
-      note: 'vs sebelumnya',
-      className: isUp ? 'text-[#19875a]' : 'text-[#a72131]',
+      value: growth === null ? 'Baru' : `${isUp ? '+' : '−'}${formatPercent(Math.abs(growth))}`,
+      note: growth === null ? 'belum ada pembanding' : compareLabel(scope.period),
+      className: growth === null ? undefined : isUp ? 'text-[#19875a]' : 'text-[#a72131]',
     },
   ]
 
@@ -39,14 +49,14 @@ export function ProductDetailModal({ product, onClose }: ProductDetailModalProps
       title={product.name}
       subtitle={
         <span className="inline-flex pt-1">
-          <Pill tone={product.category === 'Minuman' ? 'blue' : 'amber'}>{product.category}</Pill>
+          <Pill tone="blue">{product.category}</Pill>
         </span>
       }
     >
-      <div className="flex flex-col gap-5 px-7 py-5">
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+      <div className="flex flex-col gap-5 px-4 py-5 sm:px-7">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {stats.map((stat) => (
-            <div key={stat.label} className="flex flex-col rounded-[14px] bg-[#f7f8fd] p-3.5">
+            <div key={stat.label} className="flex flex-col rounded-[14px] bg-[#f7f8fd] p-3.5 first:col-span-2 sm:first:col-span-1">
               <p className="text-[11px] leading-[16.5px] font-medium text-[#8f99a7]">{stat.label}</p>
               <p className={`pt-1 text-base leading-6 font-bold ${stat.className ?? 'text-[#20242d]'}`}>{stat.value}</p>
               <p className="pt-0.5 text-[11px] leading-[16.5px] text-[#8f99a7]">{stat.note}</p>
@@ -55,15 +65,21 @@ export function ProductDetailModal({ product, onClose }: ProductDetailModalProps
         </div>
 
         <div className="flex flex-col gap-3">
-          <p className="text-sm leading-[21px] font-semibold text-[#20242d]">Tren Per Jam — Hari Ini</p>
+          <p className="text-sm leading-[21px] font-semibold text-[#20242d]">Penjualan per Jam</p>
           <div className="rounded-[14px] border border-[#f0f1f5] p-4">
-            <AreaTrendChart
-              data={getProductHourlySales(product)}
-              height={140}
-              formatAxis={(value) => formatCompactRupiah(value, '')}
-              formatValue={formatRupiahWithPrefix}
-              ariaLabel={`Grafik penjualan ${product.name} per jam hari ini`}
-            />
+            {data ? (
+              <AreaTrendChart
+                data={toChartPoints(data.hours, 'hour')}
+                height={140}
+                formatAxis={(value) => formatCompactRupiah(value, '')}
+                formatValue={formatRupiahWithPrefix}
+                ariaLabel={`Grafik penjualan ${product.name} per jam, ${periodPhrase(scope.period)}`}
+              />
+            ) : (
+              <p className="flex h-[140px] items-center justify-center text-[13px] text-[#8f99a7]">
+                {error ? getApiErrorMessage(error) : 'Memuat...'}
+              </p>
+            )}
           </div>
         </div>
 
@@ -72,11 +88,9 @@ export function ProductDetailModal({ product, onClose }: ProductDetailModalProps
             <WandSparkles size={16} />
           </span>
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-[13px] leading-[19.5px] font-semibold text-[#20242d]">Rekomendasi Luma</p>
+            <p className="text-[13px] leading-[19.5px] font-semibold text-[#20242d]">Saran</p>
             <p className="text-[12.5px] leading-[19px] text-[#6a7789]">
-              {isUp
-                ? `${product.name} menunjukkan tren positif. Pertimbangkan untuk meningkatkan stok bahan baku dan tambah sebagai pilihan utama di menu digital Anda.`
-                : `Penjualan ${product.name} turun ${Math.abs(product.changePercent)}%. Pertimbangkan promo, bundling, atau evaluasi harga dan kualitas produk.`}
+              {suggestion(product)}
             </p>
           </div>
         </div>
