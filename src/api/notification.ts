@@ -32,16 +32,15 @@ export type AppNotification = {
   message: string
   /** Name of the menu to open, see routeByLabel */
   menu: string
+  /** What it is about; which table depends on the type, see getNotificationPath */
+  reference_id: string | null
   company_id: string | null
   company: { id: string; company_name: string } | null
   is_read: boolean
-  /** Only copies to other branches have one: progress while running, then the result per branch */
-  details: { results?: CopyResult[] } | null
+  /** Copies to other branches: the result per branch once finished. FEEDBACK_STATUS: the report it is about */
+  details: { results?: CopyResult[]; feedback_id?: string } | null
   created_at: string
 }
-
-/** The report to open for this notification, or null when it only leads to a page */
-export const getCopyResults = ({ details }: AppNotification): CopyResult[] | null => details?.results ?? null
 
 type NotificationsResponse = {
   data: AppNotification[]

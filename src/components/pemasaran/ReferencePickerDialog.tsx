@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useAssetFolders, useAssets } from '../../api/marketingAssets'
 import type { MarketingAsset } from '../../pages/pemasaran/types'
 import AssetThumb from './AssetThumb'
+import MenuLink from '../global/MenuLink'
 
 export const MAX_REFERENCES = 3
 
@@ -80,7 +81,7 @@ export default function ReferencePickerDialog({ branchId, open, value, onClose, 
           {folders.isLoading || assets.isLoading ? (
             <p className="py-10 text-center text-sm text-[#8f99a7]">Memuat aset...</p>
           ) : folderList.length === 0 ? (
-            <p className="py-10 text-center text-sm text-[#8f99a7]">Pustaka Aset masih kosong. Unggah contoh gambar atau video di menu Pustaka Aset.</p>
+            <p className="py-10 text-center text-sm text-[#8f99a7]">Pustaka Aset masih kosong. Unggah contoh gambar atau video di <MenuLink menu="Pustaka Aset" />.</p>
           ) : assetList.length === 0 ? (
             <p className="py-10 text-center text-sm text-[#8f99a7]">Folder ini masih kosong.</p>
           ) : (

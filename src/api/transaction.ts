@@ -65,6 +65,10 @@ export async function refundTransaction({ id, reason }: { id: string; reason: st
   return toTransaction(data.data)
 }
 
+/** One sale for its detail drawer; refreshed together with the lists */
+export const transactionDetailOptions = (id: string) =>
+  queryOptions({ queryKey: [...TRANSACTIONS_QUERY_KEY, 'detail', id], queryFn: () => getTransaction(id) })
+
 /** The sale as Luma has it, without asking Midtrans */
 export const savedTransactionOptions = (id: string) =>
   queryOptions({

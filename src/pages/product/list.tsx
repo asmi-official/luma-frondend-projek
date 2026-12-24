@@ -4,6 +4,7 @@ import ListToolbar, { ToolbarSearch } from "../../components/global/ListToolbar"
 import { useNavigate } from "react-router-dom";
 import {
   useDeleteProduct,
+  productDetailOptions,
   productsOptions,
   useUpdateProduct,
   type Product,
@@ -19,6 +20,7 @@ import ProductDetailDrawer from "../../components/product/ProductDetailDrawer";
 import ProductSalesAnalyticsDrawer from "../../components/product/ProductSalesAnalyticsDrawer";
 import ConfirmDeleteModal from "../../components/global/ConfirmDeleteModal";
 import BranchPage from "../../components/global/BranchPage";
+import DetailMissingNotice from "../../components/global/DetailMissingNotice";
 import FilterDropdown, {
   type FilterDropdownOption,
 } from "../../components/global/FilterDropdown";
@@ -27,6 +29,7 @@ import CopyProgressCard from "../../components/copy/CopyProgressCard";
 import Pagination from "../../components/global/Pagination";
 import ResponsiveList from "../../components/global/ResponsiveList";
 import type { ActionMenuItem } from "../../components/global/ActionMenu";
+import { useDetailView } from "../../hooks/useDetailParam";
 import { usePagedQuery } from "../../hooks/usePagedQuery";
 import { usePageSize } from "../../hooks/usePageSize";
 import { useActiveBranch } from "../../hooks/useActiveBranch";
@@ -54,7 +57,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
   const [status, setStatus] = useState<ProductStatusValue | null>(null);
   const [page, setPage] = useState(1);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
-  const [productToView, setProductToView] = useState<Product | null>(null);
+  const { view: productToView, setView: setProductToView, isMissing, dismissMissing } = useDetailView(productDetailOptions);
   const [productToAnalyze, setProductToAnalyze] = useState<Product | null>(
     null,
   );
@@ -106,9 +109,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
     deleteProductMutation.mutate(productToDelete.id, {
       onSuccess: () => {
         setProductToDelete(null);
-        setProductToView((current) =>
-          current?.id === productToDelete.id ? null : current,
-        );
+        setProductToView(null);
       },
     });
   };
@@ -131,9 +132,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
       },
       {
         onSuccess: (response) => {
-          setProductToView((current) =>
-            current?.id === product.id ? response.data : current,
-          );
+          setProductToView(response.data);
         },
       },
     );
@@ -168,6 +167,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
         </PageHeader>
 
         {canCopy && <CopyProgressCard kind="PRODUCT" />}
+        {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
 
         <ListToolbar
           search={

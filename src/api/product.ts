@@ -266,6 +266,10 @@ export async function getProductDetail(id: string) {
   return data
 }
 
+/** For the detail drawer; under the products key, so it is refreshed together with the list */
+export const productDetailOptions = (id: string) =>
+  queryOptions({ queryKey: [...PRODUCTS_QUERY_KEY, 'detail', id], queryFn: async () => (await getProductDetail(id)).data })
+
 export function useProductDetail(id: string | undefined) {
   return useQuery({
     queryKey: [...PRODUCTS_QUERY_KEY, id],

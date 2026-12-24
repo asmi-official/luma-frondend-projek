@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getCopyResults, useNotifications, useReadNotifications, type AppNotification } from '../../api/notification'
+import { useNotifications, useReadNotifications, type AppNotification } from '../../api/notification'
 import { useRefreshAfterCopy } from '../../hooks/useRefreshAfterCopy'
 import BellIcon from '../../icon/BellIcon'
-import { routeByLabel, SHIFT_REPORT_PATH } from '../../lib/menuAccess'
+import { getNotificationPath } from '../../lib/notificationLink'
 import { useBranchStore } from '../../store/branchStore'
-import CopyReportDialog from '../copy/CopyReportDialog'
 import NotificationDrawer from './NotificationDrawer'
 
 const MAX_BADGE = 99
@@ -13,8 +12,6 @@ const MAX_BADGE = 99
 /** Bell in the top bar with the number of unread notifications; opens the list of them */
 export default function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false)
-  const [report, setReport] = useState<AppNotification | null>(null)
-  const reportResults = report && getCopyResults(report)
   const query = useNotifications()
   useRefreshAfterCopy()
   const readNotifications = useReadNotifications()
@@ -25,11 +22,10 @@ export default function NotificationBell() {
   const openNotification = (notification: AppNotification) => {
     setIsOpen(false)
     if (!notification.is_read) readNotifications.mutate([notification.id])
-    if (getCopyResults(notification)) return setReport(notification)
     // The page shows one branch, so it has to be the branch this is about
     if (notification.company_id) setBranchId(notification.company_id)
-    const route = notification.type === 'SHIFT_DIFFERENCE' ? SHIFT_REPORT_PATH : routeByLabel[notification.menu]
-    if (route) navigate(route)
+    const path = getNotificationPath(notification)
+    if (path) navigate(path)
   }
 
   return (
@@ -54,7 +50,6 @@ export default function NotificationBell() {
       </button>
 
       <NotificationDrawer open={isOpen} onClose={() => setIsOpen(false)} query={query} onOpen={openNotification} />
-      {report && reportResults && <CopyReportDialog notification={report} results={reportResults} onClose={() => setReport(null)} />}
     </>
   )
 }
