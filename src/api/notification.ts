@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
+import type { CopyResult } from './copyJob'
 
 export const NOTIFICATIONS_QUERY_KEY = ['notifications']
 const PAGE_SIZE = 20
@@ -12,7 +13,13 @@ export type NotificationType =
   | 'SHIFT_DIFFERENCE'
   | 'STOCK_LOW'
   | 'STOCK_EMPTY'
+  | 'PRODUCT_COPY_RUNNING'
+  | 'PRODUCT_COPY_DONE'
   | 'PRODUCT_COPY_SKIPPED'
+  | 'PRODUCT_COPY_FAILED'
+  | 'CATEGORY_COPY_RUNNING'
+  | 'CATEGORY_COPY_DONE'
+  | 'CATEGORY_COPY_FAILED'
   | 'PROMO_ENDING'
   | 'CONTENT_PUBLISHED'
   | 'CONTENT_FAILED'
@@ -28,8 +35,13 @@ export type AppNotification = {
   company_id: string | null
   company: { id: string; company_name: string } | null
   is_read: boolean
+  /** Only copies to other branches have one: progress while running, then the result per branch */
+  details: { results?: CopyResult[] } | null
   created_at: string
 }
+
+/** The report to open for this notification, or null when it only leads to a page */
+export const getCopyResults = ({ details }: AppNotification): CopyResult[] | null => details?.results ?? null
 
 type NotificationsResponse = {
   data: AppNotification[]

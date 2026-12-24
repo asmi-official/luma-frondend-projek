@@ -1,4 +1,4 @@
-import { CalendarClock, CircleAlert, CircleCheck, CopyX, Megaphone, MessageSquareText, PackageMinus, PackageX, Scale, Undo2, type LucideIcon } from 'lucide-react'
+import { CalendarClock, CircleAlert, CircleCheck, CopyCheck, CopyX, LoaderCircle, Megaphone, MessageSquareText, PackageMinus, PackageX, Scale, Undo2, type LucideIcon } from 'lucide-react'
 import type { AppNotification, NotificationType } from '../../api/notification'
 import { formatLastUpdated } from '../../utils/relativeTime'
 
@@ -15,7 +15,13 @@ const STYLES: Record<NotificationType, { icon: LucideIcon; color: string }> = {
   SHIFT_DIFFERENCE: { icon: Scale, color: RED },
   STOCK_LOW: { icon: PackageMinus, color: AMBER },
   STOCK_EMPTY: { icon: PackageX, color: RED },
+  PRODUCT_COPY_RUNNING: { icon: LoaderCircle, color: PURPLE },
+  PRODUCT_COPY_DONE: { icon: CopyCheck, color: GREEN },
   PRODUCT_COPY_SKIPPED: { icon: CopyX, color: AMBER },
+  PRODUCT_COPY_FAILED: { icon: CopyX, color: RED },
+  CATEGORY_COPY_RUNNING: { icon: LoaderCircle, color: PURPLE },
+  CATEGORY_COPY_DONE: { icon: CopyCheck, color: GREEN },
+  CATEGORY_COPY_FAILED: { icon: CopyX, color: RED },
   PROMO_ENDING: { icon: CalendarClock, color: AMBER },
   CONTENT_PUBLISHED: { icon: Megaphone, color: GREEN },
   CONTENT_FAILED: { icon: CircleAlert, color: RED },
@@ -41,7 +47,7 @@ export default function NotificationRow({ notification, onOpen }: NotificationRo
       }`}
     >
       <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${color}`}>
-        <Icon size={20} strokeWidth={1.75} aria-hidden />
+        <Icon size={20} strokeWidth={1.75} aria-hidden className={Icon === LoaderCircle ? 'animate-spin' : undefined} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex items-start justify-between gap-2">

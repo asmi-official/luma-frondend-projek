@@ -1,8 +1,7 @@
 import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
-import type { CopyProductsResult } from '../lib/copyToBranch'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
-import { NOTIFICATIONS_QUERY_KEY } from './notification'
+import { useTrackStartedCopy } from './copyJob'
 
 export const PRODUCTS_QUERY_KEY = ['products']
 
@@ -197,19 +196,13 @@ export type CopyProductsPayload = {
   update_price: boolean
 }
 
+/** Only waits until the server has accepted it; the copy itself is followed through useRunningCopies */
 export function useCopyProducts() {
-  const queryClient = useQueryClient()
+  const trackStartedCopy = useTrackStartedCopy()
 
   return useMutation({
-    mutationFn: async (payload: CopyProductsPayload) => {
-      const { data } = await api.post<{ data: CopyProductsResult[] }>('/products/copy', payload)
-      return data.data
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
-      // Products left out are reported there
-      queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY })
-    },
+    mutationFn: async (payload: CopyProductsPayload) => (await api.post<{ data: { id: string } }>('/products/copy', payload)).data.data,
+    onSuccess: ({ id }) => trackStartedCopy({ id, kind: 'PRODUCT' }),
   })
 }
 

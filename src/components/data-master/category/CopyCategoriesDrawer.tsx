@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react'
 import { useCopyCategories } from '../../../api/productCategory'
 import { branchLabel, useActiveBranch } from '../../../hooks/useActiveBranch'
 import { getApiErrorMessage } from '../../../lib/apiError'
-import { summarizeCopy } from '../../../lib/copyToBranch'
 import type { Category } from '../../../pages/data-master/category/types'
 import CheckboxList from '../../global/CheckboxList'
 import FieldLabel from '../../global/FieldLabel'
@@ -19,7 +18,6 @@ type CopyCategoriesDrawerProps = {
   branchId: string
   target: CopyCategoriesTarget
   onClose: () => void
-  onCopied: (summary: string) => void
 }
 
 const SCOPE_OPTIONS = [
@@ -32,8 +30,8 @@ const EXISTING_OPTIONS = [
   { value: 'skip' as const, title: 'Lewati', description: 'Hanya kategori baru yang masuk' },
 ]
 
-/** Copies product categories of one branch to other branches */
-export default function CopyCategoriesDrawer({ branchId, target, onClose, onCopied }: CopyCategoriesDrawerProps) {
+/** Copies product categories of one branch to other branches. Closes once it has started, see CopyProgressCard */
+export default function CopyCategoriesDrawer({ branchId, target, onClose }: CopyCategoriesDrawerProps) {
   const { branches } = useActiveBranch()
   const otherBranches = branches.filter((branch) => branch.id !== branchId)
 
@@ -58,10 +56,7 @@ export default function CopyCategoriesDrawer({ branchId, target, onClose, onCopi
         category_ids: scope === 'picked' ? categories.map((category) => category.id) : undefined,
         update_existing: existing === 'update',
       },
-      {
-        onSuccess: (results) => onCopied(summarizeCopy(results, 'kategori')),
-        onError: (failure) => setError(getApiErrorMessage(failure)),
-      },
+      { onSuccess: onClose, onError: (failure) => setError(getApiErrorMessage(failure)) },
     )
   }
 
@@ -73,7 +68,7 @@ export default function CopyCategoriesDrawer({ branchId, target, onClose, onCopi
         title="Salin Kategori ke Cabang Lain"
         width={520}
         onSubmit={handleSubmit}
-        submitLabel={copyCategories.isPending ? 'Menyalin...' : 'Salin Kategori'}
+        submitLabel={copyCategories.isPending ? 'Memulai...' : 'Salin Kategori'}
         isSaving={copyCategories.isPending}
       >
         <FormErrorMessage message={error} />

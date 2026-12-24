@@ -1,12 +1,12 @@
 import PageHeader from '../../../components/global/PageHeader'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDeleteFlexParam, useInfiniteFlexParams } from '../../../api/flexParams'
 import CategoryCard from '../../../components/data-master/category/CategoryCard'
 import CopyCategoriesDrawer, { type CopyCategoriesTarget } from '../../../components/data-master/category/CopyCategoriesDrawer'
 import CreateCategoryModal from '../../../components/data-master/category/CreateCategoryModal'
 import StatCard from '../../../components/data-master/role-management/StatCard'
 import CopyToBranchButton from '../../../components/global/CopyToBranchButton'
-import { SuccessToast } from '../../../components/global/SuccessToast'
+import CopyProgressCard from '../../../components/copy/CopyProgressCard'
 import ConfirmDeleteModal from '../../../components/global/ConfirmDeleteModal'
 import BranchPage from '../../../components/global/BranchPage'
 import BoxIcon from '../../../icon/BoxIcon'
@@ -32,8 +32,6 @@ function CategoryListContent({ branchId }: { branchId: string }) {
     const { branches } = useActiveBranch()
     const canCopy = branches.length > 1
     const [copyTarget, setCopyTarget] = useState<CopyCategoriesTarget | null>(null)
-    const [copySummary, setCopySummary] = useState<string | null>(null)
-    const closeCopySummary = useCallback(() => setCopySummary(null), [])
     const sentinelRef = useRef<HTMLDivElement>(null)
 
     const ownerId = useOwnerId()
@@ -111,18 +109,16 @@ function CategoryListContent({ branchId }: { branchId: string }) {
     return (
         <>
             <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
-                {copySummary && (
-                    <SuccessToast message="Kategori berhasil disalin" description={copySummary} onClose={closeCopySummary} />
-                )}
-
                 <PageHeader
                   title="Kategori"
                   description="Kelola kategori produk & layanan untuk katalog bisnis Anda."
                   actionLabel="Tambah Kategori"
                   onAction={handleOpenCreate}
                 >
-                    {canCopy && <CopyToBranchButton onClick={() => setCopyTarget({ category: null })} />}
+                    {canCopy && <CopyToBranchButton kind="CATEGORY" onClick={() => setCopyTarget({ category: null })} />}
                 </PageHeader>
+
+                {canCopy && <CopyProgressCard kind="CATEGORY" />}
 
                 <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
                     <StatCard
@@ -179,10 +175,6 @@ function CategoryListContent({ branchId }: { branchId: string }) {
                     branchId={branchId}
                     target={copyTarget}
                     onClose={() => setCopyTarget(null)}
-                    onCopied={(summary) => {
-                        setCopyTarget(null)
-                        setCopySummary(summary)
-                    }}
                 />
             )}
 
