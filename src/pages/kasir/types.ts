@@ -100,11 +100,15 @@ export const isQrisTest = (items: Pick<PaymentMethodItem, 'active' | 'key_paymen
       active && toPaymentMethod(key_payment?.value_param) === 'qris' && payment_gateway?.environment === 'sandbox',
   )
 
-/** PPN charged on top of the order's subtotal; the API uses the same rate and rounding (transactions/pricing.ts) */
-export const TAX_RATE = 0.1
-
-export function getOrderTotals(itemsTotal: number) {
+/** `taxRate` is the branch's own percentage; the API uses the same rounding (transactions/pricing.ts) */
+export function getOrderTotals(itemsTotal: number, taxRate: number) {
   const subtotal = Math.round(itemsTotal)
-  const tax = Math.round(subtotal * TAX_RATE)
+  const tax = Math.round((subtotal * taxRate) / 100)
   return { subtotal, tax, total: subtotal + tax }
 }
+
+export const formatTaxLabel = (taxRate: number) => `Pajak ${taxRate.toLocaleString('id-ID')}%`
+
+/** Banknotes a customer is likely to hand over: the total rounded up to 10, 50 and 100 thousand */
+export const getCashSuggestions = (total: number) =>
+  [...new Set([10_000, 50_000, 100_000].map((note) => Math.ceil(total / note) * note))].filter((amount) => amount > total)

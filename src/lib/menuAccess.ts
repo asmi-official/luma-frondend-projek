@@ -27,6 +27,9 @@ export const routeByLabel: Record<string, string> = {
   'Event & Promo': '/data-master/event-promo',
 }
 
+/** Under Riwayat Transaksi, so it opens with that menu */
+export const SHIFT_REPORT_PATH = `${routeByLabel['Riwayat Transaksi']}/tutup-kasir`
+
 // These are not in the role form, so every employee gets them
 const OPEN_TO_ALL = ['Dashboard', 'Bantuan & Feedback']
 

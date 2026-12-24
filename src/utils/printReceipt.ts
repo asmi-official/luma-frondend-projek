@@ -1,3 +1,4 @@
+import { formatTaxLabel } from '../pages/kasir/types'
 import { formatRupiahWithPrefix } from './currency'
 
 /** What a printed sales receipt shows; built from a fresh payment or from the transaction history */
@@ -8,8 +9,11 @@ export type ReceiptPrintData = {
   methodLabel: string
   lines: { name: string; quantity: number; unitPrice: number }[]
   subtotal: number
+  /** Percent */
+  taxRate: number
   tax: number
   total: number
+  cashReceived: number | null
   /** Extra lines under the date, e.g. the branch and cashier */
   meta?: string[]
 }
@@ -64,9 +68,15 @@ export function printReceipt(receipt: ReceiptPrintData) {
   body.append(
     el('hr'),
     row('Subtotal', formatRupiahWithPrefix(receipt.subtotal)),
-    row('PPN 10%', formatRupiahWithPrefix(receipt.tax)),
+    ...(receipt.taxRate > 0 ? [row(formatTaxLabel(receipt.taxRate), formatRupiahWithPrefix(receipt.tax))] : []),
     row('Total', formatRupiahWithPrefix(receipt.total), 'total'),
     row('Metode', receipt.methodLabel),
+    ...(receipt.cashReceived === null
+      ? []
+      : [
+          row('Uang diterima', formatRupiahWithPrefix(receipt.cashReceived)),
+          row('Kembalian', formatRupiahWithPrefix(receipt.cashReceived - receipt.total)),
+        ]),
     el('hr'),
     el('p', 'Terima kasih', 'center'),
   )

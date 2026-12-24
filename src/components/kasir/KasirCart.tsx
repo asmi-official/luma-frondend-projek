@@ -1,36 +1,34 @@
 import { Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import type { Cabang } from '../../api/cabang'
+import { useAccess } from '../../hooks/useAccess'
 import ShoppingCartIcon from '../../icon/ShoppingCartIcon'
-import type { KasirPaymentMethod } from '../../pages/kasir/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import EmptyState from '../global/EmptyState'
 import { KasirCartItem } from './KasirCartItem'
+import { KasirCashField } from './KasirCashField'
 import { KasirPaymentMethodPicker } from './KasirPaymentMethodPicker'
+import { OrderTotals } from './OrderTotals'
+import { TaxRateDialog } from './TaxRateDialog'
 import type { KasirCartState } from './useKasirCart'
-import type { KasirPaymentMethodsState } from './useKasirPaymentMethods'
+import type { KasirCheckoutState } from './useKasirCheckout'
+import type { KasirShiftState } from './useKasirShift'
 
 type KasirCartProps = {
+  branch: Cabang
   cart: KasirCartState
-  /** null = no method is on */
-  paymentMethod: KasirPaymentMethod | null
-  paymentMethods: KasirPaymentMethodsState
-  onPaymentMethodChange: (method: KasirPaymentMethod) => void
-  onPay: () => void
-  /** The payment is being processed (stock check and update) */
-  isPaying?: boolean
-  /** Why the last payment did not go through */
-  error?: string | null
+  checkout: KasirCheckoutState
+  shift: KasirShiftState
 }
 
+const PAY_BUTTON =
+  'flex h-10 w-full items-center justify-center rounded-xl bg-[#4e5bd6] px-4 text-sm leading-[1.4] font-semibold text-[#fdfeff] hover:bg-[#3f4bc0] disabled:cursor-not-allowed disabled:opacity-60'
+
 /** "Pesanan Baru" panel: the order being built, its totals, the payment method and the pay button */
-export function KasirCart({
-  cart,
-  paymentMethod,
-  paymentMethods,
-  onPaymentMethodChange,
-  onPay,
-  isPaying = false,
-  error,
-}: KasirCartProps) {
+export function KasirCart({ branch, cart, checkout, shift }: KasirCartProps) {
+  const { isOwner } = useAccess()
+  const [isTaxOpen, setIsTaxOpen] = useState(false)
+
   return (
     <div className="flex h-full w-full flex-col bg-[#fdfeff]">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#f0f1f5] px-5 pt-5 pb-4">
@@ -74,50 +72,48 @@ export function KasirCart({
             ))}
           </div>
 
-          <div className="flex shrink-0 flex-col gap-5 border-t border-[#f0f1f5] px-5 pt-4 pb-5">
-            <div className="flex flex-col gap-3 text-sm leading-[1.4]">
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[#8f99a7]">Subtotal</span>
-                  <span className="text-[#20242d]">{formatRupiahWithPrefix(cart.subtotal)}</span>
-                </div>
-                {cart.savings > 0 && (
-                  <div className="flex items-center justify-between text-[#149042]">
-                    <span>Hemat dari promo</span>
-                    <span>{formatRupiahWithPrefix(cart.savings)}</span>
-                  </div>
-                )}
-                <div className="flex items-center justify-between">
-                  <span className="text-[#8f99a7]">PPN 10%</span>
-                  <span className="text-[#20242d]">{formatRupiahWithPrefix(cart.tax)}</span>
-                </div>
-              </div>
-              <div className="flex items-center justify-between border-t border-dashed border-[#e4e6ed] pt-3 text-base font-semibold">
-                <span className="text-[#20242d]">Total</span>
-                <span className="text-[#4e5bd6]">{formatRupiahWithPrefix(cart.total)}</span>
-              </div>
-            </div>
+          <div className="flex shrink-0 flex-col gap-4 border-t border-[#f0f1f5] px-5 pt-4 pb-5">
+            <OrderTotals
+              subtotal={cart.subtotal}
+              discount={cart.savings}
+              taxRate={cart.taxRate}
+              tax={cart.tax}
+              total={cart.total}
+              taxAction={
+                isOwner && (
+                  <button type="button" onClick={() => setIsTaxOpen(true)} className="text-xs font-semibold text-[#4e5bd6] hover:underline">
+                    Atur
+                  </button>
+                )
+              }
+            />
 
-            <KasirPaymentMethodPicker value={paymentMethod} onChange={onPaymentMethodChange} methods={paymentMethods} />
+            <KasirPaymentMethodPicker value={checkout.paymentMethod} onChange={checkout.setPaymentMethod} methods={checkout.paymentMethods} />
+            {checkout.paymentMethod === 'cash' && (
+              <KasirCashField total={cart.total} value={checkout.cashReceived} onChange={checkout.setCashReceived} />
+            )}
 
             <div className="flex flex-col gap-2">
-              {error && (
+              {checkout.error && (
                 <p role="alert" className="rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs leading-[1.4] text-[#a72131]">
-                  {error}
+                  {checkout.error}
                 </p>
               )}
-              <button
-                type="button"
-                onClick={onPay}
-                disabled={isPaying || !paymentMethod}
-                className="flex h-10 w-full items-center justify-center rounded-xl bg-[#4e5bd6] px-4 text-sm leading-[1.4] font-semibold text-[#fdfeff] hover:bg-[#3f4bc0] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isPaying ? 'Memproses...' : `Pembayaran - ${formatRupiahWithPrefix(cart.total)}`}
-              </button>
+              {shift.current ? (
+                <button type="button" onClick={checkout.pay} disabled={!checkout.canPay} className={PAY_BUTTON}>
+                  {checkout.isPaying ? 'Memproses...' : `Pembayaran - ${formatRupiahWithPrefix(cart.total)}`}
+                </button>
+              ) : (
+                <button type="button" onClick={shift.startOpening} disabled={shift.isLoading} className={PAY_BUTTON}>
+                  {shift.isLoading ? 'Memuat...' : 'Buka Kasir Dulu'}
+                </button>
+              )}
             </div>
           </div>
         </>
       )}
+
+      {isTaxOpen && <TaxRateDialog branch={branch} onClose={() => setIsTaxOpen(false)} />}
     </div>
   )
 }

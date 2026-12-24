@@ -10,6 +10,8 @@ import Dashboard from "./pages/dashboard";
 import Kasir from "./pages/kasir/list";
 import FeedbackList from "./pages/bantuan/list";
 import TransactionHistory from "./pages/riwayat-transaksi/list";
+import { SHIFT_REPORT_PATH } from "./lib/menuAccess";
+import CashierShiftHistory from "./pages/riwayat-transaksi/tutup-kasir";
 import InventoryList from "./pages/inventory/list";
 import ExpenseList from "./pages/pengeluaran/list";
 import CategoryList from "./pages/data-master/category/list";
@@ -61,6 +63,7 @@ function App() {
           <Route path="/kasir" element={<Kasir />} />
           <Route path="/bantuan" element={<FeedbackList />} />
           <Route path="/riwayat-transaksi" element={<TransactionHistory />} />
+          <Route path={SHIFT_REPORT_PATH} element={<CashierShiftHistory />} />
           <Route path="/karyawan" element={<KaryawanList />} />
           <Route path="/karyawan/create" element={<CreateKaryawan />} />
           <Route path="/karyawan/:id/update" element={<UpdateKaryawan />} />

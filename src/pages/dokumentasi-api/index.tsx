@@ -104,9 +104,10 @@ export default function ApiDocs() {
             usaha itu.
           </p>
           <p>
-            total adalah harga setelah promo ditambah PPN 10%. Luma menghitung ulang dari harga di server, dan menolak dengan 409 kalau hasilnya
+            total adalah harga setelah promo ditambah pajak cabang itu (tax_rate di /cabangs, dalam persen; dibulatkan ke rupiah). Luma menghitung ulang dari harga di server, dan menolak dengan 409 kalau hasilnya
             berbeda. TUNAI langsung lunas dan mengurangi stok; metode lain berstatus pending sampai dibayar.
           </p>
+          <p>Khusus TUNAI, cash_received (uang yang diterima dari pelanggan) boleh ikut dikirim supaya kembaliannya tercatat.</p>
           <CodeBlock title="Contoh pesanan QRIS" code={ORDER_REQUEST} />
         </DocSection>
 

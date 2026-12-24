@@ -12,6 +12,7 @@ import ListToolbar, { ToolbarExportButton, ToolbarSearch } from '../../component
 import PageHeader from '../../components/global/PageHeader'
 import Pagination from '../../components/global/Pagination'
 import SummaryStrip, { SummaryDot } from '../../components/global/SummaryStrip'
+import { HistoryTabs } from '../../components/riwayat-transaksi/HistoryTabs'
 import { TransactionDetailDrawer } from '../../components/riwayat-transaksi/TransactionDetailDrawer'
 import { TransactionTable } from '../../components/riwayat-transaksi/TransactionTable'
 import { usePaymentMethodOptions } from '../../components/riwayat-transaksi/usePaymentMethodOptions'
@@ -130,7 +131,7 @@ export default function TransactionHistory() {
 
     downloadCsv(
       [
-        ['No. Transaksi', 'Tanggal', 'Jam', 'Asal', 'Cabang', 'Kasir', 'Metode Bayar', 'Item', 'Subtotal', 'PPN', 'Total', 'Status', 'ID Midtrans'],
+        ['No. Transaksi', 'Tanggal', 'Jam', 'Asal', 'Cabang', 'Kasir', 'Metode Bayar', 'Item', 'Subtotal', 'Pajak', 'Total', 'Status', 'ID Midtrans'],
         ...rows.map((item) => {
           const date = new Date(item.date)
           return [
@@ -182,6 +183,7 @@ export default function TransactionHistory() {
           actionIcon={<ShoppingCartIcon size={18} className="text-[#fdfeff]" />}
           onAction={() => navigate('/kasir')}
         />
+        <HistoryTabs />
 
         <SummaryStrip
           items={[

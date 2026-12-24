@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useNotifications, useReadNotifications, type AppNotification } from '../../api/notification'
 import BellIcon from '../../icon/BellIcon'
-import { routeByLabel } from '../../lib/menuAccess'
+import { routeByLabel, SHIFT_REPORT_PATH } from '../../lib/menuAccess'
 import { useBranchStore } from '../../store/branchStore'
 import NotificationDrawer from './NotificationDrawer'
 
@@ -22,7 +22,7 @@ export default function NotificationBell() {
     if (!notification.is_read) readNotifications.mutate([notification.id])
     // The page shows one branch, so it has to be the branch this is about
     if (notification.company_id) setBranchId(notification.company_id)
-    const route = routeByLabel[notification.menu]
+    const route = notification.type === 'SHIFT_DIFFERENCE' ? SHIFT_REPORT_PATH : routeByLabel[notification.menu]
     if (route) navigate(route)
   }
 

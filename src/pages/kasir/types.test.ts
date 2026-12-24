@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PaymentMethodItem } from '../../api/paymentMethod'
 import type { Promo, PromoItemProduct } from '../../api/promo'
-import { getActiveMethods, getProductPromos, isQrisTest } from './types'
+import { getActiveMethods, getCashSuggestions, getOrderTotals, getProductPromos, isQrisTest } from './types'
 
 const promo = (fields: Partial<Promo>, ...products: Partial<PromoItemProduct>[]) =>
   ({ name: 'Promo', ...fields, products: products.map((product) => ({ sell_price: '20000.00', promo_discount: null, ...product })) }) as Promo
@@ -55,5 +55,21 @@ describe('isQrisTest', () => {
     expect(isQrisTest([via('sandbox', item('QRIS', true))])).toBe(true)
     expect(isQrisTest([via('production', item('QRIS', true)), via('sandbox', item('VA', true))])).toBe(false)
     expect(isQrisTest([via('sandbox', item('QRIS', false)), { ...item('Tunai', true), payment_gateway: null }])).toBe(false)
+  })
+})
+
+describe('getOrderTotals', () => {
+  it("adds the branch's own tax, rounded to whole rupiah", () => {
+    expect(getOrderTotals(25000, 0)).toEqual({ subtotal: 25000, tax: 0, total: 25000 })
+    expect(getOrderTotals(12345, 11)).toEqual({ subtotal: 12345, tax: 1358, total: 13703 })
+    expect(getOrderTotals(10000, 2.5)).toEqual({ subtotal: 10000, tax: 250, total: 10250 })
+  })
+})
+
+describe('getCashSuggestions', () => {
+  it('gives the next banknotes above the total, each once', () => {
+    expect(getCashSuggestions(27500)).toEqual([30000, 50000, 100000])
+    expect(getCashSuggestions(92000)).toEqual([100000])
+    expect(getCashSuggestions(50000)).toEqual([100000])
   })
 })

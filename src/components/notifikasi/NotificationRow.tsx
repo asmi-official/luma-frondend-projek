@@ -1,4 +1,4 @@
-import { CalendarClock, CircleAlert, CircleCheck, Megaphone, MessageSquareText, PackageMinus, PackageX, type LucideIcon } from 'lucide-react'
+import { CalendarClock, CircleAlert, CircleCheck, Megaphone, MessageSquareText, PackageMinus, PackageX, Scale, Undo2, type LucideIcon } from 'lucide-react'
 import type { AppNotification, NotificationType } from '../../api/notification'
 import { formatLastUpdated } from '../../utils/relativeTime'
 
@@ -11,6 +11,8 @@ const PURPLE = 'bg-[#f4f0ff] text-[#8066b5]'
 const STYLES: Record<NotificationType, { icon: LucideIcon; color: string }> = {
   PAYMENT_SUCCESS: { icon: CircleCheck, color: GREEN },
   PAYMENT_STOCK_SHORT: { icon: CircleAlert, color: AMBER },
+  TRANSACTION_REFUNDED: { icon: Undo2, color: AMBER },
+  SHIFT_DIFFERENCE: { icon: Scale, color: RED },
   STOCK_LOW: { icon: PackageMinus, color: AMBER },
   STOCK_EMPTY: { icon: PackageX, color: RED },
   PROMO_ENDING: { icon: CalendarClock, color: AMBER },
