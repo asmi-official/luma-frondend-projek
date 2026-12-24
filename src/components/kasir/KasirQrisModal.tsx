@@ -1,16 +1,19 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useState } from 'react'
-import { cancelQrisPayment, qrisStatusOptions, type QrisPayment } from '../../api/qrisPayment'
+import { cancelPayment, paymentStatusOptions, type QrisCode } from '../../api/transaction'
 import { getApiErrorMessage } from '../../lib/apiError'
+import type { Transaction } from '../../pages/riwayat-transaksi/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import ModalShell from '../global/ModalShell'
 import { KasirPaymentModalHeader } from './KasirPaymentModalHeader'
 
 type KasirQrisModalProps = {
-  payment: QrisPayment
+  /** The pending sale this QR pays for */
+  transaction: Transaction
+  qris: QrisCode
   onBack: () => void
   /** Midtrans received the money */
-  onPaid: () => void
+  onPaid: (transaction: Transaction) => void
 }
 
 const formatCountdown = (seconds: number) =>
@@ -20,22 +23,23 @@ const getSecondsLeft = (expiresAt: string) => Math.max(0, Math.round((new Date(e
 
 /**
  * "Bayar via QRIS": the QR made by Midtrans, the amount and how long it can be paid. The order is only paid once
- * Midtrans says so; the cashier cannot confirm it by hand. Mount it with the order id as key.
+ * Midtrans says so; the cashier cannot confirm it by hand. Mount it with the transaction id as key.
  */
-export function KasirQrisModal({ payment, onBack, onPaid }: KasirQrisModalProps) {
-  const [secondsLeft, setSecondsLeft] = useState(() => getSecondsLeft(payment.expires_at))
+export function KasirQrisModal({ transaction, qris, onBack, onPaid }: KasirQrisModalProps) {
+  const [secondsLeft, setSecondsLeft] = useState(() => getSecondsLeft(qris.expires_at))
   const [isClosing, setIsClosing] = useState(false)
   const [closeError, setCloseError] = useState<string | null>(null)
-  const { data: status, isFetching, isError, error, refetch } = useQuery(qrisStatusOptions(payment.order_id))
-  const isClosed = status === 'closed'
-  const isPaid = status === 'paid'
+  const queryClient = useQueryClient()
+  const { data: latest, isFetching, isError, error, refetch } = useQuery(paymentStatusOptions(transaction.id))
+  const isClosed = latest?.status === 'cancelled'
+  const isPaid = latest?.status === 'paid'
 
   useEffect(() => {
-    const timer = setInterval(() => setSecondsLeft(getSecondsLeft(payment.expires_at)), 1000)
+    const timer = setInterval(() => setSecondsLeft(getSecondsLeft(qris.expires_at)), 1000)
     return () => clearInterval(timer)
-  }, [payment.expires_at])
+  }, [qris.expires_at])
 
-  const finish = useEffectEvent(onPaid)
+  const finish = useEffectEvent(() => latest && onPaid(latest))
   useEffect(() => {
     if (isPaid) finish()
   }, [isPaid])
@@ -46,9 +50,9 @@ export function KasirQrisModal({ payment, onBack, onPaid }: KasirQrisModalProps)
     setIsClosing(true)
     setCloseError(null)
     try {
-      const last = await cancelQrisPayment(payment.order_id)
-      if (last === 'closed') onBack()
-      else if (last === 'paid') await refetch()
+      const last = await cancelPayment(transaction.id)
+      if (last.status === 'cancelled') onBack()
+      else if (last.status === 'paid') queryClient.setQueryData(paymentStatusOptions(transaction.id).queryKey, last)
       else setCloseError('QR belum bisa dibatalkan. Coba lagi sebentar.')
     } catch (err) {
       setCloseError(getApiErrorMessage(err, 'QR belum bisa dibatalkan. Periksa koneksi lalu coba lagi.'))
@@ -70,7 +74,7 @@ export function KasirQrisModal({ payment, onBack, onPaid }: KasirQrisModalProps)
 
       <div className="flex flex-col items-center gap-4 p-4 sm:p-6">
         <img
-          src={payment.qr_url}
+          src={qris.qr_url}
           alt="Kode QRIS pembayaran"
           className={`size-[260px] rounded-2xl border border-[#ebedf1] bg-white object-contain ${isClosed ? 'opacity-20' : ''}`}
         />
@@ -78,7 +82,7 @@ export function KasirQrisModal({ payment, onBack, onPaid }: KasirQrisModalProps)
         <div className="flex w-full items-center justify-between rounded-xl bg-[#f7f8fc] px-4 py-3 leading-[1.4]">
           <div className="flex flex-col">
             <p className="text-xs text-[#8f99a7]">Total Pembayaran</p>
-            <p className="text-base font-semibold text-[#4e5bd6]">{formatRupiahWithPrefix(payment.amount)}</p>
+            <p className="text-base font-semibold text-[#4e5bd6]">{formatRupiahWithPrefix(transaction.total)}</p>
           </div>
           <div className="flex flex-col items-end">
             <p className="text-xs text-[#8f99a7]">{isClosed ? 'QR kedaluwarsa' : 'QR berlaku'}</p>

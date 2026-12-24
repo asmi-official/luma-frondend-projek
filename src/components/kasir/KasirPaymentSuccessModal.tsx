@@ -1,19 +1,20 @@
 import { Check } from 'lucide-react'
-import { getUnitPrice, PAYMENT_METHOD_RECEIPT_LABELS, type KasirReceipt } from '../../pages/kasir/types'
+import { PAYMENT_METHOD_LABELS } from '../../pages/kasir/types'
+import { toReceiptPrintData, type Transaction } from '../../pages/riwayat-transaksi/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import ModalShell from '../global/ModalShell'
 import { printReceipt } from '../../utils/printReceipt'
 
 type KasirPaymentSuccessModalProps = {
-  receipt: KasirReceipt
+  receipt: Transaction
   onClose: () => void
 }
 
 /** "Pembayaran Berhasil": transaction number, method and amount, with the option to print the receipt */
 export function KasirPaymentSuccessModal({ receipt, onClose }: KasirPaymentSuccessModalProps) {
   const rows = [
-    { label: 'No. Transaksi', value: receipt.transactionNo },
-    { label: 'Metode Bayar', value: PAYMENT_METHOD_RECEIPT_LABELS[receipt.method] },
+    { label: 'No. Transaksi', value: receipt.number },
+    { label: 'Metode Bayar', value: PAYMENT_METHOD_LABELS[receipt.method] },
     { label: 'Total Bayar', value: formatRupiahWithPrefix(receipt.total), highlight: true },
   ]
 
@@ -26,18 +27,18 @@ export function KasirPaymentSuccessModal({ receipt, onClose }: KasirPaymentSucce
         <p className="mt-4 text-xl font-semibold text-[#20242d]">Pembayaran Berhasil</p>
         <p className="mt-1 text-sm text-[#8f99a7]">Transaksi telah dicatat</p>
 
-        <div className="mt-6 flex w-full flex-col gap-3 rounded-2xl bg-[#f7f8fc] p-5 text-sm">
+        <div className="mt-6 flex w-full flex-col gap-3 rounded-2xl bg-[#f7f8fc] p-4 text-[13px]">
           {rows.map((row) => (
             <div key={row.label} className="flex items-center justify-between gap-3">
-              <span className="text-[#8f99a7]">{row.label}</span>
-              <span className={`font-semibold ${row.highlight ? 'text-[#4e5bd6]' : 'text-[#20242d]'}`}>{row.value}</span>
+              <span className="shrink-0 text-[#8f99a7]">{row.label}</span>
+              <span className={`text-right text-[13px] font-semibold whitespace-nowrap ${row.highlight ? 'text-[#4e5bd6]' : 'text-[#20242d]'}`}>{row.value}</span>
             </div>
           ))}
         </div>
 
-        {receipt.warning && (
+        {receipt.statusNote && (
           <p role="alert" className="mt-4 w-full rounded-lg border border-[#fed07a] bg-[#fff6e6] px-3 py-2 text-left text-xs leading-[1.4] text-[#7a4f00]">
-            {receipt.warning}
+            {receipt.statusNote}. Cek stoknya di menu Produk.
           </p>
         )}
 
@@ -51,17 +52,7 @@ export function KasirPaymentSuccessModal({ receipt, onClose }: KasirPaymentSucce
           </button>
           <button
             type="button"
-            onClick={() =>
-              printReceipt({
-                transactionNo: receipt.transactionNo,
-                paidAt: receipt.paidAt,
-                methodLabel: PAYMENT_METHOD_RECEIPT_LABELS[receipt.method],
-                lines: receipt.items.map((item) => ({ name: item.product.name, quantity: item.quantity, unitPrice: getUnitPrice(item) })),
-                subtotal: receipt.subtotal,
-                tax: receipt.tax,
-                total: receipt.total,
-              })
-            }
+            onClick={() => printReceipt(toReceiptPrintData(receipt))}
             className="h-9 flex-1 rounded-xl bg-[#4e5bd6] text-sm font-semibold text-[#fdfeff] hover:bg-[#3f4bc0]"
           >
             Cetak Struk

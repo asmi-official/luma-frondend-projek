@@ -193,14 +193,6 @@ export async function updateProduct({ id, ...payload }: UpdateProductPayload) {
   return data
 }
 
-/** Sets only the stock of a product; the API keeps every field it is not sent */
-export async function updateProductStock(id: string, stock: number) {
-  const formData = new FormData()
-  formData.append('stock', String(stock))
-  const { data } = await api.put<UpdateProductResponse>(`/products/${id}`, formData)
-  return data
-}
-
 export function useUpdateProduct() {
   const queryClient = useQueryClient()
 

@@ -49,14 +49,7 @@ export function getProductPromos(promos: Promo[]): ProductPromos {
 
 export type PaymentMethod = 'cash' | 'qris'
 
-/** Short labels for the method picker */
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  cash: 'Tunai',
-  qris: 'QRIS',
-}
-
-/** Full labels for the success modal and the receipt */
-export const PAYMENT_METHOD_RECEIPT_LABELS: Record<PaymentMethod, string> = {
   cash: 'Tunai',
   qris: 'QRIS',
 }
@@ -71,23 +64,11 @@ export const getActiveMethods = (items: Pick<PaymentMethodItem, 'active' | 'key_
     return active && method ? [method] : []
   })
 
-/** PPN charged on top of the order's subtotal */
+/** PPN charged on top of the order's subtotal; the API uses the same rate and rounding (transactions/pricing.ts) */
 export const TAX_RATE = 0.1
 
-export function getOrderTotals(subtotal: number) {
+export function getOrderTotals(itemsTotal: number) {
+  const subtotal = Math.round(itemsTotal)
   const tax = Math.round(subtotal * TAX_RATE)
   return { subtotal, tax, total: subtotal + tax }
-}
-
-/** A paid order, shown in the success modal and printed as the receipt */
-export type KasirReceipt = {
-  transactionNo: string
-  method: PaymentMethod
-  items: CartItem[]
-  subtotal: number
-  tax: number
-  total: number
-  paidAt: Date
-  /** Paid, but something still needs attention */
-  warning?: string
 }
