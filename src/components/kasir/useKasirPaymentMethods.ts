@@ -1,5 +1,5 @@
 import { usePaymentMethods } from '../../api/paymentMethod'
-import { getActiveMethods } from '../../pages/kasir/types'
+import { getActiveMethods, isQrisTest } from '../../pages/kasir/types'
 
 /** One owner has one row per method, so every row fits on this page */
 const KASIR_PAYMENT_METHODS_QUERY = { limit: 100 }
@@ -9,6 +9,8 @@ export function useKasirPaymentMethods() {
   return {
     /** Undefined until loaded */
     activeMethods: data && getActiveMethods(data.data),
+    /** QRIS goes to Midtrans Sandbox, so no real money comes in */
+    isTestMode: isQrisTest(data?.data ?? []),
     isError: isError && !data,
     retry: () => void refetch(),
   }

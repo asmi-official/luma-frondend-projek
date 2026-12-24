@@ -112,7 +112,7 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
           <div className="grid grid-cols-2 gap-4 rounded-xl border border-[#ebedf1] bg-[#fafafb] p-4 text-xs leading-[1.4]">
             <div className="flex flex-col items-start gap-1">
               <p className="text-[10px] text-[#6a7789]">Status</p>
-              <TransactionStatusBadge status={transaction.status} />
+              <TransactionStatusBadge status={transaction.status} isTest={transaction.isTest} />
             </div>
             <div className="flex flex-col items-start gap-1">
               <p className="text-[10px] text-[#6a7789]">Metode Bayar</p>
@@ -175,7 +175,10 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
               <span className="text-[#20242d]">Total</span>
               <span className={isVoid ? 'text-[#8f99a7] line-through' : 'text-[#4e5bd6]'}>{formatRupiahWithPrefix(transaction.total)}</span>
             </div>
-            <p className="text-xs text-[#8f99a7]">{isPaid ? 'Dibayar dengan' : 'Metode'} {PAYMENT_METHOD_LABELS[transaction.method]}</p>
+            <p className="text-xs text-[#8f99a7]">
+              {isPaid ? 'Dibayar dengan' : 'Metode'} {PAYMENT_METHOD_LABELS[transaction.method]}
+              {transaction.isTest && ' (tes di Midtrans Sandbox, tidak dihitung sebagai penjualan)'}
+            </p>
           </section>
 
           {isPaid && transaction.proof && <PaymentProofCard proof={transaction.proof} />}

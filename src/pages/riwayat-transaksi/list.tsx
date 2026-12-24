@@ -145,7 +145,7 @@ export default function TransactionHistory() {
             String(item.subtotal),
             String(item.tax),
             String(item.total),
-            TRANSACTION_STATUS_LABELS[item.status],
+            `${TRANSACTION_STATUS_LABELS[item.status]}${item.isTest ? ' (tes)' : ''}`,
             item.proof?.transaction_id ?? '',
           ]
         }),

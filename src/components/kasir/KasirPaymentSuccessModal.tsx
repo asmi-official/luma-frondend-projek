@@ -24,8 +24,10 @@ export function KasirPaymentSuccessModal({ receipt, onClose }: KasirPaymentSucce
         <span className="flex size-16 items-center justify-center rounded-full bg-[#e6f7f0] text-[#1fa971]">
           <Check size={28} strokeWidth={2.5} />
         </span>
-        <p className="mt-4 text-xl font-semibold text-[#20242d]">Pembayaran Berhasil</p>
-        <p className="mt-1 text-sm text-[#8f99a7]">Transaksi telah dicatat</p>
+        <p className="mt-4 text-xl font-semibold text-[#20242d]">{receipt.isTest ? 'Pembayaran Tes Berhasil' : 'Pembayaran Berhasil'}</p>
+        <p className="mt-1 text-sm text-[#8f99a7]">
+          {receipt.isTest ? 'Tidak ada uang asli yang masuk, dan tidak dihitung sebagai penjualan' : 'Transaksi telah dicatat'}
+        </p>
 
         <div className="mt-6 flex w-full flex-col gap-3 rounded-2xl bg-[#f7f8fc] p-4 text-[13px]">
           {rows.map((row) => (

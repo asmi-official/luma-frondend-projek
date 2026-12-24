@@ -13,6 +13,7 @@ const row: ApiTransaction = {
   paid_at: '2026-12-24T03:15:00.000Z',
   created_at: '2026-12-24T03:14:00.000Z',
   payment_proof: null,
+  is_test: false,
   company_id: 'b',
   source: { value_param: 'LUMA', description: 'Kasir LUMA' },
   payment_method: { value_param: ' Qris ' },

@@ -5,8 +5,14 @@ import { PAYMENT_METHOD_ICONS } from '../kasir/paymentMethodIcons'
 
 const STATUS_TONES: Record<TransactionStatus, StatusPillTone> = { paid: 'green', pending: 'purple', cancelled: 'red', refunded: 'amber' }
 
-export function TransactionStatusBadge({ status }: { status: TransactionStatus }) {
-  return <StatusPill tone={STATUS_TONES[status]}>{TRANSACTION_STATUS_LABELS[status]}</StatusPill>
+/** The status, and "Tes" for a sale paid through Midtrans Sandbox */
+export function TransactionStatusBadge({ status, isTest }: { status: TransactionStatus; isTest: boolean }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <StatusPill tone={STATUS_TONES[status]}>{TRANSACTION_STATUS_LABELS[status]}</StatusPill>
+      {isTest && <StatusPill tone="amber">Tes</StatusPill>}
+    </span>
+  )
 }
 
 /** "Tunai" / "QRIS" with the same icon as the cashier's method picker */

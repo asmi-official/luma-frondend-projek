@@ -10,7 +10,7 @@ type KasirPaymentMethodPickerProps = {
 
 /** Tunai / QRIS, one choice. A method that is off in the Metode Pembayaran menu cannot be picked. */
 export function KasirPaymentMethodPicker({ value, onChange, methods }: KasirPaymentMethodPickerProps) {
-  const { activeMethods, isError, retry } = methods
+  const { activeMethods, isTestMode, isError, retry } = methods
   const inactive = activeMethods ? KASIR_METHODS.filter((method) => !activeMethods.includes(method)) : []
 
   return (
@@ -40,6 +40,11 @@ export function KasirPaymentMethodPicker({ value, onChange, methods }: KasirPaym
           )
         })}
       </div>
+      {isTestMode && (
+        <p className="rounded-lg border border-[#fed07a] bg-[#fff6e6] px-3 py-2 text-xs leading-[1.4] text-[#7a4f00]">
+          <span className="font-semibold">Mode tes:</span> QRIS belum menerima uang asli dan tidak dihitung sebagai penjualan. Tunai tetap asli.
+        </p>
+      )}
       {isError && (
         <p className="text-xs leading-[1.4] text-[#a72131]">
           Metode pembayaran gagal dimuat.{' '}

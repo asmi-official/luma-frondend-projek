@@ -93,6 +93,13 @@ export const getActiveMethods = (items: Pick<PaymentMethodItem, 'active' | 'key_
     return active && method && method !== 'va' && method !== 'ewallet' ? [method] : []
   })
 
+/** QRIS is on, but through Midtrans Sandbox */
+export const isQrisTest = (items: Pick<PaymentMethodItem, 'active' | 'key_payment' | 'payment_gateway'>[]) =>
+  items.some(
+    ({ active, key_payment, payment_gateway }) =>
+      active && toPaymentMethod(key_payment?.value_param) === 'qris' && payment_gateway?.environment === 'sandbox',
+  )
+
 /** PPN charged on top of the order's subtotal; the API uses the same rate and rounding (transactions/pricing.ts) */
 export const TAX_RATE = 0.1
 

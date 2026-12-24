@@ -6,6 +6,7 @@ import type { Transaction } from '../../pages/riwayat-transaksi/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import ModalShell from '../global/ModalShell'
 import { KasirPaymentModalHeader } from './KasirPaymentModalHeader'
+import { QrisTestGuide } from './QrisTestGuide'
 
 type KasirQrisModalProps = {
   /** The pending sale this QR pays for */
@@ -69,8 +70,8 @@ export function KasirQrisModal({ transaction, qris, onBack, onPaid }: KasirQrisM
   return (
     <ModalShell open>
       <KasirPaymentModalHeader
-        title="Bayar via QRIS"
-        description="Scan QR dengan aplikasi e-wallet atau m-banking"
+        title={transaction.isTest ? 'Bayar via QRIS (Tes)' : 'Bayar via QRIS'}
+        description={transaction.isTest ? 'Pembayaran tes lewat Midtrans Sandbox' : 'Scan QR dengan aplikasi e-wallet atau m-banking'}
         onBack={() => void goBack()}
         isDisabled={isClosing || isPaid}
       />
@@ -79,7 +80,8 @@ export function KasirQrisModal({ transaction, qris, onBack, onPaid }: KasirQrisM
         <img
           src={qris.qr_url}
           alt="Kode QRIS pembayaran"
-          className={`size-[260px] rounded-2xl border border-[#ebedf1] bg-white object-contain ${isClosed ? 'opacity-20' : ''}`}
+          // A test QR is not scanned, so it leaves room for the guide
+          className={`${transaction.isTest ? 'size-[160px]' : 'size-[260px]'} rounded-2xl border border-[#ebedf1] bg-white object-contain ${isClosed ? 'opacity-20' : ''}`}
         />
 
         <div className="flex w-full items-center justify-between rounded-xl bg-[#f7f8fc] px-4 py-3 leading-[1.4]">
@@ -94,6 +96,8 @@ export function KasirQrisModal({ transaction, qris, onBack, onPaid }: KasirQrisM
             </p>
           </div>
         </div>
+
+        {transaction.isTest && !isClosed && !isPaid && <QrisTestGuide qrUrl={qris.qr_url} />}
 
         <p role="status" className="text-center text-xs leading-[18px] text-[#6a7789]">
           {isPaid
