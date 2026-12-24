@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { api } from '../lib/axios'
 import { selectFilesToSend } from '../utils/chatFiles'
 import { saveBlob } from '../utils/saveBlob'
@@ -27,10 +28,14 @@ export type ChatSummary = { id: string; title: string; created_at: string; updat
 export type ChatDetail = { id: string; title: string; messages: ChatTurn[]; has_more: boolean }
 
 type ApiResponse<T> = { status: string; message: string; data: T }
+type Answer = { status: 'processing' } | { status: 'done'; chat_id: string; message: ChatTurn }
 type ChatListResponse = ApiResponse<ChatSummary[]> & { meta: { page: number; total: number; total_pages: number } }
 
-// the AI reads the business's data through tools before answering: allow a few minutes
-const CHAT_TIMEOUT_MS = 200_000
+// only the upload; the answer is fetched separately
+const ASK_TIMEOUT_MS = 60_000
+const ANSWER_POLL_MS = 2_000
+// a phone that loses its signal or a server restart: keep asking for about a minute
+const MAX_FAILED_POLLS = 30
 const DOWNLOAD_TIMEOUT_MS = 60_000
 const CHAT_LIST_KEY = ['ai-chats']
 const CHAT_LIST_SIZE = 20
@@ -52,8 +57,28 @@ export async function askAI({ chatId, question, turns }: AskInput): Promise<{ ch
   form.append('file_message_ids', JSON.stringify(filesPerMessage.flatMap((files, i) => files.map(() => turns[i]?.id ?? ''))))
   filesPerMessage.flat().forEach((file) => form.append('files', file, file.name))
 
-  const { data } = await api.post<ApiResponse<{ chat_id: string; message: ChatTurn }>>('/ai-analyst/chat', form, { timeout: CHAT_TIMEOUT_MS })
-  return { chatId: data.data.chat_id, turn: { ...data.data.message, sentFiles: question.files } }
+  const { data } = await api.post<ApiResponse<{ answer_id: string }>>('/ai-analyst/chat', form, { timeout: ASK_TIMEOUT_MS })
+  const { chat_id, message } = await waitForAnswer(data.data.answer_id)
+  return { chatId: chat_id, turn: { ...message, sentFiles: question.files } }
+}
+
+/** An error from Luma's backend carries a message; one from the network or a proxy does not */
+const isConnectionError = (error: unknown) => isAxiosError(error) && !(error.response?.data as { message?: string } | undefined)?.message
+
+/** The AI may need minutes, longer than the proxy keeps one request open, so ask again until it is done */
+async function waitForAnswer(answerId: string): Promise<{ chat_id: string; message: ChatTurn }> {
+  let failedPolls = 0
+  for (;;) {
+    await new Promise((resolve) => setTimeout(resolve, ANSWER_POLL_MS))
+    try {
+      const { data } = await api.get<ApiResponse<Answer>>(`/ai-analyst/answers/${answerId}`)
+      if (data.data.status === 'done') return data.data
+      failedPolls = 0
+    } catch (error) {
+      failedPolls += 1
+      if (!isConnectionError(error) || failedPolls >= MAX_FAILED_POLLS) throw error
+    }
+  }
 }
 
 export function useAskAI() {
