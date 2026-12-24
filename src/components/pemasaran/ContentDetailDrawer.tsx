@@ -8,7 +8,7 @@ import { getApiErrorMessage } from '../../lib/apiError'
 import { MARKETING_CONTENT_STATUSES, PUBLICATION_STATUSES, type MarketingContent } from '../../pages/pemasaran/types'
 import AssetThumb from './AssetThumb'
 import ContentScenesPanel from './ContentScenesPanel'
-import { dialogInputSx } from './formStyles'
+import { dialogInputSx } from '../global/inputStyles'
 
 const buttonSx = {
   height: '36px',
