@@ -74,7 +74,11 @@ export function DashboardContent({ dashboard, scope }: { dashboard: DashboardDat
       </div>
 
       {opportunities.length > 0 && (
-        <OpportunitiesSection opportunities={opportunities} onOpen={(id) => setDialog({ type: 'opportunity', id })} />
+        <OpportunitiesSection
+          opportunities={opportunities}
+          isAiFailed={insight.insight?.status === 'failed'}
+          onOpen={(id) => setDialog({ type: 'opportunity', id })}
+        />
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">

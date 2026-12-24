@@ -1,16 +1,17 @@
-import { History, RotateCcw, SquarePen } from 'lucide-react'
+import { History, SquarePen } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useProfile } from '../../api/auth'
-import { getAIConnectorErrorMessage } from '../../api/aiConnector'
 import { useAskAI, useOpenChat, type ChatQuestion, type ChatTurn } from '../../api/aiChat'
 import DashboardLayout from '../../components/global/DashboardLayout'
+import AIErrorNotice from '../../components/luma-ai/AIErrorNotice'
 import AnswerFileCard from '../../components/luma-ai/AnswerFileCard'
 import AnswerMarkdown from '../../components/luma-ai/AnswerMarkdown'
 import ChatComposer from '../../components/luma-ai/ChatComposer'
 import ChatFileChip from '../../components/luma-ai/ChatFileChip'
 import ChatHistoryDrawer from '../../components/luma-ai/ChatHistoryDrawer'
-import { getApiErrorMessage } from '../../lib/apiError'
+import ThinkingStatus from '../../components/luma-ai/ThinkingStatus'
+import { getApiErrorCode, getApiErrorMessage } from '../../lib/apiError'
 import logoMark from '../../assets/logo.svg'
 
 const EXAMPLES = [
@@ -210,20 +211,14 @@ export default function AIChat() {
                   <Turn key={turn.id} turn={turn} />
                 ))}
                 {question && <Question content={question.content} attachments={question.files.map((file) => file.name)} files={question.files} />}
-                {ask.isPending && (
-                  <p role="status" className="flex items-center gap-2 text-sm text-[#8f99a7]">
-                    <span className="size-2.5 animate-pulse rounded-full bg-[#4e5bd6]" />
-                    Sedang berpikir…
-                  </p>
-                )}
+                {ask.isPending && <ThinkingStatus />}
                 {ask.isError && question && (
-                  <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#fdedef] px-4 py-3 text-sm text-[#c83e50]">
-                    <span>{getAIConnectorErrorMessage(ask.error, 'Chat AI tidak bisa menjawab sekarang.')}</span>
-                    <button type="button" onClick={() => request(question)} className="flex items-center gap-1.5 font-semibold">
-                      <RotateCcw size={14} />
-                      Coba lagi
-                    </button>
-                  </div>
+                  <AIErrorNotice
+                    code={getApiErrorCode(ask.error)}
+                    message={getApiErrorMessage(ask.error, 'Silakan coba beberapa saat lagi.')}
+                    fallbackTitle="Chat AI belum bisa menjawab"
+                    onRetry={() => request(question)}
+                  />
                 )}
                 <div ref={endRef} />
               </div>

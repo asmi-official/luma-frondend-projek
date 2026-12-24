@@ -1,6 +1,6 @@
-import { RefreshCw } from 'lucide-react'
 import type { useInsight } from '../../api/dashboard'
-import { getApiErrorMessage } from '../../lib/apiError'
+import { getApiErrorCode, getApiErrorMessage } from '../../lib/apiError'
+import AIErrorNotice from '../luma-ai/AIErrorNotice'
 
 export type InsightQuery = ReturnType<typeof useInsight>
 
@@ -24,22 +24,8 @@ export function InsightContent({ query }: { query: InsightQuery }) {
   const { insight, error, retry, isRetrying } = query
 
   if (error || insight?.status === 'failed') {
-    return (
-      <div className="flex flex-col items-start gap-2" role="status">
-        <p className={MESSAGE_CLASS}>
-          Insight belum bisa dibuat. {insight?.status === 'failed' ? insight.message : getApiErrorMessage(error)}
-        </p>
-        <button
-          type="button"
-          onClick={retry}
-          disabled={isRetrying}
-          className="flex h-9 items-center gap-1.5 rounded-xl border border-[#cecaf8] bg-white px-3 text-[13px] font-semibold text-[#4e5bd6] hover:bg-[#f7f8fd] disabled:opacity-60"
-        >
-          <RefreshCw size={14} className={isRetrying ? 'animate-spin' : ''} />
-          Coba Lagi
-        </button>
-      </div>
-    )
+    const failed = insight?.status === 'failed' ? insight : { message: getApiErrorMessage(error), code: getApiErrorCode(error) }
+    return <AIErrorNotice code={failed.code} message={failed.message} fallbackTitle="Insight belum bisa dibuat" onRetry={retry} isRetrying={isRetrying} />
   }
   if (insight?.status === 'empty') {
     return <p className={MESSAGE_CLASS}>Belum ada penjualan di periode ini. Insight muncul setelah ada transaksi lunas.</p>
