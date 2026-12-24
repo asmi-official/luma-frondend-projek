@@ -48,41 +48,6 @@ export function StatCard({
   );
 }
 
-export function ListCard({
-  title,
-  icon,
-  iconClass,
-  onViewAll,
-  children,
-}: {
-  title: string;
-  icon: ReactNode;
-  iconClass: string;
-  onViewAll?: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div className={`${CARD} flex flex-col p-5`}>
-      <div className="mb-5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <IconTile size="size-8" className={`rounded-lg ${iconClass}`}>
-            {icon}
-          </IconTile>
-          <h3 className="text-sm font-semibold text-[#20242d]">{title}</h3>
-        </div>
-        <button
-          type="button"
-          onClick={onViewAll}
-          className="text-xs font-medium text-[#4e5bd6] hover:underline"
-        >
-          Lihat Semua
-        </button>
-      </div>
-      <div className="flex flex-col gap-3">{children}</div>
-    </div>
-  );
-}
-
 export interface BranchHeaderProps {
   name: string;
   code: string;

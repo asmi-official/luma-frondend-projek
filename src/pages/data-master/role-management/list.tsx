@@ -14,7 +14,7 @@ import { useAccess } from '../../../hooks/useAccess'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
 import ShieldIcon from '../../../icon/ShieldIcon'
 import UsersRoundIcon from '../../../icon/UsersRoundIcon'
-import type { Role, RoleFormValues } from './types'
+import type { Role } from './types'
 
 type RoleWithVisual = Role & {
   icon: string | null
@@ -70,8 +70,7 @@ export default function RoleManagementList() {
   const totalPengguna = roles.reduce((sum, role) => sum + role.userCount, 0)
   const totalAksesPenuh = roles.filter((role) => role.accessLevel === 'Penuh').length
 
-  const handleSubmitRole = (values: RoleFormValues) => {
-    console.log(values)
+  const handleSubmitRole = () => {
     setIsModalOpen(false)
     setRoleToEdit(null)
   }
