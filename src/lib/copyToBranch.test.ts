@@ -1,24 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { describeMissingCategories, type CopyProductsResult } from './copyToBranch'
+import { findIncompleteCopies, summarizeCopy, type CopyProductsResult } from './copyToBranch'
 
-const result = (company_name: string, missing_categories: string[]): CopyProductsResult => ({
+const result = (company_name: string, without_category: number): CopyProductsResult => ({
   company_id: company_name,
   company_name,
-  copied: 1,
+  copied: 2,
   updated: 0,
-  skipped: missing_categories.length,
-  without_category: missing_categories.length,
-  missing_categories,
+  skipped: without_category,
+  without_category,
+  missing_categories: without_category ? [{ name: 'Mie', products: without_category }] : [],
 })
 
-describe('describeMissingCategories', () => {
-  it('says nothing when every product had its category', () => {
-    expect(describeMissingCategories([result('Malang', [])])).toBeNull()
+describe('findIncompleteCopies', () => {
+  it('gives null when every product had its category', () => {
+    expect(findIncompleteCopies([result('Malang', 0)])).toBeNull()
   })
 
-  it('names only the branches that miss a category', () => {
-    const message = describeMissingCategories([result('Malang', ['Mie', 'Minuman']), result('Surabaya', []), result('Sidoarjo', ['Mie'])])
-    expect(message).toContain('Malang (Mie, Minuman); Sidoarjo (Mie)')
-    expect(message).not.toContain('Surabaya')
+  it('keeps only the branches that miss a category', () => {
+    const incomplete = findIncompleteCopies([result('Malang', 3), result('Surabaya', 0)])
+    expect(incomplete?.map((row) => row.company_name)).toEqual(['Malang'])
+  })
+})
+
+describe('summarizeCopy', () => {
+  it('adds up every branch and leaves out what did not happen', () => {
+    expect(summarizeCopy([result('Malang', 3), result('Surabaya', 0)], 'produk')).toBe('Ke 2 cabang: 4 produk baru, 3 dilewati.')
   })
 })

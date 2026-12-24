@@ -1,4 +1,4 @@
-import { CalendarClock, CircleAlert, CircleCheck, Megaphone, MessageSquareText, PackageMinus, PackageX, Scale, Undo2, type LucideIcon } from 'lucide-react'
+import { CalendarClock, CircleAlert, CircleCheck, CopyX, Megaphone, MessageSquareText, PackageMinus, PackageX, Scale, Undo2, type LucideIcon } from 'lucide-react'
 import type { AppNotification, NotificationType } from '../../api/notification'
 import { formatLastUpdated } from '../../utils/relativeTime'
 
@@ -15,6 +15,7 @@ const STYLES: Record<NotificationType, { icon: LucideIcon; color: string }> = {
   SHIFT_DIFFERENCE: { icon: Scale, color: RED },
   STOCK_LOW: { icon: PackageMinus, color: AMBER },
   STOCK_EMPTY: { icon: PackageX, color: RED },
+  PRODUCT_COPY_SKIPPED: { icon: CopyX, color: AMBER },
   PROMO_ENDING: { icon: CalendarClock, color: AMBER },
   CONTENT_PUBLISHED: { icon: Megaphone, color: GREEN },
   CONTENT_FAILED: { icon: CircleAlert, color: RED },

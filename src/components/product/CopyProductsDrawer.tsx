@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useCopyProducts, type Product } from '../../api/product'
 import { branchLabel, useActiveBranch } from '../../hooks/useActiveBranch'
-import { useAccess } from '../../hooks/useAccess'
 import { getApiErrorMessage } from '../../lib/apiError'
-import { describeMissingCategories, summarizeCopy, type CopyProductsResult } from '../../lib/copyToBranch'
-import { canOpenMenu, routeByLabel } from '../../lib/menuAccess'
+import { findIncompleteCopies, summarizeCopy, type CopyProductsResult } from '../../lib/copyToBranch'
 import type { PromoProduct } from '../../pages/data-master/event-promo/types'
 import PromoProductPickerDrawer from '../data-master/event-promo/PromoProductPickerDrawer'
 import { toPromoProduct } from '../data-master/event-promo/toPromoProduct'
@@ -13,7 +11,7 @@ import FieldLabel from '../global/FieldLabel'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import PickedItems from '../global/PickedItems'
 import RadioCards from '../global/RadioCards'
-import TextLink from '../global/TextLink'
+import CopyProductsReport from './CopyProductsReport'
 
 /** One product from its row menu, or null to choose in the drawer */
 export type CopyProductsTarget = { product: Product | null }
@@ -53,7 +51,7 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
   const [price, setPrice] = useState<'keep' | 'same'>('keep')
   const [isPicking, setIsPicking] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [incomplete, setIncomplete] = useState<CopyProductsResult[] | null>(null)
+  const [report, setReport] = useState<CopyProductsResult[] | null>(null)
   const copyProducts = useCopyProducts()
 
   const handleBranches = (ids: string[]) => {
@@ -63,7 +61,7 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
 
   const handleCopied = (results: CopyProductsResult[]) => {
     // Stays open, so what still has to be done is not lost with a message that disappears
-    if (describeMissingCategories(results)) return setIncomplete(results)
+    if (findIncompleteCopies(results)) return setReport(results)
     onCopied(summarizeCopy(results, 'produk'))
   }
 
@@ -73,7 +71,7 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
     if (companyIds.length === 0) return setError('Pilih minimal 1 cabang tujuan')
 
     setError(null)
-    setIncomplete(null)
+    setReport(null)
     copyProducts.mutate(
       {
         from_company_id: branchId,
@@ -98,7 +96,7 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
         isSaving={copyProducts.isPending}
       >
         <FormErrorMessage message={error} />
-        {incomplete && <MissingCategoriesNotice results={incomplete} />}
+        {report && <CopyProductsReport results={report} />}
 
         <div className="flex w-full flex-col gap-2">
           <FieldLabel>Produk yang disalin</FieldLabel>
@@ -148,24 +146,5 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
         }}
       />
     </>
-  )
-}
-
-/** What was copied, and which categories to copy first for the rest */
-function MissingCategoriesNotice({ results }: { results: CopyProductsResult[] }) {
-  const { menus } = useAccess()
-  const ref = useRef<HTMLDivElement>(null)
-
-  // The submit button is far below on a phone, so the notice would appear out of sight
-  useEffect(() => {
-    ref.current?.scrollIntoView({ block: 'center' })
-  }, [results])
-
-  return (
-    <div ref={ref} role="status" className="flex w-full flex-col items-start gap-1.5 rounded-lg border border-[#ffe7bd] bg-[#fff6e6] px-4 py-3">
-      <p className="text-sm font-semibold text-[#20242d]">{summarizeCopy(results, 'produk')}</p>
-      <p className="text-xs leading-[1.6] break-words text-[#6a7789]">{describeMissingCategories(results)}</p>
-      {canOpenMenu(menus, 'Kategori') && <TextLink to={routeByLabel.Kategori}>Buka Kategori</TextLink>}
-    </div>
   )
 }
