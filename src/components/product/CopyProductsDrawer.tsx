@@ -1,15 +1,19 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useCopyProducts, type Product } from '../../api/product'
 import { branchLabel, useActiveBranch } from '../../hooks/useActiveBranch'
+import { useAccess } from '../../hooks/useAccess'
 import { getApiErrorMessage } from '../../lib/apiError'
-import { summarizeCopy } from '../../lib/copyToBranch'
+import { describeMissingCategories, summarizeCopy, type CopyProductsResult } from '../../lib/copyToBranch'
+import { canOpenMenu, routeByLabel } from '../../lib/menuAccess'
 import type { PromoProduct } from '../../pages/data-master/event-promo/types'
 import PromoProductPickerDrawer from '../data-master/event-promo/PromoProductPickerDrawer'
 import { toPromoProduct } from '../data-master/event-promo/toPromoProduct'
 import CheckboxList from '../global/CheckboxList'
 import FieldLabel from '../global/FieldLabel'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
+import PickedItems from '../global/PickedItems'
 import RadioCards from '../global/RadioCards'
+import TextLink from '../global/TextLink'
 
 /** One product from its row menu, or null to choose in the drawer */
 export type CopyProductsTarget = { product: Product | null }
@@ -49,11 +53,18 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
   const [price, setPrice] = useState<'keep' | 'same'>('keep')
   const [isPicking, setIsPicking] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [incomplete, setIncomplete] = useState<CopyProductsResult[] | null>(null)
   const copyProducts = useCopyProducts()
 
   const handleBranches = (ids: string[]) => {
     setCompanyIds(ids)
     setError(null)
+  }
+
+  const handleCopied = (results: CopyProductsResult[]) => {
+    // Stays open, so what still has to be done is not lost with a message that disappears
+    if (describeMissingCategories(results)) return setIncomplete(results)
+    onCopied(summarizeCopy(results, 'produk'))
   }
 
   const handleSubmit = (event: FormEvent) => {
@@ -62,6 +73,7 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
     if (companyIds.length === 0) return setError('Pilih minimal 1 cabang tujuan')
 
     setError(null)
+    setIncomplete(null)
     copyProducts.mutate(
       {
         from_company_id: branchId,
@@ -70,7 +82,7 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
         update_existing: existing === 'update',
         update_price: existing === 'update' && price === 'same',
       },
-      { onSuccess: (results) => onCopied(summarizeCopy(results, 'produk')), onError: (failure) => setError(getApiErrorMessage(failure)) },
+      { onSuccess: handleCopied, onError: (failure) => setError(getApiErrorMessage(failure)) },
     )
   }
 
@@ -86,11 +98,14 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
         isSaving={copyProducts.isPending}
       >
         <FormErrorMessage message={error} />
+        {incomplete && <MissingCategoriesNotice results={incomplete} />}
 
         <div className="flex w-full flex-col gap-2">
           <FieldLabel>Produk yang disalin</FieldLabel>
           <RadioCards options={SCOPE_OPTIONS} value={scope} onChange={setScope} />
-          {scope === 'picked' && <PickedProducts products={products} onPick={() => setIsPicking(true)} />}
+          {scope === 'picked' && (
+            <PickedItems names={products.map((product) => product.name)} itemLabel="produk" onPick={() => setIsPicking(true)} />
+          )}
         </div>
 
         <div className="flex w-full flex-col gap-2">
@@ -116,8 +131,8 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
         )}
 
         <p className="w-full rounded-lg bg-[#f7f8fc] px-4 py-3 text-xs leading-[1.6] text-[#6a7789]">
-          Produk yang baru di cabang tujuan tersalin lengkap dengan harga dan stoknya. Promo tidak ikut. Menyalin lagi
-          tidak membuat produk dobel, walau namanya sudah diganti di sana.
+          Kategorinya harus sudah ada di cabang tujuan. Produk yang kategorinya belum ada di sana dilewati. Produk baru
+          tersalin lengkap dengan harga dan stoknya, promo tidak ikut, dan menyalin lagi tidak membuat produk dobel.
         </p>
       </FormDrawer>
 
@@ -136,17 +151,21 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
   )
 }
 
-function PickedProducts({ products, onPick }: { products: PromoProduct[]; onPick: () => void }) {
+/** What was copied, and which categories to copy first for the rest */
+function MissingCategoriesNotice({ results }: { results: CopyProductsResult[] }) {
+  const { menus } = useAccess()
+  const ref = useRef<HTMLDivElement>(null)
+
+  // The submit button is far below on a phone, so the notice would appear out of sight
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: 'center' })
+  }, [results])
+
   return (
-    <div className="flex w-full items-center gap-3 rounded-xl border border-[#e9e9ea] px-4 py-3">
-      <p className="line-clamp-2 min-w-0 flex-1 text-sm text-[#20242d]">
-        {products.length === 0
-          ? 'Belum ada produk dipilih'
-          : `${products.length} produk: ${products.map((product) => product.name).join(', ')}`}
-      </p>
-      <button type="button" onClick={onPick} className="shrink-0 text-sm font-semibold text-[#4e5bd6] hover:underline">
-        {products.length === 0 ? 'Pilih' : 'Ubah'}
-      </button>
+    <div ref={ref} role="status" className="flex w-full flex-col items-start gap-1.5 rounded-lg border border-[#ffe7bd] bg-[#fff6e6] px-4 py-3">
+      <p className="text-sm font-semibold text-[#20242d]">{summarizeCopy(results, 'produk')}</p>
+      <p className="text-xs leading-[1.6] break-words text-[#6a7789]">{describeMissingCategories(results)}</p>
+      {canOpenMenu(menus, 'Kategori') && <TextLink to={routeByLabel.Kategori}>Buka Kategori</TextLink>}
     </div>
   )
 }

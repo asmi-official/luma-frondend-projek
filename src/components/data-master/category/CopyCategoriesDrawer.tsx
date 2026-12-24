@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useCopyCategories, useProductCategoryOptions } from '../../../api/productCategory'
+import { useCopyCategories } from '../../../api/productCategory'
 import { branchLabel, useActiveBranch } from '../../../hooks/useActiveBranch'
 import { getApiErrorMessage } from '../../../lib/apiError'
 import { summarizeCopy } from '../../../lib/copyToBranch'
@@ -7,7 +7,9 @@ import type { Category } from '../../../pages/data-master/category/types'
 import CheckboxList from '../../global/CheckboxList'
 import FieldLabel from '../../global/FieldLabel'
 import FormDrawer, { FormErrorMessage } from '../../global/FormDrawer'
+import PickedItems from '../../global/PickedItems'
 import RadioCards from '../../global/RadioCards'
+import CategoryPickerDrawer, { type PickedCategory } from './CategoryPickerDrawer'
 
 /** One category from its card menu, or null to choose in the drawer */
 export type CopyCategoriesTarget = { category: Category | null }
@@ -34,10 +36,10 @@ const EXISTING_OPTIONS = [
 export default function CopyCategoriesDrawer({ branchId, target, onClose, onCopied }: CopyCategoriesDrawerProps) {
   const { branches } = useActiveBranch()
   const otherBranches = branches.filter((branch) => branch.id !== branchId)
-  const categories = useProductCategoryOptions(branchId)
 
   const [scope, setScope] = useState<'all' | 'picked'>(target.category ? 'picked' : 'all')
-  const [categoryIds, setCategoryIds] = useState<string[]>(target.category ? [target.category.id] : [])
+  const [categories, setCategories] = useState<PickedCategory[]>(target.category ? [target.category] : [])
+  const [isPicking, setIsPicking] = useState(false)
   const [companyIds, setCompanyIds] = useState<string[]>(otherBranches.length === 1 ? [otherBranches[0].id] : [])
   const [existing, setExisting] = useState<'update' | 'skip'>('update')
   const [error, setError] = useState<string | null>(null)
@@ -45,7 +47,7 @@ export default function CopyCategoriesDrawer({ branchId, target, onClose, onCopi
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    if (scope === 'picked' && categoryIds.length === 0) return setError('Pilih minimal 1 kategori')
+    if (scope === 'picked' && categories.length === 0) return setError('Pilih minimal 1 kategori')
     if (companyIds.length === 0) return setError('Pilih minimal 1 cabang tujuan')
 
     setError(null)
@@ -53,7 +55,7 @@ export default function CopyCategoriesDrawer({ branchId, target, onClose, onCopi
       {
         from_company_id: branchId,
         company_ids: companyIds,
-        category_ids: scope === 'picked' ? categoryIds : undefined,
+        category_ids: scope === 'picked' ? categories.map((category) => category.id) : undefined,
         update_existing: existing === 'update',
       },
       {
@@ -64,48 +66,56 @@ export default function CopyCategoriesDrawer({ branchId, target, onClose, onCopi
   }
 
   return (
-    <FormDrawer
-      open
-      onClose={onClose}
-      title="Salin Kategori ke Cabang Lain"
-      width={520}
-      onSubmit={handleSubmit}
-      submitLabel={copyCategories.isPending ? 'Menyalin...' : 'Salin Kategori'}
-      isSaving={copyCategories.isPending}
-    >
-      <FormErrorMessage message={error} />
+    <>
+      <FormDrawer
+        open
+        onClose={onClose}
+        title="Salin Kategori ke Cabang Lain"
+        width={520}
+        onSubmit={handleSubmit}
+        submitLabel={copyCategories.isPending ? 'Menyalin...' : 'Salin Kategori'}
+        isSaving={copyCategories.isPending}
+      >
+        <FormErrorMessage message={error} />
 
-      <div className="flex w-full flex-col gap-2">
-        <FieldLabel>Kategori yang disalin</FieldLabel>
-        <RadioCards options={SCOPE_OPTIONS} value={scope} onChange={setScope} />
-        {scope === 'picked' && (
+        <div className="flex w-full flex-col gap-2">
+          <FieldLabel>Kategori yang disalin</FieldLabel>
+          <RadioCards options={SCOPE_OPTIONS} value={scope} onChange={setScope} />
+          {scope === 'picked' && (
+            <PickedItems names={categories.map((category) => category.name)} itemLabel="kategori" onPick={() => setIsPicking(true)} />
+          )}
+        </div>
+
+        <div className="flex w-full flex-col gap-2">
+          <FieldLabel required>Ke cabang</FieldLabel>
           <CheckboxList
-            options={categories.map(({ value, label }) => ({ id: value, label }))}
-            itemLabel="kategori"
-            value={categoryIds}
-            onChange={setCategoryIds}
+            options={otherBranches.map((branch) => ({ id: branch.id, label: branchLabel(branch) }))}
+            itemLabel="cabang"
+            value={companyIds}
+            onChange={setCompanyIds}
           />
-        )}
-      </div>
+        </div>
 
-      <div className="flex w-full flex-col gap-2">
-        <FieldLabel required>Ke cabang</FieldLabel>
-        <CheckboxList
-          options={otherBranches.map((branch) => ({ id: branch.id, label: branchLabel(branch) }))}
-          itemLabel="cabang"
-          value={companyIds}
-          onChange={setCompanyIds}
-        />
-      </div>
+        <div className="flex w-full flex-col gap-2">
+          <FieldLabel>Kategori yang sudah ada di sana</FieldLabel>
+          <RadioCards options={EXISTING_OPTIONS} value={existing} onChange={setExisting} />
+        </div>
 
-      <div className="flex w-full flex-col gap-2">
-        <FieldLabel>Kategori yang sudah ada di sana</FieldLabel>
-        <RadioCards options={EXISTING_OPTIONS} value={existing} onChange={setExisting} />
-      </div>
+        <p className="w-full rounded-lg bg-[#f7f8fc] px-4 py-3 text-xs leading-[1.6] text-[#6a7789]">
+          Yang tersalin hanya kategorinya. Setelah ini, salin produknya lewat Salin ke Cabang di menu Produk.
+        </p>
+      </FormDrawer>
 
-      <p className="w-full rounded-lg bg-[#f7f8fc] px-4 py-3 text-xs leading-[1.6] text-[#6a7789]">
-        Yang tersalin hanya kategorinya. Untuk menyalin produknya juga, pakai Salin ke Cabang di menu Produk.
-      </p>
-    </FormDrawer>
+      <CategoryPickerDrawer
+        open={isPicking}
+        branchId={branchId}
+        selected={categories}
+        onClose={() => setIsPicking(false)}
+        onConfirm={(picked) => {
+          setCategories(picked)
+          setIsPicking(false)
+        }}
+      />
+    </>
   )
 }

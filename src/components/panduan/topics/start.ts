@@ -24,7 +24,7 @@ export const START_TOPICS: GuideTopic[] = [
           'Pajak: di **Kasir**, klik **Atur** di baris pajak. Cabang baru mulai dari 0%.',
           'Terima QRIS: hubungkan Midtrans di **Metode Pembayaran**.',
           'Punya karyawan: buat **Role Pengguna** dulu, baru **Karyawan**.',
-          'Punya cabang lain: tambah di **Cabang**, lalu salin produknya dari menu **Produk**.',
+          'Punya cabang lain: tambah di **Cabang**, lalu salin **Kategori** dan **Produk** ke sana.',
         ],
       },
     ],

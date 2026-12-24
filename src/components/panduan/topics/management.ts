@@ -13,7 +13,7 @@ export const MANAGEMENT_TOPICS: GuideTopic[] = [
         steps: [
           'Klik **Tambah Cabang**. Isi nama, alamat, nomor telepon, dan jam operasional.',
           'Nyalakan **Aktifkan akun pengelola** kalau cabang itu dipegang orang lain, lalu simpan.',
-          'Isi produknya dengan **Salin ke Cabang** di menu **Produk**, tidak perlu mengetik ulang.',
+          'Isi cabangnya dengan **Salin ke Cabang** di menu **Kategori**, lalu di menu **Produk**. Tidak perlu mengetik ulang.',
         ],
       },
     ],
