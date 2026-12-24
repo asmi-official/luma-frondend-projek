@@ -1,7 +1,8 @@
+import { Link } from 'react-router-dom'
 import { useProfile } from '../../api/auth'
 import BellIcon from '../../icon/BellIcon'
-import ChevronDownSmallIcon from '../../icon/ChevronDownSmallIcon'
 import MenuIcon from '../../icon/MenuIcon'
+import UserAvatar from './UserAvatar'
 
 type TopbarProps = {
   pageTitle: string
@@ -39,17 +40,13 @@ export default function Topbar({ pageTitle, onMenuClick }: TopbarProps) {
           <BellIcon size={18} className="text-[#6a7789]" />
         </button>
 
-        <button
-          type="button"
-          aria-label={userName ? `${userName} (${userRole})` : 'Akun'}
+        <Link
+          to="/profil"
+          aria-label={userName ? `Profil ${userName} (${userRole})` : 'Profil'}
           title={userName ? `${userName} · ${userRole}` : undefined}
-          className="flex items-center gap-2.5 rounded-xl px-1 py-1.5 md:px-3"
+          className="flex items-center gap-2.5 rounded-xl px-1 py-1.5 no-underline hover:bg-[#f7f8fc] md:px-3"
         >
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#d9ddfc]">
-            <span className="text-[13px] font-bold text-[#4e5bd6]">
-              {userName ? userName.charAt(0).toUpperCase() : ''}
-            </span>
-          </span>
+          <UserAvatar name={userName} photoUrl={data?.data.photo_url} className="size-8 text-[13px]" />
           {/* Phones: avatar initial only, so the name never wraps the top bar */}
           <span className="hidden max-w-[180px] flex-col items-start text-left md:flex">
             <span className="w-full truncate text-[13px] font-semibold leading-[1.25] whitespace-nowrap text-[#20242d]">
@@ -57,8 +54,7 @@ export default function Topbar({ pageTitle, onMenuClick }: TopbarProps) {
             </span>
             <span className="text-[11px] leading-[1.25] text-[#8f99a7]">{userRole}</span>
           </span>
-          <ChevronDownSmallIcon size={14} className="hidden text-[#8f99a7] md:block" />
-        </button>
+        </Link>
       </div>
     </header>
   )

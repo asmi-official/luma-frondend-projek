@@ -38,6 +38,7 @@ import MarketingSchedule from "./pages/pemasaran/jadwal";
 import SocialAccounts from "./pages/pemasaran/akun-sosial-media";
 import CreateKaryawan from "./pages/karyawan/create";
 import UpdateKaryawan from "./pages/karyawan/update";
+import Profile from "./pages/profil";
 
 function App() {
   return (
@@ -53,6 +54,7 @@ function App() {
         <Route path={CONSENT_PATH} element={<ConnectAI />} />
         <Route element={<MenuRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/profil" element={<Profile />} />
           <Route path="/kasir" element={<Kasir />} />
           <Route path="/bantuan" element={<FeedbackList />} />
           <Route path="/riwayat-transaksi" element={<TransactionHistory />} />
