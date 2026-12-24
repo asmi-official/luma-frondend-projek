@@ -11,7 +11,7 @@ import { branchLabel, useActiveBranch } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { formatQuantity, parseQuantity, toQuantityText } from '../../utils/quantity'
-import { convertQuantity, isSameUnitKind } from '../../utils/unit'
+import { countPortions, isSameUnitKind } from '../../utils/unit'
 import DrawerPanel from '../global/DrawerPanel'
 import { FormField } from '../global/FormSection'
 import { textFieldSx } from '../global/inputStyles'
@@ -162,9 +162,8 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
   /** What this purchase covers if only this product used it */
   const getCoverage = (line: ProductLine | undefined) => {
     const portionUnit = units.find((unit) => unit.id === line?.unitId)
-    const quantity = parseQuantity(line?.quantity ?? '')
-    if (!stockUnit || !portionUnit || !(quantity > 0) || !(stock > 0) || !isSameUnitKind(portionUnit, stockUnit)) return null
-    const count = Math.floor(Number((stock / convertQuantity(quantity, portionUnit, stockUnit)).toFixed(6)))
+    const count = countPortions(stock, stockUnit, parseQuantity(line?.quantity ?? ''), portionUnit)
+    if (!stockUnit || count === null || !(stock > 0)) return null
     return `Stok ${formatQuantity(stock)} ${stockUnit.value_param} cukup untuk ${formatQuantity(count)} produk`
   }
 

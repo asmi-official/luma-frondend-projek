@@ -1,26 +1,19 @@
-import { Pencil, ShoppingBasket, Trash2 } from 'lucide-react'
+import { Eye, Pencil, ShoppingBasket, Trash2 } from 'lucide-react'
 import type { InventoryBatch } from '../../api/inventoryBatch'
 import { formatQuantity } from '../../utils/quantity'
 import { HeadOfficeBadge } from '../cabang/HeadOfficeBadge'
 import ActionMenu, { type ActionMenuItem } from '../global/ActionMenu'
+import BatchStatusBadge from './BatchStatusBadge'
 
-const STATUS_STYLES = {
-  Baru: 'border-[#ced2ff] bg-[#f0f1fe] text-[#4e5bd6]',
-  Dipakai: 'border-[#c8e9d4] bg-[#e7f4ec] text-[#149042]',
-  Habis: 'border-[#f2c7ce] bg-[#fdedef] text-[#c83e50]',
-}
-
-/** Follows what is left, so it can never disagree with the stock: untouched, partly used, or used up */
-function getBatchStatus({ stock, remaining_stock }: InventoryBatch): keyof typeof STATUS_STYLES {
-  if (remaining_stock <= 0) return 'Habis'
-  return remaining_stock < stock ? 'Dipakai' : 'Baru'
-}
+/** The table shows this many products; the detail has them all */
+const MAX_PRODUCTS = 2
 
 type BatchTableRowProps = {
   batch: InventoryBatch
   isAlternate: boolean
   isMenuOpen: boolean
   onToggleMenu: () => void
+  onOpenDetail: () => void
   onBuyAgain: () => void
   onEdit: () => void
   onDelete: () => void
@@ -31,13 +24,15 @@ export default function BatchTableRow({
   isAlternate,
   isMenuOpen,
   onToggleMenu,
+  onOpenDetail,
   onBuyAgain,
   onEdit,
   onDelete,
 }: BatchTableRowProps) {
-  const status = getBatchStatus(batch)
+  const hiddenProducts = batch.items.length - MAX_PRODUCTS
   const unit = batch.unit?.value_param ?? ''
   const menuItems: ActionMenuItem[] = [
+    { label: 'Lihat Detail', icon: <Eye size={16} />, onClick: onOpenDetail },
     { label: 'Belanja Lagi', icon: <ShoppingBasket size={16} />, onClick: onBuyAgain },
     { label: 'Ubah', icon: <Pencil size={16} />, onClick: onEdit },
     { label: 'Hapus', icon: <Trash2 size={16} />, destructive: true, onClick: onDelete },
@@ -48,12 +43,17 @@ export default function BatchTableRow({
     <div
       className={`flex w-full items-center gap-4 px-4 py-3 text-sm leading-[1.4] ${isAlternate ? 'bg-[#fafafb]' : 'bg-white'}`}
     >
-      <p className="w-[110px] shrink-0 font-medium break-words text-[#20242d]">{batch.name}</p>
+      <button
+        type="button"
+        onClick={onOpenDetail}
+        aria-label={`Lihat detail ${batch.name}`}
+        className="w-[110px] shrink-0 text-left font-medium break-words text-[#20242d] hover:text-[#4e5bd6] hover:underline"
+      >
+        {batch.name}
+      </button>
 
       <div className="flex w-[84px] shrink-0 items-center">
-        <span className={`rounded-xl border px-3 py-1 text-xs font-medium whitespace-nowrap ${STATUS_STYLES[status]}`}>
-          {status}
-        </span>
+        <BatchStatusBadge batch={batch} />
       </div>
 
       <p className="w-[100px] shrink-0 text-right font-semibold whitespace-nowrap text-[#20242d]">
@@ -65,7 +65,7 @@ export default function BatchTableRow({
 
       <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
         {batch.items.length === 0 && <p className="text-[#8f99a7]">Belum dihubungkan</p>}
-        {batch.items.map((item) => (
+        {batch.items.slice(0, MAX_PRODUCTS).map((item) => (
           <span key={item.id} className="rounded-full bg-[#f0f1fe] px-2.5 py-1 text-xs text-[#4d5057]">
             {item.product.name}{' '}
             <span className="font-semibold text-[#3e49ab]">
@@ -73,6 +73,16 @@ export default function BatchTableRow({
             </span>
           </span>
         ))}
+        {hiddenProducts > 0 && (
+          <button
+            type="button"
+            onClick={onOpenDetail}
+            aria-label={`Lihat ${hiddenProducts} produk lainnya yang memakai ${batch.name}`}
+            className="rounded-full border border-[#ced2ff] bg-white px-2.5 py-1 text-xs font-semibold text-[#4e5bd6] hover:bg-[#f0f1fe]"
+          >
+            +{hiddenProducts} lainnya...
+          </button>
+        )}
       </div>
 
       <div className="flex w-[150px] shrink-0 items-center gap-1.5">

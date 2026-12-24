@@ -10,6 +10,7 @@ import ConfirmDeleteModal from '../global/ConfirmDeleteModal'
 import EmptyState from '../global/EmptyState'
 import ListToolbar, { ToolbarSearch } from '../global/ListToolbar'
 import Pagination from '../global/Pagination'
+import BatchDetailDrawer from './BatchDetailDrawer'
 import BatchTableRow from './BatchTableRow'
 import { usePagedQuery } from '../../hooks/usePagedQuery'
 import { usePageSize } from '../../hooks/usePageSize'
@@ -29,6 +30,7 @@ export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListPr
   const { branches, branchId } = useActiveBranch()
   const [page, setPage] = useBranchPage(branchId)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [detail, setDetail] = useState<InventoryBatch | null>(null)
   const [toDelete, setToDelete] = useState<InventoryBatch | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const debouncedSearch = useDebouncedValue(search.trim())
@@ -99,6 +101,10 @@ export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListPr
               isAlternate={index % 2 === 1}
               isMenuOpen={openMenuId === batch.id}
               onToggleMenu={() => setOpenMenuId((current) => (current === batch.id ? null : batch.id))}
+              onOpenDetail={() => {
+                setOpenMenuId(null)
+                setDetail(batch)
+              }}
               onBuyAgain={() => {
                 setOpenMenuId(null)
                 onBuyAgain(batch)
@@ -142,6 +148,17 @@ export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListPr
         itemLabel="stok masuk"
         more={more}
       />
+
+      {detail && (
+        <BatchDetailDrawer
+          batch={detail}
+          onClose={() => setDetail(null)}
+          onEdit={() => {
+            setDetail(null)
+            onEdit(detail)
+          }}
+        />
+      )}
 
       <ConfirmDeleteModal
         open={toDelete !== null}
