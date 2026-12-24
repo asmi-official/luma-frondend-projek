@@ -29,7 +29,7 @@ import CopyProgressCard from "../../components/copy/CopyProgressCard";
 import Pagination from "../../components/global/Pagination";
 import ResponsiveList from "../../components/global/ResponsiveList";
 import type { ActionMenuItem } from "../../components/global/ActionMenu";
-import { useDetailView } from "../../hooks/useDetailParam";
+import { useCopyForm, useDetailView } from "../../hooks/useDetailParam";
 import { usePagedQuery } from "../../hooks/usePagedQuery";
 import { usePageSize } from "../../hooks/usePageSize";
 import { useActiveBranch } from "../../hooks/useActiveBranch";
@@ -64,7 +64,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
 
   const { branches } = useActiveBranch();
   const canCopy = branches.length > 1;
-  const [copyTarget, setCopyTarget] = useState<CopyProductsTarget | null>(null);
+  const copyForm = useCopyForm<CopyProductsTarget>({ product: null });
 
   const { data, isLoading, more } = usePagedQuery((page) => productsOptions({
     search: search.trim() || undefined,
@@ -149,7 +149,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
     { label: "Lihat Detail", icon: <Eye size={16} />, onClick: () => setProductToView(product) },
     { label: "Analitik Penjualan", icon: <ChartColumn size={16} />, onClick: () => setProductToAnalyze(product) },
     ...(canCopy
-      ? [{ label: "Salin ke Cabang Lain", icon: <Copy size={16} />, onClick: () => setCopyTarget({ product }) }]
+      ? [{ label: "Salin ke Cabang Lain", icon: <Copy size={16} />, onClick: () => copyForm.open({ product }) }]
       : []),
     { label: "Hapus Produk", icon: <Trash2 size={16} />, destructive: true, onClick: () => setProductToDelete(product) },
   ];
@@ -163,7 +163,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
           actionLabel="Tambah Produk"
           onAction={() => navigate("/product/create")}
         >
-          {canCopy && <CopyToBranchButton kind="PRODUCT" onClick={() => setCopyTarget({ product: null })} />}
+          {canCopy && <CopyToBranchButton kind="PRODUCT" onClick={() => copyForm.open({ product: null })} />}
         </PageHeader>
 
         {canCopy && <CopyProgressCard kind="PRODUCT" />}
@@ -299,11 +299,12 @@ function ProductListContent({ branchId }: { branchId: string }) {
         onClose={() => setProductToAnalyze(null)}
       />
 
-      {copyTarget && (
+      {canCopy && copyForm.target && (
         <CopyProductsDrawer
           branchId={branchId}
-          target={copyTarget}
-          onClose={() => setCopyTarget(null)}
+          target={copyForm.target}
+          reportId={copyForm.reportId}
+          onClose={copyForm.close}
         />
       )}
 

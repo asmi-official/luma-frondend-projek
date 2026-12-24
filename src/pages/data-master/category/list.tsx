@@ -11,6 +11,7 @@ import ConfirmDeleteModal from '../../../components/global/ConfirmDeleteModal'
 import BranchPage from '../../../components/global/BranchPage'
 import BoxIcon from '../../../icon/BoxIcon'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
+import { useCopyForm } from '../../../hooks/useDetailParam'
 import { useActiveBranch } from '../../../hooks/useActiveBranch'
 import { useOwnerId } from '../../../hooks/useOwnerId'
 import type { Category, CategoryFormValues } from './types'
@@ -31,7 +32,7 @@ function CategoryListContent({ branchId }: { branchId: string }) {
     const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null)
     const { branches } = useActiveBranch()
     const canCopy = branches.length > 1
-    const [copyTarget, setCopyTarget] = useState<CopyCategoriesTarget | null>(null)
+    const copyForm = useCopyForm<CopyCategoriesTarget>({ category: null })
     const sentinelRef = useRef<HTMLDivElement>(null)
 
     const ownerId = useOwnerId()
@@ -115,7 +116,7 @@ function CategoryListContent({ branchId }: { branchId: string }) {
                   actionLabel="Tambah Kategori"
                   onAction={handleOpenCreate}
                 >
-                    {canCopy && <CopyToBranchButton kind="CATEGORY" onClick={() => setCopyTarget({ category: null })} />}
+                    {canCopy && <CopyToBranchButton kind="CATEGORY" onClick={() => copyForm.open({ category: null })} />}
                 </PageHeader>
 
                 {canCopy && <CopyProgressCard kind="CATEGORY" />}
@@ -150,7 +151,7 @@ function CategoryListContent({ branchId }: { branchId: string }) {
                             key={category.id}
                             category={category}
                             onEdit={() => handleOpenEdit(category)}
-                            onCopy={canCopy ? () => setCopyTarget({ category }) : undefined}
+                            onCopy={canCopy ? () => copyForm.open({ category }) : undefined}
                             onDelete={() => setCategoryToDelete(category)}
                         />
                     ))}
@@ -170,11 +171,12 @@ function CategoryListContent({ branchId }: { branchId: string }) {
                 categoryToEdit={categoryToEdit}
             />
 
-            {copyTarget && (
+            {canCopy && copyForm.target && (
                 <CopyCategoriesDrawer
                     branchId={branchId}
-                    target={copyTarget}
-                    onClose={() => setCopyTarget(null)}
+                    target={copyForm.target}
+                    reportId={copyForm.reportId}
+                    onClose={copyForm.close}
                 />
             )}
 

@@ -20,6 +20,17 @@ export function useDetailParam(name: typeof DETAIL_PARAM | typeof COPY_PARAM = D
   return [searchParams.get(name), clear] as const
 }
 
+/** The copy form of a list page: opened by a button, or by a notification, which also shows its report in the form */
+export function useCopyForm<T>(allItems: T) {
+  const [picked, setPicked] = useState<T | null>(null)
+  const [reportId, clearReportId] = useDetailParam(COPY_PARAM)
+  const close = () => {
+    setPicked(null)
+    if (reportId) clearReportId()
+  }
+  return { target: picked ?? (reportId ? allItems : null), reportId, open: setPicked, close }
+}
+
 /**
  * The row shown in the detail drawer of a list page: the one picked in the list, or the one a notification
  * leads to. That one is fetched by its id, because it can be on another page of the list or filtered out.

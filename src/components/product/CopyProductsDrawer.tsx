@@ -5,6 +5,7 @@ import { getApiErrorMessage } from '../../lib/apiError'
 import type { PromoProduct } from '../../pages/data-master/event-promo/types'
 import PromoProductPickerDrawer from '../data-master/event-promo/PromoProductPickerDrawer'
 import { toPromoProduct } from '../data-master/event-promo/toPromoProduct'
+import CopyReport from '../copy/CopyReport'
 import CheckboxList from '../global/CheckboxList'
 import FieldLabel from '../global/FieldLabel'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
@@ -19,6 +20,8 @@ type CopyProductsDrawerProps = {
   /** Source branch */
   branchId: string
   target: CopyProductsTarget
+  /** Notification of an earlier copy, to show its report above the form */
+  reportId?: string | null
   onClose: () => void
 }
 
@@ -38,7 +41,7 @@ const PRICE_OPTIONS = [
 ]
 
 /** Copies products of one branch to other branches. Closes once it has started; CopyProgressCard shows how far it is */
-export default function CopyProductsDrawer({ branchId, target, onClose }: CopyProductsDrawerProps) {
+export default function CopyProductsDrawer({ branchId, target, reportId, onClose }: CopyProductsDrawerProps) {
   const { branches } = useActiveBranch()
   const otherBranches = branches.filter((branch) => branch.id !== branchId)
 
@@ -85,6 +88,7 @@ export default function CopyProductsDrawer({ branchId, target, onClose }: CopyPr
         submitLabel={copyProducts.isPending ? 'Memulai...' : 'Salin Produk'}
         isSaving={copyProducts.isPending}
       >
+        {reportId && <CopyReport key={reportId} notificationId={reportId} />}
         <FormErrorMessage message={error} />
 
         <div className="flex w-full flex-col gap-2">
