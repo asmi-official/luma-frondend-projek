@@ -1,7 +1,9 @@
 import StatusBadge from '../../../components/data-master/category/StatusBadge'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
 import type { PaymentMethodItem } from '../../../api/paymentMethod'
+import { toPaymentMethod } from '../../../pages/kasir/types'
 import { getPaymentMethodIconStyle } from './paymentMethodIconStyles'
+import VaBankLogos from './VaBankLogos'
 
 type PaymentMethodRowProps = {
   method: PaymentMethodItem
@@ -18,7 +20,7 @@ export default function PaymentMethodRow({ method, isAlternate, onToggleActive }
   const toggleThumbClass = method.active ? 'translate-x-[18px]' : 'translate-x-0'
 
   return (
-    <div className={`flex w-full items-center gap-4 px-4 py-3 ${isAlternate ? 'bg-[#fafafb]' : 'bg-white'}`}>
+    <div className={`flex w-full flex-wrap items-center gap-x-4 px-4 py-3 ${isAlternate ? 'bg-[#fafafb]' : 'bg-white'}`}>
       <span
         className="flex size-10 shrink-0 items-center justify-center rounded-xl"
         style={{ backgroundColor: iconBg }}
@@ -42,6 +44,8 @@ export default function PaymentMethodRow({ method, isAlternate, onToggleActive }
           className={`absolute left-[3px] top-[3px] size-4 rounded-full bg-white shadow transition-transform ${toggleThumbClass}`}
         />
       </button>
+
+      {toPaymentMethod(param.value_param) === 'va' && <VaBankLogos />}
     </div>
   )
 }

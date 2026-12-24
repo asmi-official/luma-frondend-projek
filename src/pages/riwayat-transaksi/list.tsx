@@ -14,6 +14,7 @@ import Pagination from '../../components/global/Pagination'
 import SummaryStrip, { SummaryDot } from '../../components/global/SummaryStrip'
 import { TransactionDetailDrawer } from '../../components/riwayat-transaksi/TransactionDetailDrawer'
 import { TransactionTable } from '../../components/riwayat-transaksi/TransactionTable'
+import { usePaymentMethodOptions } from '../../components/riwayat-transaksi/usePaymentMethodOptions'
 import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { usePagedQuery } from '../../hooks/usePagedQuery'
@@ -22,7 +23,7 @@ import { getApiErrorMessage } from '../../lib/apiError'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { downloadCsv } from '../../utils/csv'
 import { toIsoDate } from '../../utils/period'
-import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '../kasir/types'
+import { PAYMENT_METHOD_LABELS } from '../kasir/types'
 import { summarizeLines, TRANSACTION_STATUS_LABELS, type Transaction, type TransactionStatus } from './types'
 
 /** The API caps `limit` at 100 */
@@ -37,11 +38,6 @@ const PERIOD_OPTIONS: FilterDropdownOption<Period>[] = [
   { value: 'last_month', label: 'Bulan Lalu' },
   { value: 'last_90_days', label: '90 Hari Terakhir' },
 ]
-
-const METHOD_OPTIONS: FilterDropdownOption<PaymentMethod>[] = (Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((value) => ({
-  value,
-  label: PAYMENT_METHOD_LABELS[value],
-}))
 
 const STATUS_OPTIONS: FilterDropdownOption<TransactionStatus>[] = (Object.keys(TRANSACTION_STATUS_LABELS) as TransactionStatus[]).map(
   (value) => ({ value, label: TRANSACTION_STATUS_LABELS[value] }),
@@ -76,8 +72,9 @@ export default function TransactionHistory() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [period, setPeriod] = useState<Period | null>('this_month')
-  const [method, setMethod] = useState<PaymentMethod | null>(null)
+  const [method, setMethod] = useState<string | null>(null)
   const [status, setStatus] = useState<TransactionStatus | null>(null)
+  const methodOptions = usePaymentMethodOptions()
   const { branches, branchId } = useActiveBranch()
   const [page, setPage] = useBranchPage(branchId)
   const [selected, setSelected] = useState<Transaction | null>(null)
@@ -87,7 +84,7 @@ export default function TransactionHistory() {
   const periodRange = getPeriodRange(period)
   const listQuery: TransactionListQuery = {
     search: debouncedSearch || undefined,
-    method: method ?? undefined,
+    payment_method: method ?? undefined,
     start_date: periodRange.start,
     end_date: periodRange.end,
     filter: [
@@ -238,7 +235,7 @@ export default function TransactionHistory() {
           }
         >
           <FilterDropdown allLabel="Semua Periode" icon="calendar" options={PERIOD_OPTIONS} value={period} onChange={resetPage(setPeriod)} />
-          <FilterDropdown allLabel="Semua Metode" icon="wallet" options={METHOD_OPTIONS} value={method} onChange={resetPage(setMethod)} />
+          <FilterDropdown allLabel="Semua Metode" icon="wallet" options={methodOptions} value={method} onChange={resetPage(setMethod)} />
           <FilterDropdown allLabel="Semua Status" icon="circle-dot" options={STATUS_OPTIONS} value={status} onChange={resetPage(setStatus)} />
           {branches.length > 1 && <BranchFilter />}
           <ToolbarExportButton onClick={() => setIsExportOpen(true)} />

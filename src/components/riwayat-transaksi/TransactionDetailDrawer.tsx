@@ -9,8 +9,8 @@ import { formatRupiahWithPrefix } from '../../utils/currency'
 import { printReceipt } from '../../utils/printReceipt'
 import DrawerPanel from '../global/DrawerPanel'
 import ProductThumbnail from '../global/ProductThumbnail'
-import { KasirVaDetails } from '../kasir/KasirVaDetails'
 import { PaymentMethodChip, TransactionStatusBadge } from './TransactionParts'
+import { VaDetails } from './VaDetails'
 
 const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
@@ -102,7 +102,7 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
           )}
 
           {isPending && transaction.proof?.bank && transaction.proof.va_number && (
-            <KasirVaDetails
+            <VaDetails
               bank={transaction.proof.bank}
               vaNumber={transaction.proof.va_number}
               billerCode={transaction.proof.biller_code}

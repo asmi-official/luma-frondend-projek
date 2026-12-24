@@ -36,10 +36,10 @@ function CopyRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-type KasirVaDetailsProps = { bank: VaBank; vaNumber: string; billerCode?: string | null }
+type VaDetailsProps = { bank: VaBank; vaNumber: string; billerCode?: string | null }
 
 /** What the customer types in at the bank. Mandiri needs a company code next to the number. */
-export function KasirVaDetails({ bank, vaNumber, billerCode }: KasirVaDetailsProps) {
+export function VaDetails({ bank, vaNumber, billerCode }: VaDetailsProps) {
   return (
     <div className="flex w-full flex-col divide-y divide-[#ebedf1] rounded-xl border border-[#ebedf1]">
       <p className="px-4 py-3 text-sm font-semibold text-[#20242d]">

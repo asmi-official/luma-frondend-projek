@@ -40,12 +40,10 @@ describe('getActiveMethods', () => {
   it('gives the methods that are on in the menu', () => {
     expect(getActiveMethods([item('Tunai', true), item('QRIS', false)])).toEqual(['cash'])
     expect(getActiveMethods([item(' qris ', true), item('TUNAI', false)])).toEqual(['qris'])
-    expect(getActiveMethods([item('Virtual Account', true)])).toEqual(['va'])
-    expect(getActiveMethods([item('VA', true)])).toEqual(['va'])
   })
 
   it('ignores methods the cashier does not have, and is empty when nothing was added', () => {
-    expect(getActiveMethods([item('GoPay', true)])).toEqual([])
+    expect(getActiveMethods([item('Virtual Account', true)])).toEqual([])
     expect(getActiveMethods([])).toEqual([])
   })
 })
