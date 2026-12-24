@@ -36,7 +36,7 @@ export function TransactionTable(props: TransactionTableProps) {
 function TransactionCards({ rows, message, onView }: TransactionTableProps) {
   if (message) return <div className="rounded-xl border border-[#ebedf1] bg-white">{message}</div>
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {rows.map((transaction) => {
         const isCancelled = isVoid(transaction)
         return (
