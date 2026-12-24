@@ -2,7 +2,7 @@ import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient }
 import { api } from '../lib/axios'
 import type { CopyProductsResult } from '../lib/copyToBranch'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
-import { FLEX_PARAMS_QUERY_KEY } from './flexParams'
+import { NOTIFICATIONS_QUERY_KEY } from './notification'
 
 export const PRODUCTS_QUERY_KEY = ['products']
 
@@ -207,8 +207,8 @@ export function useCopyProducts() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
-      // Missing categories are created in the target branch
-      queryClient.invalidateQueries({ queryKey: FLEX_PARAMS_QUERY_KEY })
+      // Products left out are reported there
+      queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY })
     },
   })
 }

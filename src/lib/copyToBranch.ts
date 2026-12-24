@@ -2,14 +2,12 @@
 export type CopyToBranchResult = { company_id: string; company_name: string; copied: number; updated: number; skipped: number }
 
 /** Products are left out of a branch that does not have their category */
-export type CopyProductsResult = CopyToBranchResult & { without_category: number; missing_categories: string[] }
+export type CopyProductsResult = CopyToBranchResult & { without_category: number; missing_categories: { name: string; products: number }[] }
 
-/** Tells which categories to copy first, or null when every product had its category */
-export const describeMissingCategories = (results: CopyProductsResult[]): string | null => {
-  const missing = results.filter((result) => result.without_category > 0)
-  if (missing.length === 0) return null
-  const places = missing.map((result) => `${result.company_name} (${result.missing_categories.join(', ')})`)
-  return `Ada produk yang dilewati karena kategorinya belum ada di ${places.join('; ')}. Salin kategorinya dulu, lalu salin lagi produknya.`
+/** The branches where products were left out, or null when every product had its category */
+export const findIncompleteCopies = (results: CopyProductsResult[]): CopyProductsResult[] | null => {
+  const incomplete = results.filter((result) => result.without_category > 0)
+  return incomplete.length > 0 ? incomplete : null
 }
 
 /** e.g. "Ke 3 cabang: 12 produk baru, 5 diperbarui, 1 dilewati." */

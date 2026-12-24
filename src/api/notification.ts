@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 
-const NOTIFICATIONS_QUERY_KEY = ['notifications']
+export const NOTIFICATIONS_QUERY_KEY = ['notifications']
 const PAGE_SIZE = 20
 const POLL_INTERVAL_MS = 30_000
 
@@ -12,6 +12,7 @@ export type NotificationType =
   | 'SHIFT_DIFFERENCE'
   | 'STOCK_LOW'
   | 'STOCK_EMPTY'
+  | 'PRODUCT_COPY_SKIPPED'
   | 'PROMO_ENDING'
   | 'CONTENT_PUBLISHED'
   | 'CONTENT_FAILED'
