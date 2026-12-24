@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useInsight, type DashboardData, type DashboardScope, type ProductSales } from '../../api/dashboard'
+import { useInsight, type DashboardData, type DashboardScope, type OpportunityId, type ProductSales } from '../../api/dashboard'
 import AccentSummaryCard from '../global/AccentSummaryCard'
 import { PeakHoursCard, SalesTrendCard } from './DashboardCharts'
 import { compareLabel, periodShort } from './dashboardText'
@@ -11,7 +11,7 @@ import { OpportunityDrawer } from './dialogs/OpportunityDrawer'
 import { ProductDetailModal } from './dialogs/ProductDetailModal'
 import { TopProductsModal } from './dialogs/TopProductsModal'
 import { toKpis } from './kpis'
-import { findOpportunities, type Opportunity } from './opportunities'
+import { findOpportunities } from './opportunities'
 import { TrendIndicator } from './TrendIndicator'
 
 const TOP_PRODUCTS = 3
@@ -23,7 +23,7 @@ type DashboardDialog =
   | { type: 'product'; product: ProductSales }
   | { type: 'activities' }
   | { type: 'analysis' }
-  | { type: 'opportunity'; opportunity: Opportunity }
+  | { type: 'opportunity'; id: OpportunityId }
   | { type: 'attention'; kind: AttentionKind }
 
 /** The cards under the greeting, with the popups they open */
@@ -32,7 +32,7 @@ export function DashboardContent({ dashboard, scope }: { dashboard: DashboardDat
   const [dialog, setDialog] = useState<DashboardDialog | null>(null)
   const closeDialog = () => setDialog(null)
   const insight = useInsight(scope, true)
-  const opportunities = findOpportunities(dashboard)
+  const opportunities = findOpportunities(dashboard, insight.insight?.status === 'done' ? insight.insight.opportunities : undefined)
   const openProduct = (product: ProductSales) => setDialog({ type: 'product', product })
 
   return (
@@ -74,7 +74,7 @@ export function DashboardContent({ dashboard, scope }: { dashboard: DashboardDat
       </div>
 
       {opportunities.length > 0 && (
-        <OpportunitiesSection opportunities={opportunities} onOpen={(opportunity) => setDialog({ type: 'opportunity', opportunity })} />
+        <OpportunitiesSection opportunities={opportunities} onOpen={(id) => setDialog({ type: 'opportunity', id })} />
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -86,7 +86,11 @@ export function DashboardContent({ dashboard, scope }: { dashboard: DashboardDat
       {dialog?.type === 'product' && <ProductDetailModal product={dialog.product} scope={scope} onClose={closeDialog} />}
       {dialog?.type === 'activities' && <ActivitiesModal onClose={closeDialog} branchId={branchId} />}
       <AnalysisModal open={dialog?.type === 'analysis'} onClose={closeDialog} dashboard={dashboard} period={period} query={insight} />
-      <OpportunityDrawer opportunity={dialog?.type === 'opportunity' ? dialog.opportunity : null} onClose={closeDialog} period={period} />
+      <OpportunityDrawer
+        opportunity={opportunities.find(({ id }) => dialog?.type === 'opportunity' && dialog.id === id) ?? null}
+        onClose={closeDialog}
+        period={period}
+      />
       <AttentionModal
         kind={dialog?.type === 'attention' ? dialog.kind : null}
         onClose={closeDialog}

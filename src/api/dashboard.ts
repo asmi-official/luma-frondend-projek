@@ -67,6 +67,11 @@ export type DashboardData = {
 
 export type InsightTopic = 'penjualan' | 'jam' | 'produk' | 'bundling' | 'promo' | 'stok'
 
+export type OpportunityId = 'bundling' | 'growing_product' | 'quiet_hours'
+
+/** The AI's advice for one "Peluang Bisnis" card; `subject` names the products or hours it was written about */
+export type OpportunityAdvice = { id: OpportunityId; subject: string; suggestion: string; reason: string; steps: string[] }
+
 /** Written by the AI from the dashboard's figures; key parts of `summary` are between ** */
 export type Insight =
   | { status: 'empty' }
@@ -78,6 +83,7 @@ export type Insight =
       headline: string
       summary: string
       recommendations: { topic: InsightTopic; title: string; body: string }[]
+      opportunities: OpportunityAdvice[]
     }
 
 type ListMeta = { page: number; limit: number; total: number; total_pages: number }

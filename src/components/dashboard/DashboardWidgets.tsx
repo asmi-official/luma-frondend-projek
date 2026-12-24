@@ -1,6 +1,6 @@
 import { TriangleAlert, WandSparkles } from 'lucide-react'
 import type { BranchActivity } from '../../api/cabang'
-import type { DashboardData, ProductSales } from '../../api/dashboard'
+import type { DashboardData, OpportunityId, ProductSales } from '../../api/dashboard'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
 import { formatLastUpdated } from '../../utils/relativeTime'
@@ -9,6 +9,7 @@ import { DashboardCard } from './DashboardCard'
 import { formatPercent } from './dashboardText'
 import { ACTIVITY_STYLES } from './dialogs/activityStyles'
 import type { AttentionKind } from './dialogs/AttentionModals'
+import { Pill } from './dialogs/dialogParts'
 import { InsightContent, type InsightQuery } from './InsightContent'
 import type { Opportunity } from './opportunities'
 import { TrendIndicator } from './TrendIndicator'
@@ -70,13 +71,16 @@ export function TopProductsCard({ products, periodShort, onSeeAll, onSelect }: T
 
 type OpportunitiesSectionProps = {
   opportunities: Opportunity[]
-  onOpen: (opportunity: Opportunity) => void
+  onOpen: (id: OpportunityId) => void
 }
 
 export function OpportunitiesSection({ opportunities, onOpen }: OpportunitiesSectionProps) {
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-base leading-6 font-semibold text-[#20242d]">Peluang Bisnis</h2>
+      <h2 className="flex items-center gap-2 text-base leading-6 font-semibold text-[#20242d]">
+        Peluang Bisnis
+        {opportunities.some((item) => item.isAiWritten) && <Pill tone="blue">AI</Pill>}
+      </h2>
       {/* Phones: a row that swipes sideways and snaps per card; from md the three cards sit side by side */}
       <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:scroll-px-7 [scrollbar-width:none] sm:-mx-7 sm:px-7 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0">
         {opportunities.map((item) => (
@@ -88,8 +92,8 @@ export function OpportunitiesSection({ opportunities, onOpen }: OpportunitiesSec
               <DynamicLucideIcon name={item.icon} size={20} />
             </span>
             <p className="text-[15px] leading-[22.5px] font-semibold text-[#20242d]">{item.title}</p>
-            <p className="flex-1 text-[13px] leading-[21px] text-[#6a7789]">{item.description}</p>
-            <TextLink onClick={() => onOpen(item)}>{item.linkLabel}</TextLink>
+            <p className="flex-1 text-[13px] leading-[21px] text-[#6a7789]">{item.fact} {item.suggestion}</p>
+            <TextLink onClick={() => onOpen(item.id)}>{item.linkLabel}</TextLink>
           </div>
         ))}
       </div>

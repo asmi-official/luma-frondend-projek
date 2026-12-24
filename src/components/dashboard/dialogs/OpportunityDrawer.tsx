@@ -16,7 +16,12 @@ type OpportunityDrawerProps = {
 /** Side panel explaining one "Peluang Bisnis" card: the findings, the steps to take and a button to act */
 export function OpportunityDrawer({ opportunity, onClose, period }: OpportunityDrawerProps) {
   const navigate = useNavigate()
-  const detail = opportunity?.detail
+  const sections = opportunity
+    ? [
+        { title: opportunity.findingTitle, body: opportunity.findingBody },
+        { title: opportunity.reasonTitle, body: opportunity.reason },
+      ]
+    : []
 
   return (
     <DrawerPanel
@@ -31,32 +36,32 @@ export function OpportunityDrawer({ opportunity, onClose, period }: OpportunityD
         )
       }
       title={<span className="text-lg leading-[27px]">{opportunity?.title}</span>}
-      description={<span className="text-[13px] leading-[19px] text-[#8f99a7]">{opportunity?.description}</span>}
+      description={<span className="text-[13px] leading-[19px] text-[#8f99a7]">{opportunity && `${opportunity.fact} ${opportunity.suggestion}`}</span>}
       headerExtra={
-        detail && (
+        opportunity && (
           <div className="flex flex-wrap gap-1.5 pt-1.5">
             <Pill tone="green">
               <TrendingUp size={12} />
-              {detail.evidence}
+              {opportunity.evidence}
             </Pill>
           </div>
         )
       }
       footer={
-        detail && (
+        opportunity && (
           <button
             type="button"
-            onClick={() => navigate(detail.actionTo)}
+            onClick={() => navigate(opportunity.actionTo)}
             className="h-10 w-full rounded-xl bg-[#4e5bd6] text-sm font-semibold text-[#fdfeff] hover:bg-[#3f4bc0]"
           >
-            {detail.actionLabel}
+            {opportunity.actionLabel}
           </button>
         )
       }
     >
-      {detail && (
+      {opportunity && (
         <div className="flex flex-col gap-6 px-4 py-6 sm:px-7">
-          {detail.sections.map((section) => (
+          {sections.map((section) => (
             <section key={section.title} className="flex flex-col gap-2">
               <h3 className="flex items-center gap-2 text-sm leading-[21px] font-semibold text-[#20242d]">
                 <span className="size-[5px] rounded-full bg-[#4e5bd6]" />
@@ -74,8 +79,8 @@ export function OpportunityDrawer({ opportunity, onClose, period }: OpportunityD
               Langkah Aksi
             </h3>
             <ol className="flex flex-col gap-2.5">
-              {detail.steps.map((step, i) => (
-                <li key={step} className="flex items-center gap-2 text-[13px] leading-5 text-[#20242d]">
+              {opportunity.steps.map((step, i) => (
+                <li key={`${i}-${step}`} className="flex items-center gap-2 text-[13px] leading-5 text-[#20242d]">
                   <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-[#edeffb] text-[10px] font-bold text-[#4e5bd6]">
                     {i + 1}
                   </span>
@@ -86,7 +91,7 @@ export function OpportunityDrawer({ opportunity, onClose, period }: OpportunityD
           </section>
 
           <p className="text-xs leading-[18px] text-[#8f99a7]">
-            Dihitung dari transaksi lunas dalam {periodPhrase(period)}. Sesuaikan dengan kondisi usaha Anda sebelum menerapkan.
+            {opportunity.isAiWritten ? 'Saran ditulis Luma AI dan angkanya dihitung' : 'Dihitung'} dari transaksi lunas dalam {periodPhrase(period)}. Sesuaikan dengan kondisi usaha Anda sebelum menerapkan.
           </p>
         </div>
       )}
