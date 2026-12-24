@@ -1,5 +1,5 @@
 import { ArrowLeft, SearchX } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import EmptyState from '../../components/global/EmptyState'
@@ -15,15 +15,21 @@ export default function Guide() {
   const { menus } = useAccess()
   const [searchParams] = useSearchParams()
   const [search, setSearch] = useState('')
+  const topRef = useRef<HTMLDivElement>(null)
 
   const allTopics = findTopics(menus).flatMap((group) => group.topics)
   const picked = allTopics.find((topic) => topic.id === searchParams.get('topik'))
   const shown = picked ?? allTopics[0]
   const groups = findTopics(menus, search)
 
+  // The address only changes its query, so the page would stay scrolled down inside the new topic
+  useEffect(() => {
+    topRef.current?.scrollIntoView()
+  }, [picked?.id])
+
   return (
     <DashboardLayout pageTitle="Panduan">
-      <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-8 sm:px-7 sm:pt-6">
+      <div ref={topRef} className="flex w-full flex-col gap-5 px-4 pt-4 pb-8 sm:px-7 sm:pt-6">
         <div className={picked ? 'hidden lg:block' : ''}>
           <PageHeader title="Panduan" description="Cara memakai Luma, langkah demi langkah." />
         </div>

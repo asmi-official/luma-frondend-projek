@@ -75,7 +75,7 @@ function StartSteps({ ownerId, onHide }: { ownerId: string; onHide: () => void }
           <li key={step.title}>
             <Link
               to={step.to}
-              className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 py-2.5 no-underline hover:border-[#4e5bd6] ${
+              className={`flex h-full min-h-12 w-full items-center gap-3 rounded-xl border px-3 py-2.5 no-underline hover:border-[#4e5bd6] ${
                 index === next ? 'border-[#4e5bd6] bg-[#f6f7fe]' : 'border-[#ebedf1] bg-white'
               }`}
             >
