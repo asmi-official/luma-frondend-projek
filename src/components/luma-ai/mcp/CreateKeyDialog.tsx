@@ -3,10 +3,10 @@ import TextField from '@mui/material/TextField'
 import { useState } from 'react'
 import { useCreateMcpKey } from '../../../api/mcpConnections'
 import { getApiErrorMessage } from '../../../lib/apiError'
-import CopyButton from '../../global/CopyButton'
 import DialogPanel from '../../global/DialogPanel'
 import FieldLabel from '../../global/FieldLabel'
 import { dialogInputSx } from '../../global/inputStyles'
+import NewKeyPanel from '../../global/NewKeyPanel'
 
 const NAME_MAX_LENGTH = 60
 
@@ -49,15 +49,10 @@ export default function CreateKeyDialog({ onClose }: { onClose: () => void }) {
       }
     >
       {key ? (
-        <div className="flex w-full flex-col gap-3 p-4 sm:px-7 sm:py-5">
-          <div className="flex w-full flex-col items-start gap-3 rounded-xl bg-[#f7f8fc] p-3">
-            <code className="w-full text-sm leading-[1.6] break-all text-[#20242d]">{key}</code>
-            <CopyButton value={key} label="key" />
-          </div>
-          <p className="text-xs leading-[1.5] text-[#a65e00]">
-            Siapa pun yang memegang key ini bisa membaca data usahamu. Kalau tersebar, putuskan lalu buat yang baru.
-          </p>
-        </div>
+        <NewKeyPanel
+          value={key}
+          warning="Siapa pun yang memegang key ini bisa membaca data usahamu. Kalau tersebar, putuskan lalu buat yang baru."
+        />
       ) : (
         <form
           id="create-mcp-key"
