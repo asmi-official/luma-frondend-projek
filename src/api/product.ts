@@ -1,6 +1,6 @@
 import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
-import type { CopyToBranchResult } from '../lib/copyToBranch'
+import type { CopyProductsResult } from '../lib/copyToBranch'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 import { FLEX_PARAMS_QUERY_KEY } from './flexParams'
 
@@ -202,7 +202,7 @@ export function useCopyProducts() {
 
   return useMutation({
     mutationFn: async (payload: CopyProductsPayload) => {
-      const { data } = await api.post<{ data: CopyToBranchResult[] }>('/products/copy', payload)
+      const { data } = await api.post<{ data: CopyProductsResult[] }>('/products/copy', payload)
       return data.data
     },
     onSuccess: () => {

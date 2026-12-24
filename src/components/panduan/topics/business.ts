@@ -19,11 +19,12 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
       {
         title: 'Menyalin ke cabang lain',
         steps: [
-          'Buka cabang asalnya, lalu klik **Salin ke Cabang**.',
+          'Salin kategorinya dulu: buka **Data Master → Kategori**, lalu klik **Salin ke Cabang**.',
+          'Buka **Produk** di cabang asalnya, lalu klik **Salin ke Cabang**.',
           'Pilih **Semua produk** atau **Pilih produk**, lalu centang cabang tujuannya.',
           'Untuk produk yang sudah ada di sana, pilih **Perbarui** atau **Lewati**, lalu klik **Salin Produk**.',
         ],
-        note: 'Produk baru tersalin lengkap dengan harga, stok, dan kategorinya. Stok produk yang sudah ada tidak berubah. Tombolnya muncul kalau cabangmu lebih dari satu.',
+        note: 'Produk yang kategorinya belum ada di cabang tujuan dilewati. Produk baru tersalin lengkap dengan harga dan stoknya. Stok produk yang sudah ada tidak berubah. Tombolnya muncul kalau cabangmu lebih dari satu.',
       },
     ],
   },
@@ -37,7 +38,7 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
       {
         title: 'Menyalin ke cabang lain',
         steps: ['Klik **Salin ke Cabang**.', 'Pilih kategorinya, centang cabang tujuannya, lalu klik **Salin Kategori**.'],
-        note: 'Kalau produknya juga mau disalin, cukup pakai **Salin ke Cabang** di menu Produk. Kategorinya ikut.',
+        note: 'Setelah kategorinya ada, produknya disalin dengan **Salin ke Cabang** di menu Produk.',
       },
     ],
   },
