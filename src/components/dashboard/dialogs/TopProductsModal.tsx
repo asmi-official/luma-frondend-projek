@@ -1,38 +1,23 @@
 import { ChevronDown } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { DUMMY_PRODUCT_SALES } from '../../../pages/dashboard/dummyDetails'
-import type { ProductCategory, ProductSales } from '../../../pages/dashboard/types'
-import { formatRupiah } from '../../../utils/currency'
+import { useState } from 'react'
+import { productRankingOptions, type DashboardScope, type ProductSales, type ProductSort } from '../../../api/dashboard'
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
+import { useIsMobile } from '../../../hooks/useIsMobile'
+import { usePagedQuery } from '../../../hooks/usePagedQuery'
+import { usePageSize } from '../../../hooks/usePageSize'
+import { formatNumber, formatRupiahWithPrefix } from '../../../utils/currency'
 import DialogPanel from '../../global/DialogPanel'
 import FilterDropdown from '../../global/FilterDropdown'
 import { ToolbarSearch } from '../../global/ListToolbar'
 import Pagination from '../../global/Pagination'
+import { capitalize, periodPhrase } from '../dashboardText'
 import { TrendIndicator } from '../TrendIndicator'
 import { Pill } from './dialogParts'
-import { useIsMobile } from '../../../hooks/useIsMobile'
-import { usePageSize } from '../../../hooks/usePageSize'
-
-
-type SortKey = 'rank' | 'soldCount' | 'revenue' | 'changePercent'
-
-/** Products ranked by revenue; the rank stays the same whatever the sort or filter */
-const RANKED = [...DUMMY_PRODUCT_SALES]
-  .sort((a, b) => b.revenue - a.revenue)
-  .map((product, i) => ({ ...product, rank: i + 1 }))
-
-export type RankedProduct = ProductSales & { rank: number }
-
-const CATEGORY_OPTIONS: { value: ProductCategory; label: string }[] = [
-  { value: 'Minuman', label: 'Minuman' },
-  { value: 'Makanan', label: 'Makanan' },
-]
 
 type TopProductsModalProps = {
-  open: boolean
   onClose: () => void
-  /** e.g. "Hari ini", "7 hari terakhir" */
-  periodLabel: string
-  onSelect: (product: RankedProduct) => void
+  scope: DashboardScope
+  onSelect: (product: ProductSales) => void
 }
 
 function SortHeader({
@@ -43,9 +28,9 @@ function SortHeader({
   align = 'end',
 }: {
   label: string
-  sortKey: SortKey
-  sort: { key: SortKey; desc: boolean }
-  onSort: (key: SortKey) => void
+  sortKey: ProductSort
+  sort: { key: ProductSort; desc: boolean }
+  onSort: (key: ProductSort) => void
   align?: 'start' | 'end'
 }) {
   const isActive = sort.key === sortKey
@@ -62,32 +47,39 @@ function SortHeader({
   )
 }
 
-const ROW_GRID = 
-  'grid grid-cols-[minmax(0,1fr)_64px_104px] items-center gap-x-3 sm:grid-cols-[minmax(160px,1fr)_96px_72px_88px_120px_80px]'
+const ROW_GRID =
+  'grid grid-cols-[minmax(0,1fr)_60px_92px] items-center gap-x-2 sm:gap-x-3 sm:grid-cols-[minmax(160px,1fr)_96px_72px_88px_120px_80px]'
 
 /** "Produk / Layanan Terlaris" — every product with search, category filter, sorting and pages */
-export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopProductsModalProps) {
+export function TopProductsModal({ onClose, scope, onSelect }: TopProductsModalProps) {
+  const isMobile = useIsMobile()
   const pageSize = usePageSize()
   const [search, setSearch] = useState('')
-  const [category, setCategory] = useState<ProductCategory | null>(null)
-  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'rank', desc: false })
+  const [category, setCategory] = useState<string | null>(null)
+  const [sort, setSort] = useState<{ key: ProductSort; desc: boolean }>({ key: 'rank', desc: false })
   const [page, setPage] = useState(1)
 
-  const rows = useMemo(() => {
-    const keyword = search.trim().toLowerCase()
-    const filtered = RANKED.filter(
-      (product) => (!category || product.category === category) && (!keyword || product.name.toLowerCase().includes(keyword)),
-    )
-    return filtered.sort((a, b) => (a[sort.key] - b[sort.key]) * (sort.desc ? -1 : 1))
-  }, [search, category, sort])
-
-  const isMobile = useIsMobile()
-  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize))
-  const currentPage = Math.min(page, totalPages)
-  const pageRows = rows.slice(isMobile ? 0 : (currentPage - 1) * pageSize, currentPage * pageSize)
+  const keyword = useDebouncedValue(search.trim())
+  const { data, isLoading, isError, more } = usePagedQuery(
+    (page) =>
+      productRankingOptions({
+        ...scope,
+        search: keyword || undefined,
+        category: category ?? undefined,
+        sort: sort.key,
+        order: sort.desc ? 'desc' : 'asc',
+        page,
+        limit: pageSize,
+      }),
+    page,
+  )
+  const products = data?.data ?? []
+  const totalItems = data?.meta.total ?? 0
+  const currentPage = data?.meta.page ?? page
+  const rangeStart = products.length === 0 ? 0 : (currentPage - 1) * pageSize + 1
 
   // Rank sorts ascending first; the figures sort biggest first
-  const toggleSort = (key: SortKey) => {
+  const toggleSort = (key: ProductSort) => {
     setSort((current) => (current.key === key ? { key, desc: !current.desc } : { key, desc: key !== 'rank' }))
     setPage(1)
   }
@@ -95,22 +87,23 @@ export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopPr
   const pagination = (
     <Pagination
       page={currentPage}
-      totalPages={totalPages}
+      totalPages={data?.meta.total_pages ?? 1}
       onChange={setPage}
-      rangeStart={rows.length ? (currentPage - 1) * pageSize + 1 : 0}
-      rangeEnd={Math.min(currentPage * pageSize, rows.length)}
-      totalItems={rows.length}
+      rangeStart={rangeStart}
+      rangeEnd={rangeStart + products.length - (products.length ? 1 : 0)}
+      totalItems={totalItems}
       itemLabel="produk"
+      more={more}
     />
   )
 
   return (
     <DialogPanel
-      open={open}
+      open
       onClose={onClose}
       width={860}
       title="Produk / Layanan Terlaris"
-      subtitle={periodLabel}
+      subtitle={capitalize(periodPhrase(scope.period))}
       toolbar={
         <div className="flex items-stretch gap-3">
           <ToolbarSearch
@@ -124,7 +117,7 @@ export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopPr
           />
           <FilterDropdown
             allLabel="Semua"
-            options={CATEGORY_OPTIONS}
+            options={(data?.categories ?? []).map((name) => ({ value: name, label: name }))}
             value={category}
             onChange={(value) => {
               setCategory(value)
@@ -145,19 +138,23 @@ export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopPr
               <span>Produk</span>
             </div>
             <span className="hidden text-center sm:block">Kategori</span>
-            <SortHeader label="Terjual" sortKey="soldCount" sort={sort} onSort={toggleSort} />
+            <SortHeader label="Terjual" sortKey="sold" sort={sort} onSort={toggleSort} />
             <span className="hidden text-right sm:block">Harga</span>
-            <SortHeader label="Revenue" sortKey="revenue" sort={sort} onSort={toggleSort} />
+            <SortHeader label="Pendapatan" sortKey="revenue" sort={sort} onSort={toggleSort} />
             <span className="hidden justify-end sm:flex">
-              <SortHeader label="Growth" sortKey="changePercent" sort={sort} onSort={toggleSort} />
+              <SortHeader label="Tren" sortKey="growth" sort={sort} onSort={toggleSort} />
             </span>
           </div>
 
-          {pageRows.length === 0 && <p className="py-12 text-center text-sm text-[#8f99a7]">Tidak ada produk ditemukan</p>}
+          {products.length === 0 && (
+            <p className="py-12 text-center text-sm text-[#8f99a7]">
+              {isLoading ? 'Memuat...' : isError ? 'Produk gagal dimuat. Coba buka lagi.' : 'Tidak ada produk ditemukan'}
+            </p>
+          )}
 
-          {pageRows.map((product) => (
+          {products.map((product) => (
             <button
-              key={product.name}
+              key={product.id}
               type="button"
               onClick={() => onSelect(product)}
               className={`${ROW_GRID} w-full border-t border-[#f5f6f8] py-3 text-left hover:bg-[#fafbff]`}
@@ -166,16 +163,16 @@ export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopPr
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#f2f3f7] text-[11px] font-semibold text-[#8f99a7]">
                   {product.rank}
                 </span>
-                <span className="line-clamp-2 text-sm leading-[21px] font-semibold text-[#20242d]">{product.name}</span>
+                <span className="line-clamp-3 text-sm sm:line-clamp-2 leading-[21px] font-semibold text-[#20242d]">{product.name}</span>
               </span>
               <span className="hidden justify-center sm:flex">
-                <Pill tone={product.category === 'Minuman' ? 'blue' : 'amber'}>{product.category}</Pill>
+                <Pill tone="blue">{product.category}</Pill>
               </span>
-              <span className="text-right text-[13px] font-medium text-[#20242d]">{formatRupiah(product.soldCount)}</span>
-              <span className="hidden text-right text-[13px] text-[#6a7789] sm:block">Rp{formatRupiah(product.price)}</span>
-              <span className="text-right text-[13px] font-semibold text-[#20242d]">Rp{formatRupiah(product.revenue)}</span>
+              <span className="text-right text-[13px] font-medium text-[#20242d]">{formatNumber(product.sold)}</span>
+              <span className="hidden text-right text-[13px] text-[#6a7789] sm:block">{formatRupiahWithPrefix(product.sell_price)}</span>
+              <span className="text-right text-[13px] font-semibold text-[#20242d]">{formatRupiahWithPrefix(product.revenue)}</span>
               <span className="hidden justify-end sm:flex">
-                <TrendIndicator changePercent={product.changePercent} />
+                <TrendIndicator changePercent={product.growth_percent} />
               </span>
             </button>
           ))}

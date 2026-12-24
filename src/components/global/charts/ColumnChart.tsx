@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useElementWidth } from '../../../hooks/useElementWidth'
 import type { ChartPoint } from './AreaTrendChart'
-import { niceMax } from './chartScale'
+import { niceMax, pickLabelIndexes } from './chartScale'
 
 type ColumnChartProps = {
   data: ChartPoint[]
@@ -30,11 +30,13 @@ export default function ColumnChart({
   const [hoverIndex, setHoverIndex] = useState<number | null>(null)
 
   const maxValue = Math.max(...data.map((d) => d.value), 0)
-  const top = niceMax(maxValue)
+  // Bars count things, so every gridline lands on a whole number
+  const top = Math.ceil(niceMax(maxValue) / 4) * 4
   const ticks = [0, 1, 2, 3, 4].map((i) => (top / 4) * i)
   const plotWidth = Math.max(0, width - PAD.left - PAD.right)
   const plotHeight = height - PAD.top - PAD.bottom
   const slot = data.length ? plotWidth / data.length : 0
+  const labelIndexes = pickLabelIndexes(data.length, Math.max(2, Math.floor(plotWidth / 18)))
   const barWidth = Math.min(16, slot * 0.6)
   const y = (value: number) => PAD.top + plotHeight - (value / top) * plotHeight
 
@@ -67,9 +69,11 @@ export default function ColumnChart({
             return (
               <g key={`${d.label}-${i}`}>
                 {d.value > 0 && <path d={barPath(center - barWidth / 2, d.value)} fill={colorOf(d, maxValue)} />}
-                <text x={center} y={height - 6} textAnchor="middle" fontSize={10} fill="#8f99a7">
-                  {d.label}
-                </text>
+                {labelIndexes.has(i) && (
+                  <text x={center} y={height - 6} textAnchor="middle" fontSize={10} fill="#8f99a7">
+                    {d.label}
+                  </text>
+                )}
                 {/* Hit area wider and taller than the bar itself */}
                 <rect
                   x={PAD.left + slot * i}

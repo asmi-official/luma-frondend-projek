@@ -193,6 +193,8 @@ export type BranchActivity = {
   id: string
   /** Transaction number, expense number or name of the stock */
   title: string
+  /** Products sold, supplier or incoming amount */
+  detail: string | null
   /** null for incoming stock */
   amount: number | null
   user_name: string | null
@@ -203,7 +205,7 @@ export type BranchSummary = {
   today: BranchTotals
   /** From the 1st of this month until today */
   month: BranchTotals
-  low_stock: { count: number; items: { id: string; name: string; stock: number; unit: string }[] }
+  low_stock: { count: number; items: { id: string; name: string; category: string; stock: number; unit: string }[] }
   activities: BranchActivity[]
 }
 

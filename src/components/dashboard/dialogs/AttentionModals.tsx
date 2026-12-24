@@ -1,12 +1,14 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Star, TrendingDown, TriangleAlert } from 'lucide-react'
+import { ChevronDown, ChevronUp, TrendingDown, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
-import googleLogo from '../../../assets/google-g.svg'
-import googleMapsLogo from '../../../assets/google-maps.svg'
-import { DUMMY_LOW_STOCK, DUMMY_NEGATIVE_REVIEWS, DUMMY_SALES_DROP } from '../../../pages/dashboard/dummyDetails'
-import type { AttentionKind } from '../../../pages/dashboard/types'
-import { formatRupiah } from '../../../utils/currency'
+import { useDashboardProduct, type DashboardData, type DashboardScope, type ProductSales } from '../../../api/dashboard'
+import { getApiErrorMessage } from '../../../lib/apiError'
+import { formatNumber, formatRupiahWithPrefix } from '../../../utils/currency'
 import DialogPanel from '../../global/DialogPanel'
+import TextLink from '../../global/TextLink'
+import { formatPercent, periodPhrase, pointTitle } from '../dashboardText'
 import { Pill } from './dialogParts'
+
+export type AttentionKind = 'inventory' | 'sales'
 
 /** Coloured banner at the top of an attention popup */
 function AlertBanner({ tone, icon, title, note }: { tone: 'amber' | 'red'; icon: ReactNode; title: ReactNode; note: string }) {
@@ -27,14 +29,14 @@ function AlertBanner({ tone, icon, title, note }: { tone: 'amber' | 'red'; icon:
 
 const TABLE_HEAD = 'bg-[#f7f8fc] text-xs leading-[18px] font-medium text-[#8f99a7]'
 
-function InventoryContent() {
+function InventoryContent({ lowStock }: { lowStock: DashboardData['low_stock'] }) {
   return (
     <div className="flex flex-col gap-3 px-4 py-5 sm:px-7">
       <AlertBanner
         tone="amber"
         icon={<TriangleAlert size={18} />}
-        title={`${DUMMY_LOW_STOCK.length} produk perlu direstok segera`}
-        note="Segera lakukan pemesanan ulang untuk menghindari kehabisan stok saat jam ramai."
+        title={`${lowStock.count} produk stoknya tinggal 10 atau kurang`}
+        note="Isi ulang stoknya supaya tidak habis saat jam ramai."
       />
       <div className="overflow-x-auto rounded-xl border border-[#f0f1f5]">
         <table className="w-full sm:min-w-[500px] text-left">
@@ -43,31 +45,35 @@ function InventoryContent() {
               <th className="px-2.5 py-3 sm:px-4 font-medium">Produk</th>
               <th className="px-2.5 py-3 hidden sm:table-cell sm:px-4 font-medium">Kategori</th>
               <th className="px-2.5 py-3 sm:px-4 text-right font-medium">Stok Saat Ini</th>
-              <th className="px-2.5 py-3 sm:px-4 text-right font-medium">Stok Minimum</th>
               <th className="px-2.5 py-3 sm:px-4 text-center font-medium">Status</th>
             </tr>
           </thead>
           <tbody>
-            {DUMMY_LOW_STOCK.map((item) => (
-              <tr key={item.name} className="border-t border-[#f5f6f8]">
+            {lowStock.items.map((item) => (
+              <tr key={item.id} className="border-t border-[#f5f6f8]">
                 <td className="px-2.5 py-3.5 sm:px-4 text-sm font-semibold text-[#20242d]">{item.name}</td>
                 <td className="px-2.5 py-3.5 sm:px-4 hidden sm:table-cell text-[13px] text-[#6a7789]">{item.category}</td>
-                <td className="px-2.5 py-3.5 sm:px-4 text-right text-[13px] font-semibold text-[#a72131]">{item.stock}</td>
-                <td className="px-2.5 py-3.5 sm:px-4 text-right text-[13px] text-[#6a7789]">{item.minimum}</td>
+                <td className="px-2.5 py-3.5 sm:px-4 text-right text-[13px] font-semibold text-[#a72131]">{formatNumber(item.stock)} {item.unit}</td>
                 <td className="px-2.5 py-3.5 sm:px-4 text-center">
-                  <Pill tone={item.status === 'Kritis' ? 'red' : 'amber'}>{item.status}</Pill>
+                  <Pill tone={item.stock === 0 ? 'red' : 'amber'}>{item.stock === 0 ? 'Habis' : 'Menipis'}</Pill>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#8f99a7]">
+        {lowStock.count > lowStock.items.length && <span>Menampilkan {lowStock.items.length} stok paling sedikit</span>}
+        <TextLink to="/product">Buka Produk</TextLink>
+      </div>
     </div>
   )
 }
 
-function SalesDropContent() {
-  const drop = DUMMY_SALES_DROP
+const change = (current: number, previous: number) => (previous === 0 ? null : ((current - previous) / previous) * 100)
+
+function SalesDropContent({ product, scope }: { product: ProductSales; scope: DashboardScope }) {
+  const { data, error } = useDashboardProduct(product.id, scope)
   return (
     <div className="flex flex-col gap-3 px-4 py-5 sm:px-7">
       <AlertBanner
@@ -75,42 +81,52 @@ function SalesDropContent() {
         icon={<TrendingDown size={18} />}
         title={
           <>
-            Penjualan {drop.product} turun <span className="font-bold">–{Math.abs(drop.changePercent)}%</span> · Periode{' '}
-            <span className="font-bold">{drop.periodLabel}</span>
+            Penjualan {product.name} turun <span className="font-bold">{formatPercent(Math.abs(product.growth_percent ?? 0))}</span> dalam{' '}
+            {periodPhrase(scope.period)}
           </>
         }
-        note={drop.note}
+        note={`Terjual ${formatNumber(product.sold)}, sebelumnya ${formatNumber(product.previous_sold)}.`}
       />
       <div className="overflow-x-auto rounded-xl border border-[#f0f1f5]">
         <table className="w-full sm:min-w-[460px] text-left">
           <thead className={TABLE_HEAD}>
             <tr>
-              <th className="px-2.5 py-3 sm:px-4 font-medium">Hari</th>
-              <th className="px-2.5 py-3 sm:px-4 text-right font-medium">Terjual (pcs)</th>
-              <th className="px-2.5 py-3 sm:px-4 text-right font-medium">Revenue</th>
-              <th className="px-2.5 py-3 sm:px-4 text-center font-medium">Tren</th>
+              <th className="pr-1.5 pl-2.5 py-3 sm:px-4 font-medium">Waktu</th>
+              <th className="px-1.5 py-3 sm:px-4 text-right font-medium">Terjual</th>
+              <th className="px-1.5 py-3 sm:px-4 text-right font-medium">Pendapatan</th>
+              <th className="px-1.5 py-3 sm:px-4 text-center font-medium">Tren</th>
             </tr>
           </thead>
           <tbody>
-            {drop.days.map((day, i) => (
-              <tr key={day.day} className="border-t border-[#f5f6f8]">
-                <td className="px-2.5 py-3.5 sm:px-4 text-[13px] font-medium text-[#20242d]">{day.day}</td>
-                <td className={`px-2.5 py-3.5 sm:px-4 text-right text-sm font-semibold ${i === 0 ? 'text-[#20242d]' : 'text-[#a72131]'}`}>
-                  {day.sold}
-                </td>
-                <td className="px-2.5 py-3.5 sm:px-4 text-right text-[13px] text-[#6a7789]">Rp{formatRupiah(day.revenue)}</td>
-                <td className="px-2.5 py-3.5 sm:px-4 text-center text-xs font-medium">
-                  {day.changePercent === null ? (
-                    <span className="text-[#8f99a7]">—</span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-[#a72131]">
-                      <ChevronDown size={16} />
-                      {day.changePercent}%
-                    </span>
-                  )}
+            {!data && (
+              <tr>
+                <td colSpan={4} className="px-4 py-8 text-center text-[13px] text-[#8f99a7]">
+                  {error ? getApiErrorMessage(error) : 'Memuat...'}
                 </td>
               </tr>
-            ))}
+            )}
+            {data?.series.map((point, i) => {
+              const percent = i === 0 ? null : change(point.count, data.series[i - 1].count)
+              const isUp = percent !== null && percent > 0
+              const Icon = isUp ? ChevronUp : ChevronDown
+              return (
+                <tr key={point.date ?? point.hour} className="border-t border-[#f5f6f8]">
+                  <td className="pr-1.5 pl-2.5 py-3.5 sm:px-4 text-[13px] font-medium whitespace-nowrap text-[#20242d]">{pointTitle(point)}</td>
+                  <td className="px-1.5 py-3.5 sm:px-4 text-right text-sm font-semibold text-[#20242d]">{formatNumber(point.count)}</td>
+                  <td className="px-1.5 py-3.5 sm:px-4 text-right text-[13px] text-[#6a7789]">{formatRupiahWithPrefix(point.revenue)}</td>
+                  <td className="px-1.5 py-3.5 sm:px-4 text-center text-xs font-medium">
+                    {percent === null || percent === 0 ? (
+                      <span className="text-[#8f99a7]">—</span>
+                    ) : (
+                      <span className={`inline-flex items-center gap-1 ${isUp ? 'text-[#19875a]' : 'text-[#a72131]'}`}>
+                        <Icon size={16} />
+                        {formatPercent(Math.abs(percent))}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -118,94 +134,29 @@ function SalesDropContent() {
   )
 }
 
-/** Where the owner replies to Google reviews */
-const GOOGLE_REVIEWS_URL = 'https://business.google.com/reviews'
-
-function ReviewsContent() {
-  return (
-    <div className="flex flex-col gap-2.5 px-7 py-4">
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-[#e8eaf0] bg-[#f7f8fc] px-3.5 py-2.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <img src={googleLogo} alt="" width={18} height={18} className="shrink-0" />
-          <div className="flex min-w-0 flex-col">
-            <p className="text-[12.5px] leading-[18.75px] font-semibold text-[#20242d]">Google Business Profile</p>
-            <p className="flex items-center text-[11px] leading-[16.5px] text-[#8f99a7]">
-              Profil bisnis
-              <ChevronRight size={14} />
-              Terhubung &amp; sinkron otomatis
-            </p>
-          </div>
-        </div>
-        <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-[#19875a]">
-          <span className="size-[7px] rounded-full bg-[#19875a]" />
-          Live
-        </span>
-      </div>
-
-      {DUMMY_NEGATIVE_REVIEWS.map((review) => (
-        <article key={review.name} className="flex flex-col gap-2.5 rounded-[14px] border border-[#f0f1f5] p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-2.5">
-              <span
-                className="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
-                style={{ backgroundColor: review.avatarColor }}
-              >
-                {review.name.charAt(0)}
-              </span>
-              <div className="flex flex-col">
-                <p className="text-[13.5px] leading-[20.25px] font-semibold text-[#20242d]">{review.name}</p>
-                <div className="flex items-center gap-[3px] pt-0.5" aria-label={`Rating ${review.rating} dari 5`}>
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Star
-                      key={star}
-                      size={12}
-                      className={star <= review.rating ? 'fill-[#fbbc05] text-[#fbbc05]' : 'fill-[#e5e7eb] text-[#e5e7eb]'}
-                    />
-                  ))}
-                  <span className="pl-1 text-[11px] leading-[16.5px] text-[#8f99a7]">{review.date}</span>
-                </div>
-              </div>
-            </div>
-            <span className="flex shrink-0 items-center gap-1 text-[11px] text-[#8f99a7]">
-              <img src={googleMapsLogo} alt="" width={12} height={12} />
-              Google Maps
-            </span>
-          </div>
-          <p className="text-[13px] leading-5 text-[#4a5568]">"{review.text}"</p>
-          <div className="flex justify-end">
-            <a
-              href={GOOGLE_REVIEWS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-8 items-center gap-1 rounded-xl border border-[#cecaf8] bg-[#f2f1fd] px-4 text-xs font-medium text-[#4e5bd6] hover:bg-[#e8e6fc]"
-            >
-              <ChevronLeft size={18} />
-              Balas di Google
-            </a>
-          </div>
-        </article>
-      ))}
-    </div>
-  )
-}
-
-const ATTENTION_DIALOGS: Record<AttentionKind, { title: string; subtitle: string; content: () => ReactNode }> = {
-  inventory: { title: 'Inventory', subtitle: 'Pantau ketersediaan dan kondisi stok produk Anda', content: InventoryContent },
-  sales: { title: 'Penjualan', subtitle: 'Pantau performa dan tren penjualan bisnis Anda', content: SalesDropContent },
-  reviews: {
-    title: 'Ulasan Negatif',
-    subtitle: `${DUMMY_NEGATIVE_REVIEWS.length} ulasan bintang rendah yang belum direspons`,
-    content: ReviewsContent,
-  },
+type AttentionModalProps = {
+  kind: AttentionKind | null
+  onClose: () => void
+  lowStock: DashboardData['low_stock']
+  droppingProduct: ProductSales | null
+  scope: DashboardScope
 }
 
 /** Popup behind each "Perlu Perhatian" item */
-export function AttentionModal({ kind, onClose }: { kind: AttentionKind | null; onClose: () => void }) {
-  if (!kind) return null
-  const dialog = ATTENTION_DIALOGS[kind]
-  return (
-    <DialogPanel open onClose={onClose} width={580} title={dialog.title} subtitle={dialog.subtitle}>
-      {dialog.content()}
-    </DialogPanel>
-  )
+export function AttentionModal({ kind, onClose, lowStock, droppingProduct, scope }: AttentionModalProps) {
+  if (kind === 'inventory') {
+    return (
+      <DialogPanel open onClose={onClose} width={580} title="Stok Menipis" subtitle="Produk aktif yang perlu diisi ulang">
+        <InventoryContent lowStock={lowStock} />
+      </DialogPanel>
+    )
+  }
+  if (kind === 'sales' && droppingProduct) {
+    return (
+      <DialogPanel open onClose={onClose} width={580} title="Penjualan Turun" subtitle="Produk yang pendapatannya paling banyak berkurang">
+        <SalesDropContent product={droppingProduct} scope={scope} />
+      </DialogPanel>
+    )
+  }
+  return null
 }

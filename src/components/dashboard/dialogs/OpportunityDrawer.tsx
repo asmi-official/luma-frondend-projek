@@ -1,26 +1,22 @@
-import { Check, Clock3, TrendingUp } from 'lucide-react'
+import { Check, TrendingUp } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
-import type { Opportunity } from '../../../pages/dashboard/types'
+import type { PeriodSelection } from '../../../utils/period'
 import DrawerPanel from '../../global/DrawerPanel'
-import { AiNote, Pill } from './dialogParts'
+import { periodPhrase } from '../dashboardText'
+import type { Opportunity } from '../opportunities'
+import { Pill } from './dialogParts'
 
 type OpportunityDrawerProps = {
   opportunity: Opportunity | null
   onClose: () => void
-  /** For opportunities without a page of their own: open the full analysis instead */
-  onOpenAnalysis: () => void
+  period: PeriodSelection
 }
 
 /** Side panel explaining one "Peluang Bisnis" card: the findings, the steps to take and a button to act */
-export function OpportunityDrawer({ opportunity, onClose, onOpenAnalysis }: OpportunityDrawerProps) {
+export function OpportunityDrawer({ opportunity, onClose, period }: OpportunityDrawerProps) {
   const navigate = useNavigate()
   const detail = opportunity?.detail
-
-  const act = () => {
-    if (detail?.actionTo) navigate(detail.actionTo)
-    else onOpenAnalysis()
-  }
 
   return (
     <DrawerPanel
@@ -41,29 +37,25 @@ export function OpportunityDrawer({ opportunity, onClose, onOpenAnalysis }: Oppo
           <div className="flex flex-wrap gap-1.5 pt-1.5">
             <Pill tone="green">
               <TrendingUp size={12} />
-              {detail.impact}
-            </Pill>
-            <Pill tone="blue">
-              <Clock3 size={12} />
-              {detail.effort}
+              {detail.evidence}
             </Pill>
           </div>
         )
       }
       footer={
-        opportunity && (
+        detail && (
           <button
             type="button"
-            onClick={act}
+            onClick={() => navigate(detail.actionTo)}
             className="h-10 w-full rounded-xl bg-[#4e5bd6] text-sm font-semibold text-[#fdfeff] hover:bg-[#3f4bc0]"
           >
-            {opportunity.linkLabel}
+            {detail.actionLabel}
           </button>
         )
       }
     >
       {detail && (
-        <div className="flex flex-col gap-6 px-7 py-6">
+        <div className="flex flex-col gap-6 px-4 py-6 sm:px-7">
           {detail.sections.map((section) => (
             <section key={section.title} className="flex flex-col gap-2">
               <h3 className="flex items-center gap-2 text-sm leading-[21px] font-semibold text-[#20242d]">
@@ -93,10 +85,9 @@ export function OpportunityDrawer({ opportunity, onClose, onOpenAnalysis }: Oppo
             </ol>
           </section>
 
-          <AiNote>
-            Rekomendasi ini dihasilkan oleh <span className="font-semibold">Luma AI</span> dari data operasional bisnis Anda.
-            Sesuaikan dengan kondisi bisnis Anda sebelum menerapkan.
-          </AiNote>
+          <p className="text-xs leading-[18px] text-[#8f99a7]">
+            Dihitung dari transaksi lunas dalam {periodPhrase(period)}. Sesuaikan dengan kondisi usaha Anda sebelum menerapkan.
+          </p>
         </div>
       )}
     </DrawerPanel>

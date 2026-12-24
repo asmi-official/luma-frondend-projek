@@ -13,6 +13,9 @@ export function pickLabelIndexes(count: number, maxLabels: number) {
   const every = Math.ceil((count - 1) / (maxLabels - 1))
   const indexes = new Set<number>()
   for (let i = 0; i < count; i += every) indexes.add(i)
+  // The last label replaces the one before it when the two would touch
+  const lastRegular = Math.floor((count - 1) / every) * every
+  if (lastRegular > 0 && count - 1 - lastRegular < every * 0.8) indexes.delete(lastRegular)
   indexes.add(count - 1)
   return indexes
 }
