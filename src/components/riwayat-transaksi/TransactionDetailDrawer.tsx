@@ -3,12 +3,13 @@ import { CircleAlert, Printer, Receipt, RefreshCw, ShieldCheck } from 'lucide-re
 import { checkPayment, TRANSACTIONS_QUERY_KEY } from '../../api/transaction'
 import { PRODUCTS_QUERY_KEY } from '../../api/product'
 import { getApiErrorMessage } from '../../lib/apiError'
-import { PAYMENT_METHOD_LABELS } from '../../pages/kasir/types'
+import { PAYMENT_METHOD_LABELS, VA_BANK_LABELS } from '../../pages/kasir/types'
 import { countItems, toReceiptPrintData, type PaymentProof, type Transaction } from '../../pages/riwayat-transaksi/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { printReceipt } from '../../utils/printReceipt'
 import DrawerPanel from '../global/DrawerPanel'
 import ProductThumbnail from '../global/ProductThumbnail'
+import { KasirVaDetails } from '../kasir/KasirVaDetails'
 import { PaymentMethodChip, TransactionStatusBadge } from './TransactionParts'
 
 const formatDateTime = (iso: string) =>
@@ -94,10 +95,18 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
               <span>
                 {checkError ??
                   (isPending
-                    ? 'Uangnya belum diterima Midtrans. Statusnya diperbarui otomatis setelah pelanggan membayar atau QR kedaluwarsa.'
+                    ? 'Uangnya belum diterima Midtrans. Statusnya diperbarui otomatis setelah pelanggan membayar atau batas waktunya habis.'
                     : `${transaction.statusNote}.${isVoid ? ' Nominalnya tidak dihitung dalam total penjualan.' : ' Cek stoknya di menu Produk.'}`)}
               </span>
             </div>
+          )}
+
+          {isPending && transaction.proof?.bank && transaction.proof.va_number && (
+            <KasirVaDetails
+              bank={transaction.proof.bank}
+              vaNumber={transaction.proof.va_number}
+              billerCode={transaction.proof.biller_code}
+            />
           )}
 
           <div className="grid grid-cols-2 gap-4 rounded-xl border border-[#ebedf1] bg-[#fafafb] p-4 text-xs leading-[1.4]">
@@ -181,6 +190,9 @@ function PaymentProofCard({ proof }: { proof: PaymentProof }) {
   const rows = [
     { label: 'ID transaksi Midtrans', value: proof.transaction_id },
     { label: 'No. referensi', value: proof.reference_id },
+    { label: 'Bank', value: proof.bank && VA_BANK_LABELS[proof.bank] },
+    { label: 'Kode perusahaan', value: proof.biller_code },
+    { label: proof.biller_code ? 'Kode bayar' : 'Nomor VA', value: proof.va_number },
     { label: 'Dibayar lewat', value: proof.issuer?.toUpperCase() },
     { label: 'Nominal diterima', value: proof.gross_amount && formatRupiahWithPrefix(Number(proof.gross_amount)) },
     { label: 'Waktu lunas', value: proof.settlement_time && `${proof.settlement_time} WIB` },

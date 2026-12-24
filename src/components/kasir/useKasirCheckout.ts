@@ -4,23 +4,25 @@ import { useState } from 'react'
 import { PAYMENT_METHODS_QUERY_KEY } from '../../api/paymentMethod'
 import { PRODUCTS_QUERY_KEY } from '../../api/product'
 import { PROMOS_QUERY_KEY } from '../../api/promo'
-import { createTransaction, TRANSACTIONS_QUERY_KEY, type QrisCode } from '../../api/transaction'
+import { createTransaction, TRANSACTIONS_QUERY_KEY, type QrisCode, type VaNumber } from '../../api/transaction'
 import { getApiErrorMessage } from '../../lib/apiError'
-import type { PaymentMethod } from '../../pages/kasir/types'
+import type { PaymentMethod, VaBank } from '../../pages/kasir/types'
 import type { Transaction } from '../../pages/riwayat-transaksi/types'
 import type { KasirCartState } from './useKasirCart'
 import { useKasirPaymentMethods } from './useKasirPaymentMethods'
 
 /**
- * Paying for the cart: Tunai finishes right away, QRIS shows a QR from Midtrans and finishes when Midtrans has the money.
+ * Paying for the cart: Tunai finishes right away, QRIS and Virtual Account show a QR or a number
+ * from Midtrans and finish when Midtrans has the money.
  * The backend checks the prices, the stock and the payment method, saves the sale and takes the products off the stock.
  */
 export function useKasirCheckout(cart: KasirCartState, branchId: string) {
   const queryClient = useQueryClient()
   const paymentMethods = useKasirPaymentMethods()
   const [pickedMethod, setPickedMethod] = useState<PaymentMethod>('cash')
-  /** The sale waiting for its QR to be paid */
-  const [pendingQris, setPendingQris] = useState<{ transaction: Transaction; qris: QrisCode } | null>(null)
+  const [bank, setBank] = useState<VaBank>('bca')
+  /** The sale waiting for its QR or virtual account to be paid */
+  const [pendingPayment, setPendingPayment] = useState<{ transaction: Transaction; qris?: QrisCode; va?: VaNumber } | null>(null)
   const [receipt, setReceipt] = useState<Transaction | null>(null)
   const [isPaying, setIsPaying] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -33,7 +35,7 @@ export function useKasirCheckout(cart: KasirCartState, branchId: string) {
 
   const finishSale = (transaction: Transaction) => {
     refresh(PRODUCTS_QUERY_KEY, TRANSACTIONS_QUERY_KEY)
-    setPendingQris(null)
+    setPendingPayment(null)
     setReceipt(transaction)
     cart.clear()
   }
@@ -43,13 +45,14 @@ export function useKasirCheckout(cart: KasirCartState, branchId: string) {
     setIsPaying(true)
     setError(null)
     try {
-      const { transaction, qris } = await createTransaction({
+      const { transaction, qris, va } = await createTransaction({
         company_id: branchId,
         method: paymentMethod,
+        ...(paymentMethod === 'va' && { bank }),
         total: cart.total,
         items: cart.items.map(({ product, quantity }) => ({ product_id: product.id, quantity })),
       })
-      if (qris) setPendingQris({ transaction, qris })
+      if (qris || va) setPendingPayment({ transaction, qris, va })
       else finishSale(transaction)
     } catch (err) {
       // Without an answer the sale may still have been saved
@@ -69,12 +72,14 @@ export function useKasirCheckout(cart: KasirCartState, branchId: string) {
   return {
     paymentMethod,
     setPaymentMethod: setPickedMethod,
+    bank,
+    setBank,
     paymentMethods,
     pay: () => void pay(),
-    pendingQris,
-    /** Back from the QR to the order */
-    closeQris: () => {
-      setPendingQris(null)
+    pendingPayment,
+    /** Back from the QR or the number to the order */
+    closePendingPayment: () => {
+      setPendingPayment(null)
       refresh(TRANSACTIONS_QUERY_KEY)
     },
     finishSale,

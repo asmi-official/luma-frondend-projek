@@ -1,7 +1,7 @@
-import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '../kasir/types'
+import { PAYMENT_METHOD_LABELS, toPaymentMethod, type PaymentMethod, type VaBank } from '../kasir/types'
 import type { ReceiptPrintData } from '../../utils/printReceipt'
 
-/** pending = the QRIS money has not arrived yet */
+/** pending = the QRIS or virtual account money has not arrived yet */
 export type TransactionStatus = 'pending' | 'paid' | 'cancelled' | 'refunded'
 
 export const TRANSACTION_STATUS_LABELS: Record<TransactionStatus, string> = {
@@ -21,6 +21,11 @@ export type PaymentProof = {
   /** The app the customer paid with, e.g. "gopay" */
   issuer: string | null
   acquirer: string | null
+  /** Virtual account only; also known while it is still pending */
+  bank?: VaBank
+  va_number?: string
+  /** Mandiri only */
+  biller_code?: string
   /** WIB, "YYYY-MM-DD HH:mm:ss" */
   settlement_time: string | null
 }
@@ -53,7 +58,7 @@ export type Transaction = {
 }
 
 /** Name of each method in the API (flex param PAYMENT_METHODS) */
-export const METHOD_NAMES: Record<PaymentMethod, string> = { cash: 'TUNAI', qris: 'QRIS' }
+export const METHOD_NAMES: Record<PaymentMethod, string> = { cash: 'TUNAI', qris: 'QRIS', va: 'VA' }
 
 /** A sale as the API sends it; DECIMAL columns are strings */
 export type ApiTransaction = {
@@ -83,7 +88,7 @@ export const toTransaction = (row: ApiTransaction): Transaction => ({
   branch: row.company?.company_name ?? '-',
   cashier: row.cashier?.full_name ?? '-',
   source: row.source?.description ?? row.source?.value_param ?? '-',
-  method: row.payment_method?.value_param.trim().toUpperCase() === METHOD_NAMES.qris ? 'qris' : 'cash',
+  method: toPaymentMethod(row.payment_method?.value_param) ?? 'cash',
   lines: row.items.map((item) => ({ id: item.id, name: item.product_name, quantity: item.quantity, unitPrice: Number(item.price) })),
   subtotal: Number(row.subtotal),
   discount: Number(row.discount),

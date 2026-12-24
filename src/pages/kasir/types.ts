@@ -47,20 +47,40 @@ export function getProductPromos(promos: Promo[]): ProductPromos {
   return productPromos
 }
 
-export type PaymentMethod = 'cash' | 'qris'
+export type PaymentMethod = 'cash' | 'qris' | 'va'
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: 'Tunai',
   qris: 'QRIS',
+  va: 'Virtual Account',
 }
 
+/** Banks that Midtrans can make a virtual account number for */
+export const VA_BANK_LABELS = {
+  bca: 'BCA',
+  bni: 'BNI',
+  bri: 'BRI',
+  mandiri: 'Mandiri',
+  permata: 'Permata',
+  cimb: 'CIMB Niaga',
+}
+export type VaBank = keyof typeof VA_BANK_LABELS
+export const VA_BANKS = Object.keys(VA_BANK_LABELS) as VaBank[]
+
 /** Name of each cashier method in the Metode Pembayaran menu (flex param PAYMENT_METHODS) */
-const METHOD_BY_NAME: Record<string, PaymentMethod | undefined> = { TUNAI: 'cash', QRIS: 'qris' }
+const METHOD_BY_NAME: Record<string, PaymentMethod | undefined> = {
+  TUNAI: 'cash',
+  QRIS: 'qris',
+  VA: 'va',
+  'VIRTUAL ACCOUNT': 'va',
+  VIRTUAL_ACCOUNT: 'va',
+}
+export const toPaymentMethod = (name: string | undefined) => METHOD_BY_NAME[name?.trim().toUpperCase() ?? '']
 
 /** The cashier methods switched on in the menu; a method that was never added there is off */
 export const getActiveMethods = (items: Pick<PaymentMethodItem, 'active' | 'key_payment'>[]): PaymentMethod[] =>
   items.flatMap(({ active, key_payment }) => {
-    const method = METHOD_BY_NAME[key_payment?.value_param.trim().toUpperCase()]
+    const method = toPaymentMethod(key_payment?.value_param)
     return active && method ? [method] : []
   })
 
