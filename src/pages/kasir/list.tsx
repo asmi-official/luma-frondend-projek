@@ -134,8 +134,13 @@ function KasirContent({ branch }: { branch: Cabang }) {
 
       <KasirMobileCart cart={cart}>{cartPanel}</KasirMobileCart>
 
-      {checkout.isQrisOpen && (
-        <KasirQrisModal total={cart.total} onBack={checkout.closeQris} onConfirm={checkout.confirmQris} isProcessing={checkout.isPaying} />
+      {checkout.qrisPayment && (
+        <KasirQrisModal
+          key={checkout.qrisPayment.order_id}
+          payment={checkout.qrisPayment}
+          onBack={checkout.closeQris}
+          onPaid={checkout.finishQris}
+        />
       )}
       {checkout.receipt && <KasirPaymentSuccessModal receipt={checkout.receipt} onClose={checkout.closeReceipt} />}
     </>

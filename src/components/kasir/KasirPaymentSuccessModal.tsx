@@ -35,6 +35,12 @@ export function KasirPaymentSuccessModal({ receipt, onClose }: KasirPaymentSucce
           ))}
         </div>
 
+        {receipt.warning && (
+          <p role="alert" className="mt-4 w-full rounded-lg border border-[#fed07a] bg-[#fff6e6] px-3 py-2 text-left text-xs leading-[1.4] text-[#7a4f00]">
+            {receipt.warning}
+          </p>
+        )}
+
         <div className="mt-6 flex w-full gap-3">
           <button
             type="button"
