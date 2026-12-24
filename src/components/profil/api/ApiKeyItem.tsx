@@ -19,7 +19,7 @@ export default function ApiKeyItem({ apiKey, modules, onRevoke }: ApiKeyItemProp
     .filter(({ key }) => access.modules[key])
     .map(({ key, label }) => `${label} (${access.modules[key] === 'write' ? 'baca & ubah' : 'baca'})`)
   const branches = access.branch_ids ? `${access.branch_ids.length} cabang` : 'Semua cabang'
-  const scope = access.test ? 'Usaha contoh' : branches
+  const scope = access.test ? 'Salinan usaha' : branches
   const validity = expires_at ? `Berlaku sampai ${formatDate(expires_at)}` : 'Berlaku sampai dicabut'
   const usage = last_used_at ? `Terakhir dipakai: ${formatLastUpdated(last_used_at)}` : 'Belum pernah dipakai'
 

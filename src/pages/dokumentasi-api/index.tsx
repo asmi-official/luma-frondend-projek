@@ -71,16 +71,17 @@ export default function ApiDocs() {
           <p>Key hanya membuka data dan cabang yang dipilih Owner, dan bisa dicabut kapan saja.</p>
         </DocSection>
 
-        <DocSection title="Mencoba tanpa data asli">
+        <DocSection title="Mencoba tanpa mengubah data asli">
           <p>
-            Minta key uji coba dulu ke Owner. Key ini berawalan luma_test_ dan hanya membuka usaha contoh, jadi kamu bebas menambah, mengubah,
-            dan menghapus data dari laptop sendiri. Alamat dan bentuk balasannya sama dengan key asli.
+            Minta key uji coba dulu ke Owner. Key ini berawalan luma_test_ dan membuka salinan sebagian usahanya, jadi kamu bebas menambah,
+            mengubah, dan menghapus data dari laptop sendiri. Alamat dan bentuk balasannya sama dengan key asli.
           </p>
           <ul className="flex list-disc flex-col gap-1 pl-5">
             <li>Pembayaran QRIS, VA, dan e-wallet hanya simulasi. Pesanan berstatus pending, lalu lunas saat kamu memanggil check-payment.</li>
-            <li>Croissant sengaja hanya punya stok 2, untuk mencoba penolakan stok kurang.</li>
-            <li>Konten AI dan posting ke sosial media tidak jalan di usaha contoh.</li>
-            <li>Owner bisa mengembalikan data contoh kapan saja lewat Reset Data Contoh di Profil. ID datanya ikut berubah.</li>
+            <li>Isinya paling banyak 3 cabang dan 20 produk yang mewakili tiap kategori, promo, dan stok menipis.</li>
+            <li>Harga modal, data karyawan, transaksi, dan pengeluarannya data contoh, bukan yang sebenarnya.</li>
+            <li>Konten AI dan posting ke sosial media tidak jalan dengan key uji coba.</li>
+            <li>Owner bisa menyalin data terbaru kapan saja lewat Salin Ulang Data di Profil. Perubahanmu hilang dan ID datanya berubah.</li>
           </ul>
           <p>
             Kalau aplikasinya sudah siap, ganti dengan key asli yang berawalan luma_api_. ID produk, cabang, dan data lain berbeda, jadi ambil

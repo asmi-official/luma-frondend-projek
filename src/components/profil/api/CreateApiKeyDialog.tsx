@@ -23,7 +23,7 @@ const KIND_OPTIONS: { value: KeyKind; label: string }[] = [
 ]
 
 const KIND_HINTS: Record<KeyKind, string> = {
-  test: 'Hanya membuka usaha contoh, jadi developer bebas mencoba. Pembayarannya simulasi.',
+  test: 'Membuka salinan sebagian usahamu, paling banyak 20 produk. Harga modal, karyawan, dan transaksinya data contoh. Pembayarannya simulasi.',
   live: 'Membuka data usahamu yang sebenarnya. Berikan kalau aplikasinya sudah siap dipakai.',
 }
 
