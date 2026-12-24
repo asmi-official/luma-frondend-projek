@@ -47,12 +47,13 @@ export function getProductPromos(promos: Promo[]): ProductPromos {
   return productPromos
 }
 
-export type PaymentMethod = 'cash' | 'qris' | 'va'
+export type PaymentMethod = 'cash' | 'qris' | 'va' | 'ewallet'
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: 'Tunai',
   qris: 'QRIS',
   va: 'Virtual Account',
+  ewallet: 'E-Wallet',
 }
 
 /** Banks that Midtrans can make a virtual account number for */
@@ -74,18 +75,22 @@ const METHOD_BY_NAME: Record<string, PaymentMethod | undefined> = {
   VA: 'va',
   'VIRTUAL ACCOUNT': 'va',
   VIRTUAL_ACCOUNT: 'va',
+  'E-WALLET': 'ewallet',
+  EWALLET: 'ewallet',
+  'E WALLET': 'ewallet',
+  E_WALLET: 'ewallet',
 }
 export const toPaymentMethod = (name: string | undefined) => METHOD_BY_NAME[name?.trim().toUpperCase() ?? '']
 
-/** Virtual account is for orders customers place themselves, not for the cashier */
-export type KasirPaymentMethod = Exclude<PaymentMethod, 'va'>
+/** Virtual account and e-wallet are for orders customers place themselves, not for the cashier */
+export type KasirPaymentMethod = Exclude<PaymentMethod, 'va' | 'ewallet'>
 export const KASIR_METHODS: KasirPaymentMethod[] = ['cash', 'qris']
 
 /** The cashier methods switched on in the menu; a method that was never added there is off */
 export const getActiveMethods = (items: Pick<PaymentMethodItem, 'active' | 'key_payment'>[]): KasirPaymentMethod[] =>
   items.flatMap(({ active, key_payment }) => {
     const method = toPaymentMethod(key_payment?.value_param)
-    return active && method && method !== 'va' ? [method] : []
+    return active && method && method !== 'va' && method !== 'ewallet' ? [method] : []
   })
 
 /** PPN charged on top of the order's subtotal; the API uses the same rate and rounding (transactions/pricing.ts) */

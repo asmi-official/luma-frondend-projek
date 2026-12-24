@@ -1,7 +1,7 @@
 import { PAYMENT_METHOD_LABELS, toPaymentMethod, type PaymentMethod, type VaBank } from '../kasir/types'
 import type { ReceiptPrintData } from '../../utils/printReceipt'
 
-/** pending = the QRIS or virtual account money has not arrived yet */
+/** pending = the QRIS, virtual account or e-wallet money has not arrived yet */
 export type TransactionStatus = 'pending' | 'paid' | 'cancelled' | 'refunded'
 
 export const TRANSACTION_STATUS_LABELS: Record<TransactionStatus, string> = {
@@ -58,7 +58,7 @@ export type Transaction = {
 }
 
 /** Name of each method in the API (flex param PAYMENT_METHODS) */
-export const METHOD_NAMES: Record<PaymentMethod, string> = { cash: 'TUNAI', qris: 'QRIS', va: 'VA' }
+export const METHOD_NAMES: Record<PaymentMethod, string> = { cash: 'TUNAI', qris: 'QRIS', va: 'VA', ewallet: 'E-WALLET' }
 
 /** A sale as the API sends it; DECIMAL columns are strings */
 export type ApiTransaction = {
