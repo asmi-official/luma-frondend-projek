@@ -5,6 +5,7 @@ import CustomConfirmModal from '../../components/global/CustomConfirmModal'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import PageHeader from '../../components/global/PageHeader'
 import { SuccessToast } from '../../components/global/SuccessToast'
+import AppConsultationCard from '../../components/profil/api/AppConsultationCard'
 import ApiIntegrationSection from '../../components/profil/api/ApiIntegrationSection'
 import ProfileForm from '../../components/profil/ProfileForm'
 import { useAccess } from '../../hooks/useAccess'
@@ -28,8 +29,15 @@ export default function Profile() {
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-6 sm:px-7 sm:pt-6">
         <PageHeader title="Profil" description="Data diri dan akun yang Anda pakai untuk masuk ke Luma." />
 
-        {profile && <ProfileForm profile={profile} onSaved={() => setIsSaved(true)} onLogout={() => setIsLogoutOpen(true)} />}
-        {isOwner && <ApiIntegrationSection />}
+        {profile && (
+          <ProfileForm
+            profile={profile}
+            onSaved={() => setIsSaved(true)}
+            onLogout={() => setIsLogoutOpen(true)}
+            main={isOwner && <ApiIntegrationSection />}
+            aside={isOwner && <AppConsultationCard />}
+          />
+        )}
       </div>
 
       <CustomConfirmModal
