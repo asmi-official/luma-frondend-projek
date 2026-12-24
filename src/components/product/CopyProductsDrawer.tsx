@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react'
 import { useCopyProducts, type Product } from '../../api/product'
 import { branchLabel, useActiveBranch } from '../../hooks/useActiveBranch'
 import { getApiErrorMessage } from '../../lib/apiError'
-import { findIncompleteCopies, summarizeCopy, type CopyProductsResult } from '../../lib/copyToBranch'
 import type { PromoProduct } from '../../pages/data-master/event-promo/types'
 import PromoProductPickerDrawer from '../data-master/event-promo/PromoProductPickerDrawer'
 import { toPromoProduct } from '../data-master/event-promo/toPromoProduct'
@@ -11,7 +10,6 @@ import FieldLabel from '../global/FieldLabel'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import PickedItems from '../global/PickedItems'
 import RadioCards from '../global/RadioCards'
-import CopyProductsReport from './CopyProductsReport'
 
 /** One product from its row menu, or null to choose in the drawer */
 export type CopyProductsTarget = { product: Product | null }
@@ -21,7 +19,6 @@ type CopyProductsDrawerProps = {
   branchId: string
   target: CopyProductsTarget
   onClose: () => void
-  onCopied: (summary: string) => void
 }
 
 const SCOPE_OPTIONS = [
@@ -39,8 +36,8 @@ const PRICE_OPTIONS = [
   { value: 'same' as const, title: 'Samakan harga', description: 'Ikut harga di cabang ini' },
 ]
 
-/** Copies products of one branch to other branches, with their photo, category and prices */
-export default function CopyProductsDrawer({ branchId, target, onClose, onCopied }: CopyProductsDrawerProps) {
+/** Copies products of one branch to other branches. Closes once it has started; CopyProgressCard shows how far it is */
+export default function CopyProductsDrawer({ branchId, target, onClose }: CopyProductsDrawerProps) {
   const { branches } = useActiveBranch()
   const otherBranches = branches.filter((branch) => branch.id !== branchId)
 
@@ -51,18 +48,11 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
   const [price, setPrice] = useState<'keep' | 'same'>('keep')
   const [isPicking, setIsPicking] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [report, setReport] = useState<CopyProductsResult[] | null>(null)
   const copyProducts = useCopyProducts()
 
   const handleBranches = (ids: string[]) => {
     setCompanyIds(ids)
     setError(null)
-  }
-
-  const handleCopied = (results: CopyProductsResult[]) => {
-    // Stays open, so what still has to be done is not lost with a message that disappears
-    if (findIncompleteCopies(results)) return setReport(results)
-    onCopied(summarizeCopy(results, 'produk'))
   }
 
   const handleSubmit = (event: FormEvent) => {
@@ -71,7 +61,6 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
     if (companyIds.length === 0) return setError('Pilih minimal 1 cabang tujuan')
 
     setError(null)
-    setReport(null)
     copyProducts.mutate(
       {
         from_company_id: branchId,
@@ -80,7 +69,7 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
         update_existing: existing === 'update',
         update_price: existing === 'update' && price === 'same',
       },
-      { onSuccess: handleCopied, onError: (failure) => setError(getApiErrorMessage(failure)) },
+      { onSuccess: onClose, onError: (failure) => setError(getApiErrorMessage(failure)) },
     )
   }
 
@@ -92,11 +81,10 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
         title="Salin Produk ke Cabang Lain"
         width={520}
         onSubmit={handleSubmit}
-        submitLabel={copyProducts.isPending ? 'Menyalin...' : 'Salin Produk'}
+        submitLabel={copyProducts.isPending ? 'Memulai...' : 'Salin Produk'}
         isSaving={copyProducts.isPending}
       >
         <FormErrorMessage message={error} />
-        {report && <CopyProductsReport results={report} />}
 
         <div className="flex w-full flex-col gap-2">
           <FieldLabel>Produk yang disalin</FieldLabel>

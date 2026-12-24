@@ -1,5 +1,5 @@
 import { ChartColumn, Copy, Eye, Pencil, Trash2 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import ListToolbar, { ToolbarSearch } from "../../components/global/ListToolbar";
 import { useNavigate } from "react-router-dom";
 import {
@@ -23,7 +23,7 @@ import FilterDropdown, {
   type FilterDropdownOption,
 } from "../../components/global/FilterDropdown";
 import PageHeader from "../../components/global/PageHeader";
-import { SuccessToast } from "../../components/global/SuccessToast";
+import CopyProgressCard from "../../components/copy/CopyProgressCard";
 import Pagination from "../../components/global/Pagination";
 import ResponsiveList from "../../components/global/ResponsiveList";
 import type { ActionMenuItem } from "../../components/global/ActionMenu";
@@ -62,8 +62,6 @@ function ProductListContent({ branchId }: { branchId: string }) {
   const { branches } = useActiveBranch();
   const canCopy = branches.length > 1;
   const [copyTarget, setCopyTarget] = useState<CopyProductsTarget | null>(null);
-  const [copySummary, setCopySummary] = useState<string | null>(null);
-  const closeCopySummary = useCallback(() => setCopySummary(null), []);
 
   const { data, isLoading, more } = usePagedQuery((page) => productsOptions({
     search: search.trim() || undefined,
@@ -160,18 +158,16 @@ function ProductListContent({ branchId }: { branchId: string }) {
   return (
     <>
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
-        {copySummary && (
-          <SuccessToast message="Produk berhasil disalin" description={copySummary} onClose={closeCopySummary} />
-        )}
-
         <PageHeader
           title="Produk"
           description="Kelola produk yang tersedia di bisnis Anda."
           actionLabel="Tambah Produk"
           onAction={() => navigate("/product/create")}
         >
-          {canCopy && <CopyToBranchButton onClick={() => setCopyTarget({ product: null })} />}
+          {canCopy && <CopyToBranchButton kind="PRODUCT" onClick={() => setCopyTarget({ product: null })} />}
         </PageHeader>
+
+        {canCopy && <CopyProgressCard kind="PRODUCT" />}
 
         <ListToolbar
           search={
@@ -308,10 +304,6 @@ function ProductListContent({ branchId }: { branchId: string }) {
           branchId={branchId}
           target={copyTarget}
           onClose={() => setCopyTarget(null)}
-          onCopied={(summary) => {
-            setCopyTarget(null);
-            setCopySummary(summary);
-          }}
         />
       )}
 

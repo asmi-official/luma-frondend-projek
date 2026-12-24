@@ -1,9 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useOwnerId } from '../hooks/useOwnerId'
 import { api } from '../lib/axios'
-import type { CopyToBranchResult } from '../lib/copyToBranch'
-import { FLEX_PARAMS_QUERY_KEY, useFlexParams, type FlexParam } from './flexParams'
-import { PRODUCTS_QUERY_KEY } from './product'
+import { useTrackStartedCopy } from './copyJob'
+import { useFlexParams, type FlexParam } from './flexParams'
 
 const PRODUCT_CATEGORY_TYPE_PARAM = 'CATEGORY_OWNER'
 
@@ -48,18 +47,13 @@ export type CopyCategoriesPayload = {
   update_existing: boolean
 }
 
+/** Only waits until the server has accepted it; the copy itself is followed through useRunningCopies */
 export function useCopyCategories() {
-  const queryClient = useQueryClient()
+  const trackStartedCopy = useTrackStartedCopy()
 
   return useMutation({
-    mutationFn: async (payload: CopyCategoriesPayload) => {
-      const { data } = await api.post<{ data: CopyToBranchResult[] }>('/flex-params/categories/copy', payload)
-      return data.data
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: FLEX_PARAMS_QUERY_KEY })
-      // Products show the name of their category
-      queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
-    },
+    mutationFn: async (payload: CopyCategoriesPayload) =>
+      (await api.post<{ data: { id: string } }>('/flex-params/categories/copy', payload)).data.data,
+    onSuccess: ({ id }) => trackStartedCopy({ id, kind: 'CATEGORY' }),
   })
 }
