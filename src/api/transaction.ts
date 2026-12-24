@@ -12,6 +12,9 @@ const PAYMENT_TIMEOUT_MS = 25_000
 /** Midtrans asks not to check a payment more often than every 10 seconds */
 const POLL_INTERVAL_MS = 10_000
 
+/** Luma's own record is cheap to read, and Midtrans updates it as soon as the customer pays */
+const SAVED_POLL_INTERVAL_MS = 2_000
+
 type Response<T> = { status: string; message: string; data: T }
 
 /** The QR made by Midtrans for a sale that is still pending */
@@ -41,12 +44,27 @@ export async function checkPayment(id: string) {
   return toTransaction(data.data)
 }
 
+async function getTransaction(id: string) {
+  const { data } = await api.get<Response<ApiTransaction>>(`/transactions/${id}`)
+  return toTransaction(data.data)
+}
+
 /** Closes an unpaid QR; the sale is still "paid" when the customer was just in time */
 export async function cancelPayment(id: string) {
   const { data } = await api.post<Response<ApiTransaction>>(`/transactions/${id}/cancel-payment`, undefined, { timeout: PAYMENT_TIMEOUT_MS })
   return toTransaction(data.data)
 }
 
+/** The sale as Luma has it, without asking Midtrans */
+export const savedTransactionOptions = (id: string) =>
+  queryOptions({
+    queryKey: ['transaction-saved', id],
+    queryFn: () => getTransaction(id),
+    refetchInterval: ({ state }) => (state.data && state.data.status !== 'pending' ? false : SAVED_POLL_INTERVAL_MS),
+    refetchIntervalInBackground: true,
+  })
+
+/** Asks Midtrans, in case its message to Luma did not arrive */
 export const paymentStatusOptions = (id: string) =>
   queryOptions({
     queryKey: ['transaction-payment', id],
