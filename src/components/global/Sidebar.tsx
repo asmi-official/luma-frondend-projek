@@ -9,7 +9,6 @@ import BoxIcon from '../../icon/BoxIcon'
 import BriefcaseBusinessIcon from '../../icon/BriefcaseBusinessIcon'
 import Building2Icon from '../../icon/Building2Icon'
 import CalendarClockIcon from '../../icon/CalendarClockIcon'
-import ChartColumnIncreasingIcon from '../../icon/ChartColumnIncreasingIcon'
 import ChevronDownIcon from '../../icon/ChevronDownIcon'
 import CloseIcon from '../../icon/CloseIcon'
 import CreditCardIcon from '../../icon/CreditCardIcon'
@@ -58,7 +57,6 @@ const iconByLabel: Record<string, IconComponent> = {
   'Kategori Konten': TagsIcon,
   'Jadwal Tayang': CalendarClockIcon,
   'Akun Sosial Media': Share2Icon,
-  Laporan: ChartColumnIncreasingIcon,
   Karyawan: BriefcaseBusinessIcon,
   Cabang: Building2Icon,
   'Bantuan & Feedback': MessageCircleQuestionIcon,
@@ -159,7 +157,6 @@ const defaultMenuTree: {
             { id: 'ai-connect', label: 'AI Connect', to: '/luma-ai/ai-connect', icon: PlugZapIcon, children: [] },
           ],
         },
-        { id: 'report', label: 'Laporan', to: '/laporan', icon: ChartColumnIncreasingIcon, children: [] },
       ],
     },
     {
@@ -202,7 +199,6 @@ const MENU_POSITION = [
   'ANALISIS',
   'Luma AI',
   'AI Connect',
-  'Laporan',
   'PENGELOLAAN',
   'Karyawan',
   'Cabang',
