@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useState } from 'react'
-import { cancelPayment, paymentStatusOptions, type QrisCode } from '../../api/transaction'
+import { cancelPayment, paymentStatusOptions, savedTransactionOptions, type QrisCode } from '../../api/transaction'
 import { getApiErrorMessage } from '../../lib/apiError'
 import type { Transaction } from '../../pages/riwayat-transaksi/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
@@ -30,7 +30,10 @@ export function KasirQrisModal({ transaction, qris, onBack, onPaid }: KasirQrisM
   const [isClosing, setIsClosing] = useState(false)
   const [closeError, setCloseError] = useState<string | null>(null)
   const queryClient = useQueryClient()
-  const { data: latest, isFetching, isError, error, refetch } = useQuery(paymentStatusOptions(transaction.id))
+  const { data: checked, isFetching, isError, error, refetch } = useQuery(paymentStatusOptions(transaction.id))
+  const { data: saved } = useQuery(savedTransactionOptions(transaction.id))
+  // Whichever settled first: a paid or closed sale never becomes pending again
+  const latest = saved && saved.status !== 'pending' ? saved : checked
   const isClosed = latest?.status === 'cancelled'
   const isPaid = latest?.status === 'paid'
 
