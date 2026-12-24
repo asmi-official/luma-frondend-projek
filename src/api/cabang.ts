@@ -32,9 +32,6 @@ export type Cabang = {
   header_id: string | null
   /** Detail only; always null for the head office, which is managed by the owner */
   manager?: CabangManager | null
-  sales_total?: number
-  transaction_count?: number
-  expense_total?: number
   created_at: string
   created_by: string
   updated_at: string
@@ -179,6 +176,49 @@ export function useCabangDetail(id: string | undefined) {
     queryKey: [...CABANG_QUERY_KEY, id],
     queryFn: () => getCabangDetail(id as string),
     enabled: !!id,
+  })
+}
+
+/** Paid sales (with tax) and final expenses of one branch */
+export type BranchTotals = {
+  company_id: string
+  sales_total: number
+  transaction_count: number
+  expense_total: number
+  expense_count: number
+}
+
+export type BranchActivity = {
+  type: 'sale' | 'expense' | 'stock_in'
+  id: string
+  /** Transaction number, expense number or name of the stock */
+  title: string
+  /** null for incoming stock */
+  amount: number | null
+  user_name: string | null
+  created_at: string
+}
+
+export type BranchSummary = {
+  today: BranchTotals
+  /** From the 1st of this month until today */
+  month: BranchTotals
+  low_stock: { count: number; items: { id: string; name: string; stock: number; unit: string }[] }
+  activities: BranchActivity[]
+}
+
+/** Today's figures of every branch the user may open */
+export function useBranchTodayTotals() {
+  return useQuery({
+    queryKey: [...CABANG_QUERY_KEY, 'today-totals'],
+    queryFn: async () => (await api.get<{ data: BranchTotals[] }>('/cabangs/today-totals')).data.data,
+  })
+}
+
+export function useBranchSummary(id: string) {
+  return useQuery({
+    queryKey: [...CABANG_QUERY_KEY, id, 'summary'],
+    queryFn: async () => (await api.get<{ data: BranchSummary }>(`/cabangs/${id}/summary`)).data.data,
   })
 }
 

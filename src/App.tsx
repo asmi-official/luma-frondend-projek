@@ -6,7 +6,6 @@ import CabangList from "./pages/cabang/list";
 import CreateCabang from "./pages/cabang/create";
 import UpdateCabang from "./pages/cabang/update";
 import DetailCabang from "./components/cabang/CabangDetail";
-import DetailInventory from "./pages/cabang/inventoryDetail";
 import Dashboard from "./pages/dashboard";
 import Kasir from "./pages/kasir/list";
 import FeedbackList from "./pages/bantuan/list";
@@ -70,10 +69,6 @@ function App() {
           <Route path="/cabang/create" element={<CreateCabang />} />
           <Route path="/cabang/update/:id" element={<UpdateCabang />} />
           <Route path="/cabang/detail/:id" element={<DetailCabang />} />
-          <Route
-            path="/cabang/detail/:id/inventory"
-            element={<DetailInventory />}
-          />
           <Route
             path="/data-master/role-pengguna"
             element={<RoleManagementList />}

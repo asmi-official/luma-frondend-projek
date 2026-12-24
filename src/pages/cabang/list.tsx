@@ -3,6 +3,7 @@ import { SuccessToast } from "../../components/global/SuccessToast";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   cabangsOptions,
+  useBranchTodayTotals,
   useDeleteCabang,
   type Cabang,
 } from "../../api/cabang";
@@ -47,6 +48,7 @@ export default function CabangList() {
     limit: pageSize,
   }), page);
 
+  const { data: totals } = useBranchTodayTotals();
   const deleteCabangMutation = useDeleteCabang();
   const branches = data?.data ?? [];
   const totalBranches = data?.meta.total ?? 0;
@@ -135,6 +137,7 @@ export default function CabangList() {
             isLoading={isLoading}
             isError={isError}
             branches={branches}
+            totals={totals}
             canManage={isOwner}
             onViewDetail={(id) => navigate(`/cabang/detail/${id}`)}
             onEditBranch={(id) => navigate(`/cabang/update/${id}`)}
