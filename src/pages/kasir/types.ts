@@ -88,4 +88,6 @@ export type KasirReceipt = {
   tax: number
   total: number
   paidAt: Date
+  /** Paid, but something still needs attention */
+  warning?: string
 }
