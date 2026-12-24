@@ -5,7 +5,6 @@ import PersonOutlineIcon from '@mui/icons-material/PersonOutlined'
 import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined'
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined'
 import Face6OutlinedIcon from '@mui/icons-material/Face6Outlined'
-import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
 import { useMutation } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
@@ -13,7 +12,9 @@ import { Controller, useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
 import { registerUser } from '../api/auth'
 import AuthLayout from '../components/auth/AuthLayout'
+import AuthSubmitButton from '../components/auth/AuthSubmitButton'
 import AuthTextField from '../components/auth/AuthTextField'
+import { emailRules } from '../components/auth/authRules'
 import { setAuthTokens } from '../lib/authToken'
 
 type RegisterFormValues = {
@@ -176,13 +177,7 @@ export default function Register() {
           placeholder="Masukkan email Anda"
           type="email"
           startIcon={<EmailOutlinedIcon sx={{ fontSize: 16, color: '#8f99a7' }} />}
-          rules={{
-            required: 'Email wajib diisi',
-            pattern: {
-              value: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
-              message: 'Format email tidak valid',
-            },
-          }}
+          rules={emailRules}
         />
 
         <div className="flex flex-col gap-2">
@@ -236,27 +231,7 @@ export default function Register() {
           />
         </div>
 
-        <Button
-          type="submit"
-          variant="contained"
-          fullWidth
-          disableElevation
-          disabled={registerMutation.isPending}
-          sx={{
-            bgcolor: '#4e5bd6',
-            color: '#fdfeff',
-            textTransform: 'none',
-            borderRadius: '8px',
-            fontSize: '14px',
-            fontWeight: 600,
-            py: 1,
-            mt: 0.5,
-            '&:hover': { bgcolor: '#3f4bc0' },
-            '&.Mui-disabled': { bgcolor: '#4e5bd6', color: '#fdfeff', opacity: 0.7 },
-          }}
-        >
-          {registerMutation.isPending ? 'Memproses...' : 'Daftar Sekarang'}
-        </Button>
+        <AuthSubmitButton label="Daftar Sekarang" isPending={registerMutation.isPending} />
 
         <p className="text-center text-sm text-[#7b8499]">
           Sudah punya akun?{' '}
