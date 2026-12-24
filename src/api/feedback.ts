@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 
@@ -105,13 +105,16 @@ export async function getFeedbacks(query?: FeedbackListQuery) {
   return data
 }
 
-export function useFeedbacks(query?: FeedbackListQuery) {
-  return useQuery({
+export const feedbacksOptions = (query?: FeedbackListQuery) =>
+  queryOptions({
     queryKey: [...FEEDBACK_QUERY_KEY, query],
     queryFn: () => getFeedbacks(query),
     // keep the current rows while the next page / filter loads, so the table does not flash empty
     placeholderData: (previous) => previous,
   })
+
+export function useFeedbacks(query?: FeedbackListQuery) {
+  return useQuery(feedbacksOptions(query))
 }
 
 type FeedbackResponse = {

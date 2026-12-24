@@ -6,6 +6,7 @@ import { getApiErrorMessage } from '../../lib/apiError'
 import { formatLastUpdated } from '../../utils/relativeTime'
 import ConfirmDeleteModal from '../global/ConfirmDeleteModal'
 import DrawerPanel from '../global/DrawerPanel'
+import InfiniteScrollTrigger from '../global/InfiniteScrollTrigger'
 import { ToolbarSearch } from '../global/ListToolbar'
 
 type ChatHistoryDrawerProps = {
@@ -75,16 +76,11 @@ export default function ChatHistoryDrawer({ open, activeId, onClose, onOpenChat 
           ))}
         </ul>
 
-        {chats.hasNextPage && (
-          <button
-            type="button"
-            onClick={() => void chats.fetchNextPage()}
-            disabled={chats.isFetchingNextPage}
-            className="h-10 self-center text-[13px] font-medium text-[#4e5bd6] disabled:opacity-60"
-          >
-            {chats.isFetchingNextPage ? 'Memuat…' : 'Tampilkan lebih banyak'}
-          </button>
-        )}
+        <InfiniteScrollTrigger
+          hasMore={chats.hasNextPage}
+          onLoadMore={() => void chats.fetchNextPage()}
+          more={{ isLoading: chats.isFetchingNextPage, isError: chats.isFetchNextPageError, retry: () => void chats.fetchNextPage() }}
+        />
       </div>
 
       <ConfirmDeleteModal

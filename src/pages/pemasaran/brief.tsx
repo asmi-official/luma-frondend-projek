@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { isAxiosError } from 'axios'
 import { Pencil, Power, PowerOff, Trash2 } from 'lucide-react'
-import { useDeleteMarketingBrief, useMarketingBriefs, useToggleMarketingBrief } from '../../api/marketingBrief'
+import { useDeleteMarketingBrief, marketingBriefsOptions, useToggleMarketingBrief } from '../../api/marketingBrief'
 import ActionMenu, { type ActionMenuItem } from '../../components/global/ActionMenu'
 import CustomConfirmModal from '../../components/global/CustomConfirmModal'
 import BranchPage from '../../components/global/BranchPage'
@@ -14,6 +14,7 @@ import MarketingEmptyCard from '../../components/pemasaran/MarketingEmptyCard'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import type { MarketingBrief } from './types'
+import { usePagedQuery } from '../../hooks/usePagedQuery'
 
 const PAGE_SIZE = 9
 const MAX_THUMBNAILS = 4
@@ -123,12 +124,12 @@ function BriefContent({ branchId }: { branchId: string }) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const debouncedSearch = useDebouncedValue(search, 300)
-  const { data, isLoading, isError, error } = useMarketingBriefs({
+  const { data, isLoading, isError, error, more } = usePagedQuery((page) => marketingBriefsOptions({
     company_id: branchId,
     page,
     limit: PAGE_SIZE,
     search: debouncedSearch.trim() || undefined,
-  })
+  }), page)
   const toggleBrief = useToggleMarketingBrief()
   const deleteBrief = useDeleteMarketingBrief()
   const [formTarget, setFormTarget] = useState<BriefFormTarget | null>(null)
@@ -238,6 +239,7 @@ function BriefContent({ branchId }: { branchId: string }) {
             rangeEnd={Math.min(page * PAGE_SIZE, totalItems)}
             totalItems={totalItems}
             itemLabel="brief"
+            more={more}
           />
         )}
       </div>

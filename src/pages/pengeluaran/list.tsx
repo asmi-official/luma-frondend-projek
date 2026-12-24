@@ -4,7 +4,7 @@ import { Eye, Pencil } from 'lucide-react'
 import { useCallback, useState, type ReactNode } from 'react'
 import {
   getPurchases,
-  usePurchases,
+  purchasesOptions,
   type Purchase,
   type PurchaseListQuery,
   type PurchaseStatus,
@@ -28,6 +28,7 @@ import { getApiErrorMessage } from '../../lib/apiError'
 import { toIsoDate } from '../../utils/period'
 import SummaryStrip, { SummaryDot } from '../../components/global/SummaryStrip'
 import { EXPENSE_STATUSES, formatQuantity, formatRupiahAmount } from './types'
+import { usePagedQuery } from '../../hooks/usePagedQuery'
 
 const PAGE_SIZE = 10
 /** The API caps `limit` at 100 */
@@ -100,7 +101,7 @@ export default function ExpenseList() {
     order: 'desc',
   }
 
-  const { data, isLoading, isError } = usePurchases({ ...listQuery, page, limit: PAGE_SIZE })
+  const { data, isLoading, isError, more } = usePagedQuery((page) => purchasesOptions({ ...listQuery, page, limit: PAGE_SIZE }), page)
   const purchases = data?.data ?? []
   // The summary follows the period, branch and search filters but not the status filter
   const draftCount = data?.count_draft ?? 0
@@ -310,6 +311,7 @@ export default function ExpenseList() {
           rangeEnd={rangeEnd}
           totalItems={totalItems}
           itemLabel="pengeluaran"
+          more={more}
         />
       </div>
 

@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   type Employee,
   useDeleteKaryawan,
-  useKaryawans,
+  karyawansOptions,
   useResetKaryawanPassword,
   useToggleKaryawanActive,
 } from "../../api/karyawan";
@@ -19,6 +19,7 @@ import DashboardLayout from "../../components/global/DashboardLayout";
 import EmptyState from "../../components/global/EmptyState";
 import PageHeader from "../../components/global/PageHeader";
 import Pagination from "../../components/global/Pagination";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
 
 const PAGE_SIZE = 10;
 
@@ -57,7 +58,7 @@ export default function KaryawanList() {
       : null,
   );
 
-  const { data, isLoading } = useKaryawans({
+  const { data, isLoading, more } = usePagedQuery((page) => karyawansOptions({
     search: search.trim() || undefined,
     role: role ?? undefined,
     status: status ?? undefined,
@@ -66,7 +67,7 @@ export default function KaryawanList() {
     order: "desc",
     page,
     limit: PAGE_SIZE,
-  });
+  }), page);
   const deleteKaryawanMutation = useDeleteKaryawan();
   const toggleKaryawanMutation = useToggleKaryawanActive();
   const resetPasswordMutation = useResetKaryawanPassword();
@@ -158,6 +159,7 @@ export default function KaryawanList() {
               rangeEnd={rangeEnd}
               totalItems={data?.meta.total ?? 0}
               itemLabel="karyawan"
+              more={more}
             />
           </div>
         )}

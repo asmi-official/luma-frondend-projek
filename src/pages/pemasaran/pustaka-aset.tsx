@@ -4,7 +4,7 @@ import { FolderInput, FolderPlus, Pencil, Trash2, Upload } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import {
   useAssetFolders,
-  useAssets,
+  assetsOptions,
   useDeleteAsset,
   useDeleteAssetFolder,
   useSaveAssetFolder,
@@ -28,6 +28,7 @@ import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { captureVideoThumbnail } from '../../lib/videoThumbnail'
 import type { MarketingAsset, MarketingAssetFolder, MarketingAssetMediaType } from './types'
+import { usePagedQuery } from '../../hooks/usePagedQuery'
 
 const PAGE_SIZE = 24
 const ACCEPTED_FILES = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm'
@@ -56,7 +57,7 @@ function AssetLibraryContent({ branchId }: { branchId: string }) {
   const activeFolder = folderList.find((folder) => folder.id === pickedFolderId) ?? folderList[0] ?? null
   const folderId = activeFolder?.id ?? null
 
-  const assets = useAssets(
+  const assets = usePagedQuery((page) => assetsOptions(
     {
       folder_id: folderId ?? undefined,
       media_type: mediaType ?? undefined,
@@ -65,7 +66,7 @@ function AssetLibraryContent({ branchId }: { branchId: string }) {
       limit: PAGE_SIZE,
     },
     { enabled: folderId !== null },
-  )
+  ), page)
   const assetList = assets.data?.data ?? []
   const totalItems = assets.data?.meta.total ?? 0
   const totalPages = Math.max(1, assets.data?.meta.total_pages ?? 1)
@@ -383,6 +384,7 @@ function AssetLibraryContent({ branchId }: { branchId: string }) {
                   rangeEnd={Math.min(page * PAGE_SIZE, totalItems)}
                   totalItems={totalItems}
                   itemLabel="aset"
+                  more={assets.more}
                 />
               )}
             </section>

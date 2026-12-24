@@ -1,7 +1,7 @@
 import { CalendarClock, Loader2, Play } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMarketingContents } from '../../api/marketingContents'
+import { marketingContentsOptions } from '../../api/marketingContents'
 import BranchPage from '../../components/global/BranchPage'
 import PageHeader from '../../components/global/PageHeader'
 import Pagination from '../../components/global/Pagination'
@@ -12,6 +12,7 @@ import MarketingEmptyCard from '../../components/pemasaran/MarketingEmptyCard'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { MARKETING_CONTENT_STATUSES, type MarketingContent, type MarketingContentStatus } from './types'
+import { usePagedQuery } from '../../hooks/usePagedQuery'
 
 const PAGE_SIZE = 12
 
@@ -106,12 +107,12 @@ function ContentList({ branchId }: { branchId: string }) {
   const [tab, setTab] = useState('all')
   const [page, setPage] = useState(1)
   const statuses = STATUS_TABS.find((item) => item.key === tab)?.statuses ?? null
-  const { data, isLoading, isError, error } = useMarketingContents({
+  const { data, isLoading, isError, error, more } = usePagedQuery((page) => marketingContentsOptions({
     company_id: branchId,
     status: statuses?.join(','),
     page,
     limit: PAGE_SIZE,
-  })
+  }), page)
   const navigate = useNavigate()
   const [formOpen, setFormOpen] = useState(false)
   // new key on every open: the form starts empty
@@ -217,6 +218,7 @@ function ContentList({ branchId }: { branchId: string }) {
             rangeEnd={Math.min(page * PAGE_SIZE, totalItems)}
             totalItems={totalItems}
             itemLabel="konten"
+            more={more}
           />
         )}
       </div>

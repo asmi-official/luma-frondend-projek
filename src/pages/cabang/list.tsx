@@ -2,7 +2,7 @@ import { useState } from "react";
 import { SuccessToast } from "../../components/global/SuccessToast";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  useCabangs,
+  cabangsOptions,
   useDeleteCabang,
   type Cabang,
 } from "../../api/cabang";
@@ -15,6 +15,7 @@ import PageHeader from "../../components/global/PageHeader";
 import Pagination from "../../components/global/Pagination";
 import DynamicLucideIcon from "../../icon/DynamicLucideIcon";
 import emptyBranchesIllustration from "../../assets/empty-cabang.png";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
 
 const PAGE_SIZE = 10;
 
@@ -37,13 +38,13 @@ export default function CabangList() {
       : null,
   );
 
-  const { data, isLoading, isError } = useCabangs({
+  const { data, isLoading, isError, more } = usePagedQuery((page) => cabangsOptions({
     search: search.trim() || undefined,
     sort: "created_at",
     order: "desc",
     page,
     limit: PAGE_SIZE,
-  });
+  }), page);
 
   const deleteCabangMutation = useDeleteCabang();
   const branches = data?.data ?? [];
@@ -149,6 +150,7 @@ export default function CabangList() {
             rangeEnd={Math.min(meta.page * PAGE_SIZE, meta.total)}
             totalItems={meta.total}
             itemLabel="cabang"
+            more={more}
           />
         )}
       </div>

@@ -4,7 +4,7 @@ import { Pencil, Power, PowerOff, RefreshCw, ShieldCheck, Unlink } from 'lucide-
 import {
   useCheckSocialAccount,
   useDeleteSocialAccount,
-  useSocialAccounts,
+  socialAccountsOptions,
   useSocialPlatforms,
   useUpdateSocialAccount,
   type SocialAccountListQuery,
@@ -29,6 +29,7 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import { useAuthStore } from '../../store/authStore'
 import { SOCIAL_ACCOUNT_STATUSES, type SocialAccount, type SocialAccountStatus } from './types'
+import { usePagedQuery } from '../../hooks/usePagedQuery'
 
 const PAGE_SIZE = 10
 
@@ -84,10 +85,9 @@ function SocialAccountsContent({ branchId }: { branchId: string }) {
     ],
     sort: 'created_at',
     order: 'desc',
-    page,
     limit: PAGE_SIZE,
   }
-  const { data, isLoading, isError } = useSocialAccounts(listQuery)
+  const { data, isLoading, isError, more } = usePagedQuery((page) => socialAccountsOptions({ ...listQuery, page }), page)
   const accounts = data?.data ?? []
   // The summary counts every account of the branch, whatever the filters
   const countByPlatform = data?.count_by_platform ?? {}
@@ -352,6 +352,7 @@ function SocialAccountsContent({ branchId }: { branchId: string }) {
           rangeEnd={rangeEnd}
           totalItems={totalItems}
           itemLabel="akun"
+          more={more}
         />
       </div>
 

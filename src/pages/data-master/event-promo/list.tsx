@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   useDeletePromo,
-  usePromos,
+  promosOptions,
   useUpdatePromoStatus,
   type Promo,
 } from "../../../api/promo";
@@ -21,6 +21,7 @@ import Pagination from "../../../components/global/Pagination";
 import ResponsiveList from "../../../components/global/ResponsiveList";
 import PageHeader from "../../../components/global/PageHeader";
 import { PROMO_STATUSES, type PromoStatus } from "./types";
+import { usePagedQuery } from "../../../hooks/usePagedQuery";
 
 const PAGE_SIZE = 10;
 const CREATE_PATH = "/data-master/event-promo/create";
@@ -48,7 +49,7 @@ function EventPromoListContent({ branchId }: { branchId: string }) {
   const [promoToDelete, setPromoToDelete] = useState<Promo | null>(null);
   const [promoToView, setPromoToView] = useState<Promo | null>(null);
 
-  const { data, isLoading } = usePromos({
+  const { data, isLoading, more } = usePagedQuery((page) => promosOptions({
     search: search.trim() || undefined,
     filter: [
       { key: "company_id", operator: "equal", value: branchId },
@@ -60,7 +61,7 @@ function EventPromoListContent({ branchId }: { branchId: string }) {
     order: "desc",
     page,
     limit: PAGE_SIZE,
-  });
+  }), page);
 
   const promos = data?.data ?? [];
 
@@ -227,6 +228,7 @@ function EventPromoListContent({ branchId }: { branchId: string }) {
           rangeEnd={rangeEnd}
           totalItems={data?.meta.total ?? 0}
           itemLabel="promo & event"
+          more={more}
         />
       </div>
 

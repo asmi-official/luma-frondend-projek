@@ -4,7 +4,7 @@ import ListToolbar, { ToolbarSearch } from "../../components/global/ListToolbar"
 import { useNavigate } from "react-router-dom";
 import {
   useDeleteProduct,
-  useProducts,
+  productsOptions,
   useUpdateProduct,
   type Product,
 } from "../../api/product";
@@ -22,6 +22,7 @@ import PageHeader from "../../components/global/PageHeader";
 import Pagination from "../../components/global/Pagination";
 import ResponsiveList from "../../components/global/ResponsiveList";
 import type { ActionMenuItem } from "../../components/global/ActionMenu";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
 
 const PAGE_SIZE = 15;
 
@@ -52,7 +53,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
     null,
   );
 
-  const { data, isLoading } = useProducts({
+  const { data, isLoading, more } = usePagedQuery((page) => productsOptions({
     search: search.trim() || undefined,
     filter: [
       { key: "company_id", operator: "equal", value: branchId },
@@ -79,7 +80,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
     order: "desc",
     page,
     limit: PAGE_SIZE,
-  });
+  }), page);
 
   const categoryOptions = useProductCategoryOptions(branchId);
 
@@ -260,6 +261,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
           rangeEnd={rangeEnd}
           totalItems={data?.meta.total ?? 0}
           itemLabel="produk"
+          more={more}
         />
       </div>
 

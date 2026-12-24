@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 import type { Unit } from '../utils/unit'
@@ -57,12 +57,11 @@ export async function getInventoryBatches({ search, ...query }: InventoryBatchLi
   return data
 }
 
-export function useInventoryBatches(query: InventoryBatchListQuery) {
-  return useQuery({
+export const inventoryBatchesOptions = (query: InventoryBatchListQuery) =>
+  queryOptions({
     queryKey: [...INVENTORY_BATCHES_QUERY_KEY, query],
     queryFn: () => getInventoryBatches(query),
   })
-}
 
 type InventoryBatchResponse = { status: string; message: string; data: InventoryBatch }
 

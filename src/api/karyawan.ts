@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 
 export const KARYAWAN_QUERY_KEY = ['karyawan']
@@ -87,11 +87,14 @@ export async function getKaryawans(query?: KaryawanListQuery) {
   return data
 }
 
-export function useKaryawans(query?: KaryawanListQuery) {
-  return useQuery({
+export const karyawansOptions = (query?: KaryawanListQuery) =>
+  queryOptions({
     queryKey: [...KARYAWAN_QUERY_KEY, query],
     queryFn: () => getKaryawans(query),
   })
+
+export function useKaryawans(query?: KaryawanListQuery) {
+  return useQuery(karyawansOptions(query))
 }
 
 export async function getKaryawanDetail(id: string) {

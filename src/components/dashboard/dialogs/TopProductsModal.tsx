@@ -9,6 +9,7 @@ import { ToolbarSearch } from '../../global/ListToolbar'
 import Pagination from '../../global/Pagination'
 import { TrendIndicator } from '../TrendIndicator'
 import { Pill } from './dialogParts'
+import { useIsMobile } from '../../../hooks/useIsMobile'
 
 const PAGE_SIZE = 10
 
@@ -79,15 +80,28 @@ export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopPr
     return filtered.sort((a, b) => (a[sort.key] - b[sort.key]) * (sort.desc ? -1 : 1))
   }, [search, category, sort])
 
+  const isMobile = useIsMobile()
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
-  const pageRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const pageRows = rows.slice(isMobile ? 0 : (currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
   // Rank sorts ascending first; the figures sort biggest first
   const toggleSort = (key: SortKey) => {
     setSort((current) => (current.key === key ? { key, desc: !current.desc } : { key, desc: key !== 'rank' }))
     setPage(1)
   }
+
+  const pagination = (
+    <Pagination
+      page={currentPage}
+      totalPages={totalPages}
+      onChange={setPage}
+      rangeStart={rows.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}
+      rangeEnd={Math.min(currentPage * PAGE_SIZE, rows.length)}
+      totalItems={rows.length}
+      itemLabel="produk"
+    />
+  )
 
   return (
     <DialogPanel
@@ -119,17 +133,7 @@ export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopPr
           />
         </div>
       }
-      footer={
-        <Pagination
-          page={currentPage}
-          totalPages={totalPages}
-          onChange={setPage}
-          rangeStart={rows.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}
-          rangeEnd={Math.min(currentPage * PAGE_SIZE, rows.length)}
-          totalItems={rows.length}
-          itemLabel="produk"
-        />
-      }
+      footer={isMobile ? null : pagination}
     >
       <div className="overflow-x-auto px-4 sm:px-6">
         {/* Phones show name, sold and revenue; a tap opens the rest */}
@@ -176,6 +180,8 @@ export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopPr
           ))}
         </div>
       </div>
+      {/* Inside the scrolling part, where it can tell that the end is reached */}
+      {isMobile && <div className="px-4 pb-4">{pagination}</div>}
     </DialogPanel>
   )
 }

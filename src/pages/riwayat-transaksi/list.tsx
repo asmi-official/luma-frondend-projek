@@ -20,6 +20,7 @@ import { formatRupiahWithPrefix } from '../../utils/currency'
 import { downloadCsv } from '../../utils/csv'
 import { PAYMENT_METHOD_LABELS, PAYMENT_METHOD_RECEIPT_LABELS, type PaymentMethod } from '../kasir/types'
 import { summarizeLines, TRANSACTION_STATUS_LABELS, type Transaction, type TransactionStatus } from './types'
+import { useIsMobile } from '../../hooks/useIsMobile'
 
 const PAGE_SIZE = 10
 
@@ -99,9 +100,10 @@ export default function TransactionHistory() {
   const voidCount = filtered.filter((item) => item.status === 'void').length
   const refundCount = filtered.filter((item) => item.status === 'refunded').length
 
+  const isMobile = useIsMobile()
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
-  const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const pageRows = filtered.slice(isMobile ? 0 : (currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
   const resetPage =
     <T,>(setter: (value: T) => void) =>

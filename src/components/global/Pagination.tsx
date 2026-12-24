@@ -1,3 +1,7 @@
+import { useIsMobile } from "../../hooks/useIsMobile";
+import type { LoadMore } from "../../hooks/usePagedQuery";
+import InfiniteScrollTrigger from "./InfiniteScrollTrigger";
+
 type PaginationProps = {
   page: number;
   totalPages: number;
@@ -6,8 +10,14 @@ type PaginationProps = {
   rangeEnd?: number;
   totalItems?: number;
   itemLabel?: string;
+  /** From usePagedQuery; leave out when the rows are already in the browser */
+  more?: LoadMore;
 };
 
+/**
+ * Page numbers under a list. On phones and tablets the list grows while scrolling instead: there `onChange` asks for
+ * one more page, and the list must show every page up to `page`.
+ */
 export default function Pagination({
   page,
   totalPages,
@@ -16,7 +26,23 @@ export default function Pagination({
   rangeEnd,
   totalItems,
   itemLabel = "produk",
+  more,
 }: PaginationProps) {
+  const isMobile = useIsMobile();
+  if (isMobile) {
+    const hasMore = page < totalPages || Boolean(more?.isLoading || more?.isError);
+    return (
+      <>
+        <InfiniteScrollTrigger hasMore={hasMore} onLoadMore={() => onChange(page + 1)} more={more} />
+        {!hasMore && totalPages > 1 && totalItems !== undefined && (
+          <p className="w-full text-center text-[13px] text-[#6a7789]">
+            Semua {totalItems} {itemLabel} sudah tampil
+          </p>
+        )}
+      </>
+    );
+  }
+
   const pages = Array.from({ length: totalPages }, (_, index) => index + 1);
 
   return (

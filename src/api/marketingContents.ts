@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import type { ContentCategory, ContentMediaType, MarketingContent, MarketingContentStatus, SceneMusicLevel, StoryTemplate } from '../pages/pemasaran/types'
 
@@ -89,13 +89,12 @@ export async function getMarketingContents(query: MarketingContentListQuery) {
   return data
 }
 
-export function useMarketingContents(query: MarketingContentListQuery) {
-  return useQuery({
+export const marketingContentsOptions = (query: MarketingContentListQuery) =>
+  queryOptions({
     queryKey: [...MARKETING_CONTENT_QUERY_KEY, query],
     queryFn: () => getMarketingContents(query),
     refetchInterval: (state) => (state.state.data?.data.some((content) => isRunning(content.status)) ? POLL_INTERVAL_MS : false),
   })
-}
 
 /**
  * Buat Konten without a schedule: one content per platform of the chosen accounts. Pick a category (category_id) or

@@ -1,6 +1,6 @@
 import { Package } from 'lucide-react'
 import { useState } from 'react'
-import { useDeleteInventoryBatch, useInventoryBatches, type InventoryBatch } from '../../api/inventoryBatch'
+import { useDeleteInventoryBatch, inventoryBatchesOptions, type InventoryBatch } from '../../api/inventoryBatch'
 import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { getApiErrorMessage } from '../../lib/apiError'
@@ -11,6 +11,7 @@ import EmptyState from '../global/EmptyState'
 import ListToolbar, { ToolbarSearch } from '../global/ListToolbar'
 import Pagination from '../global/Pagination'
 import BatchTableRow from './BatchTableRow'
+import { usePagedQuery } from '../../hooks/usePagedQuery'
 
 const PAGE_SIZE = 10
 
@@ -32,12 +33,12 @@ export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListPr
   const debouncedSearch = useDebouncedValue(search.trim())
   const deleteMutation = useDeleteInventoryBatch()
 
-  const { data, isLoading, isError } = useInventoryBatches({
+  const { data, isLoading, isError, more } = usePagedQuery((page) => inventoryBatchesOptions({
     search: debouncedSearch || undefined,
     filter: branchId ? [{ key: 'company_id', operator: 'equal', value: branchId }] : [],
     page,
     limit: PAGE_SIZE,
-  })
+  }), page)
   const batches = data?.data ?? []
   const currentPage = data?.meta.page ?? page
   const totalItems = data?.meta.total ?? 0
@@ -138,6 +139,7 @@ export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListPr
         rangeEnd={rangeStart === 0 ? 0 : rangeStart + batches.length - 1}
         totalItems={totalItems}
         itemLabel="stok masuk"
+        more={more}
       />
 
       <ConfirmDeleteModal

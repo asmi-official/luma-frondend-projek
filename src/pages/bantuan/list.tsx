@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useCreateFeedback, useFeedbacks, type FeedbackListQuery } from '../../api/feedback'
+import { useCreateFeedback, feedbacksOptions, useFeedbacks, type FeedbackListQuery } from '../../api/feedback'
 import emptyFeedbackImage from '../../assets/empty-feedback.png'
 import { FeedbackDetailDrawer } from '../../components/bantuan/FeedbackDetailDrawer'
 import { FeedbackFormDrawer } from '../../components/bantuan/FeedbackFormDrawer'
@@ -23,6 +23,7 @@ import {
   type FeedbackStatus,
   type FeedbackType,
 } from './types'
+import { usePagedQuery } from '../../hooks/usePagedQuery'
 
 const PAGE_SIZE = 10
 
@@ -55,7 +56,6 @@ export default function FeedbackList() {
 
   const listQuery = useMemo<FeedbackListQuery>(
     () => ({
-      page,
       limit: PAGE_SIZE,
       sort: 'created_at',
       order: 'desc',
@@ -66,9 +66,9 @@ export default function FeedbackList() {
       search: debouncedSearch || undefined,
       ...(period ? lastDaysRange(PERIOD_DAYS[period], openedAt) : {}),
     }),
-    [page, status, type, period, debouncedSearch, openedAt],
+    [status, type, period, debouncedSearch, openedAt],
   )
-  const { data, isLoading, isError, refetch } = useFeedbacks(listQuery)
+  const { data, isLoading, isError, refetch, more } = usePagedQuery((page) => feedbacksOptions({ ...listQuery, page }), page)
   // Unfiltered count, only to tell "never sent a report" (empty state) apart from "nothing matches the filters"
   const { data: anyReport } = useFeedbacks({ page: 1, limit: 1 })
   const hasNoReports = anyReport?.meta.total === 0
@@ -179,6 +179,7 @@ export default function FeedbackList() {
               rangeEnd={Math.min(currentPage * PAGE_SIZE, total)}
               totalItems={total}
               itemLabel="laporan"
+              more={more}
             />
           </>
         )}
