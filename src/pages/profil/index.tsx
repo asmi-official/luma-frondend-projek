@@ -3,7 +3,6 @@ import { useCallback, useState } from 'react'
 import { useProfile } from '../../api/auth'
 import CustomConfirmModal from '../../components/global/CustomConfirmModal'
 import DashboardLayout from '../../components/global/DashboardLayout'
-import { FormSection } from '../../components/global/FormSection'
 import PageHeader from '../../components/global/PageHeader'
 import { SuccessToast } from '../../components/global/SuccessToast'
 import ProfileForm from '../../components/profil/ProfileForm'
@@ -23,30 +22,10 @@ export default function Profile() {
         <SuccessToast message="Profil tersimpan" description="Data diri Anda sudah diperbarui." onClose={closeToast} />
       )}
 
-      <div className="flex w-full max-w-[860px] flex-col gap-4 px-4 pt-4 pb-6 sm:px-7 sm:pt-6">
+      <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-6 sm:px-7 sm:pt-6">
         <PageHeader title="Profil" description="Data diri dan akun yang Anda pakai untuk masuk ke Luma." />
 
-        {profile && (
-          <>
-            <ProfileForm profile={profile} onSaved={() => setIsSaved(true)} />
-
-            <FormSection title="Akun" contentClassName="mt-4 flex flex-col gap-4">
-              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <AccountItem label="Email" value={profile.email} />
-                <AccountItem label="Username" value={profile.username} />
-                <AccountItem label="Role" value={profile.role} />
-              </dl>
-              <button
-                type="button"
-                onClick={() => setIsLogoutOpen(true)}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#d1293d] px-4 text-sm font-semibold text-[#d1293d] hover:bg-[#fef2f2] sm:w-auto sm:self-start"
-              >
-                <LogOut size={16} />
-                Keluar
-              </button>
-            </FormSection>
-          </>
-        )}
+        {profile && <ProfileForm profile={profile} onSaved={() => setIsSaved(true)} onLogout={() => setIsLogoutOpen(true)} />}
       </div>
 
       <CustomConfirmModal
@@ -59,14 +38,5 @@ export default function Profile() {
         onCancel={() => setIsLogoutOpen(false)}
       />
     </DashboardLayout>
-  )
-}
-
-function AccountItem({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <dt className="text-xs text-[#8f99a7]">{label}</dt>
-      <dd className="text-sm font-medium break-words text-[#20242d]">{value}</dd>
-    </div>
   )
 }
