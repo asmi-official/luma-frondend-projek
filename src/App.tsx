@@ -26,6 +26,7 @@ import ProductList from "./pages/product/list";
 import CreateProduct from "./pages/product/create";
 import UpdateProduct from "./pages/product/update";
 import Register from "./pages/register";
+import ForgotPassword from "./pages/lupa-password";
 import KaryawanList from "./pages/karyawan/list";
 import AIConnect from "./pages/luma-ai/ai-connect";
 import AIChat from "./pages/luma-ai/chat";
@@ -54,6 +55,7 @@ function App() {
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/lupa-password" element={<ForgotPassword />} />
       </Route>
 
       <Route element={<ProtectedRoute />}>
