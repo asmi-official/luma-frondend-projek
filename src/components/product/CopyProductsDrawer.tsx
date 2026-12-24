@@ -26,17 +26,23 @@ const SCOPE_OPTIONS = [
   { value: 'picked' as const, title: 'Pilih produk', description: 'Hanya yang kamu pilih' },
 ]
 
+const EXISTING_OPTIONS = [
+  { value: 'update' as const, title: 'Perbarui', description: 'Nama, foto, kategori, dan harga disamakan. Stok tetap' },
+  { value: 'skip' as const, title: 'Lewati', description: 'Hanya produk baru yang masuk' },
+]
+
 const STOCK_OPTIONS = [
   { value: 'zero' as const, title: 'Mulai dari 0', description: 'Isi stoknya nanti di cabang tujuan' },
   { value: 'same' as const, title: 'Sama seperti di sini', description: 'Angka stok ikut disalin' },
 ]
 
-/** e.g. "12 produk masuk ke Cabang B. 3 dilewati karena namanya sudah ada." */
+/** e.g. "Ke 3 cabang: 12 produk baru, 5 diperbarui, 1 dilewati." */
 const summarize = (results: CopyProductsResult[]): string => {
-  const total = (key: 'copied' | 'skipped') => results.reduce((sum, result) => sum + result[key], 0)
+  const total = (key: 'copied' | 'updated' | 'skipped') => results.reduce((sum, result) => sum + result[key], 0)
   const place = results.length === 1 ? results[0].company_name : `${results.length} cabang`
-  const skipped = total('skipped')
-  return `${total('copied')} produk masuk ke ${place}.${skipped > 0 ? ` ${skipped} dilewati karena namanya sudah ada.` : ''}`
+  const [updated, skipped] = [total('updated'), total('skipped')]
+  const parts = [`${total('copied')} produk baru`, updated > 0 && `${updated} diperbarui`, skipped > 0 && `${skipped} dilewati`]
+  return `Ke ${place}: ${parts.filter(Boolean).join(', ')}.`
 }
 
 /** Copies products of one branch to other branches, with their photo, category and prices */
@@ -47,6 +53,7 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
   const [scope, setScope] = useState<'all' | 'picked'>(target.product ? 'picked' : 'all')
   const [products, setProducts] = useState<PromoProduct[]>(target.product ? [toPromoProduct(target.product)] : [])
   const [companyIds, setCompanyIds] = useState<string[]>(otherBranches.length === 1 ? [otherBranches[0].id] : [])
+  const [existing, setExisting] = useState<'update' | 'skip'>('update')
   const [stock, setStock] = useState<'zero' | 'same'>('zero')
   const [isPicking, setIsPicking] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -68,6 +75,7 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
         from_company_id: branchId,
         company_ids: companyIds,
         product_ids: scope === 'picked' ? products.map((product) => product.id) : undefined,
+        update_existing: existing === 'update',
         copy_stock: stock === 'same',
       },
       { onSuccess: (results) => onCopied(summarize(results)), onError: (failure) => setError(getApiErrorMessage(failure)) },
@@ -99,13 +107,18 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
         </div>
 
         <div className="flex w-full flex-col gap-2">
-          <FieldLabel>Stok di cabang tujuan</FieldLabel>
+          <FieldLabel>Produk yang sudah ada di sana</FieldLabel>
+          <RadioCards options={EXISTING_OPTIONS} value={existing} onChange={setExisting} />
+        </div>
+
+        <div className="flex w-full flex-col gap-2">
+          <FieldLabel>Stok produk baru</FieldLabel>
           <RadioCards options={STOCK_OPTIONS} value={stock} onChange={setStock} />
         </div>
 
         <p className="w-full rounded-lg bg-[#f7f8fc] px-4 py-3 text-xs leading-[1.6] text-[#6a7789]">
-          Foto, kategori, harga, dan deskripsi ikut tersalin. Promo tidak ikut. Produk yang namanya sudah ada di cabang
-          tujuan dilewati. Setelah itu tiap cabang bisa mengubah harga dan stoknya sendiri.
+          Promo tidak ikut tersalin. Produk hasil salin tetap dikenali walau namanya sudah diganti di cabang tujuan, jadi
+          menyalin lagi tidak membuatnya dobel.
         </p>
       </FormDrawer>
 

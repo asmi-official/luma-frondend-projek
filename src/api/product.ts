@@ -26,6 +26,8 @@ export type Product = {
   user_id: string
   owner_id: string | null
   company_id: string | null
+  /** Set on a copy from another branch: the very first product it comes from */
+  source_product_id: string | null
   created_at: string
   created_by: string
   updated_at: string
@@ -188,12 +190,14 @@ export type CopyProductsPayload = {
   company_ids: string[]
   /** Left out: every product of the source branch */
   product_ids?: string[]
-  /** false: stock starts at 0 in the target branches */
+  /** true: products the branch already has get the source's name, photo, category and prices; else they are skipped */
+  update_existing: boolean
+  /** For new products only; false: stock starts at 0 in the target branches */
   copy_stock: boolean
 }
 
-/** Per target branch; skipped = the branch already has a product with that name */
-export type CopyProductsResult = { company_id: string; company_name: string; copied: number; skipped: number }
+/** Per target branch */
+export type CopyProductsResult = { company_id: string; company_name: string; copied: number; updated: number; skipped: number }
 
 export function useCopyProducts() {
   const queryClient = useQueryClient()
