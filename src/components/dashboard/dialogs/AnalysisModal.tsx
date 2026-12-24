@@ -55,7 +55,7 @@ export function AnalysisModal({ open, onClose, insight }: { open: boolean; onClo
 
         <section className="flex flex-col gap-3">
           <h3 className="text-sm leading-[21px] font-semibold text-[#20242d]">Ringkasan Tren</h3>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {analysis.trends.map((trend) => {
               const isUp = trend.changePercent >= 0
               return (

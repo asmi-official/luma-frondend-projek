@@ -32,7 +32,7 @@ function FeedbackCards({ rows, onView }: FeedbackTableProps) {
     return <p className="rounded-xl border border-[#ebedf1] bg-white py-14 text-center text-sm text-[#8f99a7]">{EMPTY_MESSAGE}</p>
   }
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {rows.map((feedback) => (
         <ListItemCard
           key={feedback.id}

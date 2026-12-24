@@ -100,12 +100,12 @@ export default function Dashboard() {
           ))}
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <SalesTrendCard trend={dashboard.salesTrend} />
           <AiInsightCard insight={dashboard.insight} onOpenAnalysis={() => setDialog({ type: 'analysis' })} />
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <TopProductsCard
             products={dashboard.topProducts}
             periodShort={dashboard.periodShort}
@@ -117,7 +117,7 @@ export default function Dashboard() {
 
         <OpportunitiesSection opportunities={dashboard.opportunities} onOpen={(id) => setDialog({ type: 'opportunity', id })} />
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
           <AttentionCard items={dashboard.attention} onOpen={(kind) => setDialog({ type: 'attention', kind })} />
           <RecentActivityCard activities={dashboard.activities} onSeeAll={() => setDialog({ type: 'activities' })} />
         </div>
