@@ -12,8 +12,8 @@ import PageHeader from '../../components/global/PageHeader'
 import { KasirCart } from '../../components/kasir/KasirCart'
 import { KasirMobileCart } from '../../components/kasir/KasirMobileCart'
 import { KasirPaymentSuccessModal } from '../../components/kasir/KasirPaymentSuccessModal'
-import { KasirPendingPaymentModal } from '../../components/kasir/KasirPendingPaymentModal'
 import { KasirProductGrid } from '../../components/kasir/KasirProductGrid'
+import { KasirQrisModal } from '../../components/kasir/KasirQrisModal'
 import { KasirStatusBar } from '../../components/kasir/KasirStatusBar'
 import { useKasirCart } from '../../components/kasir/useKasirCart'
 import { useKasirCheckout } from '../../components/kasir/useKasirCheckout'
@@ -73,8 +73,6 @@ function KasirContent({ branch }: { branch: Cabang }) {
       paymentMethod={checkout.paymentMethod}
       paymentMethods={checkout.paymentMethods}
       onPaymentMethodChange={checkout.setPaymentMethod}
-      bank={checkout.bank}
-      onBankChange={checkout.setBank}
       onPay={checkout.pay}
       isPaying={checkout.isPaying}
       error={checkout.error}
@@ -122,11 +120,11 @@ function KasirContent({ branch }: { branch: Cabang }) {
 
       <KasirMobileCart cart={cart}>{cartPanel}</KasirMobileCart>
 
-      {checkout.pendingPayment && (
-        <KasirPendingPaymentModal
-          key={checkout.pendingPayment.transaction.id}
-          {...checkout.pendingPayment}
-          onBack={checkout.closePendingPayment}
+      {checkout.pendingQris && (
+        <KasirQrisModal
+          key={checkout.pendingQris.transaction.id}
+          {...checkout.pendingQris}
+          onBack={checkout.closeQris}
           onPaid={checkout.finishSale}
         />
       )}

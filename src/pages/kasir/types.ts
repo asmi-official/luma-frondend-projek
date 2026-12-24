@@ -67,7 +67,7 @@ export const VA_BANK_LABELS = {
 export type VaBank = keyof typeof VA_BANK_LABELS
 export const VA_BANKS = Object.keys(VA_BANK_LABELS) as VaBank[]
 
-/** Name of each cashier method in the Metode Pembayaran menu (flex param PAYMENT_METHODS) */
+/** Name of each method in the Metode Pembayaran menu (flex param PAYMENT_METHODS) */
 const METHOD_BY_NAME: Record<string, PaymentMethod | undefined> = {
   TUNAI: 'cash',
   QRIS: 'qris',
@@ -77,11 +77,15 @@ const METHOD_BY_NAME: Record<string, PaymentMethod | undefined> = {
 }
 export const toPaymentMethod = (name: string | undefined) => METHOD_BY_NAME[name?.trim().toUpperCase() ?? '']
 
+/** Virtual account is for orders customers place themselves, not for the cashier */
+export type KasirPaymentMethod = Exclude<PaymentMethod, 'va'>
+export const KASIR_METHODS: KasirPaymentMethod[] = ['cash', 'qris']
+
 /** The cashier methods switched on in the menu; a method that was never added there is off */
-export const getActiveMethods = (items: Pick<PaymentMethodItem, 'active' | 'key_payment'>[]): PaymentMethod[] =>
+export const getActiveMethods = (items: Pick<PaymentMethodItem, 'active' | 'key_payment'>[]): KasirPaymentMethod[] =>
   items.flatMap(({ active, key_payment }) => {
     const method = toPaymentMethod(key_payment?.value_param)
-    return active && method ? [method] : []
+    return active && method && method !== 'va' ? [method] : []
   })
 
 /** PPN charged on top of the order's subtotal; the API uses the same rate and rounding (transactions/pricing.ts) */
