@@ -10,8 +10,8 @@ export const AI_TOPICS: GuideTopic[] = [
       {
         title: 'Tiga menu, tiga kegunaan',
         points: [
-          '**Chat AI**: bertanya soal usahamu langsung di Luma. Bisa dicoba tanpa menyambungkan apa pun.',
-          '**AI Connect**: menghubungkan akun AI milikmu ke Luma. Dipakai untuk membuat gambar dan video, dan jadi cadangan saat AI bawaan Luma limit.',
+          '**Chat AI**: bertanya soal usahamu langsung di Luma. Bisa langsung dicoba 20 pertanyaan tanpa menyambungkan apa pun.',
+          '**AI Connect**: menghubungkan akun AI milikmu ke Luma. Dipakai lebih dulu untuk Chat AI dan Insight, juga untuk membuat gambar dan video.',
           '**Luma MCP**: kebalikannya. Claude atau ChatGPT yang biasa kamu pakai jadi bisa membaca data usahamu di Luma.',
         ],
       },
@@ -41,8 +41,16 @@ export const AI_TOPICS: GuideTopic[] = [
         title: 'Kalau muncul "AI sedang limit"',
         steps: [
           'Tunggu sebentar, lalu tekan **Coba Lagi**. Pertanyaanmu tidak hilang.',
-          'Supaya ada cadangan, hubungkan akun AI milikmu di **AI Connect**.',
+          'Hubungkan akun AI milikmu di **AI Connect** supaya tidak bergantung pada AI bawaan Luma.',
           'Butuh angka sekarang? Lihat **Dashboard**, **Riwayat Transaksi**, atau **Pengeluaran**. Semuanya jalan tanpa AI.',
+        ],
+      },
+      {
+        title: 'Kalau muncul "Jatah coba AI sudah habis"',
+        points: [
+          'AI bawaan Luma hanya untuk mencoba: 20 pertanyaan Chat AI dan 20 Insight Dashboard untuk satu usaha.',
+          'Untuk melanjutkan, klik **Sambungkan AI** lalu hubungkan akun AI milikmu. Pemakaiannya mengikuti batas akun itu.',
+          'Pertanyaan yang dijawab akun AI milikmu tidak mengurangi jatah coba.',
         ],
       },
     ],
