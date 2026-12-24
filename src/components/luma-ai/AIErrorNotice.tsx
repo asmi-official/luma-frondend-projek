@@ -1,4 +1,4 @@
-import { CloudOff, Gauge, Hourglass, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CloudOff, Gauge, Hourglass, PlugZap, RefreshCw, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useProfile } from '../../api/auth'
 import { routeByLabel } from '../../lib/menuAccess'
@@ -9,6 +9,7 @@ const AI_ERRORS: Record<string, { icon: typeof Gauge; title: string }> = {
   ai_limit: { icon: Gauge, title: 'AI sedang limit' },
   ai_timeout: { icon: Hourglass, title: 'AI belum merespons' },
   ai_unavailable: { icon: CloudOff, title: 'AI sedang gangguan' },
+  ai_trial_used: { icon: PlugZap, title: 'Jatah coba AI sudah habis' },
 }
 
 type AIErrorNoticeProps = {
@@ -27,6 +28,8 @@ export default function AIErrorNotice({ code, message, fallbackTitle, onRetry, i
   const Icon = aiError?.icon ?? TriangleAlert
   // only the Owner can connect an AI account
   const canConnect = Boolean(aiError) && profile?.data.role === 'Owner'
+  // retrying cannot help until an account is connected, so connecting becomes the main action
+  const mustConnect = code === 'ai_trial_used' && canConnect
 
   return (
     <div role="alert" className="flex w-full items-start gap-3 rounded-2xl border border-[#f6dfb5] bg-[#fffaf0] p-4">
@@ -37,9 +40,19 @@ export default function AIErrorNotice({ code, message, fallbackTitle, onRetry, i
         <p className="text-sm leading-[21px] font-semibold text-[#20242d]">{aiError?.title ?? fallbackTitle}</p>
         <p className="text-[13px] leading-5 break-words text-[#6a7789]">
           {message}
-          {canConnect && ' Sambungkan atau cek akun AI Anda di AI Connect supaya ada cadangannya.'}
+          {canConnect && !mustConnect && ' Sambungkan atau cek akun AI Anda di AI Connect supaya tidak bergantung pada AI bawaan Luma.'}
+          {mustConnect && ' Kasir dan menu lain tetap jalan seperti biasa.'}
         </p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
+          {mustConnect && (
+            <Link
+              to={routeByLabel['AI Connect']}
+              className="flex h-9 items-center gap-1.5 rounded-xl bg-[#4e5bd6] px-3 text-[13px] font-semibold text-white hover:bg-[#434fc4]"
+            >
+              <PlugZap size={14} />
+              Sambungkan AI
+            </Link>
+          )}
           <button
             type="button"
             onClick={onRetry}
@@ -49,7 +62,7 @@ export default function AIErrorNotice({ code, message, fallbackTitle, onRetry, i
             <RefreshCw size={14} className={isRetrying ? 'animate-spin' : ''} />
             Coba Lagi
           </button>
-          {canConnect && (
+          {canConnect && !mustConnect && (
             <Link to={routeByLabel['AI Connect']} className="text-[13px] font-semibold text-[#4e5bd6] hover:underline">
               Buka AI Connect
             </Link>
