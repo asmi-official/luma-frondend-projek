@@ -25,6 +25,7 @@ describe('getNotificationPath', () => {
 
   it('opens the report of a copy, not the source branch it refers to', () => {
     expect(getNotificationPath(notification({ type: 'PRODUCT_COPY_SKIPPED', menu: 'Produk' }))).toMatch(/\?salinan=n1$/)
+    expect(getNotificationPath(notification({ type: 'PRODUCT_COPY_RUNNING', menu: 'Produk' }))).not.toContain('?')
   })
 
   it('opens the feedback report, or only its page for a notification sent before the id was stored', () => {

@@ -3,6 +3,7 @@ import { useCopyCategories } from '../../../api/productCategory'
 import { branchLabel, useActiveBranch } from '../../../hooks/useActiveBranch'
 import { getApiErrorMessage } from '../../../lib/apiError'
 import type { Category } from '../../../pages/data-master/category/types'
+import CopyReport from '../../copy/CopyReport'
 import CheckboxList from '../../global/CheckboxList'
 import FieldLabel from '../../global/FieldLabel'
 import FormDrawer, { FormErrorMessage } from '../../global/FormDrawer'
@@ -18,6 +19,8 @@ type CopyCategoriesDrawerProps = {
   /** Source branch */
   branchId: string
   target: CopyCategoriesTarget
+  /** Notification of an earlier copy, to show its report above the form */
+  reportId?: string | null
   onClose: () => void
 }
 
@@ -32,7 +35,7 @@ const EXISTING_OPTIONS = [
 ]
 
 /** Copies product categories of one branch to other branches. Closes once it has started, see CopyProgressCard */
-export default function CopyCategoriesDrawer({ branchId, target, onClose }: CopyCategoriesDrawerProps) {
+export default function CopyCategoriesDrawer({ branchId, target, reportId, onClose }: CopyCategoriesDrawerProps) {
   const { branches } = useActiveBranch()
   const otherBranches = branches.filter((branch) => branch.id !== branchId)
 
@@ -72,6 +75,7 @@ export default function CopyCategoriesDrawer({ branchId, target, onClose }: Copy
         submitLabel={copyCategories.isPending ? 'Memulai...' : 'Salin Kategori'}
         isSaving={copyCategories.isPending}
       >
+        {reportId && <CopyReport key={reportId} notificationId={reportId} />}
         <FormErrorMessage message={error} />
 
         <div className="flex w-full flex-col gap-2">
