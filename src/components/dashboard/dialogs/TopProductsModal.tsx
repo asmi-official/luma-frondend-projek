@@ -10,8 +10,8 @@ import Pagination from '../../global/Pagination'
 import { TrendIndicator } from '../TrendIndicator'
 import { Pill } from './dialogParts'
 import { useIsMobile } from '../../../hooks/useIsMobile'
+import { usePageSize } from '../../../hooks/usePageSize'
 
-const PAGE_SIZE = 10
 
 type SortKey = 'rank' | 'soldCount' | 'revenue' | 'changePercent'
 
@@ -67,6 +67,7 @@ const ROW_GRID =
 
 /** "Produk / Layanan Terlaris" — every product with search, category filter, sorting and pages */
 export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopProductsModalProps) {
+  const pageSize = usePageSize()
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<ProductCategory | null>(null)
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'rank', desc: false })
@@ -81,9 +82,9 @@ export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopPr
   }, [search, category, sort])
 
   const isMobile = useIsMobile()
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize))
   const currentPage = Math.min(page, totalPages)
-  const pageRows = rows.slice(isMobile ? 0 : (currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const pageRows = rows.slice(isMobile ? 0 : (currentPage - 1) * pageSize, currentPage * pageSize)
 
   // Rank sorts ascending first; the figures sort biggest first
   const toggleSort = (key: SortKey) => {
@@ -96,8 +97,8 @@ export function TopProductsModal({ open, onClose, periodLabel, onSelect }: TopPr
       page={currentPage}
       totalPages={totalPages}
       onChange={setPage}
-      rangeStart={rows.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}
-      rangeEnd={Math.min(currentPage * PAGE_SIZE, rows.length)}
+      rangeStart={rows.length ? (currentPage - 1) * pageSize + 1 : 0}
+      rangeEnd={Math.min(currentPage * pageSize, rows.length)}
       totalItems={rows.length}
       itemLabel="produk"
     />

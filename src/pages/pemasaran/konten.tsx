@@ -13,8 +13,8 @@ import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { MARKETING_CONTENT_STATUSES, type MarketingContent, type MarketingContentStatus } from './types'
 import { usePagedQuery } from '../../hooks/usePagedQuery'
+import { usePageSize } from '../../hooks/usePageSize'
 
-const PAGE_SIZE = 12
 
 /** "Sen, 7 Des · 10:00" in WIB */
 const formatPublishAt = (iso: string) =>
@@ -104,6 +104,7 @@ export default function MarketingContentPage() {
 }
 
 function ContentList({ branchId }: { branchId: string }) {
+  const pageSize = usePageSize()
   const [tab, setTab] = useState('all')
   const [page, setPage] = useState(1)
   const statuses = STATUS_TABS.find((item) => item.key === tab)?.statuses ?? null
@@ -111,7 +112,7 @@ function ContentList({ branchId }: { branchId: string }) {
     company_id: branchId,
     status: statuses?.join(','),
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
   }), page)
   const navigate = useNavigate()
   const [formOpen, setFormOpen] = useState(false)
@@ -209,13 +210,13 @@ function ContentList({ branchId }: { branchId: string }) {
           </div>
         )}
 
-        {totalPages > 1 && (
+        {totalItems > 0 && (
           <Pagination
             page={page}
             totalPages={totalPages}
             onChange={setPage}
-            rangeStart={(page - 1) * PAGE_SIZE + 1}
-            rangeEnd={Math.min(page * PAGE_SIZE, totalItems)}
+            rangeStart={(page - 1) * pageSize + 1}
+            rangeEnd={Math.min(page * pageSize, totalItems)}
             totalItems={totalItems}
             itemLabel="konten"
             more={more}

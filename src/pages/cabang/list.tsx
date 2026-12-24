@@ -16,10 +16,11 @@ import Pagination from "../../components/global/Pagination";
 import DynamicLucideIcon from "../../icon/DynamicLucideIcon";
 import emptyBranchesIllustration from "../../assets/empty-cabang.png";
 import { usePagedQuery } from "../../hooks/usePagedQuery";
+import { usePageSize } from "../../hooks/usePageSize";
 
-const PAGE_SIZE = 10;
 
 export default function CabangList() {
+  const pageSize = usePageSize();
   const navigate = useNavigate();
   const location = useLocation();
   const { isOwner } = useAccess();
@@ -43,7 +44,7 @@ export default function CabangList() {
     sort: "created_at",
     order: "desc",
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
   }), page);
 
   const deleteCabangMutation = useDeleteCabang();
@@ -146,8 +147,8 @@ export default function CabangList() {
             page={meta.page}
             totalPages={meta.total_pages}
             onChange={setPage}
-            rangeStart={Math.min((meta.page - 1) * PAGE_SIZE + 1, meta.total)}
-            rangeEnd={Math.min(meta.page * PAGE_SIZE, meta.total)}
+            rangeStart={Math.min((meta.page - 1) * pageSize + 1, meta.total)}
+            rangeEnd={Math.min(meta.page * pageSize, meta.total)}
             totalItems={meta.total}
             itemLabel="cabang"
             more={more}

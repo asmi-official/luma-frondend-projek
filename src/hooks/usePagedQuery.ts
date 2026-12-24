@@ -1,4 +1,4 @@
-import { useQueries, useQuery, type QueryKey, type UseQueryOptions, type UseQueryResult } from '@tanstack/react-query'
+import { hashKey, useQueries, useQuery, type QueryKey, type UseQueryOptions, type UseQueryResult } from '@tanstack/react-query'
 import { useIsMobile } from './useIsMobile'
 
 type ListResponse = { data: { id: string }[]; meta: { page: number; total: number; total_pages: number } }
@@ -13,6 +13,12 @@ export function mergePages<R extends ListResponse>(pages: (R | undefined)[]): R 
   const last = loaded.at(-1)
   if (!last || loaded.length === 1) return last
   return { ...last, data: [...new Map(loaded.flatMap((page) => page.data).map((row) => [row.id, row])).values()] }
+}
+
+/** Whether two query keys, each ending with the query object, differ only in page and page size */
+export function isSameList(a: QueryKey, b: QueryKey) {
+  const list = (key: QueryKey) => [...key.slice(0, -1), { ...(key.at(-1) as object), page: 0, limit: 0 }]
+  return hashKey(list(a)) === hashKey(list(b))
 }
 
 function combine<R extends ListResponse>(results: UseQueryResult<R>[]) {
@@ -34,13 +40,21 @@ function combine<R extends ListResponse>(results: UseQueryResult<R>[]) {
 const NO_MORE: LoadMore = { isLoading: false, isError: false, retry: () => {} }
 
 /**
- * One page of a list on wide screens; on phones and tablets every page up to `page`, so <Pagination> can add the
+ * One page of a list on wide screens; on phones every page up to `page`, so <Pagination> can add the
  * next one while scrolling. Pages already loaded are not requested again.
  */
 export function usePagedQuery<R extends ListResponse, K extends QueryKey>(options: (page: number) => UseQueryOptions<R, Error, R, K>, page: number) {
   const isMobile = useIsMobile()
   const current = options(page)
-  const single = useQuery({ ...current, enabled: isMobile ? false : current.enabled })
+  const single = useQuery({
+    ...current,
+    enabled: isMobile ? false : current.enabled,
+    // The previous page stays on screen while the next one loads, but never the rows of another filter or branch
+    placeholderData:
+      current.placeholderData ??
+      ((previous: R | undefined, query?: { queryKey: QueryKey }) =>
+        query && isSameList(query.queryKey, current.queryKey) ? previous : undefined),
+  } as UseQueryOptions<R, Error, R, K>)
   const pages = useQueries({
     queries: isMobile ? Array.from({ length: page }, (_, i) => options(i + 1)) : [],
     combine: combine<R>,

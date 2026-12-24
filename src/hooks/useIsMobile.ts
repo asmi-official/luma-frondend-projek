@@ -1,4 +1,4 @@
 import useMediaQuery from '@mui/material/useMediaQuery'
 
-/** Phones and tablets: lists there load more while scrolling, instead of having page numbers */
-export const useIsMobile = () => useMediaQuery('(max-width: 1023px)', { noSsr: true })
+/** Phones: lists there load more while scrolling. Tablets and laptops have page numbers. */
+export const useIsMobile = () => useMediaQuery('(max-width: 767px)', { noSsr: true })

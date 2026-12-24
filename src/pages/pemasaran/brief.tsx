@@ -15,8 +15,8 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import type { MarketingBrief } from './types'
 import { usePagedQuery } from '../../hooks/usePagedQuery'
+import { usePageSize } from '../../hooks/usePageSize'
 
-const PAGE_SIZE = 9
 const MAX_THUMBNAILS = 4
 
 /** First field message, else the general message, from a failed API call */
@@ -121,13 +121,14 @@ export default function BriefPage() {
 }
 
 function BriefContent({ branchId }: { branchId: string }) {
+  const pageSize = usePageSize()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const debouncedSearch = useDebouncedValue(search, 300)
   const { data, isLoading, isError, error, more } = usePagedQuery((page) => marketingBriefsOptions({
     company_id: branchId,
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     search: debouncedSearch.trim() || undefined,
   }), page)
   const toggleBrief = useToggleMarketingBrief()
@@ -230,13 +231,13 @@ function BriefContent({ branchId }: { branchId: string }) {
           </div>
         )}
 
-        {totalPages > 1 && (
+        {totalItems > 0 && (
           <Pagination
             page={page}
             totalPages={totalPages}
             onChange={setPage}
-            rangeStart={(page - 1) * PAGE_SIZE + 1}
-            rangeEnd={Math.min(page * PAGE_SIZE, totalItems)}
+            rangeStart={(page - 1) * pageSize + 1}
+            rangeEnd={Math.min(page * pageSize, totalItems)}
             totalItems={totalItems}
             itemLabel="brief"
             more={more}

@@ -29,8 +29,8 @@ import { getApiErrorMessage } from '../../lib/apiError'
 import { captureVideoThumbnail } from '../../lib/videoThumbnail'
 import type { MarketingAsset, MarketingAssetFolder, MarketingAssetMediaType } from './types'
 import { usePagedQuery } from '../../hooks/usePagedQuery'
+import { usePageSize } from '../../hooks/usePageSize'
 
-const PAGE_SIZE = 24
 const ACCEPTED_FILES = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm'
 const MEDIA_FILTERS: { value: MarketingAssetMediaType; label: string }[] = [
   { value: 'image', label: 'Gambar' },
@@ -45,6 +45,7 @@ export default function AssetLibraryPage() {
 }
 
 function AssetLibraryContent({ branchId }: { branchId: string }) {
+  const pageSize = usePageSize()
   const folders = useAssetFolders(branchId)
   const [pickedFolderId, setFolderId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
@@ -63,7 +64,7 @@ function AssetLibraryContent({ branchId }: { branchId: string }) {
       media_type: mediaType ?? undefined,
       search: debouncedSearch.trim() || undefined,
       page,
-      limit: PAGE_SIZE,
+      limit: pageSize,
     },
     { enabled: folderId !== null },
   ), page)
@@ -375,13 +376,13 @@ function AssetLibraryContent({ branchId }: { branchId: string }) {
                 </div>
               )}
 
-              {totalPages > 1 && (
+              {totalItems > 0 && (
                 <Pagination
                   page={page}
                   totalPages={totalPages}
                   onChange={setPage}
-                  rangeStart={(page - 1) * PAGE_SIZE + 1}
-                  rangeEnd={Math.min(page * PAGE_SIZE, totalItems)}
+                  rangeStart={(page - 1) * pageSize + 1}
+                  rangeEnd={Math.min(page * pageSize, totalItems)}
                   totalItems={totalItems}
                   itemLabel="aset"
                   more={assets.more}

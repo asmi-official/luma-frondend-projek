@@ -30,8 +30,8 @@ import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import { useAuthStore } from '../../store/authStore'
 import { SOCIAL_ACCOUNT_STATUSES, type SocialAccount, type SocialAccountStatus } from './types'
 import { usePagedQuery } from '../../hooks/usePagedQuery'
+import { usePageSize } from '../../hooks/usePageSize'
 
-const PAGE_SIZE = 10
 
 const STATUS_OPTIONS: FilterDropdownOption<SocialAccountStatus>[] = (
   Object.keys(SOCIAL_ACCOUNT_STATUSES) as SocialAccountStatus[]
@@ -50,6 +50,7 @@ export default function SocialAccounts() {
 }
 
 function SocialAccountsContent({ branchId }: { branchId: string }) {
+  const pageSize = usePageSize()
   const [search, setSearch] = useState('')
   /** flex_params id of the platform */
   const [platformId, setPlatformId] = useState<string | null>(null)
@@ -85,7 +86,7 @@ function SocialAccountsContent({ branchId }: { branchId: string }) {
     ],
     sort: 'created_at',
     order: 'desc',
-    limit: PAGE_SIZE,
+    limit: pageSize,
   }
   const { data, isLoading, isError, more } = usePagedQuery((page) => socialAccountsOptions({ ...listQuery, page }), page)
   const accounts = data?.data ?? []
@@ -97,7 +98,7 @@ function SocialAccountsContent({ branchId }: { branchId: string }) {
   const currentPage = data?.meta.page ?? page
   const totalPages = Math.max(1, data?.meta.total_pages ?? 1)
   const totalItems = data?.meta.total ?? 0
-  const rangeStart = accounts.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1
+  const rangeStart = accounts.length === 0 ? 0 : (currentPage - 1) * pageSize + 1
   const rangeEnd = rangeStart === 0 ? 0 : rangeStart + accounts.length - 1
 
   const updateMutation = useUpdateSocialAccount()

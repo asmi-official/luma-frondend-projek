@@ -12,8 +12,8 @@ import ListToolbar, { ToolbarSearch } from '../global/ListToolbar'
 import Pagination from '../global/Pagination'
 import BatchTableRow from './BatchTableRow'
 import { usePagedQuery } from '../../hooks/usePagedQuery'
+import { usePageSize } from '../../hooks/usePageSize'
 
-const PAGE_SIZE = 10
 
 type BatchListProps = {
   onEdit: (batch: InventoryBatch) => void
@@ -24,6 +24,7 @@ type BatchListProps = {
 
 /** Every purchase with what is left of it and the products that use it, in the order they are used */
 export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListProps) {
+  const pageSize = usePageSize()
   const [search, setSearch] = useState('')
   const { branches, branchId } = useActiveBranch()
   const [page, setPage] = useBranchPage(branchId)
@@ -37,12 +38,12 @@ export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListPr
     search: debouncedSearch || undefined,
     filter: branchId ? [{ key: 'company_id', operator: 'equal', value: branchId }] : [],
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
   }), page)
   const batches = data?.data ?? []
   const currentPage = data?.meta.page ?? page
   const totalItems = data?.meta.total ?? 0
-  const rangeStart = batches.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1
+  const rangeStart = batches.length === 0 ? 0 : (currentPage - 1) * pageSize + 1
 
   const handleDelete = () => {
     if (!toDelete) return

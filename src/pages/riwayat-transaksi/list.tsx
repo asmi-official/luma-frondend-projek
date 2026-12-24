@@ -21,8 +21,8 @@ import { downloadCsv } from '../../utils/csv'
 import { PAYMENT_METHOD_LABELS, PAYMENT_METHOD_RECEIPT_LABELS, type PaymentMethod } from '../kasir/types'
 import { summarizeLines, TRANSACTION_STATUS_LABELS, type Transaction, type TransactionStatus } from './types'
 import { useIsMobile } from '../../hooks/useIsMobile'
+import { usePageSize } from '../../hooks/usePageSize'
 
-const PAGE_SIZE = 10
 
 type Period = 'today' | 'last_7_days' | 'this_month' | 'last_month' | 'last_90_days'
 
@@ -69,6 +69,7 @@ function getPeriodRange(period: Period | null): { start: number; end: number; la
 }
 
 export default function TransactionHistory() {
+  const pageSize = usePageSize()
   const navigate = useNavigate()
   const transactions = useTransactionStore((state) => state.transactions)
   const [search, setSearch] = useState('')
@@ -101,9 +102,9 @@ export default function TransactionHistory() {
   const refundCount = filtered.filter((item) => item.status === 'refunded').length
 
   const isMobile = useIsMobile()
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const currentPage = Math.min(page, totalPages)
-  const pageRows = filtered.slice(isMobile ? 0 : (currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const pageRows = filtered.slice(isMobile ? 0 : (currentPage - 1) * pageSize, currentPage * pageSize)
 
   const resetPage =
     <T,>(setter: (value: T) => void) =>
@@ -233,8 +234,8 @@ export default function TransactionHistory() {
               page={currentPage}
               totalPages={totalPages}
               onChange={setPage}
-              rangeStart={filtered.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}
-              rangeEnd={Math.min(currentPage * PAGE_SIZE, filtered.length)}
+              rangeStart={filtered.length ? (currentPage - 1) * pageSize + 1 : 0}
+              rangeEnd={Math.min(currentPage * pageSize, filtered.length)}
               totalItems={filtered.length}
               itemLabel="transaksi"
             />
