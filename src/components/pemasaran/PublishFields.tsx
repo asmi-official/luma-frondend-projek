@@ -12,7 +12,7 @@ import {
   postsAutomatically,
 } from '../../pages/pemasaran/types'
 import AssetThumb from './AssetThumb'
-import { dialogInputSx } from './formStyles'
+import { dialogInputSx } from '../global/inputStyles'
 import ReferencePickerDialog, { MAX_REFERENCES } from './ReferencePickerDialog'
 import type { MediaChoice } from './mediaChoice'
 
@@ -26,16 +26,6 @@ export type CategoryValue = ContentCategory | { inputValue: string; value_param:
 
 const filterCategories = createFilterOptions<CategoryValue>()
 
-export function FieldLabel({ children, hint, required = false }: { children: ReactNode; hint?: string; required?: boolean }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <label className="text-sm leading-[1.4] font-medium text-[#20242d]">
-        {children} {required && <span className="text-xs text-[#a72131]">*</span>}
-      </label>
-      {hint && <p className="text-xs leading-[1.4] text-[#8f99a7]">{hint}</p>}
-    </div>
-  )
-}
 
 export function ChipButton({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
   return (

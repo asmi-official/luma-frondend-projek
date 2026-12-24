@@ -1,3 +1,4 @@
+import FieldLabel from '../global/FieldLabel'
 import Button from '@mui/material/Button'
 import Drawer from '@mui/material/Drawer'
 import Switch from '@mui/material/Switch'
@@ -52,17 +53,6 @@ const inputSx = {
   '& .MuiFormHelperText-root': { mx: 0 },
 }
 
-function FieldLabel({ children, required = false, hint }: { children: ReactNode; required?: boolean; hint?: string }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <label className="flex items-center gap-1 text-sm leading-[1.4] font-medium text-[#20242d]">
-        {children}
-        {required && <span className="text-xs text-[#a72131]">*</span>}
-      </label>
-      {hint && <p className="text-xs leading-[1.4] text-[#8f99a7]">{hint}</p>}
-    </div>
-  )
-}
 
 function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (

@@ -19,10 +19,11 @@ import {
   type MarketingSchedule,
   type ScheduleRepeatType,
 } from '../../pages/pemasaran/types'
-import { dialogInputSx } from './formStyles'
+import FieldLabel from '../global/FieldLabel'
+import { dialogInputSx } from '../global/inputStyles'
 import { MAX_REFERENCES } from './ReferencePickerDialog'
 import { DEFAULT_MEDIA_CHOICE, mediaChoicePayload } from './mediaChoice'
-import { AccountPicker, CategoryField, ChipButton, FieldLabel, MediaTypeField, ReferencesField, type CategoryValue } from './PublishFields'
+import { AccountPicker, CategoryField, ChipButton, MediaTypeField, ReferencesField, type CategoryValue } from './PublishFields'
 
 const MAX_TIMES = 6
 

@@ -9,10 +9,11 @@ import { useContentCategories, useGenerateContent } from '../../api/marketingCon
 import { useSocialAccounts } from '../../api/socialAccount'
 import { getApiErrorMessage } from '../../lib/apiError'
 import type { MarketingAsset, MarketingContent } from '../../pages/pemasaran/types'
-import { dialogInputSx } from './formStyles'
+import FieldLabel from '../global/FieldLabel'
+import { dialogInputSx } from '../global/inputStyles'
 import { MAX_REFERENCES } from './ReferencePickerDialog'
 import { DEFAULT_MEDIA_CHOICE, mediaChoicePayload } from './mediaChoice'
-import { AccountPicker, CategoryField, ChipButton, FieldLabel, MediaTypeField, ReferencesField, type CategoryValue } from './PublishFields'
+import { AccountPicker, CategoryField, ChipButton, MediaTypeField, ReferencesField, type CategoryValue } from './PublishFields'
 
 /** "YYYY-MM-DDTHH:MM" in WIB, the value a datetime-local input shows */
 const wibInputValue = (at: Date) => new Date(at.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 16)
