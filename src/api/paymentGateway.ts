@@ -72,7 +72,8 @@ export function useUpdatePaymentGateway() {
 export type GetPaymentGatewayResponse = {
   status: string
   message: string
-  data: PaymentGateway | null
+  /** Before Midtrans was ever connected: is_connected false and every credential null */
+  data: { is_connected: boolean; merchant_id: string | null; client_key: string | null }
 }
 
 export async function getPaymentGateway() {

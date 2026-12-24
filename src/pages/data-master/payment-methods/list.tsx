@@ -1,7 +1,7 @@
 import Button from '@mui/material/Button'
 import PageHeader from '../../../components/global/PageHeader'
 import { isAxiosError } from 'axios'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
     useConnectPaymentGateway,
     usePaymentGateway,
@@ -16,6 +16,7 @@ import PaymentMethodRow from '../../../components/data-master/payment-methods/Pa
 import StatCard from '../../../components/data-master/role-management/StatCard'
 import DashboardLayout from '../../../components/global/DashboardLayout'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
+import { getApiErrorMessage } from '../../../lib/apiError'
 import { useAuthStore } from '../../../store/authStore'
 import type { PaymentMethodFormValues } from './types'
 
@@ -68,7 +69,13 @@ export default function PaymentMethodList() {
     const isOwner = user?.role === 'Owner'
 
     const { data: paymentGatewayData } = usePaymentGateway(isOwner)
-    const isMidtransConnected = !!paymentGatewayData?.data
+    const gateway = paymentGatewayData?.data
+    /** The saved keys; without them the form connects a new gateway instead of updating it */
+    const savedGateway = useMemo(
+        () => (gateway?.merchant_id ? { merchantId: gateway.merchant_id, clientKey: gateway.client_key ?? '' } : null),
+        [gateway],
+    )
+    const isMidtransConnected = Boolean(gateway?.is_connected)
 
     const connectPaymentGatewayMutation = useConnectPaymentGateway()
     const updatePaymentGatewayMutation = useUpdatePaymentGateway()
@@ -90,7 +97,7 @@ export default function PaymentMethodList() {
             server_key: values.serverKey,
         }
 
-        const mutation = isMidtransConnected
+        const mutation = savedGateway
             ? updatePaymentGatewayMutation
             : connectPaymentGatewayMutation
 
@@ -148,7 +155,7 @@ export default function PaymentMethodList() {
                             <DynamicLucideIcon name="circle-check" size={18} className="shrink-0 text-[#19875a]" />
                             <p className="text-[13px] leading-[1.4] text-[#0c5132]">
                                 <span className="font-semibold">Midtrans terhubung.</span> Merchant ID:{' '}
-                                {paymentGatewayData?.data?.merchant_id}
+                                {savedGateway?.merchantId}
                             </p>
                         </div>
                         <Button
@@ -198,6 +205,12 @@ export default function PaymentMethodList() {
                     </div>
                 ))}
 
+                {updatePaymentMethodMutation.isError && (
+                    <p role="alert" className="w-full rounded-xl border border-[#f2c7ce] bg-[#fdedef] px-4 py-3 text-[13px] leading-[1.4] text-[#a72131]">
+                        Status metode belum berubah: {getApiErrorMessage(updatePaymentMethodMutation.error)}
+                    </p>
+                )}
+
                 <div className="flex w-full flex-col items-start overflow-hidden rounded-2xl border border-[#ebedf1] bg-white">
                     <div className="w-full bg-[#fafafb] px-4 py-3">
                         <p className="text-sm font-medium text-[#797c81]">Metode Pembayaran</p>
@@ -234,14 +247,7 @@ export default function PaymentMethodList() {
                 onSubmit={handleSubmitMidtrans}
                 isSubmitting={isMidtransSubmitting}
                 serverError={midtransServerError}
-                existingData={
-                    paymentGatewayData?.data
-                        ? {
-                              merchantId: paymentGatewayData.data.merchant_id,
-                              clientKey: paymentGatewayData.data.client_key,
-                          }
-                        : null
-                }
+                existingData={savedGateway}
             />
         </DashboardLayout>
     )

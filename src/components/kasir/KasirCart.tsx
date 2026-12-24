@@ -6,10 +6,13 @@ import EmptyState from '../global/EmptyState'
 import { KasirCartItem } from './KasirCartItem'
 import { KasirPaymentMethodPicker } from './KasirPaymentMethodPicker'
 import type { KasirCartState } from './useKasirCart'
+import type { KasirPaymentMethodsState } from './useKasirPaymentMethods'
 
 type KasirCartProps = {
   cart: KasirCartState
-  paymentMethod: PaymentMethod
+  /** null = no method is on */
+  paymentMethod: PaymentMethod | null
+  paymentMethods: KasirPaymentMethodsState
   onPaymentMethodChange: (method: PaymentMethod) => void
   onPay: () => void
   /** The payment is being processed (stock check and update) */
@@ -19,7 +22,15 @@ type KasirCartProps = {
 }
 
 /** "Pesanan Baru" panel: the order being built, its totals, the payment method and the pay button */
-export function KasirCart({ cart, paymentMethod, onPaymentMethodChange, onPay, isPaying = false, error }: KasirCartProps) {
+export function KasirCart({
+  cart,
+  paymentMethod,
+  paymentMethods,
+  onPaymentMethodChange,
+  onPay,
+  isPaying = false,
+  error,
+}: KasirCartProps) {
   return (
     <div className="flex h-full w-full flex-col bg-[#fdfeff]">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#f0f1f5] px-5 pt-5 pb-4">
@@ -87,7 +98,7 @@ export function KasirCart({ cart, paymentMethod, onPaymentMethodChange, onPay, i
               </div>
             </div>
 
-            <KasirPaymentMethodPicker value={paymentMethod} onChange={onPaymentMethodChange} />
+            <KasirPaymentMethodPicker value={paymentMethod} onChange={onPaymentMethodChange} methods={paymentMethods} />
 
             <div className="flex flex-col gap-2">
               {error && (
@@ -98,8 +109,8 @@ export function KasirCart({ cart, paymentMethod, onPaymentMethodChange, onPay, i
               <button
                 type="button"
                 onClick={onPay}
-                disabled={isPaying}
-                className="flex h-10 w-full items-center justify-center rounded-xl bg-[#4e5bd6] px-4 text-sm leading-[1.4] font-semibold text-[#fdfeff] hover:bg-[#3f4bc0] disabled:cursor-wait disabled:opacity-70"
+                disabled={isPaying || !paymentMethod}
+                className="flex h-10 w-full items-center justify-center rounded-xl bg-[#4e5bd6] px-4 text-sm leading-[1.4] font-semibold text-[#fdfeff] hover:bg-[#3f4bc0] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isPaying ? 'Memproses...' : `Pembayaran - ${formatRupiahWithPrefix(cart.total)}`}
               </button>
