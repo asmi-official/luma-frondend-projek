@@ -5,12 +5,15 @@ import CustomConfirmModal from '../../components/global/CustomConfirmModal'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import PageHeader from '../../components/global/PageHeader'
 import { SuccessToast } from '../../components/global/SuccessToast'
+import ApiIntegrationSection from '../../components/profil/api/ApiIntegrationSection'
 import ProfileForm from '../../components/profil/ProfileForm'
+import { useAccess } from '../../hooks/useAccess'
 import { useLogout } from '../../hooks/useLogout'
 
 export default function Profile() {
   const { data } = useProfile()
   const profile = data?.data
+  const { isOwner } = useAccess()
   const logout = useLogout()
   const [isSaved, setIsSaved] = useState(false)
   const [isLogoutOpen, setIsLogoutOpen] = useState(false)
@@ -26,6 +29,7 @@ export default function Profile() {
         <PageHeader title="Profil" description="Data diri dan akun yang Anda pakai untuk masuk ke Luma." />
 
         {profile && <ProfileForm profile={profile} onSaved={() => setIsSaved(true)} onLogout={() => setIsLogoutOpen(true)} />}
+        {isOwner && <ApiIntegrationSection />}
       </div>
 
       <CustomConfirmModal
