@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useProfile } from '../../api/auth'
-import BellIcon from '../../icon/BellIcon'
 import MenuIcon from '../../icon/MenuIcon'
+import NotificationBell from '../notifikasi/NotificationBell'
 import UserAvatar from './UserAvatar'
 
 type TopbarProps = {
@@ -32,13 +32,7 @@ export default function Topbar({ pageTitle, onMenuClick }: TopbarProps) {
       </div>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-        <button
-          type="button"
-          aria-label="Notifikasi"
-          className="flex size-9 items-center justify-center rounded-lg bg-[#f7f8fc]"
-        >
-          <BellIcon size={18} className="text-[#6a7789]" />
-        </button>
+        <NotificationBell />
 
         <Link
           to="/profil"
