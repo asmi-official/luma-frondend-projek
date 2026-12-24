@@ -29,6 +29,7 @@ export const ENDPOINT_GROUPS: EndpointGroup[] = [
       { method: 'GET', path: '/flex-params/type/CATEGORY_OWNER', description: 'Kategori produk' },
       { method: 'GET', path: '/flex-params/type/UNIT', description: 'Satuan bahan, untuk unit_id di Inventory' },
       { method: 'POST', path: '/flex-params', description: 'Tambah kategori: type_param "CATEGORY_OWNER" dan value_param' },
+      { method: 'POST', path: '/flex-params/categories/copy', description: 'Salin kategori ke cabang lain: from_company_id, company_ids, category_ids (kosongkan untuk semua), update_existing' },
       { method: 'PUT', path: '/flex-params/:id', description: 'Ubah kategori' },
       { method: 'DELETE', path: '/flex-params/:id', description: 'Hapus kategori' },
     ],

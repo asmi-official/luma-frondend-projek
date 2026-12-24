@@ -9,7 +9,7 @@ import {
   type Product,
 } from "../../api/product";
 import { useProductCategoryOptions } from "../../api/productCategory";
-import CopyProductsButton from "../../components/product/CopyProductsButton";
+import CopyToBranchButton from "../../components/global/CopyToBranchButton";
 import CopyProductsDrawer, {
   type CopyProductsTarget,
 } from "../../components/product/CopyProductsDrawer";
@@ -170,7 +170,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
           actionLabel="Tambah Produk"
           onAction={() => navigate("/product/create")}
         >
-          {canCopy && <CopyProductsButton onClick={() => setCopyTarget({ product: null })} />}
+          {canCopy && <CopyToBranchButton onClick={() => setCopyTarget({ product: null })} />}
         </PageHeader>
 
         <ListToolbar

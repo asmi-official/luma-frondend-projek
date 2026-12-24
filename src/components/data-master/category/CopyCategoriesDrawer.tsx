@@ -1,0 +1,111 @@
+import { useState, type FormEvent } from 'react'
+import { useCopyCategories, useProductCategoryOptions } from '../../../api/productCategory'
+import { branchLabel, useActiveBranch } from '../../../hooks/useActiveBranch'
+import { getApiErrorMessage } from '../../../lib/apiError'
+import { summarizeCopy } from '../../../lib/copyToBranch'
+import type { Category } from '../../../pages/data-master/category/types'
+import CheckboxList from '../../global/CheckboxList'
+import FieldLabel from '../../global/FieldLabel'
+import FormDrawer, { FormErrorMessage } from '../../global/FormDrawer'
+import RadioCards from '../../global/RadioCards'
+
+/** One category from its card menu, or null to choose in the drawer */
+export type CopyCategoriesTarget = { category: Category | null }
+
+type CopyCategoriesDrawerProps = {
+  /** Source branch */
+  branchId: string
+  target: CopyCategoriesTarget
+  onClose: () => void
+  onCopied: (summary: string) => void
+}
+
+const SCOPE_OPTIONS = [
+  { value: 'all' as const, title: 'Semua kategori', description: 'Seluruh kategori cabang ini' },
+  { value: 'picked' as const, title: 'Pilih kategori', description: 'Hanya yang kamu pilih' },
+]
+
+const EXISTING_OPTIONS = [
+  { value: 'update' as const, title: 'Perbarui', description: 'Nama, deskripsi, dan ikon disamakan' },
+  { value: 'skip' as const, title: 'Lewati', description: 'Hanya kategori baru yang masuk' },
+]
+
+/** Copies product categories of one branch to other branches */
+export default function CopyCategoriesDrawer({ branchId, target, onClose, onCopied }: CopyCategoriesDrawerProps) {
+  const { branches } = useActiveBranch()
+  const otherBranches = branches.filter((branch) => branch.id !== branchId)
+  const categories = useProductCategoryOptions(branchId)
+
+  const [scope, setScope] = useState<'all' | 'picked'>(target.category ? 'picked' : 'all')
+  const [categoryIds, setCategoryIds] = useState<string[]>(target.category ? [target.category.id] : [])
+  const [companyIds, setCompanyIds] = useState<string[]>(otherBranches.length === 1 ? [otherBranches[0].id] : [])
+  const [existing, setExisting] = useState<'update' | 'skip'>('update')
+  const [error, setError] = useState<string | null>(null)
+  const copyCategories = useCopyCategories()
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault()
+    if (scope === 'picked' && categoryIds.length === 0) return setError('Pilih minimal 1 kategori')
+    if (companyIds.length === 0) return setError('Pilih minimal 1 cabang tujuan')
+
+    setError(null)
+    copyCategories.mutate(
+      {
+        from_company_id: branchId,
+        company_ids: companyIds,
+        category_ids: scope === 'picked' ? categoryIds : undefined,
+        update_existing: existing === 'update',
+      },
+      {
+        onSuccess: (results) => onCopied(summarizeCopy(results, 'kategori')),
+        onError: (failure) => setError(getApiErrorMessage(failure)),
+      },
+    )
+  }
+
+  return (
+    <FormDrawer
+      open
+      onClose={onClose}
+      title="Salin Kategori ke Cabang Lain"
+      width={520}
+      onSubmit={handleSubmit}
+      submitLabel={copyCategories.isPending ? 'Menyalin...' : 'Salin Kategori'}
+      isSaving={copyCategories.isPending}
+    >
+      <FormErrorMessage message={error} />
+
+      <div className="flex w-full flex-col gap-2">
+        <FieldLabel>Kategori yang disalin</FieldLabel>
+        <RadioCards options={SCOPE_OPTIONS} value={scope} onChange={setScope} />
+        {scope === 'picked' && (
+          <CheckboxList
+            options={categories.map(({ value, label }) => ({ id: value, label }))}
+            itemLabel="kategori"
+            value={categoryIds}
+            onChange={setCategoryIds}
+          />
+        )}
+      </div>
+
+      <div className="flex w-full flex-col gap-2">
+        <FieldLabel required>Ke cabang</FieldLabel>
+        <CheckboxList
+          options={otherBranches.map((branch) => ({ id: branch.id, label: branchLabel(branch) }))}
+          itemLabel="cabang"
+          value={companyIds}
+          onChange={setCompanyIds}
+        />
+      </div>
+
+      <div className="flex w-full flex-col gap-2">
+        <FieldLabel>Kategori yang sudah ada di sana</FieldLabel>
+        <RadioCards options={EXISTING_OPTIONS} value={existing} onChange={setExisting} />
+      </div>
+
+      <p className="w-full rounded-lg bg-[#f7f8fc] px-4 py-3 text-xs leading-[1.6] text-[#6a7789]">
+        Yang tersalin hanya kategorinya. Untuk menyalin produknya juga, pakai Salin ke Cabang di menu Produk.
+      </p>
+    </FormDrawer>
+  )
+}

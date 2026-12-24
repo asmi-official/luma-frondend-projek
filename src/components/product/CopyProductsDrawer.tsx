@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from 'react'
-import { useCopyProducts, type CopyProductsResult, type Product } from '../../api/product'
-import { useActiveBranch } from '../../hooks/useActiveBranch'
+import { useCopyProducts, type Product } from '../../api/product'
+import { branchLabel, useActiveBranch } from '../../hooks/useActiveBranch'
 import { getApiErrorMessage } from '../../lib/apiError'
+import { summarizeCopy } from '../../lib/copyToBranch'
 import type { PromoProduct } from '../../pages/data-master/event-promo/types'
 import PromoProductPickerDrawer from '../data-master/event-promo/PromoProductPickerDrawer'
 import { toPromoProduct } from '../data-master/event-promo/toPromoProduct'
+import CheckboxList from '../global/CheckboxList'
 import FieldLabel from '../global/FieldLabel'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import RadioCards from '../global/RadioCards'
-import BranchChecklist from './BranchChecklist'
 
 /** One product from its row menu, or null to choose in the drawer */
 export type CopyProductsTarget = { product: Product | null }
@@ -35,15 +36,6 @@ const PRICE_OPTIONS = [
   { value: 'keep' as const, title: 'Harga cabang tetap', description: 'Untuk harga yang beda tiap wilayah' },
   { value: 'same' as const, title: 'Samakan harga', description: 'Ikut harga di cabang ini' },
 ]
-
-/** e.g. "Ke 3 cabang: 12 produk baru, 5 diperbarui, 1 dilewati." */
-const summarize = (results: CopyProductsResult[]): string => {
-  const total = (key: 'copied' | 'updated' | 'skipped') => results.reduce((sum, result) => sum + result[key], 0)
-  const place = results.length === 1 ? results[0].company_name : `${results.length} cabang`
-  const [updated, skipped] = [total('updated'), total('skipped')]
-  const parts = [`${total('copied')} produk baru`, updated > 0 && `${updated} diperbarui`, skipped > 0 && `${skipped} dilewati`]
-  return `Ke ${place}: ${parts.filter(Boolean).join(', ')}.`
-}
 
 /** Copies products of one branch to other branches, with their photo, category and prices */
 export default function CopyProductsDrawer({ branchId, target, onClose, onCopied }: CopyProductsDrawerProps) {
@@ -78,7 +70,7 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
         update_existing: existing === 'update',
         update_price: existing === 'update' && price === 'same',
       },
-      { onSuccess: (results) => onCopied(summarize(results)), onError: (failure) => setError(getApiErrorMessage(failure)) },
+      { onSuccess: (results) => onCopied(summarizeCopy(results, 'produk')), onError: (failure) => setError(getApiErrorMessage(failure)) },
     )
   }
 
@@ -103,7 +95,12 @@ export default function CopyProductsDrawer({ branchId, target, onClose, onCopied
 
         <div className="flex w-full flex-col gap-2">
           <FieldLabel required>Ke cabang</FieldLabel>
-          <BranchChecklist branches={otherBranches} value={companyIds} onChange={handleBranches} />
+          <CheckboxList
+            options={otherBranches.map((branch) => ({ id: branch.id, label: branchLabel(branch) }))}
+            itemLabel="cabang"
+            value={companyIds}
+            onChange={handleBranches}
+          />
         </div>
 
         <div className="flex w-full flex-col gap-2">

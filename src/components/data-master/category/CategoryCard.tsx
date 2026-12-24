@@ -7,10 +7,12 @@ import StatusBadge from './StatusBadge'
 type CategoryCardProps = {
   category: Category
   onEdit?: () => void
+  /** Left out when there is no other branch to copy to */
+  onCopy?: () => void
   onDelete?: () => void
 }
 
-export default function CategoryCard({ category, onEdit, onDelete }: CategoryCardProps) {
+export default function CategoryCard({ category, onEdit, onCopy, onDelete }: CategoryCardProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -44,6 +46,7 @@ export default function CategoryCard({ category, onEdit, onDelete }: CategoryCar
           <button
             type="button"
             onClick={() => setIsMenuOpen((prev) => !prev)}
+            aria-label={`Aksi untuk ${category.name}`}
             className="flex size-8 items-center justify-center rounded-lg hover:bg-[#f7f8fc]"
           >
             <EllipsisVerticalIcon size={18} className="text-[#4d5057]" />
@@ -62,6 +65,19 @@ export default function CategoryCard({ category, onEdit, onDelete }: CategoryCar
                 <DynamicLucideIcon name="pencil" size={14} className="text-[#6a7789]" />
                 Ubah Kategori
               </button>
+              {onCopy && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false)
+                    onCopy()
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 text-left text-xs font-medium text-[#20242d] hover:bg-[#f7f8fc]"
+                >
+                  <DynamicLucideIcon name="copy" size={14} className="text-[#6a7789]" />
+                  Salin ke Cabang Lain
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {

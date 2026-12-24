@@ -1,5 +1,9 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOwnerId } from '../hooks/useOwnerId'
-import { useFlexParams } from './flexParams'
+import { api } from '../lib/axios'
+import type { CopyToBranchResult } from '../lib/copyToBranch'
+import { FLEX_PARAMS_QUERY_KEY, useFlexParams } from './flexParams'
+import { PRODUCTS_QUERY_KEY } from './product'
 
 const PRODUCT_CATEGORY_TYPE_PARAM = 'CATEGORY_OWNER'
 
@@ -30,4 +34,30 @@ export function useProductCategoryOptions(branchId: string | null): ProductCateg
     value: category.id,
     label: category.value_param,
   }))
+}
+
+export type CopyCategoriesPayload = {
+  from_company_id: string
+  /** Target branches */
+  company_ids: string[]
+  /** Left out: every category of the source branch */
+  category_ids?: string[]
+  /** true: categories the branch already has get the source's name, description and icon; else they are skipped */
+  update_existing: boolean
+}
+
+export function useCopyCategories() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (payload: CopyCategoriesPayload) => {
+      const { data } = await api.post<{ data: CopyToBranchResult[] }>('/flex-params/categories/copy', payload)
+      return data.data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: FLEX_PARAMS_QUERY_KEY })
+      // Products show the name of their category
+      queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
+    },
+  })
 }

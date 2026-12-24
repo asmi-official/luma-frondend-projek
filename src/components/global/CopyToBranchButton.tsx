@@ -1,7 +1,7 @@
 import { Copy } from 'lucide-react'
 
-/** Next to "Tambah Produk"; like that button it shrinks to its icon on phones */
-export default function CopyProductsButton({ onClick }: { onClick: () => void }) {
+/** Next to the "Tambah ..." button of a page; like that button it shrinks to its icon on phones */
+export default function CopyToBranchButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       type="button"
