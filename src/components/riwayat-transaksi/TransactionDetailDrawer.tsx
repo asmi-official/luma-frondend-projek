@@ -1,6 +1,10 @@
-import { CircleAlert, Printer, Receipt } from 'lucide-react'
-import { PAYMENT_METHOD_RECEIPT_LABELS } from '../../pages/kasir/types'
-import { countItems, toReceiptPrintData, type Transaction } from '../../pages/riwayat-transaksi/types'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { CircleAlert, Printer, Receipt, RefreshCw, ShieldCheck } from 'lucide-react'
+import { checkPayment, TRANSACTIONS_QUERY_KEY } from '../../api/transaction'
+import { PRODUCTS_QUERY_KEY } from '../../api/product'
+import { getApiErrorMessage } from '../../lib/apiError'
+import { PAYMENT_METHOD_LABELS } from '../../pages/kasir/types'
+import { countItems, toReceiptPrintData, type PaymentProof, type Transaction } from '../../pages/riwayat-transaksi/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { printReceipt } from '../../utils/printReceipt'
 import DrawerPanel from '../global/DrawerPanel'
@@ -13,18 +17,32 @@ const formatDateTime = (iso: string) =>
 type TransactionDetailDrawerProps = {
   transaction: Transaction | null
   onClose: () => void
+  /** The payment was checked again */
+  onUpdated: (transaction: Transaction) => void
 }
 
 /** One sale: where and how it was paid, the items, the totals, and the receipt to print again */
-export function TransactionDetailDrawer({ transaction, onClose }: TransactionDetailDrawerProps) {
+export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: TransactionDetailDrawerProps) {
+  const queryClient = useQueryClient()
+  const check = useMutation({
+    mutationFn: checkPayment,
+    onSuccess: (latest) => {
+      void queryClient.invalidateQueries({ queryKey: TRANSACTIONS_QUERY_KEY })
+      void queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
+      onUpdated(latest)
+    },
+  })
   const isPaid = transaction?.status === 'paid'
+  const isPending = transaction?.status === 'pending'
+  const isVoid = transaction?.status === 'cancelled' || transaction?.status === 'refunded'
+  const checkError = check.isError && check.variables === transaction?.id ? getApiErrorMessage(check.error) : null
 
   return (
     <DrawerPanel
       open={Boolean(transaction)}
       onClose={onClose}
       title="Detail Transaksi"
-      description={transaction && `${transaction.id} · ${formatDateTime(transaction.paidAt)}`}
+      description={transaction && `${transaction.number} · ${formatDateTime(transaction.date)}`}
       footer={
         transaction && (
           <>
@@ -35,32 +53,49 @@ export function TransactionDetailDrawer({ transaction, onClose }: TransactionDet
             >
               Tutup
             </button>
-            <button
-              type="button"
-              onClick={() => printReceipt(toReceiptPrintData(transaction))}
-              disabled={!isPaid}
-              title={isPaid ? undefined : 'Struk hanya untuk transaksi lunas'}
-              className="flex h-9 items-center gap-1.5 rounded-lg bg-[#4e5bd6] px-4 text-sm font-semibold text-[#fdfeff] hover:bg-[#3f4bc0] disabled:cursor-not-allowed disabled:bg-[#e6e8ed] disabled:text-[#bbbdc2]"
-            >
-              <Printer size={16} />
-              Cetak Struk
-            </button>
+            {isPending ? (
+              <button
+                type="button"
+                onClick={() => check.mutate(transaction.id)}
+                disabled={check.isPending}
+                className="flex h-9 items-center gap-1.5 rounded-lg bg-[#4e5bd6] px-4 text-sm font-semibold text-[#fdfeff] hover:bg-[#3f4bc0] disabled:opacity-60"
+              >
+                <RefreshCw size={16} className={check.isPending ? 'animate-spin' : ''} />
+                Cek Pembayaran
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => printReceipt(toReceiptPrintData(transaction))}
+                disabled={!isPaid}
+                title={isPaid ? undefined : 'Struk hanya untuk transaksi lunas'}
+                className="flex h-9 items-center gap-1.5 rounded-lg bg-[#4e5bd6] px-4 text-sm font-semibold text-[#fdfeff] hover:bg-[#3f4bc0] disabled:cursor-not-allowed disabled:bg-[#e6e8ed] disabled:text-[#bbbdc2]"
+              >
+                <Printer size={16} />
+                Cetak Struk
+              </button>
+            )}
           </>
         )
       }
     >
       {transaction && (
         <div className="flex flex-col gap-6 p-4 sm:p-6">
-          {transaction.statusNote && (
+          {(transaction.statusNote || isPending || checkError) && (
             <div
+              role={checkError ? 'alert' : undefined}
               className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs leading-[1.4] ${
-                transaction.status === 'void' ? 'border-[#f2c7ce] bg-[#fdedef] text-[#a72131]' : 'border-[#f1d8c5] bg-[#fff4e8] text-[#8a5a3c]'
+                transaction.status === 'cancelled' || checkError
+                  ? 'border-[#f2c7ce] bg-[#fdedef] text-[#a72131]'
+                  : 'border-[#f1d8c5] bg-[#fff4e8] text-[#8a5a3c]'
               }`}
             >
               <CircleAlert size={16} className="mt-px shrink-0" />
               <span>
-                <span className="font-semibold">{transaction.status === 'void' ? 'Transaksi dibatalkan' : 'Transaksi di-refund'}</span> —{' '}
-                {transaction.statusNote}. Nominalnya tidak dihitung dalam total penjualan.
+                {checkError ??
+                  (isPending
+                    ? 'Uangnya belum diterima Midtrans. Statusnya diperbarui otomatis setelah pelanggan membayar atau QR kedaluwarsa.'
+                    : `${transaction.statusNote}.${isVoid ? ' Nominalnya tidak dihitung dalam total penjualan.' : ' Cek stoknya di menu Produk.'}`)}
               </span>
             </div>
           )}
@@ -82,6 +117,10 @@ export function TransactionDetailDrawer({ transaction, onClose }: TransactionDet
               <p className="text-[10px] text-[#6a7789]">Kasir</p>
               <p className="font-medium text-[#20242d]">{transaction.cashier}</p>
             </div>
+            <div className="flex flex-col gap-1">
+              <p className="text-[10px] text-[#6a7789]">Asal Transaksi</p>
+              <p className="font-medium text-[#20242d]">{transaction.source}</p>
+            </div>
           </div>
 
           <section className="flex flex-col gap-3">
@@ -92,7 +131,7 @@ export function TransactionDetailDrawer({ transaction, onClose }: TransactionDet
             </h3>
             <div className="flex flex-col gap-2">
               {transaction.lines.map((line) => (
-                <div key={line.name} className="flex items-center gap-3 rounded-xl bg-[#f7f8fc] px-3 py-2.5">
+                <div key={line.id} className="flex items-center gap-3 rounded-xl bg-[#f7f8fc] px-3 py-2.5">
                   <ProductThumbnail src={null} className="size-9 rounded-lg" placeholderClassName="bg-white" iconSize={16} />
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <p className="truncate text-[13px] leading-[16.25px] font-semibold text-[#20242d]">{line.name}</p>
@@ -112,6 +151,12 @@ export function TransactionDetailDrawer({ transaction, onClose }: TransactionDet
                 <span className="text-[#8f99a7]">Subtotal</span>
                 <span className="text-[#20242d]">{formatRupiahWithPrefix(transaction.subtotal)}</span>
               </div>
+              {transaction.discount > 0 && (
+                <div className="flex items-center justify-between text-[#149042]">
+                  <span>Hemat dari promo</span>
+                  <span>{formatRupiahWithPrefix(transaction.discount)}</span>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <span className="text-[#8f99a7]">PPN 10%</span>
                 <span className="text-[#20242d]">{formatRupiahWithPrefix(transaction.tax)}</span>
@@ -119,12 +164,45 @@ export function TransactionDetailDrawer({ transaction, onClose }: TransactionDet
             </div>
             <div className="flex items-center justify-between border-t border-dashed border-[#e4e6ed] pt-3 text-base font-semibold">
               <span className="text-[#20242d]">Total</span>
-              <span className={isPaid ? 'text-[#4e5bd6]' : 'text-[#8f99a7] line-through'}>{formatRupiahWithPrefix(transaction.total)}</span>
+              <span className={isVoid ? 'text-[#8f99a7] line-through' : 'text-[#4e5bd6]'}>{formatRupiahWithPrefix(transaction.total)}</span>
             </div>
-            <p className="text-xs text-[#8f99a7]">Dibayar dengan {PAYMENT_METHOD_RECEIPT_LABELS[transaction.method]}</p>
+            <p className="text-xs text-[#8f99a7]">{isPaid ? 'Dibayar dengan' : 'Metode'} {PAYMENT_METHOD_LABELS[transaction.method]}</p>
           </section>
+
+          {isPaid && transaction.proof && <PaymentProofCard proof={transaction.proof} />}
         </div>
       )}
     </DrawerPanel>
+  )
+}
+
+/** Proof from Midtrans that the money arrived, to match with the Midtrans dashboard */
+function PaymentProofCard({ proof }: { proof: PaymentProof }) {
+  const rows = [
+    { label: 'ID transaksi Midtrans', value: proof.transaction_id },
+    { label: 'No. referensi', value: proof.reference_id },
+    { label: 'Dibayar lewat', value: proof.issuer?.toUpperCase() },
+    { label: 'Nominal diterima', value: proof.gross_amount && formatRupiahWithPrefix(Number(proof.gross_amount)) },
+    { label: 'Waktu lunas', value: proof.settlement_time && `${proof.settlement_time} WIB` },
+    { label: 'Status', value: proof.transaction_status },
+  ]
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border border-[#c8e9d4] bg-[#f4fbf7] p-4 text-xs leading-[1.4]">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-[#20242d]">
+        <ShieldCheck size={16} className="text-[#149042]" />
+        Bukti Pembayaran Midtrans
+      </h3>
+      <dl className="flex flex-col gap-2">
+        {rows.map(
+          ({ label, value }) =>
+            value && (
+              <div key={label} className="flex items-start justify-between gap-4">
+                <dt className="shrink-0 text-[#6a7789]">{label}</dt>
+                <dd className="text-right font-medium break-all text-[#20242d]">{value}</dd>
+              </div>
+            ),
+        )}
+      </dl>
+    </section>
   )
 }

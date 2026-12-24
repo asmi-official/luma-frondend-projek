@@ -1,47 +1,109 @@
-import { PAYMENT_METHOD_RECEIPT_LABELS, type PaymentMethod } from '../kasir/types'
+import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '../kasir/types'
 import type { ReceiptPrintData } from '../../utils/printReceipt'
 
-export type TransactionStatus = 'paid' | 'void' | 'refunded'
+/** pending = the QRIS money has not arrived yet */
+export type TransactionStatus = 'pending' | 'paid' | 'cancelled' | 'refunded'
 
 export const TRANSACTION_STATUS_LABELS: Record<TransactionStatus, string> = {
   paid: 'Lunas',
-  void: 'Dibatalkan',
+  pending: 'Menunggu',
+  cancelled: 'Dibatalkan',
   refunded: 'Refund',
 }
 
-export type TransactionLine = { name: string; quantity: number; unitPrice: number }
+/** What Midtrans said about the payment */
+export type PaymentProof = {
+  provider: 'MIDTRANS'
+  transaction_id: string | null
+  reference_id: string | null
+  transaction_status: string
+  gross_amount: string | null
+  /** The app the customer paid with, e.g. "gopay" */
+  issuer: string | null
+  acquirer: string | null
+  /** WIB, "YYYY-MM-DD HH:mm:ss" */
+  settlement_time: string | null
+}
 
-/** One sale made at the cashier */
+export type TransactionLine = { id: string; name: string; quantity: number; unitPrice: number }
+
+/** One sale */
 export type Transaction = {
-  /** e.g. TRX-20261223-0042 */
   id: string
-  /** ISO date-time */
-  paidAt: string
-  /** Company id from /cabangs */
-  branchId: string | null
+  /** On the receipt, and the order id at Midtrans, e.g. TRX-20261224-9F2C41AB07DE */
+  number: string
+  /** ISO date-time it was paid, or made when it is not paid */
+  date: string
   branch: string
   cashier: string
+  /** Where the sale came from, e.g. "Kasir LUMA" */
+  source: string
   method: PaymentMethod
   lines: TransactionLine[]
+  /** After promos */
   subtotal: number
+  /** Taken off by promos, already out of the subtotal */
+  discount: number
   tax: number
   total: number
   status: TransactionStatus
-  /** Why it was cancelled or refunded */
-  statusNote?: string
+  /** Why it was cancelled or refunded, or what still needs attention on a paid sale */
+  statusNote: string | null
+  proof: PaymentProof | null
 }
 
+/** Name of each method in the API (flex param PAYMENT_METHODS) */
+export const METHOD_NAMES: Record<PaymentMethod, string> = { cash: 'TUNAI', qris: 'QRIS' }
+
+/** A sale as the API sends it; DECIMAL columns are strings */
+export type ApiTransaction = {
+  id: string
+  transaction_no: string
+  status: TransactionStatus
+  status_note: string | null
+  subtotal: string
+  discount: string
+  tax: string
+  total: string
+  paid_at: string | null
+  created_at: string
+  payment_proof: PaymentProof | null
+  company_id: string
+  source: { value_param: string; description: string | null } | null
+  payment_method: { value_param: string } | null
+  company: { company_name: string } | null
+  cashier: { full_name: string } | null
+  items: { id: string; product_name: string; quantity: number; normal_price: string; price: string }[]
+}
+
+export const toTransaction = (row: ApiTransaction): Transaction => ({
+  id: row.id,
+  number: row.transaction_no,
+  date: row.paid_at ?? row.created_at,
+  branch: row.company?.company_name ?? '-',
+  cashier: row.cashier?.full_name ?? '-',
+  source: row.source?.description ?? row.source?.value_param ?? '-',
+  method: row.payment_method?.value_param.trim().toUpperCase() === METHOD_NAMES.qris ? 'qris' : 'cash',
+  lines: row.items.map((item) => ({ id: item.id, name: item.product_name, quantity: item.quantity, unitPrice: Number(item.price) })),
+  subtotal: Number(row.subtotal),
+  discount: Number(row.discount),
+  tax: Number(row.tax),
+  total: Number(row.total),
+  status: row.status,
+  statusNote: row.status_note,
+  proof: row.payment_proof,
+})
+
 /** "Americano ×2, Croissant ×1" */
-export const summarizeLines = (lines: TransactionLine[]) => lines.map((line) => `${line.name} ×${line.quantity}`).join(', ')
+export const summarizeLines = (lines: Pick<TransactionLine, 'name' | 'quantity'>[]) => lines.map((line) => `${line.name} ×${line.quantity}`).join(', ')
 
-export const countItems = (lines: TransactionLine[]) => lines.reduce((sum, line) => sum + line.quantity, 0)
+export const countItems = (lines: Pick<TransactionLine, 'quantity'>[]) => lines.reduce((sum, line) => sum + line.quantity, 0)
 
-/** The receipt to print again from the history */
 export function toReceiptPrintData(transaction: Transaction): ReceiptPrintData {
   return {
-    transactionNo: transaction.id,
-    paidAt: new Date(transaction.paidAt),
-    methodLabel: PAYMENT_METHOD_RECEIPT_LABELS[transaction.method],
+    transactionNo: transaction.number,
+    paidAt: new Date(transaction.date),
+    methodLabel: PAYMENT_METHOD_LABELS[transaction.method],
     lines: transaction.lines,
     subtotal: transaction.subtotal,
     tax: transaction.tax,

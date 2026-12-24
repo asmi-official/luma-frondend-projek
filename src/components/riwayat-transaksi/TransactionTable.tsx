@@ -1,4 +1,5 @@
 import { Eye } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { countItems, summarizeLines, type Transaction } from '../../pages/riwayat-transaksi/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import ListItemCard from '../global/ListItemCard'
@@ -9,10 +10,13 @@ const formatTime = (iso: string) => new Date(iso).toLocaleTimeString('id-ID', { 
 
 type TransactionTableProps = {
   rows: Transaction[]
+  /** Loading, error or empty state; replaces the rows */
+  message?: ReactNode
   onView: (transaction: Transaction) => void
 }
 
-const EMPTY_MESSAGE = 'Tidak ada transaksi yang cocok dengan filter'
+/** The money did not come in, or went back */
+const isVoid = ({ status }: Transaction) => status === 'cancelled' || status === 'refunded'
 
 /** Sales with their time, items, branch, cashier, payment method, total and status */
 export function TransactionTable(props: TransactionTableProps) {
@@ -29,23 +33,21 @@ export function TransactionTable(props: TransactionTableProps) {
 }
 
 /** Phones and tablets: one card per sale (1 column, 2 from sm) */
-function TransactionCards({ rows, onView }: TransactionTableProps) {
-  if (rows.length === 0) {
-    return <p className="rounded-xl border border-[#ebedf1] bg-white py-14 text-center text-sm text-[#8f99a7]">{EMPTY_MESSAGE}</p>
-  }
+function TransactionCards({ rows, message, onView }: TransactionTableProps) {
+  if (message) return <div className="rounded-xl border border-[#ebedf1] bg-white">{message}</div>
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {rows.map((transaction) => {
-        const isCancelled = transaction.status !== 'paid'
+        const isCancelled = isVoid(transaction)
         return (
           <ListItemCard
             key={transaction.id}
-            heading={transaction.id}
+            heading={transaction.number}
             badge={<TransactionStatusBadge status={transaction.status} />}
             onView={() => onView(transaction)}
-            viewLabel={`Lihat detail ${transaction.id}`}
+            viewLabel={`Lihat detail ${transaction.number}`}
             fields={[
-              { label: 'Waktu', value: `${formatDate(transaction.paidAt)}, ${formatTime(transaction.paidAt)}` },
+              { label: 'Waktu', value: `${formatDate(transaction.date)}, ${formatTime(transaction.date)}` },
               { label: 'Kasir', value: transaction.cashier },
               { label: 'Metode', value: <PaymentMethodChip method={transaction.method} /> },
               {
@@ -67,14 +69,14 @@ function TransactionCards({ rows, onView }: TransactionTableProps) {
   )
 }
 
-/** Wide screens: the table; the branch column only from 2xl, since it is not filled yet */
-function TransactionRows({ rows, onView }: TransactionTableProps) {
+/** Wide screens: the table; the branch column only from 2xl, where it has room */
+function TransactionRows({ rows, message, onView }: TransactionTableProps) {
   return (
     <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
-      <div className="flex min-w-[920px] flex-col 2xl:min-w-[1060px]">
+      <div className="flex min-w-[980px] flex-col 2xl:min-w-[1120px]">
         <div className="flex h-[41px] w-full items-center gap-3 border-b border-[#ebedf1] bg-[#fafafb] px-4 text-xs leading-[1.4] font-medium whitespace-nowrap text-[#797c81]">
           <p className="w-[88px] shrink-0">Tanggal</p>
-          <p className="w-[136px] shrink-0">No. Transaksi</p>
+          <p className="w-[208px] shrink-0">No. Transaksi</p>
           <p className="min-w-[160px] flex-1">Item</p>
           <p className="hidden w-[120px] shrink-0 2xl:block">Cabang</p>
           <p className="w-[80px] shrink-0">Kasir</p>
@@ -84,25 +86,25 @@ function TransactionRows({ rows, onView }: TransactionTableProps) {
           <p className="w-10 shrink-0 text-center">Aksi</p>
         </div>
 
-        {rows.length === 0 && <p className="w-full py-14 text-center text-sm text-[#8f99a7]">{EMPTY_MESSAGE}</p>}
+        {message}
 
         {rows.map((transaction, i) => {
-          const isCancelled = transaction.status !== 'paid'
+          const isCancelled = isVoid(transaction)
           return (
             <div
               key={transaction.id}
               className={`flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-[13px] leading-[1.4] ${i % 2 ? 'bg-[#fafafb]' : 'bg-white'}`}
             >
               <div className="flex w-[88px] shrink-0 flex-col">
-                <span className="whitespace-nowrap text-[#20242d]">{formatDate(transaction.paidAt)}</span>
-                <span className="text-xs text-[#8f99a7]">{formatTime(transaction.paidAt)}</span>
+                <span className="whitespace-nowrap text-[#20242d]">{formatDate(transaction.date)}</span>
+                <span className="text-xs text-[#8f99a7]">{formatTime(transaction.date)}</span>
               </div>
               <button
                 type="button"
                 onClick={() => onView(transaction)}
-                className="w-[136px] shrink-0 truncate text-left font-medium whitespace-nowrap text-[#4e5bd6] hover:underline"
+                className="w-[208px] shrink-0 truncate text-left font-medium whitespace-nowrap text-[#4e5bd6] hover:underline"
               >
-                {transaction.id}
+                {transaction.number}
               </button>
               <div className="flex min-w-[160px] flex-1 flex-col">
                 <span className="truncate text-[#20242d]" title={summarizeLines(transaction.lines)}>
@@ -127,7 +129,7 @@ function TransactionRows({ rows, onView }: TransactionTableProps) {
                 <button
                   type="button"
                   onClick={() => onView(transaction)}
-                  aria-label={`Lihat detail ${transaction.id}`}
+                  aria-label={`Lihat detail ${transaction.number}`}
                   className="flex size-8 items-center justify-center rounded-lg border border-[#ebedf1] bg-white text-[#6a7789] hover:bg-[#f7f8fc]"
                 >
                   <Eye size={16} />

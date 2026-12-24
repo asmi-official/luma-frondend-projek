@@ -3,7 +3,7 @@ import { TRANSACTION_STATUS_LABELS, type TransactionStatus } from '../../pages/r
 import StatusPill, { type StatusPillTone } from '../global/StatusPill'
 import { PAYMENT_METHOD_ICONS } from '../kasir/paymentMethodIcons'
 
-const STATUS_TONES: Record<TransactionStatus, StatusPillTone> = { paid: 'green', void: 'red', refunded: 'amber' }
+const STATUS_TONES: Record<TransactionStatus, StatusPillTone> = { paid: 'green', pending: 'purple', cancelled: 'red', refunded: 'amber' }
 
 export function TransactionStatusBadge({ status }: { status: TransactionStatus }) {
   return <StatusPill tone={STATUS_TONES[status]}>{TRANSACTION_STATUS_LABELS[status]}</StatusPill>

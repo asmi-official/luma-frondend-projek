@@ -1,9 +1,10 @@
+import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { useProfile } from '../../api/auth'
 import type { Cabang } from '../../api/cabang'
 import { useInfiniteProducts } from '../../api/product'
 import { useProductCategoryOptions } from '../../api/productCategory'
 import { useActivePromos } from '../../api/promo'
+import { transactionsOptions } from '../../api/transaction'
 import BranchPage from '../../components/global/BranchPage'
 import FilterChips from '../../components/global/FilterChips'
 import { ToolbarSearch } from '../../components/global/ListToolbar'
@@ -17,8 +18,8 @@ import { KasirStatusBar } from '../../components/kasir/KasirStatusBar'
 import { useKasirCart } from '../../components/kasir/useKasirCart'
 import { useKasirCheckout } from '../../components/kasir/useKasirCheckout'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { useTransactionStore } from '../../store/transactionStore'
-import { getProductPromos, getUnitPrice } from './types'
+import { toIsoDate } from '../../utils/period'
+import { getProductPromos } from './types'
 
 const PAGE_SIZE = 24
 
@@ -38,32 +39,17 @@ function KasirContent({ branch }: { branch: Cabang }) {
   const promos = useMemo(() => getProductPromos(activePromos?.data ?? []), [activePromos])
   const cart = useKasirCart(promos)
 
-  // Payments go into the shared sales history (Riwayat Transaksi); today's figures are read back from it
-  const { data: profile } = useProfile()
-  const transactions = useTransactionStore((state) => state.transactions)
-  const addTransaction = useTransactionStore((state) => state.addTransaction)
-  const checkout = useKasirCheckout(cart, (receipt) =>
-    addTransaction({
-      id: receipt.transactionNo,
-      paidAt: receipt.paidAt.toISOString(),
-      branchId: branch.id,
-      branch: branch.company_name,
-      cashier: profile?.data.full_name || 'Kasir',
-      method: receipt.method,
-      lines: receipt.items.map((item) => ({ name: item.product.name, quantity: item.quantity, unitPrice: getUnitPrice(item) })),
-      subtotal: receipt.subtotal,
-      tax: receipt.tax,
-      total: receipt.total,
-      status: 'paid',
+  const checkout = useKasirCheckout(cart, branch.id)
+  const today = toIsoDate(new Date())
+  const { data: todaySales } = useQuery(
+    transactionsOptions({
+      start_date: today,
+      end_date: today,
+      filter: [{ key: 'company_id', operator: 'equal', value: branch.id }],
+      // Only the summary is used
+      limit: 1,
     }),
   )
-  const todaySummary = useMemo(() => {
-    const today = new Date().toDateString()
-    const paidToday = transactions.filter(
-      (item) => item.branchId === branch.id && item.status === 'paid' && new Date(item.paidAt).toDateString() === today,
-    )
-    return { total: paidToday.reduce((sum, item) => sum + item.total, 0), count: paidToday.length }
-  }, [transactions, branch.id])
 
   const categoryOptions = useProductCategoryOptions(branch.id)
   const productsQuery = useInfiniteProducts({
@@ -123,7 +109,7 @@ function KasirContent({ branch }: { branch: Cabang }) {
 
           {/* Below xl the cart bar takes this place */}
           <div className="hidden xl:block">
-            <KasirStatusBar todayTotal={todaySummary.total} todayCount={todaySummary.count} />
+            <KasirStatusBar todayTotal={todaySales?.total_sales ?? 0} todayCount={todaySales?.count_paid ?? 0} />
           </div>
         </div>
 
@@ -134,12 +120,12 @@ function KasirContent({ branch }: { branch: Cabang }) {
 
       <KasirMobileCart cart={cart}>{cartPanel}</KasirMobileCart>
 
-      {checkout.qrisPayment && (
+      {checkout.pendingQris && (
         <KasirQrisModal
-          key={checkout.qrisPayment.order_id}
-          payment={checkout.qrisPayment}
+          key={checkout.pendingQris.transaction.id}
+          {...checkout.pendingQris}
           onBack={checkout.closeQris}
-          onPaid={checkout.finishQris}
+          onPaid={checkout.finishSale}
         />
       )}
       {checkout.receipt && <KasirPaymentSuccessModal receipt={checkout.receipt} onClose={checkout.closeReceipt} />}
