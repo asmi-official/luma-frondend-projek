@@ -1,32 +1,31 @@
-# React + TypeScript + Vite
+# LUMA Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Aplikasi web LUMA (kasir, produk, inventory, pemasaran, karyawan, Chat AI): React 19, TypeScript, Vite, Tailwind, TanStack Query.
 
-Currently, two official plugins are available:
+## Mulai cepat
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev        # VITE_API_BASE_URL = alamat backend berakhiran /api (bawaan: /api)
+npm run build
+npm test
+npm run lint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Struktur folder
+
+```
+src/
+├── api/          # Satu file per sumber data backend: fungsi request + hook TanStack Query
+├── pages/        # Satu folder per halaman: list.tsx, create.tsx, update.tsx, types.ts
+├── components/
+│   ├── global/   # Komponen yang dipakai banyak halaman (tabel, drawer, filter, pagination)
+│   └── <fitur>/  # Komponen dan hook milik satu fitur
+├── hooks/        # Hook umum (cabang aktif, pagination, ukuran layar)
+├── lib/          # Axios, akses menu, query filter
+├── store/        # State global (zustand)
+├── utils/        # Fungsi kecil tanpa React
+└── icon/         # Ikon SVG
+```
+
+Aturan penulisan kode ada di `CLAUDE.md`.
