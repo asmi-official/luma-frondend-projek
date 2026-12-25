@@ -148,7 +148,7 @@ function ContentList({ branchId }: { branchId: string }) {
         )}
 
         {contents.length > 0 && (
-          <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid w-full grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             {contents.map((content) => (
               <ContentCard key={content.id} content={content} onOpen={() => setOpenContentId(content.id)} />
             ))}

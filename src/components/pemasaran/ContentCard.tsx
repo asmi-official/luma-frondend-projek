@@ -44,19 +44,19 @@ export default function ContentCard({ content, onOpen }: { content: MarketingCon
           cover && <img src={cover} alt="" loading="lazy" className="size-full object-cover" />
         )}
         {typeBadge && (
-          <span className="absolute right-3 bottom-3 flex items-center gap-1 rounded-lg bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
+          <span className="absolute right-2 bottom-2 sm:right-3 sm:bottom-3 flex items-center gap-1 rounded-lg bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
             <typeBadge.icon size={12} /> {typeBadge.label(content)}
           </span>
         )}
         <span
-          className="absolute top-3 left-3 rounded-xl border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap"
+          className="absolute top-2 left-2 rounded-xl border px-2 sm:top-3 sm:left-3 sm:px-2.5 py-0.5 text-xs font-medium whitespace-nowrap"
           style={{ backgroundColor: status.bg, borderColor: status.border, color: status.text }}
         >
           {status.label}
         </span>
       </div>
-      <div className="flex w-full flex-col gap-1.5 p-4">
-        <p className="truncate text-sm font-semibold text-[#20242d]">
+      <div className="flex w-full flex-col gap-1.5 p-3 sm:p-4">
+        <p className="line-clamp-2 text-sm font-semibold text-[#20242d] sm:line-clamp-1">
           {contentTitle(content)}
         </p>
         <p className="truncate text-xs text-[#8f99a7]">
@@ -65,9 +65,9 @@ export default function ContentCard({ content, onOpen }: { content: MarketingCon
         <p className="line-clamp-2 min-h-[36px] text-xs leading-[1.5] text-[#6a7789]">{content.caption ?? (content.prompt || emptyText)}</p>
         {content.scheduled_at && (
           <div className="flex flex-col gap-1 border-t border-[#f0f1f4] pt-2">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-[#20242d]">
-              <CalendarClock size={13} className="shrink-0 text-[#4e5bd6]" />
-              <span className="truncate">Tayang {formatPublishAt(content.scheduled_at)} WIB</span>
+            <p className="flex items-start gap-1.5 text-xs font-medium text-[#20242d]">
+              <CalendarClock size={13} className="mt-px shrink-0 text-[#4e5bd6]" />
+              <span className="line-clamp-2">Tayang {formatPublishAt(content.scheduled_at)} WIB</span>
             </p>
             <p className="truncate text-xs text-[#8f99a7]">
               {content.publications.length > 0
