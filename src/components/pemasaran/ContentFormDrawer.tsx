@@ -13,11 +13,11 @@ import FieldLabel from '../global/FieldLabel'
 import { dialogInputSx } from '../global/inputStyles'
 import { MAX_REFERENCES } from './ReferencePickerDialog'
 import { DEFAULT_MEDIA_CHOICE, mediaChoicePayload } from './mediaChoice'
-import { AccountPicker, CategoryField, ChipButton, MediaTypeField, ReferencesField, type CategoryValue } from './PublishFields'
+import MediaTypeField from './MediaTypeField'
+import { AccountPicker, CategoryField, ReferencesField, type CategoryValue } from './PublishFields'
+import { defaultPublishTime, publishTimeIso } from './publishTime'
+import PublishTimeField from './PublishTimeField'
 import MenuLink from '../global/MenuLink'
-
-/** "YYYY-MM-DDTHH:MM" in WIB, the value a datetime-local input shows */
-const wibInputValue = (at: Date) => new Date(at.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 16)
 
 type ContentFormDrawerProps = {
   branchId: string
@@ -49,8 +49,7 @@ export default function ContentFormDrawer({ branchId, open, onClose, onQueued }:
   const [prompt, setPrompt] = useState('')
   const [media, setMedia] = useState(DEFAULT_MEDIA_CHOICE)
   const [references, setReferences] = useState<MarketingAsset[]>([])
-  const [publishLater, setPublishLater] = useState(false)
-  const [publishAt, setPublishAt] = useState(() => wibInputValue(new Date(Date.now() + 60 * 60 * 1000)))
+  const [publishTime, setPublishTime] = useState(defaultPublishTime)
   const [formError, setFormError] = useState<string | null>(null)
 
   const briefId = pickedBriefId || activeBriefs[0]?.id || ''
@@ -62,7 +61,7 @@ export default function ContentFormDrawer({ branchId, open, onClose, onQueued }:
     if (!briefId) return setFormError('Pilih brief dulu.')
     if (accountIds.length === 0) return setFormError('Centang minimal satu akun yang boleh mengunggah konten ini.')
     if (!category) return setFormError('Pilih atau ketik kategori.')
-    if (publishLater && !publishAt) return setFormError('Isi waktu tayang.')
+    if (publishTime.later && !publishTime.at) return setFormError('Isi waktu tayang.')
 
     generate.mutate(
       {
@@ -71,8 +70,7 @@ export default function ContentFormDrawer({ branchId, open, onClose, onQueued }:
         ...('id' in category ? { category_id: category.id } : { category_name: category.inputValue }),
         prompt: prompt.trim(),
         reference_asset_ids: references.map((asset) => asset.id),
-        // the input is WIB wall time
-        publish_at: publishLater ? new Date(`${publishAt}:00+07:00`).toISOString() : null,
+        publish_at: publishTimeIso(publishTime),
         ...mediaChoicePayload(media),
       },
       {
@@ -141,7 +139,7 @@ export default function ContentFormDrawer({ branchId, open, onClose, onQueued }:
             {socialAccounts.isLoading ? (
               <p className="text-xs text-[#8f99a7]">Memuat akun...</p>
             ) : (
-              <AccountPicker accounts={accountList} value={accountIds} onChange={setAccountIds} />
+              <AccountPicker accounts={accountList} value={accountIds} onChange={setAccountIds} mediaType={media.mediaType} />
             )}
           </div>
 
@@ -150,28 +148,7 @@ export default function ContentFormDrawer({ branchId, open, onClose, onQueued }:
             <MediaTypeField value={media} onChange={setMedia} />
           </div>
 
-          <div className="flex w-full flex-col gap-2">
-            <FieldLabel required hint="Jam dalam WIB.">
-              Waktu Tayang
-            </FieldLabel>
-            <div className="flex w-full flex-wrap gap-2">
-              <ChipButton selected={!publishLater} onClick={() => setPublishLater(false)}>
-                Segera setelah jadi
-              </ChipButton>
-              <ChipButton selected={publishLater} onClick={() => setPublishLater(true)}>
-                Pilih waktu
-              </ChipButton>
-            </div>
-            {publishLater && (
-              <TextField
-                type="datetime-local"
-                value={publishAt}
-                onChange={(event) => setPublishAt(event.target.value)}
-                sx={{ ...dialogInputSx, maxWidth: '260px' }}
-                aria-label="Waktu tayang"
-              />
-            )}
-          </div>
+          <PublishTimeField value={publishTime} onChange={setPublishTime} nowLabel="Segera setelah jadi" />
 
           <div className="flex w-full flex-col gap-2">
             <FieldLabel

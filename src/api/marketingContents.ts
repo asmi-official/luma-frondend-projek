@@ -109,6 +109,8 @@ export type GenerateContentPayload = {
   reference_asset_ids: string[]
   publish_at: string | null
   media_type: ContentMediaType
+  /** carousel only */
+  slide_count: number | null
   /** video only: 8 to 60 */
   duration_sec: number | null
   story_template: StoryTemplate | null
@@ -134,11 +136,47 @@ export function useGenerateContent() {
   })
 }
 
+/** feed = a post (several images become a carousel); story = one Story per image */
+export type UploadPlacement = 'feed' | 'story'
+
+export type UploadContentPayload = {
+  company_id: string
+  placement: UploadPlacement
+  /** In posting order */
+  images: File[]
+  account_ids: string[]
+  caption: string
+  /** null = posted right away */
+  publish_at: string | null
+}
+
+export async function uploadContent({ images, account_ids, publish_at, ...fields }: UploadContentPayload) {
+  const formData = new FormData()
+  for (const [key, value] of Object.entries(fields)) formData.append(key, value)
+  for (const id of account_ids) formData.append('account_ids[]', id)
+  if (publish_at) formData.append('publish_at', publish_at)
+  for (const image of images) formData.append('images', image)
+  // up to 100 MB from a phone connection
+  const { data } = await api.post<ApiResponse<MarketingContent[]>>('/marketing-contents/upload', formData, { timeout: 300000 })
+  return data
+}
+
+export function useUploadContent() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: uploadContent,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: MARKETING_CONTENT_QUERY_KEY })
+      queryClient.invalidateQueries({ queryKey: ['marketing-publications'] })
+    },
+  })
+}
+
 type ContentAction =
   | { action: 'caption'; id: string; caption: string }
   | { action: 'approve' | 'reject' | 'delete'; id: string }
   | { action: 'regenerate'; id: string; prompt?: string }
-  /** video: make only the failed / missing scenes, then join again */
+  /** video and carousel: make only the failed / missing scenes or slides */
   | { action: 'resume'; id: string }
   /** video: new on-screen text or backsound level only re-joins; a new dialog remakes that scene's clip */
   | { action: 'scene-update'; id: string; sceneId: string; on_screen_text?: string; dialog?: string; music_level?: SceneMusicLevel }

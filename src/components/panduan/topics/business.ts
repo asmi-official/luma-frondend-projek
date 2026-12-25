@@ -81,7 +81,7 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
   {
     id: 'pemasaran',
     title: 'Pemasaran',
-    summary: 'Konten promosi buatan AI dan jadwal tayang',
+    summary: 'Konten promosi, slide, Story, dan jadwal tayang',
     menu: 'Konten',
     alsoFor: ['Brief & Aset', 'Pustaka Aset', 'Kategori Konten', 'Jadwal Tayang', 'Akun Sosial Media'],
     sections: [
@@ -94,6 +94,16 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
           'Buka **Konten**, klik **Buat Konten**, lalu tunggu gambar dan caption-nya jadi.',
           'Tinjau hasilnya, lalu setujui supaya bisa tayang.',
         ],
+      },
+      {
+        title: 'Slide dan Story untuk Instagram dan Facebook',
+        steps: [
+          'Punya gambar yang sudah jadi: buka **Konten**, klik **Unggah**, lalu pilih **Postingan** atau **Story**.',
+          'Pilih gambarnya, maksimal 10. Dua gambar atau lebih di Postingan menjadi slide; di Story, setiap gambar menjadi satu Story.',
+          'Centang akun tujuan, isi caption, lalu pilih tayang sekarang atau waktu lain.',
+          'Mau dibuatkan AI: klik **Buat Konten**, lalu pilih **Slide** atau **Story** di Jenis Konten. Bisa juga di **Jadwal Tayang**.',
+        ],
+        note: 'Slide dan Story belum bisa diposting otomatis ke TikTok. Story tidak memakai caption.',
       },
       { title: 'Tayang rutin', points: ['Pakai **Jadwal Tayang** supaya konten dibuat dan diposting otomatis pada hari dan jam pilihanmu.'] },
     ],
