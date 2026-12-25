@@ -29,12 +29,11 @@ export function useMarketingSchedules(companyId: string) {
   return useQuery({ queryKey: [...MARKETING_SCHEDULE_QUERY_KEY, companyId], queryFn: () => getMarketingSchedules(companyId) })
 }
 
-/** The whole schedule is sent on update too. Pick a category (category_id) or type a new one (category_name) */
+/** The whole schedule is sent on update too. Categories are picked (category_id) or typed (category_name), and take turns each publishing day */
 export type MarketingSchedulePayload = {
   name: string
   brief_id: string
-  category_id?: string
-  category_name?: string
+  categories: { category_id?: string; category_name?: string }[]
   theme: string
   media_type: ContentMediaType
   /** carousel only */
@@ -44,6 +43,10 @@ export type MarketingSchedulePayload = {
   story_template: StoryTemplate | null
   with_text_overlay: boolean
   with_music: boolean
+  prepare_weekly: boolean
+  with_story: boolean
+  /** carousel only */
+  facebook_single_image: boolean
   repeat_type: ScheduleRepeatType
   days_of_week: number[]
   publish_times: string[]

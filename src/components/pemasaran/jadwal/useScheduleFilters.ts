@@ -78,7 +78,7 @@ export function useScheduleListFilters(schedules: MarketingSchedule[]) {
 
   const searched = schedules.filter(
     (schedule) =>
-      (category === ALL_CATEGORIES || schedule.category_id === category) &&
+      (category === ALL_CATEGORIES || schedule.categories.some((item) => item.id === category)) &&
       (!search.trim() || schedule.name.toLowerCase().includes(search.trim().toLowerCase())),
   )
   const counts: Record<ScheduleFilter, number> = {

@@ -54,12 +54,16 @@ export const PUBLISH_MODES: Record<PublishMode, string> = {
   manual: 'Unggah Manual',
 }
 
-/** Sent to the image AI as-is: the real logo and product it must not redraw. Style references live in Pustaka Aset */
-export type BriefAssetKind = 'logo' | 'foto_produk'
+/**
+ * Sent to the image AI: the real logo and product it must not redraw, and the brand's own posts whose style every
+ * new image follows. Style references from elsewhere live in Pustaka Aset
+ */
+export type BriefAssetKind = 'logo' | 'foto_produk' | 'contoh_gaya'
 
 export const BRIEF_ASSET_KINDS: Record<BriefAssetKind, string> = {
   logo: 'Logo',
   foto_produk: 'Foto Produk',
+  contoh_gaya: 'Contoh Gaya',
 }
 
 /** An image of a brief: uploaded here, or the photo of a Luma product (product_id) */
@@ -330,8 +334,8 @@ export type MarketingSchedule = {
   name: string
   brief_id: string
   brief: { id: string; brand_name: string; brand_colors: string[]; is_active: boolean } | null
-  category_id: string
-  category: ContentParam
+  /** they take turns, one per publishing day; usually just one */
+  categories: NonNullable<ContentParam>[]
   /** what the contents are about; empty = the AI picks a new idea every time */
   theme: string | null
   media_type: ContentMediaType
@@ -340,6 +344,12 @@ export type MarketingSchedule = {
   story_template: StoryTemplate | null
   with_text_overlay: boolean
   with_music: boolean
+  /** the contents of Monday to Sunday are made the Saturday before */
+  prepare_weekly: boolean
+  /** a Story on the same topic 30 minutes after each post, on Instagram and Facebook */
+  with_story: boolean
+  /** carousel: Facebook gets a single image */
+  facebook_single_image: boolean
   repeat_type: ScheduleRepeatType
   days_of_week: number[]
   /** "HH:MM" WIB */
