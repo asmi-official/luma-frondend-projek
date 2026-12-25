@@ -83,7 +83,7 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
     title: 'Pemasaran',
     summary: 'Konten promosi, slide, Story, dan jadwal tayang',
     menu: 'Konten',
-    alsoFor: ['Brief & Aset', 'Pustaka Aset', 'Kategori Konten', 'Jadwal Tayang', 'Akun Sosial Media'],
+    alsoFor: ['Brief & Aset', 'Pustaka Aset', 'Kategori Konten', 'Jadwal Tayang', 'Audiens', 'Akun Sosial Media'],
     sections: [
       {
         title: 'Urutan yang disarankan',
@@ -104,6 +104,14 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
           'Mau dibuatkan AI: klik **Buat Konten**, lalu pilih **Slide** atau **Story** di Jenis Konten. Bisa juga di **Jadwal Tayang**.',
         ],
         note: 'Slide dan Story belum bisa diposting otomatis ke TikTok. Story tidak memakai caption.',
+      },
+      {
+        title: 'Mengenal audiens',
+        points: [
+          'Buka **Audiens** untuk melihat umur, gender, dan daerah pengikut, plus hasil tiap konten.',
+          'Instagram dan Facebook baru membuka data ini setelah akunnya punya 100 pengikut.',
+        ],
+        note: 'Facebook tidak lagi memberi umur dan gender, jadi yang tampil hanya daerahnya.',
       },
       { title: 'Tayang rutin', points: ['Pakai **Jadwal Tayang** supaya konten dibuat dan diposting otomatis pada hari dan jam pilihanmu.'] },
     ],
