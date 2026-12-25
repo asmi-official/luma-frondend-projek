@@ -255,6 +255,8 @@ export type MarketingContent = {
   /** video: its scenes in order (empty for images) */
   scenes?: MarketingContentScene[]
   /** the editing style the AI read from the references (without colors) */
+  /** lessons from earlier posts that the AI applied; null when there is too little data */
+  evaluation: string | null
   style_notes: string | null
   image_prompt: string | null
   image_model: string | null
