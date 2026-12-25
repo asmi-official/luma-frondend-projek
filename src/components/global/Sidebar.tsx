@@ -1,4 +1,4 @@
-import { Blocks, BookOpen, FolderOpen, Megaphone, MessageSquareText } from 'lucide-react'
+import { Blocks, BookOpen, ChartPie, FolderOpen, Megaphone, MessageSquareText } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useFlexParams, type FlexParam } from '../../api/flexParams'
@@ -37,6 +37,7 @@ const BlocksIcon: IconComponent = (props) => <Blocks strokeWidth={LUCIDE_STROKE}
 const BookOpenIcon: IconComponent = (props) => <BookOpen strokeWidth={LUCIDE_STROKE} {...props} />
 const FolderOpenIcon: IconComponent = (props) => <FolderOpen strokeWidth={LUCIDE_STROKE} {...props} />
 const MegaphoneIcon: IconComponent = (props) => <Megaphone strokeWidth={LUCIDE_STROKE} {...props} />
+const ChartPieIcon: IconComponent = (props) => <ChartPie strokeWidth={LUCIDE_STROKE} {...props} />
 const MessageSquareTextIcon: IconComponent = (props) => <MessageSquareText strokeWidth={LUCIDE_STROKE} {...props} />
 
 const iconByLabel: Record<string, IconComponent> = {
@@ -57,6 +58,7 @@ const iconByLabel: Record<string, IconComponent> = {
   Konten: ImagesIcon,
   'Kategori Konten': TagsIcon,
   'Jadwal Tayang': CalendarClockIcon,
+  Audiens: ChartPieIcon,
   'Akun Sosial Media': Share2Icon,
   Karyawan: BriefcaseBusinessIcon,
   Cabang: Building2Icon,
@@ -194,6 +196,7 @@ const MENU_POSITION = [
   'Konten',
   'Kategori Konten',
   'Jadwal Tayang',
+  'Audiens',
   'Evaluasi',
   'Iklan',
   'Akun Sosial Media',

@@ -16,6 +16,7 @@ export const routeByLabel: Record<string, string> = {
   Konten: '/pemasaran/konten',
   'Kategori Konten': '/pemasaran/kategori-konten',
   'Jadwal Tayang': '/pemasaran/jadwal',
+  Audiens: '/pemasaran/audiens',
   'Akun Sosial Media': '/pemasaran/akun-sosial-media',
   Karyawan: '/karyawan',
   Cabang: '/cabang',

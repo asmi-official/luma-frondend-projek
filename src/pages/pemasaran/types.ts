@@ -393,3 +393,48 @@ export type MarketingPublication = {
   attempts: number
   published_at: string | null
 }
+
+// ---------- audiens ----------
+
+export type AudienceDimension = 'age' | 'gender' | 'city' | 'country'
+
+/** One group of people, largest first; percent is of everyone the platform knows this about */
+export type AudienceShare = { label: string; value: number; percent: number }
+
+export type AudienceDemographics = Partial<Record<AudienceDimension, AudienceShare[]>>
+
+/**
+ * too_small = the platform only tells who the audience is from 100 followers, need_permission = connect again,
+ * empty = no data from the platform yet, pending = not read yet
+ */
+export type AudienceStatus = 'ready' | 'too_small' | 'need_permission' | 'empty' | 'pending' | 'disconnected' | 'unsupported'
+
+/** The audience of one social media account. Reach, views and interactions are of the last 28 days */
+export type AudienceAccount = Pick<SocialAccount, 'id' | 'account_name' | 'username' | 'avatar_url' | 'platform'> & {
+  status: AudienceStatus
+  can_refresh: boolean
+  followers: number | null
+  followers_change: number | null
+  /** date the change is counted from */
+  followers_since: string | null
+  reach: number | null
+  views: number | null
+  interactions: number | null
+  /** engaged = people who liked, commented, shared or saved (Instagram only) */
+  demographics: { followers: AudienceDemographics; engaged: AudienceDemographics }
+  updated_at: string | null
+}
+
+export type PostInsights = Partial<Record<'reach' | 'views' | 'likes' | 'comments' | 'shares' | 'saves' | 'interactions', number>>
+
+/** A published post with its results; insights is null until the platform has numbers */
+export type AudiencePost = {
+  id: string
+  social_account_id: string
+  published_at: string | null
+  permalink: string | null
+  insights: PostInsights | null
+  insights_at: string | null
+  account: Pick<SocialAccount, 'id' | 'account_name' | 'platform'> | null
+  content: Pick<MarketingContent, 'id' | 'media_type' | 'caption' | 'result_url' | 'thumbnail_url' | 'category'> | null
+}
