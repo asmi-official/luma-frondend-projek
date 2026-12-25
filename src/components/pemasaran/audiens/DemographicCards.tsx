@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
 import type { AudienceAccount, AudienceDimension, AudienceShare } from '../../../pages/pemasaran/types'
-import { DIMENSIONS, formatCount, isFacebook, shareLabel, visibleShares } from './audienceText'
+import { DIMENSIONS, formatCount, shareLabel, visibleShares } from './audienceText'
 
 type Group = keyof AudienceAccount['demographics']
 
@@ -39,13 +39,13 @@ function DemographicCard({ dimension, title, icon, shares }: { dimension: Audien
   )
 }
 
-/** Age, gender, city and country of an account's audience, whichever the platform gives */
-export default function DemographicCards({ account }: { account: AudienceAccount }) {
-  const groups = GROUPS.filter(({ key }) => Object.keys(account.demographics[key]).length > 0)
+/** Age, gender, city and country of the audience, whichever the platform gives */
+export default function DemographicCards({ demographics: all, note }: { demographics: AudienceAccount['demographics']; note?: string }) {
+  const groups = GROUPS.filter(({ key }) => Object.keys(all[key]).length > 0)
   const [picked, setPicked] = useState<Group>('followers')
   const group = groups.find(({ key }) => key === picked) ?? groups[0]
   if (!group) return null
-  const demographics = account.demographics[group.key]
+  const demographics = all[group.key]
 
   return (
     <div className="flex w-full flex-col gap-3">
@@ -75,9 +75,7 @@ export default function DemographicCards({ account }: { account: AudienceAccount
           return shares && <DemographicCard key={key} dimension={key} title={title} icon={icon} shares={shares} />
         })}
       </div>
-      {isFacebook(account) && (
-        <p className="text-xs leading-[1.6] text-[#8f99a7]">Facebook tidak lagi memberi umur dan gender pengikut Halaman, jadi yang tampil hanya daerahnya.</p>
-      )}
+      {note && <p className="text-xs leading-[1.6] text-[#8f99a7]">{note}</p>}
     </div>
   )
 }

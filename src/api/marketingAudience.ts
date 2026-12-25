@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
-import type { AudienceAccount, AudiencePost } from '../pages/pemasaran/types'
+import type { AudienceAccount, AudiencePost, ContentMediaType } from '../pages/pemasaran/types'
 
 const MARKETING_AUDIENCE_QUERY_KEY = ['marketing-audience']
 
@@ -22,7 +22,21 @@ export function useAudienceAccounts(companyId: string) {
   return useQuery({ queryKey: [...MARKETING_AUDIENCE_QUERY_KEY, 'accounts', companyId], queryFn: () => getAudienceAccounts(companyId) })
 }
 
-export type AudiencePostQuery = { company_id: string; social_account_id: string; page: number; limit: number }
+/** Contents uploaded by the business itself have no category */
+export const NO_CATEGORY = 'none'
+
+export type AudiencePostQuery = {
+  company_id: string
+  /** left out = every account of the branch */
+  social_account_id?: string
+  /** Looked up in the caption */
+  search?: string
+  /** a category id, or NO_CATEGORY */
+  category_id?: string
+  media_type?: ContentMediaType
+  page: number
+  limit: number
+}
 
 export async function getAudiencePosts(query: AudiencePostQuery) {
   const { data } = await api.get<AudiencePostListResponse>('/marketing-audience/posts', { params: query })
@@ -39,10 +53,17 @@ export async function refreshAudience(accountId: string) {
   return data.data
 }
 
+/** Fails only when no account could be refreshed, e.g. one that was refreshed a minute ago does not stop the others */
+async function refreshAudiences(accountIds: string[]) {
+  const results = await Promise.allSettled(accountIds.map(refreshAudience))
+  const failed = results.find((result) => result.status === 'rejected')
+  if (failed && results.every((result) => result.status === 'rejected')) throw failed.reason
+}
+
 export function useRefreshAudience() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: refreshAudience,
+    mutationFn: refreshAudiences,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: MARKETING_AUDIENCE_QUERY_KEY }),
   })
 }

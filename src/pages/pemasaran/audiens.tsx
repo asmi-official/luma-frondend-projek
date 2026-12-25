@@ -1,5 +1,5 @@
 import { RefreshCw } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAudienceAccounts, useRefreshAudience } from '../../api/marketingAudience'
 import BranchPage from '../../components/global/BranchPage'
@@ -8,6 +8,8 @@ import { SuccessToast } from '../../components/global/SuccessToast'
 import AudienceNotice from '../../components/pemasaran/audiens/AudienceNotice'
 import AudiencePosts from '../../components/pemasaran/audiens/AudiencePosts'
 import AudienceSummary from '../../components/pemasaran/audiens/AudienceSummary'
+import { followersNote, isFacebook } from '../../components/pemasaran/audiens/audienceText'
+import { combineAccounts } from '../../components/pemasaran/audiens/combineAccounts'
 import DemographicCards from '../../components/pemasaran/audiens/DemographicCards'
 import MarketingEmptyCard from '../../components/pemasaran/MarketingEmptyCard'
 import PlatformMark from '../../components/pemasaran/PlatformMark'
@@ -22,26 +24,106 @@ export default function AudiencePage() {
   return <BranchPage pageTitle="Audiens">{(branch) => <AudienceContent branchId={branch.id} />}</BranchPage>
 }
 
-function AccountTabs({ accounts, activeId, onPick }: { accounts: AudienceAccount[]; activeId: string; onPick: (id: string) => void }) {
+type Section = 'dashboard' | 'log'
+
+const SECTIONS: { key: Section; label: string }[] = [
+  { key: 'dashboard', label: 'Dashboard' },
+  { key: 'log', label: 'Log Konten' },
+]
+
+function SectionTabs({ active, onPick }: { active: Section; onPick: (section: Section) => void }) {
   return (
-    <div role="tablist" className="flex w-full gap-2 overflow-x-auto [scrollbar-width:none]">
-      {accounts.map((account) => (
+    <div role="tablist" className="flex w-full border-b border-[#ebedf1]">
+      {SECTIONS.map(({ key, label }) => (
         <button
-          key={account.id}
+          key={key}
           type="button"
           role="tab"
-          aria-selected={account.id === activeId}
-          onClick={() => onPick(account.id)}
-          className={`flex max-w-[240px] shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-left ${
-            account.id === activeId ? 'border-[#4e5bd6] bg-[#f6f7fe]' : 'border-[#e9e9ea] bg-white hover:border-[#c7c9ce]'
+          aria-selected={active === key}
+          onClick={() => onPick(key)}
+          className={`-mb-px h-11 flex-1 border-b-2 px-5 text-sm sm:flex-none ${
+            active === key ? 'border-[#4e5bd6] font-semibold text-[#4e5bd6]' : 'border-transparent text-[#6a7789] hover:text-[#20242d]'
           }`}
         >
-          <PlatformMark platform={account.platform} size={28} />
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate text-sm font-medium text-[#20242d]">{account.account_name}</span>
-            <span className="truncate text-xs text-[#8f99a7]">{account.platform?.value_param}</span>
-          </span>
+          {label}
         </button>
+      ))}
+    </div>
+  )
+}
+
+/** The numbers of the picked accounts (added up when there are more), and who their audience is */
+function AudienceDashboard({ accounts }: { accounts: AudienceAccount[] }) {
+  const isCombined = accounts.length > 1
+  const totals = combineAccounts(accounts)
+  const notices = accounts.filter((account) => account.status !== 'ready')
+  const note = accounts.some(isFacebook) ? 'Facebook tidak lagi memberi umur dan gender pengikut Halaman, hanya daerahnya.' : undefined
+  return (
+    <>
+      {totals.updated_at && (
+        <div className="flex w-full flex-col gap-2">
+          <AudienceSummary totals={totals} note={isCombined ? `Gabungan ${accounts.length} akun` : followersNote(accounts[0])} />
+          <p className="text-xs text-[#8f99a7]">
+            Data per {formatUpdatedAt(totals.updated_at)}
+            {isCombined && '. Orang yang sama di dua akun terhitung dua kali.'}
+          </p>
+        </div>
+      )}
+      {notices.length > 0 && (
+        <div className={`grid w-full grid-cols-1 gap-3 ${notices.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+          {notices.map((account) => (
+            <AudienceNotice key={account.id} account={account} showName={isCombined} />
+          ))}
+        </div>
+      )}
+      <DemographicCards demographics={totals.demographics} note={note} />
+    </>
+  )
+}
+
+function AccountTab({ isActive, onClick, icon, title, subtitle }: { isActive: boolean; onClick: () => void; icon: ReactNode; title: string; subtitle?: string }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isActive}
+      onClick={onClick}
+      className={`flex max-w-[240px] shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-left ${
+        isActive ? 'border-[#4e5bd6] bg-[#f6f7fe]' : 'border-[#e9e9ea] bg-white hover:border-[#c7c9ce]'
+      }`}
+    >
+      {icon}
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-sm font-medium text-[#20242d]">{title}</span>
+        <span className="truncate text-xs text-[#8f99a7]">{subtitle}</span>
+      </span>
+    </button>
+  )
+}
+
+/** Filter for both tabs; null = every account */
+function AccountFilter({ accounts, value, onChange }: { accounts: AudienceAccount[]; value: string | null; onChange: (id: string | null) => void }) {
+  return (
+    <div role="group" aria-label="Akun" className="flex w-full gap-2 overflow-x-auto [scrollbar-width:none]">
+      <AccountTab
+        isActive={value === null}
+        onClick={() => onChange(null)}
+        icon={
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#edeffb]">
+            <DynamicLucideIcon name="layers" size={15} className="text-[#4e5bd6]" />
+          </span>
+        }
+        title="Semua Akun"
+        subtitle={`${accounts.length} akun`}
+      />
+      {accounts.map((account) => (
+        <AccountTab
+          key={account.id}
+          isActive={value === account.id}
+          onClick={() => onChange(account.id)}
+          icon={<PlatformMark platform={account.platform} size={28} />}
+          title={account.account_name}
+          subtitle={account.platform?.value_param}
+        />
       ))}
     </div>
   )
@@ -51,12 +133,16 @@ function AudienceContent({ branchId }: { branchId: string }) {
   const navigate = useNavigate()
   const { data: accounts = [], isLoading, isError, error } = useAudienceAccounts(branchId)
   const refresh = useRefreshAudience()
+  const [section, setSection] = useState<Section>('dashboard')
   const [accountId, setAccountId] = useState<string | null>(null)
   const [toast, setToast] = useState<{ message: string; description: string } | null>(null)
   const closeToast = useCallback(() => setToast(null), [])
-  const account = accounts.find((item) => item.id === accountId) ?? accounts[0]
+  // a business with one account has nothing to choose between
+  const picked = accounts.find((account) => account.id === accountId) ?? null
+  const shown = picked ? [picked] : accounts
+  const refreshable = shown.filter((account) => account.can_refresh)
 
-  const pickAccount = (id: string) => {
+  const pickAccount = (id: string | null) => {
     refresh.reset()
     setAccountId(id)
   }
@@ -67,14 +153,15 @@ function AudienceContent({ branchId }: { branchId: string }) {
       {toast && <SuccessToast message={toast.message} description={toast.description} onClose={closeToast} />}
 
       <PageHeader title="Audiens" description="Umur, gender, dan daerah orang yang mengikuti dan melihat kontenmu.">
-        {account?.can_refresh && (
+        {refreshable.length > 0 && (
           <button
             type="button"
             disabled={refresh.isPending}
             onClick={() =>
-              refresh.mutate(account.id, {
-                onSuccess: () => setToast({ message: 'Data audiens diperbarui', description: account.account_name }),
-              })
+              refresh.mutate(
+                refreshable.map((account) => account.id),
+                { onSuccess: () => setToast({ message: 'Data audiens diperbarui', description: picked?.account_name ?? 'Semua akun' }) },
+              )
             }
             aria-label="Perbarui"
             title="Ambil data terbaru sekarang"
@@ -95,7 +182,7 @@ function AudienceContent({ branchId }: { branchId: string }) {
 
       {isLoading && <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Memuat audiens...</p>}
 
-      {!isLoading && !isError && !account && (
+      {!isLoading && !isError && accounts.length === 0 && (
         <div className="flex w-full flex-col items-center gap-3">
           <MarketingEmptyCard
             icon="users-round"
@@ -108,18 +195,15 @@ function AudienceContent({ branchId }: { branchId: string }) {
         </div>
       )}
 
-      {account && (
+      {accounts.length > 0 && (
         <>
-          <AccountTabs accounts={accounts} activeId={account.id} onPick={pickAccount} />
-          {account.updated_at && (
-            <div className="flex w-full flex-col gap-2">
-              <AudienceSummary account={account} />
-              <p className="text-xs text-[#8f99a7]">Data per {formatUpdatedAt(account.updated_at)}</p>
-            </div>
+          <SectionTabs active={section} onPick={setSection} />
+          {accounts.length > 1 && <AccountFilter accounts={accounts} value={picked?.id ?? null} onChange={pickAccount} />}
+          {section === 'dashboard' ? (
+            <AudienceDashboard accounts={shown} />
+          ) : (
+            <AudiencePosts key={picked?.id ?? 'all'} branchId={branchId} accountId={picked?.id ?? null} showAccount={shown.length > 1} />
           )}
-          <AudienceNotice account={account} />
-          <DemographicCards key={`demografi-${account.id}`} account={account} />
-          <AudiencePosts key={account.id} branchId={branchId} accountId={account.id} />
         </>
       )}
     </div>

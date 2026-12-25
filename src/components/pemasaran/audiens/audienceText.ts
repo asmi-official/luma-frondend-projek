@@ -41,3 +41,11 @@ export const POST_METRICS: { key: keyof PostInsights; label: string }[] = [
   { key: 'comments', label: 'Komentar' },
   { key: 'shares', label: 'Dibagikan' },
 ]
+
+const formatDate = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+
+/** How the followers of one account changed */
+export function followersNote({ followers_change: change, followers_since: since }: AudienceAccount) {
+  if (change === null || since === null) return 'Saat ini'
+  return `${change > 0 ? '+' : ''}${formatCount(change)} sejak ${formatDate(since)}`
+}

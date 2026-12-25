@@ -1,34 +1,46 @@
 import { ExternalLink, ImageOff } from 'lucide-react'
 import { useState } from 'react'
-import { audiencePostsOptions } from '../../../api/marketingAudience'
+import { audiencePostsOptions, NO_CATEGORY } from '../../../api/marketingAudience'
+import { useContentCategories } from '../../../api/marketingContents'
+import FilterDropdown from '../../global/FilterDropdown'
+import ListToolbar, { ToolbarSearch } from '../../global/ListToolbar'
 import Pagination from '../../global/Pagination'
 import ResponsiveList from '../../global/ResponsiveList'
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { usePagedQuery } from '../../../hooks/usePagedQuery'
 import { usePageSize } from '../../../hooks/usePageSize'
 import { getApiErrorMessage } from '../../../lib/apiError'
 import type { AudiencePost, ContentMediaType } from '../../../pages/pemasaran/types'
 import { contentCover } from '../contentLabels'
+import PlatformMark from '../PlatformMark'
 import { formatCount, POST_METRICS } from './audienceText'
 
 const TYPE_LABELS: Record<ContentMediaType, string> = { image: 'Gambar', carousel: 'Slide', story: 'Story', video: 'Video' }
 
+const TYPE_OPTIONS = (Object.keys(TYPE_LABELS) as ContentMediaType[]).map((value) => ({ value, label: TYPE_LABELS[value] }))
+
 const formatPublishedAt = (iso: string) =>
   `${new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })} WIB`
 
-function PostSummary({ post }: { post: AudiencePost }) {
+type PostProps = { post: AudiencePost; /** the list holds more than one account */ showAccount: boolean }
+
+function PostSummary({ post, showAccount }: PostProps) {
   const cover = post.content && contentCover(post.content)
   const type = post.content ? TYPE_LABELS[post.content.media_type] : 'Konten dihapus'
+  const details = [showAccount && post.account?.account_name, post.content?.category?.value_param, type, post.published_at && formatPublishedAt(post.published_at)].filter(Boolean).join(' · ')
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3">
-      <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#f2f3f5] text-[#8f99a7]">
-        {cover ? <img src={cover} alt="" loading="lazy" className="size-full object-cover" /> : <ImageOff size={18} />}
+      <span className="relative flex size-12 shrink-0 items-center justify-center rounded-lg bg-[#f2f3f5] text-[#8f99a7]">
+        {cover ? <img src={cover} alt="" loading="lazy" className="size-full rounded-lg object-cover" /> : <ImageOff size={18} />}
+        {showAccount && (
+          <span className="absolute -right-1.5 -bottom-1.5 rounded-lg ring-2 ring-white" title={post.account?.platform?.value_param}>
+            <PlatformMark platform={post.account?.platform} size={20} />
+          </span>
+        )}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="truncate text-sm font-medium text-[#20242d]">{post.content?.caption || type}</p>
-        <p className="truncate text-xs text-[#8f99a7]">
-          {type}
-          {post.published_at && ` · ${formatPublishedAt(post.published_at)}`}
-        </p>
+        <p className="line-clamp-2 text-xs text-[#8f99a7]">{details}</p>
       </div>
       {post.permalink && (
         <a
@@ -46,10 +58,10 @@ function PostSummary({ post }: { post: AudiencePost }) {
   )
 }
 
-function PostCard({ post }: { post: AudiencePost }) {
+function PostCard({ post, showAccount }: PostProps) {
   return (
     <div className="flex w-full flex-col gap-3 rounded-2xl border border-[#ebedf1] bg-white p-3">
-      <PostSummary post={post} />
+      <PostSummary post={post} showAccount={showAccount} />
       <dl className="grid w-full grid-cols-5 gap-1 border-t border-[#f0f1f4] pt-3">
         {POST_METRICS.map(({ key, label }) => (
           <div key={key} className="flex min-w-0 flex-col items-center gap-0.5">
@@ -62,34 +74,67 @@ function PostCard({ post }: { post: AudiencePost }) {
   )
 }
 
-/** Results of every post Luma published to one account */
-export default function AudiencePosts({ branchId, accountId }: { branchId: string; accountId: string }) {
+/** Log of every post Luma published, with its results; accountId null = of every account */
+export default function AudiencePosts({ branchId, accountId, showAccount }: { branchId: string; accountId: string | null; showAccount: boolean }) {
   const pageSize = usePageSize()
   const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [mediaType, setMediaType] = useState<ContentMediaType | null>(null)
+  const debouncedSearch = useDebouncedValue(search.trim())
+  const categories = useContentCategories(branchId).data?.data ?? []
+  const categoryOptions = [
+    ...categories.map((category) => ({ value: category.id, label: category.value_param })),
+    { value: NO_CATEGORY, label: 'Tanpa kategori' },
+  ]
+  const isFiltered = debouncedSearch !== '' || categoryId !== null || mediaType !== null
+  // a filter always starts at the first page
+  const pick = <T,>(set: (value: T) => void) => (value: T) => {
+    set(value)
+    setPage(1)
+  }
   const { data, isLoading, isError, error, more } = usePagedQuery(
-    (page) => audiencePostsOptions({ company_id: branchId, social_account_id: accountId, page, limit: pageSize }),
+    (page) =>
+      audiencePostsOptions({
+        company_id: branchId,
+        social_account_id: accountId ?? undefined,
+        search: debouncedSearch || undefined,
+        category_id: categoryId ?? undefined,
+        media_type: mediaType ?? undefined,
+        page,
+        limit: pageSize,
+      }),
     page,
   )
   const posts = data?.data ?? []
   const total = data?.meta.total ?? 0
   const text = isLoading
-    ? 'Memuat hasil konten...'
+    ? 'Memuat log konten...'
     : isError
       ? getApiErrorMessage(error)
       : posts.length === 0
-        ? 'Belum ada konten yang tayang lewat Luma di akun ini.'
+        ? isFiltered
+          ? 'Tidak ada konten yang cocok. Ubah kata kunci atau filternya.'
+          : 'Belum ada konten yang tayang lewat Luma.'
         : null
 
   return (
     <section className="flex w-full flex-col gap-3">
-      <div className="flex flex-col gap-0.5">
-        <h2 className="text-sm font-semibold text-[#20242d]">Hasil Konten</h2>
-        <p className="text-xs text-[#8f99a7]">Angka diperbarui sampai 30 hari setelah tayang.</p>
-      </div>
+      <ListToolbar search={<ToolbarSearch value={search} onChange={pick(setSearch)} placeholder="Cari caption..." />}>
+        <FilterDropdown
+          allLabel="Semua Kategori"
+          icon="tag"
+          options={categoryOptions}
+          value={categoryId}
+          onChange={pick(setCategoryId)}
+          searchPlaceholder="Cari kategori..."
+        />
+        <FilterDropdown allLabel="Semua Jenis" icon="images" options={TYPE_OPTIONS} value={mediaType} onChange={pick(setMediaType)} />
+      </ListToolbar>
       <ResponsiveList
         message={text && <p className="px-4 py-10 text-center text-sm text-[#8f99a7]">{text}</p>}
         cards={posts.map((post) => (
-          <PostCard key={post.id} post={post} />
+          <PostCard key={post.id} post={post} showAccount={showAccount} />
         ))}
       >
         <div className="flex h-[41px] w-full items-center gap-4 border-b border-[#ebedf1] bg-[#fafafb] px-4 text-xs font-medium text-[#797c81]">
@@ -102,7 +147,7 @@ export default function AudiencePosts({ branchId, accountId }: { branchId: strin
         </div>
         {posts.map((post) => (
           <div key={post.id} className="flex w-full items-center gap-4 border-b border-[#f0f1f4] px-4 py-3 last:border-b-0">
-            <PostSummary post={post} />
+            <PostSummary post={post} showAccount={showAccount} />
             {POST_METRICS.map(({ key }) => (
               <p key={key} className="w-[88px] shrink-0 text-right text-sm text-[#20242d] tabular-nums">
                 {formatCount(post.insights?.[key])}
@@ -111,6 +156,7 @@ export default function AudiencePosts({ branchId, accountId }: { branchId: strin
           </div>
         ))}
       </ResponsiveList>
+      <p className="text-xs text-[#8f99a7]">Angka tiap konten diperbarui sampai 30 hari setelah tayang.</p>
       {total > 0 && (
         <Pagination
           page={page}

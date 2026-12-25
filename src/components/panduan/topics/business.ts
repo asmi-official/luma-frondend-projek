@@ -108,7 +108,8 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
       {
         title: 'Mengenal audiens',
         points: [
-          'Buka **Audiens** untuk melihat umur, gender, dan daerah pengikut, plus hasil tiap konten.',
+          'Buka **Audiens**. Tab **Dashboard** berisi umur, gender, dan daerah pengikut.',
+          'Tab **Log Konten** berisi hasil tiap konten, bisa dicari dan disaring menurut kategori atau jenisnya.',
           'Instagram dan Facebook baru membuka data ini setelah akunnya punya 100 pengikut.',
         ],
         note: 'Facebook tidak lagi memberi umur dan gender, jadi yang tampil hanya daerahnya.',

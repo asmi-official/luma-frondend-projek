@@ -41,7 +41,7 @@ const NOTICES: Record<Exclude<AudienceStatus, 'ready'>, (account: AudienceAccoun
 }
 
 /** Why the age, gender and region cards are missing, and what to do about it */
-export default function AudienceNotice({ account }: { account: AudienceAccount }) {
+export default function AudienceNotice({ account, showName }: { account: AudienceAccount; showName: boolean }) {
   if (account.status === 'ready') return null
   const notice = NOTICES[account.status](account)
   const progress = account.status === 'too_small' ? Math.min(100, ((account.followers ?? 0) / MIN_FOLLOWERS) * 100) : null
@@ -52,6 +52,11 @@ export default function AudienceNotice({ account }: { account: AudienceAccount }
         <DynamicLucideIcon name={notice.icon} size={20} className="text-[#4e5bd6]" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
+        {showName && (
+          <p className="truncate text-xs text-[#8f99a7]">
+            {account.account_name} · {platformName(account)}
+          </p>
+        )}
         <p className="text-sm font-semibold text-[#20242d]">{notice.title}</p>
         {progress !== null && (
           <span className="my-1 h-2 w-full overflow-hidden rounded-full bg-[#edeffb]" aria-hidden="true">

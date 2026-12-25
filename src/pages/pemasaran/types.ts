@@ -435,5 +435,6 @@ export type AudiencePost = {
   permalink: string | null
   insights: PostInsights | null
   insights_at: string | null
-  content: Pick<MarketingContent, 'id' | 'media_type' | 'caption' | 'result_url' | 'thumbnail_url'> | null
+  account: Pick<SocialAccount, 'id' | 'account_name' | 'platform'> | null
+  content: Pick<MarketingContent, 'id' | 'media_type' | 'caption' | 'result_url' | 'thumbnail_url' | 'category'> | null
 }
