@@ -63,16 +63,26 @@ export const AI_TOPICS: GuideTopic[] = [
     ownerOnly: true,
     sections: [
       {
-        title: 'Menghubungkan akun',
+        title: 'Menghubungkan akun dengan login (Gemini)',
         steps: [
           'Buka **Luma AI → AI Connect**.',
-          'Klik **Hubungkan** di layanan yang kamu punya, misalnya Google Gemini.',
+          'Klik **Hubungkan** di Google Gemini.',
           'Login seperti biasa di jendela yang muncul, lalu tunggu sampai statusnya **Terhubung**.',
         ],
       },
       {
+        title: 'Menghubungkan ChatGPT atau Claude dengan API key',
+        steps: [
+          'Buka **Luma AI → AI Connect**, lalu klik **Hubungkan** di ChatGPT atau Claude.',
+          'Ikuti langkah di layar untuk membuat API key di situs penyedianya.',
+          'Tempel key-nya, lalu klik **Simpan Key**. Key dites dulu, disimpan terenkripsi, dan tidak ditampilkan lagi.',
+        ],
+        points: ['Biayanya ditagih penyedianya ke akunmu, terpisah dari langganan ChatGPT Plus atau Claude Pro.', 'Claude hanya untuk teks. ChatGPT bisa teks dan gambar.'],
+      },
+      {
         title: 'Kalau ada masalah',
         points: [
+          '**Key ditolak**: buat key baru di situs penyedianya, lalu klik **Ganti Key**.',
           '**Perlu login ulang**: buka titik tiga di akunnya, lalu klik **Login Ulang**.',
           '**Luma AI belum disambungkan**: ini dari sisi server Luma. Laporkan lewat **Bantuan & Feedback**.',
         ],
