@@ -1,13 +1,14 @@
 import Button from '@mui/material/Button'
 import Drawer from '@mui/material/Drawer'
 import TextField from '@mui/material/TextField'
-import { Check, Download, Play, RefreshCw, Trash2, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useContentAction } from '../../api/marketingContents'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { MARKETING_CONTENT_STATUSES, PUBLICATION_STATUSES, type MarketingContent } from '../../pages/pemasaran/types'
 import AssetThumb from './AssetThumb'
 import { contentSubtitle, contentTitle, isUploaded } from './contentLabels'
+import ContentDetailActions, { type ContentDetailMode } from './ContentDetailActions'
 import ContentMedia from './ContentMedia'
 import ContentScenesPanel from './ContentScenesPanel'
 import { dialogInputSx } from '../global/inputStyles'
@@ -20,6 +21,9 @@ const buttonSx = {
   fontWeight: 600,
   boxShadow: 'none',
 } as const
+
+/** The panel a footer button opens sits below the fold. A stable ref, so typing in it does not scroll again */
+const scrollToPanel = (panel: HTMLElement | null) => panel?.scrollIntoView({ block: 'end' })
 
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -43,8 +47,7 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
   // null = not edited: follows the saved value, which changes while the AI works
   const [captionDraft, setCaption] = useState<string | null>(null)
   const [promptDraft, setRegeneratePrompt] = useState<string | null>(null)
-  const [isRegenerating, setIsRegenerating] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [mode, setMode] = useState<ContentDetailMode>('review')
   const [error, setError] = useState<string | null>(null)
 
   if (!content) return <Drawer anchor="right" open={false} />
@@ -62,7 +65,6 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
   // a video or carousel that stopped halfway (e.g. out of quota) keeps its finished parts, the rest can be continued
   const partsMissing = isVideo ? scenes.filter((scene) => scene.status !== 'done').length : content.slides.filter((slide) => !slide.url).length
   const partName = isVideo ? 'adegan' : 'slide'
-  const canResume = !isRunning && partsMissing > 0
 
   const run = (input: Parameters<typeof action.mutate>[0], message: { title: string; description: string }, closeAfter = false) => {
     setError(null)
@@ -70,7 +72,7 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
       onSuccess: () => {
         setCaption(null)
         setRegeneratePrompt(null)
-        setIsRegenerating(false)
+        setMode('review')
         onDone(message)
         if (closeAfter) onClose()
       },
@@ -233,8 +235,8 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
             )}
           </div>
 
-          {isRegenerating && (
-            <div className="flex w-full flex-col gap-2 rounded-2xl border border-[#ebedf1] p-4">
+          {mode === 'regenerate' && (
+            <div ref={scrollToPanel} className="flex w-full flex-col gap-2 rounded-2xl border border-[#ebedf1] p-4">
               <label className="text-sm font-medium text-[#20242d]">Perintah untuk Buat Ulang</label>
               <TextField
                 value={regeneratePrompt}
@@ -255,99 +257,39 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
             </div>
           )}
 
-          {confirmDelete && (
-            <p className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">
-              Konten dan gambarnya akan dihapus permanen dari daftar. Klik Hapus sekali lagi untuk memastikan.
+          {mode === 'delete' && (
+            <p ref={scrollToPanel} className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">
+              Konten dan gambarnya akan dihapus permanen dari daftar. Tekan Ya, Hapus untuk memastikan.
             </p>
           )}
         </div>
 
-        <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[#e7e9ed] px-4 sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">
-          <Button
-            variant="text"
-            disabled={action.isPending}
-            startIcon={<Trash2 size={16} />}
-            onClick={() =>
-              confirmDelete
-                ? run({ action: 'delete', id: content.id }, { title: 'Konten dihapus', description: 'Konten sudah dihapus.' }, true)
-                : setConfirmDelete(true)
-            }
-            sx={{ ...buttonSx, color: '#c83e50', mr: 'auto' }}
-          >
-            Hapus
-          </Button>
-          {/* slides are saved one by one from the strip above */}
-          {content.result_url && !isRunning && content.media_type !== 'carousel' && (
-            <Button
-              component="a"
-              href={content.result_url}
-              download
-              target="_blank"
-              variant="text"
-              startIcon={<Download size={16} />}
-              sx={{ ...buttonSx, color: '#4e5bd6' }}
-            >
-              Unduh
-            </Button>
-          )}
-          {canResume && (
-            <Button
-              variant="contained"
-              disabled={action.isPending}
-              startIcon={<Play size={16} />}
-              onClick={() =>
-                run(
-                  { action: 'resume', id: content.id },
-                  { title: 'Konten dilanjutkan', description: `${partsMissing} ${partName} yang belum jadi sedang dibuat.` },
-                )
-              }
-              sx={{ ...buttonSx, bgcolor: '#4e5bd6', '&:hover': { bgcolor: '#3f4bc0', boxShadow: 'none' } }}
-            >
-              Lanjutkan ({partsMissing} {partName})
-            </Button>
-          )}
-          {!isRunning && !uploaded && (
-            <Button
-              variant="outlined"
-              disabled={action.isPending || (isRegenerating && !regeneratePrompt.trim())}
-              startIcon={<RefreshCw size={16} />}
-              onClick={() =>
-                isRegenerating
-                  ? run(
-                      { action: 'regenerate', id: content.id, prompt: regeneratePrompt.trim() },
-                      { title: 'Konten dibuat ulang', description: 'AI sedang membuat versi baru.' },
-                    )
-                  : setIsRegenerating(true)
-              }
-              sx={{ ...buttonSx, borderColor: '#4e5bd6', color: '#4e5bd6' }}
-            >
-              {isRegenerating ? 'Kirim ke AI' : isVideo ? 'Buat Ulang Semua' : 'Buat Ulang'}
-            </Button>
-          )}
-          {isReviewable && content.status !== 'rejected' && (
-            <Button
-              variant="outlined"
-              disabled={action.isPending}
-              startIcon={<X size={16} />}
-              onClick={() => run({ action: 'reject', id: content.id }, { title: 'Konten ditolak', description: 'Konten tidak akan dijadwalkan.' })}
-              sx={{ ...buttonSx, borderColor: '#c83e50', color: '#c83e50' }}
-            >
-              Tolak
-            </Button>
-          )}
-          {isReviewable && content.status !== 'approved' && (
-            <Button
-              variant="contained"
-              disabled={action.isPending || captionChanged}
-              title={captionChanged ? 'Simpan caption dulu' : undefined}
-              startIcon={<Check size={16} />}
-              onClick={() => run({ action: 'approve', id: content.id }, { title: 'Konten disetujui', description: 'Konten siap dijadwalkan tayang.' })}
-              sx={{ ...buttonSx, bgcolor: '#149042', '&:hover': { bgcolor: '#0f7a37', boxShadow: 'none' } }}
-            >
-              Setujui
-            </Button>
-          )}
-        </div>
+        <ContentDetailActions
+          content={content}
+          mode={mode}
+          onModeChange={setMode}
+          busy={action.isPending}
+          resumeLabel={!isRunning && partsMissing > 0 ? `${partsMissing} ${partName}` : null}
+          canRegenerate={!isRunning && !uploaded}
+          canSubmitRegenerate={Boolean(regeneratePrompt.trim())}
+          canReview={isReviewable}
+          captionChanged={captionChanged}
+          onDelete={() => run({ action: 'delete', id: content.id }, { title: 'Konten dihapus', description: 'Konten sudah dihapus.' }, true)}
+          onResume={() =>
+            run(
+              { action: 'resume', id: content.id },
+              { title: 'Konten dilanjutkan', description: `${partsMissing} ${partName} yang belum jadi sedang dibuat.` },
+            )
+          }
+          onRegenerate={() =>
+            run(
+              { action: 'regenerate', id: content.id, prompt: regeneratePrompt.trim() },
+              { title: 'Konten dibuat ulang', description: 'AI sedang membuat versi baru.' },
+            )
+          }
+          onReject={() => run({ action: 'reject', id: content.id }, { title: 'Konten ditolak', description: 'Konten tidak akan dijadwalkan.' })}
+          onApprove={() => run({ action: 'approve', id: content.id }, { title: 'Konten disetujui', description: 'Konten siap dijadwalkan tayang.' })}
+        />
       </div>
     </Drawer>
   )
