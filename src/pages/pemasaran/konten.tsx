@@ -1,4 +1,4 @@
-import { CalendarClock, Loader2, Play } from 'lucide-react'
+import { CalendarClock, Upload } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { marketingContentsOptions } from '../../api/marketingContents'
@@ -6,19 +6,16 @@ import BranchPage from '../../components/global/BranchPage'
 import PageHeader from '../../components/global/PageHeader'
 import Pagination from '../../components/global/Pagination'
 import { SuccessToast } from '../../components/global/SuccessToast'
+import ContentCard from '../../components/pemasaran/ContentCard'
 import ContentDetailDrawer from '../../components/pemasaran/ContentDetailDrawer'
 import ContentFormDrawer from '../../components/pemasaran/ContentFormDrawer'
 import MarketingEmptyCard from '../../components/pemasaran/MarketingEmptyCard'
+import UploadContentDrawer from '../../components/pemasaran/UploadContentDrawer'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import { getApiErrorMessage } from '../../lib/apiError'
-import { MARKETING_CONTENT_STATUSES, type MarketingContent, type MarketingContentStatus } from './types'
+import type { MarketingContentStatus } from './types'
 import { usePagedQuery } from '../../hooks/usePagedQuery'
 import { usePageSize } from '../../hooks/usePageSize'
-
-
-/** "Sen, 7 Des · 10:00" in WIB */
-const formatPublishAt = (iso: string) =>
-  new Date(iso).toLocaleString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })
 
 /** Status tabs; "Diproses" groups the two states the AI is still working in */
 const STATUS_TABS: { key: string; label: string; statuses: MarketingContentStatus[] | null }[] = [
@@ -29,75 +26,6 @@ const STATUS_TABS: { key: string; label: string; statuses: MarketingContentStatu
   { key: 'rejected', label: 'Ditolak', statuses: ['rejected'] },
   { key: 'failed', label: 'Gagal', statuses: ['failed'] },
 ]
-
-function ContentCard({ content, onOpen }: { content: MarketingContent; onOpen: () => void }) {
-  const status = MARKETING_CONTENT_STATUSES[content.status]
-  const isRunning = content.status === 'queued' || content.status === 'generating'
-
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex w-full flex-col overflow-hidden rounded-2xl border border-[#ebedf1] bg-white text-left transition-shadow hover:shadow-[0_4px_16px_rgba(16,24,40,0.08)]"
-    >
-      <div className="relative aspect-[4/5] w-full bg-[#f7f8fc]">
-        {isRunning ? (
-          <span className="flex size-full flex-col items-center justify-center gap-2 text-xs text-[#4e5bd6]">
-            <Loader2 size={22} className="animate-spin" />
-            {content.status === 'queued' ? 'Menunggu antrean' : 'AI sedang membuat'}
-          </span>
-        ) : content.status === 'failed' ? (
-          <span className="flex size-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-[#c83e50]">
-            <DynamicLucideIcon name="circle-alert" size={22} />
-            <span className="line-clamp-3">{content.error ?? 'Gagal dibuat'}</span>
-          </span>
-        ) : (
-          (content.media_type === 'video' ? content.thumbnail_url : content.result_url) && (
-            <img
-              src={(content.media_type === 'video' ? content.thumbnail_url : content.result_url) ?? ''}
-              alt=""
-              loading="lazy"
-              className="size-full object-cover"
-            />
-          )
-        )}
-        {content.media_type === 'video' && (
-          <span className="absolute right-3 bottom-3 flex items-center gap-1 rounded-lg bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
-            <Play size={12} fill="currentColor" /> {content.duration_sec ?? 8} dtk
-          </span>
-        )}
-        <span
-          className="absolute top-3 left-3 rounded-xl border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap"
-          style={{ backgroundColor: status.bg, borderColor: status.border, color: status.text }}
-        >
-          {status.label}
-        </span>
-      </div>
-      <div className="flex w-full flex-col gap-1.5 p-4">
-        <p className="truncate text-sm font-semibold text-[#20242d]">
-          {content.brief?.brand_name ?? '-'} · {content.platform?.value_param ?? '-'}
-        </p>
-        <p className="truncate text-xs text-[#8f99a7]">
-          {content.format?.description ?? content.format?.value_param} · {content.category?.value_param ?? '-'}
-        </p>
-        <p className="line-clamp-2 min-h-[36px] text-xs leading-[1.5] text-[#6a7789]">{content.caption ?? (content.prompt || 'AI sedang memilih ide konten')}</p>
-        {content.scheduled_at && (
-          <div className="flex flex-col gap-1 border-t border-[#f0f1f4] pt-2">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-[#20242d]">
-              <CalendarClock size={13} className="shrink-0 text-[#4e5bd6]" />
-              <span className="truncate">Tayang {formatPublishAt(content.scheduled_at)} WIB</span>
-            </p>
-            <p className="truncate text-xs text-[#8f99a7]">
-              {content.publications.length > 0
-                ? `Ke ${content.publications.map((publication) => publication.account?.account_name ?? 'akun dihapus').join(', ')}`
-                : (content.schedule?.name ?? (content.schedule_id ? 'Jadwal dihapus' : 'Buat Konten'))}
-            </p>
-          </div>
-        )}
-      </div>
-    </button>
-  )
-}
 
 export default function MarketingContentPage() {
   return <BranchPage pageTitle="Konten">{(branch) => <ContentList branchId={branch.id} />}</BranchPage>
@@ -115,12 +43,22 @@ function ContentList({ branchId }: { branchId: string }) {
     limit: pageSize,
   }), page)
   const navigate = useNavigate()
-  const [formOpen, setFormOpen] = useState(false)
+  const [openForm, setOpenForm] = useState<'ai' | 'upload' | null>(null)
   // new key on every open: the form starts empty
   const [formKey, setFormKey] = useState(0)
   const [openContentId, setOpenContentId] = useState<string | null>(null)
   const [toast, setToast] = useState<{ message: string; description: string } | null>(null)
   const closeToast = useCallback(() => setToast(null), [])
+
+  const showForm = (form: 'ai' | 'upload') => {
+    setFormKey((key) => key + 1)
+    setOpenForm(form)
+  }
+  const showNewest = () => {
+    setOpenForm(null)
+    setTab('all')
+    setPage(1)
+  }
 
   const contents = data?.data ?? []
   const countByStatus = data?.count_by_status ?? {}
@@ -140,13 +78,20 @@ function ContentList({ branchId }: { branchId: string }) {
 
         <PageHeader
           title="Konten"
-          description="Dibuat AI dari Jadwal Tayang atau tombol Buat Konten. Akun Otomatis langsung diposting; konten untuk akun Manual menunggu kamu setujui."
+          description="Konten buatan AI dan gambar yang kamu unggah sendiri untuk sosial media."
           actionLabel="Buat Konten"
-          onAction={() => {
-            setFormKey((key) => key + 1)
-            setFormOpen(true)
-          }}
+          onAction={() => showForm('ai')}
         >
+          <button
+            type="button"
+            onClick={() => showForm('upload')}
+            aria-label="Unggah"
+            title="Unggah gambar, slide, atau Story yang sudah jadi"
+            className="flex h-10 items-center gap-2 rounded-lg border border-[#4e5bd6] px-3 text-sm font-semibold text-[#4e5bd6] hover:bg-[#f7f8fc]"
+          >
+            <Upload size={18} />
+            <span className="hidden whitespace-nowrap md:inline">Unggah</span>
+          </button>
           <button
             type="button"
             onClick={() => navigate('/pemasaran/jadwal')}
@@ -197,7 +142,7 @@ function ContentList({ branchId }: { branchId: string }) {
             description={
               totalAll > 0
                 ? 'Pilih status lain.'
-                : 'Klik Buat Konten untuk sekali buat, atau buat Jadwal Tayang supaya AI membuat konten rutin. Gambar dan caption muncul di sini.'
+                : 'Klik Buat Konten supaya AI yang membuat, Unggah untuk gambar yang sudah jadi, atau Jadwal Tayang untuk konten rutin.'
             }
           />
         )}
@@ -226,18 +171,32 @@ function ContentList({ branchId }: { branchId: string }) {
 
       <ContentFormDrawer
         branchId={branchId}
-        key={formKey}
-        open={formOpen}
-        onClose={() => setFormOpen(false)}
+        key={`ai-${formKey}`}
+        open={openForm === 'ai'}
+        onClose={() => setOpenForm(null)}
         onQueued={(created) => {
-          setFormOpen(false)
-          setTab('all')
-          setPage(1)
+          showNewest()
           setToast({
             message: created.length > 1 ? `${created.length} konten sedang dibuat AI` : 'Konten sedang dibuat AI',
             description: 'Satu konten per platform. Kartunya diperbarui sendiri saat gambar & caption siap.',
           })
           if (created[0]) setOpenContentId(created[0].id)
+        }}
+      />
+
+      <UploadContentDrawer
+        branchId={branchId}
+        key={`upload-${formKey}`}
+        open={openForm === 'upload'}
+        onClose={() => setOpenForm(null)}
+        onUploaded={(created, isLater) => {
+          showNewest()
+          setToast({
+            message: isLater ? 'Konten dijadwalkan' : 'Konten diunggah',
+            description: isLater
+              ? `${created.length} konten tayang pada waktu yang kamu pilih. Pantau di Jadwal Tayang.`
+              : 'Akun Otomatis diposting dalam beberapa menit. Pantau di Jadwal Tayang.',
+          })
         }}
       />
 

@@ -153,7 +153,11 @@ export const MARKETING_CONTENT_STATUSES: Record<MarketingContentStatus, { label:
 type ContentParam = { id: string; value_param: string; description: string | null } | null
 
 /** image = one picture; video = AI clips of about 8 seconds (Veo through the business's Gemini account), joined */
-export type ContentMediaType = 'image' | 'video'
+/** carousel = 2 to 10 images people swipe through ("Slide"); story = one vertical image without a caption, gone after 24 hours */
+export type ContentMediaType = 'image' | 'carousel' | 'story' | 'video'
+
+/** One image of a carousel; url is null while the AI has not made it yet */
+export type ContentSlide = { prompt: string | null; file_id: string | null; url: string | null }
 
 /**
  * Video lengths: 30 to 60 seconds so every video follows the same full story. Made of ±10-second Veo clips, the last
@@ -210,25 +214,31 @@ export type MarketingContentScene = {
   finished_at: string | null
 }
 
-/** A promo image + caption made by the AI from a brief, copying the editing style of the reference assets */
+/**
+ * A promo image, carousel, Story or video: made by the AI from a brief (copying the editing style of the reference
+ * assets), or finished images uploaded by the business (brief_id null)
+ */
 export type MarketingContent = {
   id: string
-  brief_id: string
-  brief_version: number
+  brief_id: string | null
+  brief_version: number | null
   brief: { id: string; brand_name: string; version: number } | null
   platform_id: string
   platform: ContentParam
   /** value_param = "widthxheight", e.g. "1080x1350" */
   format_id: string
   format: ContentParam
-  category_id: string
-  category: ContentParam
+  category_id: string | null
+  category: ContentParam | null
   prompt: string
   /** the brand colors the image was made with (copied from the brief) */
   brand_colors: string[]
   status: MarketingContentStatus
-  /** image, or a video joined from ±8-second AI clips */
   media_type: ContentMediaType
+  /** carousel: how many slides it has */
+  slide_count: number | null
+  /** carousel: its slides in order (empty for the other types) */
+  slides: ContentSlide[]
   /** video length in seconds (8, 16 or 24) */
   duration_sec: number | null
   /** video: a frame used as its preview */
@@ -323,6 +333,7 @@ export type MarketingSchedule = {
   /** what the contents are about; empty = the AI picks a new idea every time */
   theme: string | null
   media_type: ContentMediaType
+  slide_count: number | null
   duration_sec: number | null
   story_template: StoryTemplate | null
   with_text_overlay: boolean
@@ -370,7 +381,7 @@ export type MarketingPublication = {
   content_id: string | null
   content: Pick<
     MarketingContent,
-    'id' | 'status' | 'prompt' | 'media_type' | 'duration_sec' | 'result_url' | 'thumbnail_url' | 'caption' | 'error' | 'platform_id' | 'category_id'
+    'id' | 'brief_id' | 'status' | 'prompt' | 'media_type' | 'slides' | 'duration_sec' | 'result_url' | 'thumbnail_url' | 'caption' | 'error' | 'platform_id' | 'category_id'
   > | null
   social_account_id: string
   account: ScheduleAccount | null

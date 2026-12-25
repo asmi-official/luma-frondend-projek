@@ -37,6 +37,8 @@ export type MarketingSchedulePayload = {
   category_name?: string
   theme: string
   media_type: ContentMediaType
+  /** carousel only */
+  slide_count: number | null
   /** video only: 8 to 60 */
   duration_sec: number | null
   story_template: StoryTemplate | null

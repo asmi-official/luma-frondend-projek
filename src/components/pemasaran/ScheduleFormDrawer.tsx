@@ -23,7 +23,8 @@ import FieldLabel from '../global/FieldLabel'
 import { dialogInputSx } from '../global/inputStyles'
 import { MAX_REFERENCES } from './ReferencePickerDialog'
 import { DEFAULT_MEDIA_CHOICE, mediaChoicePayload } from './mediaChoice'
-import { AccountPicker, CategoryField, ChipButton, MediaTypeField, ReferencesField, type CategoryValue } from './PublishFields'
+import MediaTypeField from './MediaTypeField'
+import { AccountPicker, CategoryField, ChipButton, ReferencesField, type CategoryValue } from './PublishFields'
 import MenuLink from '../global/MenuLink'
 
 const MAX_TIMES = 6
@@ -73,6 +74,7 @@ export default function ScheduleFormDrawer({ branchId, target, onClose, onSaved 
     editing
       ? {
           mediaType: editing.media_type,
+          slideCount: editing.slide_count ?? DEFAULT_MEDIA_CHOICE.slideCount,
           // durasi lama di luar pilihan sekarang (30-60 detik) diganti bawaan
           duration: VIDEO_DURATIONS.includes(editing.duration_sec ?? 0) ? (editing.duration_sec as number) : DEFAULT_MEDIA_CHOICE.duration,
           storyTemplate: editing.story_template ?? DEFAULT_MEDIA_CHOICE.storyTemplate,
@@ -197,7 +199,7 @@ export default function ScheduleFormDrawer({ branchId, target, onClose, onSaved 
             {socialAccounts.isLoading ? (
               <p className="text-xs text-[#8f99a7]">Memuat akun...</p>
             ) : (
-              <AccountPicker accounts={accountList} value={accountIds} onChange={setAccountIds} />
+              <AccountPicker accounts={accountList} value={accountIds} onChange={setAccountIds} mediaType={media.mediaType} />
             )}
           </div>
 

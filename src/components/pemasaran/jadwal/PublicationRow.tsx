@@ -1,6 +1,7 @@
 import { Ban, CalendarClock, Check, Copy, Download, ExternalLink, RotateCw, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import type { MarketingPublication } from '../../../pages/pemasaran/types'
+import type { ContentMediaType, MarketingPublication } from '../../../pages/pemasaran/types'
+import { contentCover, isUploaded } from '../contentLabels'
 import AccountAvatar from './AccountAvatar'
 import { isAutomatic, isDeletable, publicationBadge, type Badge } from './publicationStatus'
 import { formatTime } from './scheduleFormat'
@@ -32,6 +33,8 @@ function SmallButton({ onClick, icon, children, disabled }: { onClick: () => voi
   )
 }
 
+const TYPE_LABELS: Partial<Record<ContentMediaType, string>> = { carousel: 'Slide', story: 'Story', video: 'Video' }
+
 type PublicationRowProps = {
   publication: MarketingPublication
   busy: boolean
@@ -46,6 +49,10 @@ type PublicationRowProps = {
 /** One account at one publish time: what goes out, its status, and what the owner can do about it */
 export default function PublicationRow({ publication, busy, onRetry, onCancel, onMarkPublished, onCopyCaption, onReview, onDelete }: PublicationRowProps) {
   const { content, account, status } = publication
+  const cover = content && contentCover(content)
+  const typeLabel = content && TYPE_LABELS[content.media_type]
+  // a carousel is saved slide by slide, everything else is one file
+  const files = content?.media_type === 'carousel' ? content.slides.flatMap((slide) => slide.url ?? []) : [content?.result_url ?? '']
   const contentStatus = content?.status ?? ''
   const needsReview =
     status === 'pending' && (['failed', 'rejected'].includes(contentStatus) || (contentStatus === 'draft' && !isAutomatic(publication)))
@@ -55,9 +62,9 @@ export default function PublicationRow({ publication, busy, onRetry, onCancel, o
     <div className="flex w-full flex-col gap-3 rounded-2xl border border-[#ebedf1] bg-white p-4 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <span className="w-12 shrink-0 text-sm font-semibold text-[#20242d]">{formatTime(publication.scheduled_at)}</span>
-        {(content?.media_type === 'video' ? content.thumbnail_url : content?.result_url) ? (
+        {cover ? (
           <img
-            src={(content?.media_type === 'video' ? content.thumbnail_url : content?.result_url) ?? ''}
+            src={cover}
             alt=""
             className="size-12 shrink-0 rounded-lg border border-[#ebedf1] object-cover"
           />
@@ -73,7 +80,8 @@ export default function PublicationRow({ publication, busy, onRetry, onCancel, o
             <span className="shrink-0 text-xs text-[#8f99a7]">· {account?.platform?.value_param ?? '-'}</span>
           </div>
           <p className="truncate text-xs text-[#6a7789]">
-            {publication.schedule?.name ?? (publication.schedule_id ? 'Jadwal dihapus' : 'Buat Konten')}
+            {typeLabel && `${typeLabel} · `}
+            {publication.schedule?.name ?? (publication.schedule_id ? 'Jadwal dihapus' : content && isUploaded(content) ? 'Unggah Konten' : 'Buat Konten')}
             {content?.prompt ? ` — ${content.prompt}` : ''}
           </p>
           {publication.error && <p className="text-xs text-[#c83e50]">{publication.error}</p>}
@@ -94,12 +102,16 @@ export default function PublicationRow({ publication, busy, onRetry, onCancel, o
         )}
         {uploadByHand && (
           <>
-            <a href={content!.result_url!} download target="_blank" rel="noreferrer" className={smallButtonClass}>
-              <Download size={14} /> Unduh
-            </a>
-            <SmallButton onClick={onCopyCaption} icon={<Copy size={14} />}>
-              Salin Caption
-            </SmallButton>
+            {files.map((file, index) => (
+              <a key={file} href={file} download target="_blank" rel="noreferrer" className={smallButtonClass}>
+                <Download size={14} /> {files.length > 1 ? `Slide ${index + 1}` : 'Unduh'}
+              </a>
+            ))}
+            {content?.caption && (
+              <SmallButton onClick={onCopyCaption} icon={<Copy size={14} />}>
+                Salin Caption
+              </SmallButton>
+            )}
           </>
         )}
         {(status === 'failed' || status === 'skipped') && (
