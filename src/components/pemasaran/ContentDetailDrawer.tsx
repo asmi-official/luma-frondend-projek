@@ -211,6 +211,12 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
                 </InfoRow>
               </>
             )}
+            {content.evaluation && (
+              <InfoRow label="Evaluasi AI">
+                <p className="text-xs leading-[1.6] whitespace-pre-line text-[#6a7789]">{content.evaluation}</p>
+                <p className="mt-1 text-xs text-[#8f99a7]">Dari hasil postingan 90 hari terakhir, dipakai untuk membuat konten ini.</p>
+              </InfoRow>
+            )}
             {content.style_notes && (
               <InfoRow label="Gaya ditiru">
                 <p className="text-xs leading-[1.6] whitespace-pre-line text-[#6a7789]">{content.style_notes}</p>
