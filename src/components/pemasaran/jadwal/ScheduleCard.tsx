@@ -16,6 +16,12 @@ type ScheduleCardProps = {
 export default function ScheduleCard({ schedule, isMenuOpen, onToggleMenu, onEdit, onToggleActive, onDelete }: ScheduleCardProps) {
   const accounts = schedule.accounts.map((row) => row.account).filter((account) => account !== null)
   const manualCount = accounts.filter((account) => !postsAutomatically(account)).length
+  const extras = [
+    schedule.categories.length > 1 && 'Kategori bergantian',
+    schedule.prepare_weekly && 'Disiapkan tiap Sabtu',
+    schedule.with_story && 'Sekalian Story',
+    schedule.facebook_single_image && 'Facebook 1 gambar',
+  ].filter(Boolean)
   const menuItems: ActionMenuItem[] = [
     { label: 'Edit', icon: <Pencil size={16} />, onClick: onEdit },
     schedule.is_active
@@ -46,7 +52,7 @@ export default function ScheduleCard({ schedule, isMenuOpen, onToggleMenu, onEdi
         <button type="button" onClick={onEdit} className="flex min-w-0 flex-1 flex-col items-start text-left">
           <p className="w-full truncate text-base leading-[1.4] font-semibold text-[#20242d]">{schedule.name}</p>
           <p className="text-xs leading-[1.4] text-[#8f99a7]">
-            {schedule.brief?.brand_name ?? 'Brief dihapus'} · {schedule.category?.value_param ?? '-'}
+            {schedule.brief?.brand_name ?? 'Brief dihapus'} · {schedule.categories.map((category) => category.value_param).join(', ') || '-'}
           </p>
         </button>
         <span
@@ -66,6 +72,7 @@ export default function ScheduleCard({ schedule, isMenuOpen, onToggleMenu, onEdi
           {' · '}
           {manualCount === 0 ? 'Langsung tayang' : `${manualCount} akun manual perlu persetujuan`}
         </p>
+        {extras.length > 0 && <p className="text-xs">{extras.join(' · ')}</p>}
         {schedule.theme && <p className="line-clamp-2 text-xs">Tema: {schedule.theme}</p>}
       </div>
 

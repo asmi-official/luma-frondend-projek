@@ -314,8 +314,8 @@ export default function BriefFormDrawer({ branchId, target, onClose, onSaved }: 
           </Section>
 
           <Section
-            title="Logo & Foto Produk"
-            description="Dipakai AI apa adanya: botol, kemasan, label, dan logo tidak digambar ulang. Foto referensi gaya simpan di Pustaka Aset."
+            title="Logo, Foto Produk & Contoh Gaya"
+            description="Botol, kemasan, label, dan logo tidak digambar ulang. Contoh Gaya ditiru gayanya supaya semua gambar seragam."
           >
             <BriefAssetsField branchId={branchId} value={assets} onChange={setAssets} />
           </Section>

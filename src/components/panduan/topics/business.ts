@@ -114,7 +114,15 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
         ],
         note: 'Facebook tidak lagi memberi umur dan gender, jadi yang tampil hanya daerahnya.',
       },
-      { title: 'Tayang rutin', points: ['Pakai **Jadwal Tayang** supaya konten dibuat dan diposting otomatis pada hari dan jam pilihanmu.'] },
+      {
+        title: 'Tayang rutin',
+        points: [
+          'Pakai **Jadwal Tayang** supaya konten dibuat dan diposting otomatis pada hari dan jam pilihanmu.',
+          'Nyalakan **Siapkan seminggu tiap Sabtu** supaya konten Senin sampai Minggu sudah jadi sebelumnya dan sempat kamu cek.',
+          'Tambah **Kategori bergantian** supaya isinya tidak promo terus, misalnya hari ini promo dan besok edukasi.',
+          'Supaya gambarnya seragam, unggah poster yang kamu suka sebagai **Contoh Gaya** di **Brief & Aset**.',
+        ],
+      },
     ],
   },
 ]
