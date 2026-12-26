@@ -9,6 +9,7 @@ import {
 } from "../../api/cabang";
 import { useAccess } from "../../hooks/useAccess";
 import DashboardLayout from "../../components/global/DashboardLayout";
+import { BranchQrDialog } from "../../components/cabang/BranchQrDialog";
 import { BranchTable } from "../../components/cabang/BranchTable";
 import ConfirmDeleteModal from "../../components/global/ConfirmDeleteModal";
 import EmptyState from "../../components/global/EmptyState";
@@ -28,6 +29,7 @@ export default function CabangList() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [branchToDelete, setBranchToDelete] = useState<Cabang | null>(null);
+  const [qrBranch, setQrBranch] = useState<Cabang | null>(null);
   const [toastInfo, setToastInfo] = useState<{
     message: string;
     description: string;
@@ -140,6 +142,7 @@ export default function CabangList() {
             totals={totals}
             canManage={isOwner}
             onViewDetail={(id) => navigate(`/cabang/detail/${id}`)}
+            onShowQr={setQrBranch}
             onEditBranch={(id) => navigate(`/cabang/update/${id}`)}
             onDeleteBranch={(branch) => setBranchToDelete(branch)}
           />
@@ -158,6 +161,8 @@ export default function CabangList() {
           />
         )}
       </div>
+
+      {qrBranch && <BranchQrDialog branch={qrBranch} onClose={() => setQrBranch(null)} />}
 
       <ConfirmDeleteModal
         open={Boolean(branchToDelete)}

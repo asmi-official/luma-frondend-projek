@@ -16,6 +16,14 @@ export const MANAGEMENT_TOPICS: GuideTopic[] = [
           'Isi cabangnya dengan **Salin ke Cabang** di menu **Kategori**, lalu di menu **Produk**. Tidak perlu mengetik ulang.',
         ],
       },
+      {
+        title: 'QR code menu',
+        steps: [
+          'Di daftar Cabang, buka menu titik tiga lalu klik **QR Code Menu**.',
+          'Klik **Unduh Gambar**, lalu cetak.',
+        ],
+        note: 'Halaman menu untuk pelanggan masih disiapkan, jadi QR code sebaiknya belum dipasang dulu. Kodenya tetap sama walaupun nama cabang diubah.',
+      },
     ],
   },
   {

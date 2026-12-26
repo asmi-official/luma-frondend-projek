@@ -1,2 +1,8 @@
 /** API guide for developers outside Luma, open without a login */
 export const API_DOCS_PATH = '/dokumentasi-api'
+
+/** A branch's menu for its customers, opened from the printed QR code without a login */
+export const CUSTOMER_MENU_PATH = '/menu/:branchId'
+
+/** Uses the branch id, which never changes, so a printed QR code stays valid when the branch is renamed */
+export const customerMenuUrl = (branchId: string) => `${window.location.origin}/menu/${branchId}`
