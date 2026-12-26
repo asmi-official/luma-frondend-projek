@@ -48,7 +48,7 @@ export function BranchQrDialog({ branch, onClose }: { branch: Cabang; onClose: (
           {image ? <img src={image} alt={`QR code menu ${name}`} className="size-full" /> : poster ? 'QR code gagal dibuat. Tutup lalu buka lagi.' : 'Membuat QR code...'}
         </div>
         <p className="text-center text-[13px] leading-[1.5] text-[#6a7789]">
-          Cetak lalu tempel di meja atau kasir. Halaman menu untuk pelanggan masih disiapkan, jadi sebaiknya jangan dipasang dulu.
+          Cetak lalu tempel di meja atau kasir. Pelanggan melihat menu cabang ini di HP, lalu memesan di kasir.
         </p>
         <div className="flex w-full items-center gap-2 rounded-xl border border-[#e9e9ea] py-1.5 pr-1.5 pl-3">
           <span className="min-w-0 flex-1 truncate text-xs text-[#6a7789]">{url}</span>

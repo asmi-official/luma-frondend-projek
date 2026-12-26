@@ -1,16 +1,92 @@
-import { UtensilsCrossed } from 'lucide-react'
+import { SearchX, UtensilsCrossed } from 'lucide-react'
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { isMenuMissing, useCustomerMenu, type CustomerMenu as Menu } from '../../api/customerMenu'
 import logo from '../../assets/logo.svg'
+import EmptyState from '../../components/global/EmptyState'
+import FilterChips from '../../components/global/FilterChips'
+import { ToolbarSearch } from '../../components/global/ListToolbar'
+import MenuHeader from '../../components/menu-pelanggan/MenuHeader'
+import MenuProductRow from '../../components/menu-pelanggan/MenuProductRow'
+import { groupMenu } from '../../components/menu-pelanggan/menuGroups'
 
-/** Where a branch's QR code leads. Shows this notice until customers can see the menu and order here */
+/** A branch's menu for its customers, opened by scanning the branch's QR code */
 export default function CustomerMenu() {
+  const { branchId = '' } = useParams()
+  const { data: menu, isPending, error, refetch } = useCustomerMenu(branchId)
+
+  if (menu) return <MenuList menu={menu} />
+
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-[#f7f8fc] px-6 text-center">
-      <span className="flex size-14 items-center justify-center rounded-2xl bg-white text-[#4e5bd6]">
-        <UtensilsCrossed size={26} />
-      </span>
-      <h1 className="text-xl font-semibold text-[#20242d]">Menu online segera hadir</h1>
-      <p className="max-w-[320px] text-sm leading-[1.6] text-[#6a7789]">Untuk sekarang, silakan pesan langsung ke kasir. Terima kasih!</p>
-      <img src={logo} alt="Luma" className="mt-6 h-6" />
+    <main className="flex min-h-dvh items-center justify-center bg-[#f7f8fc]">
+      {isPending ? (
+        <p className="text-sm text-[#6a7789]">Memuat menu...</p>
+      ) : isMenuMissing(error) ? (
+        <EmptyState icon={<SearchX size={22} />} title="Menu tidak ditemukan" description="Coba scan ulang QR code-nya, atau tanyakan ke kasir." />
+      ) : (
+        <EmptyState
+          icon={<UtensilsCrossed size={22} />}
+          title="Menu gagal dimuat"
+          description="Periksa koneksi internet, lalu coba lagi."
+          action={
+            <button type="button" onClick={() => void refetch()} className="h-10 rounded-xl bg-[#4e5bd6] px-4 text-sm font-semibold text-white">
+              Coba Lagi
+            </button>
+          }
+        />
+      )}
     </main>
+  )
+}
+
+function MenuList({ menu: { branch, products } }: { menu: Menu }) {
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState<string | null>(null)
+  const categories = [...new Set(products.map((product) => product.category))]
+  const groups = groupMenu(products, search, category)
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-[#f7f8fc]">
+      <MenuHeader branch={branch} />
+
+      {products.length > 0 && (
+        <div className="sticky top-0 z-10 border-b border-[#eceef0] bg-[#f7f8fc]">
+          <div className="mx-auto flex w-full max-w-[960px] flex-col gap-3 px-4 py-3 sm:px-6">
+            <ToolbarSearch value={search} onChange={setSearch} placeholder="Cari menu..." />
+            {categories.length > 1 && (
+              <FilterChips options={categories.map((name) => ({ value: name, label: name }))} value={category} onChange={setCategory} />
+            )}
+          </div>
+        </div>
+      )}
+
+      <main className="mx-auto flex w-full max-w-[960px] flex-1 flex-col gap-6 px-4 py-5 sm:px-6">
+        {groups.map((group) => (
+          <section key={group.category} className="flex flex-col gap-3">
+            <h2 className="text-base font-semibold text-[#20242d]">{group.category}</h2>
+            <ul className="grid gap-3 md:grid-cols-2">
+              {group.products.map((product) => (
+                <MenuProductRow key={product.id} product={product} />
+              ))}
+            </ul>
+          </section>
+        ))}
+        {groups.length === 0 && (
+          <EmptyState
+            icon={<UtensilsCrossed size={22} />}
+            title={products.length > 0 ? 'Menu tidak ditemukan' : 'Menu belum diisi'}
+            description={products.length > 0 ? 'Coba kata lain atau pilih kategori lain.' : 'Silakan tanyakan menunya ke kasir.'}
+          />
+        )}
+      </main>
+
+      <footer className="flex flex-col items-center gap-3 px-4 pt-2 pb-8 text-center text-xs text-[#6a7789]">
+        <p>
+          Pesan dan bayar di kasir.
+          {branch.tax_rate > 0 && ` Harga belum termasuk pajak ${branch.tax_rate.toLocaleString('id-ID')}%.`}
+        </p>
+        <img src={logo} alt="Luma" className="h-5" />
+      </footer>
+    </div>
   )
 }
