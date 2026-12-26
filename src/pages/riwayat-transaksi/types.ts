@@ -60,6 +60,10 @@ export type Transaction = {
   statusNote: string | null
   refund: { date: string; by: string } | null
   proof: PaymentProof | null
+  /** Who ordered from the QR menu; null for a sale at the cashier */
+  customer: { name: string; phone: string } | null
+  /** The PDF receipt Luma sends by itself; both null when the business has no WhatsApp linked */
+  invoice: { sentAt: string | null; error: string | null }
   /** Paid through Midtrans Sandbox: no real money, and not counted as a sale */
   isTest: boolean
 }
@@ -85,6 +89,10 @@ export type ApiTransaction = {
   created_at: string
   payment_proof: PaymentProof | null
   is_test: boolean
+  customer_name: string | null
+  customer_phone: string | null
+  invoice_sent_at: string | null
+  invoice_error: string | null
   company_id: string
   source: { value_param: string; description: string | null } | null
   payment_method: { value_param: string } | null
@@ -98,7 +106,8 @@ export const toTransaction = (row: ApiTransaction): Transaction => ({
   number: row.transaction_no,
   date: row.paid_at ?? row.created_at,
   branch: row.company?.company_name ?? '-',
-  cashier: row.cashier?.full_name ?? '-',
+  // The API files these under the owner's account, who did not serve the customer
+  cashier: row.customer_phone ? 'Dipesan pelanggan' : (row.cashier?.full_name ?? '-'),
   source: row.source?.description ?? row.source?.value_param ?? '-',
   method: toPaymentMethod(row.payment_method?.value_param) ?? 'cash',
   lines: row.items.map((item) => ({ id: item.id, name: item.product_name, quantity: item.quantity, unitPrice: Number(item.price) })),
@@ -112,6 +121,8 @@ export const toTransaction = (row: ApiTransaction): Transaction => ({
   statusNote: row.status_note,
   refund: row.refunded_at ? { date: row.refunded_at, by: row.refunder?.full_name ?? '-' } : null,
   proof: row.payment_proof,
+  customer: row.customer_phone ? { name: row.customer_name ?? '-', phone: row.customer_phone } : null,
+  invoice: { sentAt: row.invoice_sent_at, error: row.invoice_error },
   isTest: row.is_test,
 })
 
@@ -131,6 +142,6 @@ export function toReceiptPrintData(transaction: Transaction): ReceiptPrintData {
     tax: transaction.tax,
     total: transaction.total,
     cashReceived: transaction.cashReceived,
-    meta: [transaction.branch, `Kasir: ${transaction.cashier}`, ...(transaction.isTest ? ['TRANSAKSI TES'] : [])],
+    meta: [transaction.branch, transaction.customer ? `Pelanggan: ${transaction.customer.name}` : `Kasir: ${transaction.cashier}`, ...(transaction.isTest ? ['TRANSAKSI TES'] : [])],
   }
 }
