@@ -7,6 +7,11 @@ export function getApiErrorMessage(error: unknown, fallback = 'Terjadi kesalahan
   return data?.errors?.[0]?.message ?? data?.message ?? fallback
 }
 
+/** The server never answered: the wait ran out or the connection dropped */
+export function isNoResponse(error: unknown) {
+  return isAxiosError(error) && !error.response
+}
+
 /** The backend's marker for errors a screen explains in its own way, e.g. `ai_limit` */
 export function getApiErrorCode(error: unknown) {
   return isAxiosError(error) ? (error.response?.data as { code?: string } | undefined)?.code : undefined

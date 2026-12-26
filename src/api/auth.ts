@@ -32,8 +32,11 @@ export type RegisterResponse = {
   }
 }
 
+// Registering or signing in twice is worse than waiting, so a busy server gets more time than the default
+const AUTH_TIMEOUT_MS = 30000
+
 export async function registerUser(payload: RegisterPayload) {
-  const { data } = await api.post<RegisterResponse>('/users/register', payload)
+  const { data } = await api.post<RegisterResponse>('/users/register', payload, { timeout: AUTH_TIMEOUT_MS })
   return data
 }
 
@@ -59,7 +62,7 @@ export type LoginResponse = {
 }
 
 export async function loginUser(payload: LoginPayload) {
-  const { data } = await api.post<LoginResponse>('/users/login', payload)
+  const { data } = await api.post<LoginResponse>('/users/login', payload, { timeout: AUTH_TIMEOUT_MS })
   return data
 }
 

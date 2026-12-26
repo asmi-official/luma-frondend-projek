@@ -7,7 +7,6 @@ import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined'
 import Face6OutlinedIcon from '@mui/icons-material/Face6Outlined'
 import Checkbox from '@mui/material/Checkbox'
 import { useMutation } from '@tanstack/react-query'
-import { isAxiosError } from 'axios'
 import { Controller, useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
 import { registerUser } from '../api/auth'
@@ -15,6 +14,7 @@ import AuthLayout from '../components/auth/AuthLayout'
 import AuthSubmitButton from '../components/auth/AuthSubmitButton'
 import AuthTextField from '../components/auth/AuthTextField'
 import { emailRules } from '../components/auth/authRules'
+import { applyFieldErrors, isNoResponse } from '../lib/apiError'
 import { setAuthTokens } from '../lib/authToken'
 
 type RegisterFormValues = {
@@ -26,16 +26,6 @@ type RegisterFormValues = {
   email: string
   password: string
   agree: boolean
-}
-
-type ServerFieldError = {
-  field: string
-  message: string
-}
-
-type ServerErrorResponse = {
-  message?: string
-  errors?: ServerFieldError[]
 }
 
 const fieldNameMap: Record<string, keyof RegisterFormValues> = {
@@ -50,7 +40,7 @@ const fieldNameMap: Record<string, keyof RegisterFormValues> = {
 
 export default function Register() {
   const navigate = useNavigate()
-  const { control, handleSubmit, setError } = useForm<RegisterFormValues>({
+  const { control, handleSubmit, setError, formState } = useForm<RegisterFormValues>({
     defaultValues: {
       username: '',
       company_name: '',
@@ -70,22 +60,17 @@ export default function Register() {
       navigate('/')
     },
     onError: (error) => {
-      if (!isAxiosError(error)) return
-      const data = error.response?.data as ServerErrorResponse | undefined
-
-      if (data?.errors?.length) {
-        data.errors.forEach(({ field, message }) => {
-          const formField = fieldNameMap[field]
-          if (formField) {
-            setError(formField, { type: 'server', message })
-          }
-        })
+      if (isNoResponse(error)) {
+        // The server may still finish the request, so the account can exist by now
+        setError('root', { message: 'Server belum merespons. Coba masuk dulu, akunmu mungkin sudah jadi.' })
         return
       }
-
-      if (data?.message) {
-        setError('email', { type: 'server', message: data.message })
-      }
+      const message = applyFieldErrors(error, (field, message) => {
+        const formField = fieldNameMap[field]
+        if (formField) setError(formField, { type: 'server', message })
+        return !!formField
+      })
+      if (message) setError('root', { message })
     },
   })
 
@@ -231,6 +216,9 @@ export default function Register() {
           />
         </div>
 
+        {formState.errors.root && (
+          <p role="alert" className="text-sm text-[#d1293d]">{formState.errors.root.message}</p>
+        )}
         <AuthSubmitButton label="Daftar Sekarang" isPending={registerMutation.isPending} />
 
         <p className="text-center text-sm text-[#7b8499]">

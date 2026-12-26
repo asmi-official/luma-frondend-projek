@@ -1,7 +1,6 @@
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import KeyOutlinedIcon from "@mui/icons-material/KeyOutlined";
 import { useMutation } from "@tanstack/react-query";
-import { isAxiosError } from "axios";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../api/auth";
@@ -9,16 +8,13 @@ import AuthLayout from "../components/auth/AuthLayout";
 import AuthSubmitButton from "../components/auth/AuthSubmitButton";
 import AuthTextField from "../components/auth/AuthTextField";
 import { emailRules } from "../components/auth/authRules";
+import { getApiErrorMessage, isNoResponse } from "../lib/apiError";
 import { setAuthTokens } from "../lib/authToken";
 import { pageAfterLogin } from "../lib/loginReturn";
 
 type LoginFormValues = {
   email: string;
   password: string;
-};
-
-type ServerErrorResponse = {
-  message?: string;
 };
 
 export default function Login() {
@@ -36,11 +32,11 @@ export default function Login() {
       navigate(pageAfterLogin(search));
     },
     onError: (error) => {
-      if (!isAxiosError(error)) return;
-      const data = error.response?.data as ServerErrorResponse | undefined;
       setError("password", {
         type: "server",
-        message: data?.message ?? "Email atau password salah",
+        message: isNoResponse(error)
+          ? "Server belum merespons. Silakan coba lagi."
+          : getApiErrorMessage(error),
       });
     },
   });
