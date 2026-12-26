@@ -10,6 +10,7 @@ import { printReceipt } from '../../utils/printReceipt'
 import DrawerPanel from '../global/DrawerPanel'
 import ProductThumbnail from '../global/ProductThumbnail'
 import { OrderTotals } from '../kasir/OrderTotals'
+import { CustomerCard } from './CustomerCard'
 import { PaymentProofCard } from './PaymentProofCard'
 import { RefundTransaction } from './RefundTransaction'
 import { PaymentMethodChip, TransactionStatusBadge } from './TransactionParts'
@@ -141,6 +142,8 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
               <p className="font-medium text-[#20242d]">{transaction.source}</p>
             </div>
           </div>
+
+          {transaction.customer && <CustomerCard transaction={transaction} customer={transaction.customer} />}
 
           <section className="flex flex-col gap-3">
             <h3 className="flex items-center gap-2 text-sm leading-[1.4] font-semibold text-[#20242d]">
