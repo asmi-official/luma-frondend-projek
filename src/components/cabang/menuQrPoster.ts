@@ -15,11 +15,11 @@ export function wrapText(text: string, fits: (line: string) => boolean, maxLines
     if (lines.length > 0 && fits(joined)) lines[lines.length - 1] = joined
     else lines.push(word)
   }
-  const shown = lines.slice(0, maxLines)
-  let last = shown[shown.length - 1]
-  if (lines.length <= maxLines && fits(last)) return shown
+  const above = lines.slice(0, Math.min(lines.length, maxLines) - 1)
+  let last = lines.slice(above.length).join(' ')
+  if (fits(last)) return [...above, last]
   while (last.length > 1 && !fits(`${last}…`)) last = last.slice(0, -1).trimEnd()
-  return [...shown.slice(0, -1), `${last}…`]
+  return [...above, `${last}…`]
 }
 
 async function loadImage(src: string) {
