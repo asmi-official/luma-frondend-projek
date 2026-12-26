@@ -22,7 +22,7 @@ export const MANAGEMENT_TOPICS: GuideTopic[] = [
           'Di daftar Cabang, buka menu titik tiga lalu klik **QR Code Menu**.',
           'Klik **Unduh Gambar**, lalu cetak.',
         ],
-        note: 'Pelanggan yang memindainya melihat produk aktif cabang itu dengan harga promonya, tanpa login. Pesan dan bayarnya masih di kasir. Kodenya tetap sama walaupun nama cabang diubah.',
+        note: 'Pelanggan yang memindainya melihat produk aktif cabang itu dengan harga promonya, tanpa login. Pelanggan bisa memilih menu dan jumlah porsinya, lalu menunjukkan daftar pesanannya ke kasir untuk memesan dan membayar. Kodenya tetap sama walaupun nama cabang diubah.',
       },
     ],
   },

@@ -1,21 +1,24 @@
 import { SearchX, UtensilsCrossed } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { isMenuMissing, useCustomerMenu, type CustomerMenu as Menu } from '../../api/customerMenu'
+import { isMenuMissing, useCustomerMenu, type CustomerMenu as Menu, type MenuProduct } from '../../api/customerMenu'
 import logo from '../../assets/logo.svg'
 import EmptyState from '../../components/global/EmptyState'
 import FilterChips from '../../components/global/FilterChips'
 import { ToolbarSearch } from '../../components/global/ListToolbar'
 import MenuHeader from '../../components/menu-pelanggan/MenuHeader'
+import MenuOrderPanel from '../../components/menu-pelanggan/MenuOrderPanel'
 import MenuProductCard from '../../components/menu-pelanggan/MenuProductCard'
+import ProductDetailSheet from '../../components/menu-pelanggan/ProductDetailSheet'
 import { groupMenu } from '../../components/menu-pelanggan/menuGroups'
+import { useMenuOrder } from '../../components/menu-pelanggan/useMenuOrder'
 
 /** A branch's menu for its customers, opened by scanning the branch's QR code */
 export default function CustomerMenu() {
   const { branchId = '' } = useParams()
   const { data: menu, isPending, error, refetch } = useCustomerMenu(branchId)
 
-  if (menu) return <MenuList menu={menu} />
+  if (menu) return <MenuList key={branchId} branchId={branchId} menu={menu} />
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-[#f7f8fc]">
@@ -39,11 +42,21 @@ export default function CustomerMenu() {
   )
 }
 
-function MenuList({ menu: { branch, products } }: { menu: Menu }) {
+function MenuList({ branchId, menu }: { branchId: string; menu: Menu }) {
+  const { branch, products } = menu
+  const order = useMenuOrder(branchId, menu)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<string | null>(null)
+  const [detail, setDetail] = useState<MenuProduct | null>(null)
+  // Kept apart from the product, so the sheet still shows it while sliding away
+  const [isDetailOpen, setIsDetailOpen] = useState(false)
   const categories = [...new Set(products.map((product) => product.category))]
   const groups = groupMenu(products, search, category)
+
+  const openDetail = (product: MenuProduct) => {
+    setDetail(product)
+    setIsDetailOpen(true)
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#f7f8fc]">
@@ -66,7 +79,13 @@ function MenuList({ menu: { branch, products } }: { menu: Menu }) {
             <h2 className="text-base font-semibold text-[#20242d]">{group.category}</h2>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {group.products.map((product) => (
-                <MenuProductCard key={product.id} product={product} />
+                <MenuProductCard
+                  key={product.id}
+                  product={product}
+                  quantity={product.is_available ? order.quantityOf(product.id) : 0}
+                  onQuantityChange={(quantity) => order.setQuantity(product.id, quantity)}
+                  onOpenDetail={() => openDetail(product)}
+                />
               ))}
             </ul>
           </section>
@@ -87,6 +106,17 @@ function MenuList({ menu: { branch, products } }: { menu: Menu }) {
         </p>
         <img src={logo} alt="Luma" className="h-5" />
       </footer>
+
+      <MenuOrderPanel order={order} />
+      {detail && (
+        <ProductDetailSheet
+          open={isDetailOpen}
+          onClose={() => setIsDetailOpen(false)}
+          product={detail}
+          quantity={detail.is_available ? order.quantityOf(detail.id) : 0}
+          onQuantityChange={(quantity) => order.setQuantity(detail.id, quantity)}
+        />
+      )}
     </div>
   )
 }
