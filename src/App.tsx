@@ -45,7 +45,8 @@ import UpdateKaryawan from "./pages/karyawan/update";
 import Profile from "./pages/profil";
 import ApiDocs from "./pages/dokumentasi-api";
 import CustomerMenu from "./pages/menu-pelanggan";
-import { API_DOCS_PATH, CUSTOMER_MENU_PATH } from "./lib/publicPaths";
+import CustomerOrder from "./pages/pesanan-pelanggan";
+import { API_DOCS_PATH, CUSTOMER_MENU_PATH, CUSTOMER_ORDER_PATH } from "./lib/publicPaths";
 
 function App() {
   return (
@@ -54,6 +55,7 @@ function App() {
 
       <Route path={API_DOCS_PATH} element={<ApiDocs />} />
       <Route path={CUSTOMER_MENU_PATH} element={<CustomerMenu />} />
+      <Route path={CUSTOMER_ORDER_PATH} element={<CustomerOrder />} />
 
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<Login />} />

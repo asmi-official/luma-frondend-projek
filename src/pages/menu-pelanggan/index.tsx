@@ -101,13 +101,13 @@ function MenuList({ branchId, menu }: { branchId: string; menu: Menu }) {
 
       <footer className="flex flex-col items-center gap-3 px-4 pt-2 pb-8 text-center text-xs text-[#6a7789]">
         <p>
-          Pesan dan bayar di kasir.
+          {menu.payment_methods.length > 0 ? 'Pesan dan bayar dari HP, atau langsung di kasir.' : 'Pesan dan bayar di kasir.'}
           {branch.tax_rate > 0 && ` Harga belum termasuk pajak ${branch.tax_rate.toLocaleString('id-ID')}%.`}
         </p>
         <img src={logo} alt="Luma" className="h-5" />
       </footer>
 
-      <MenuOrderPanel order={order} />
+      <MenuOrderPanel branchId={branchId} order={order} methods={menu.payment_methods} />
       {detail && (
         <ProductDetailSheet
           open={isDetailOpen}

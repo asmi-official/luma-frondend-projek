@@ -14,7 +14,12 @@ export type MenuProduct = {
   is_available: boolean
 }
 
+/** The ways a customer can pay from the phone; cash is paid at the cashier */
+export type CustomerPaymentMethod = 'QRIS' | 'VA' | 'E-WALLET'
+
 export type CustomerMenu = {
+  /** Empty = ordering from the phone is off, the menu is only to look at */
+  payment_methods: CustomerPaymentMethod[]
   branch: {
     name: string
     address: string | null
