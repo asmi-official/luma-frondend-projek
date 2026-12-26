@@ -47,6 +47,8 @@ export type MarketingSchedulePayload = {
   with_story: boolean
   /** carousel only */
   facebook_single_image: boolean
+  mcp_connection_id: string | null
+  is_manual: boolean
   repeat_type: ScheduleRepeatType
   days_of_week: number[]
   publish_times: string[]

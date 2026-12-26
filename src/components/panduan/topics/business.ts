@@ -88,7 +88,7 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
       {
         title: 'Urutan yang disarankan',
         steps: [
-          'Owner menghubungkan akun AI di **AI Connect**. Ini wajib untuk membuat gambar dan video.',
+          'Owner menghubungkan akun AI di **AI Connect**. Dipakai untuk membuat gambar dan video.',
           'Owner menghubungkan Instagram, Facebook, atau TikTok di **Akun Sosial Media**.',
           'Isi data brand di **Brief & Aset** dengan **Buat Brief**. Warna brand wajib diisi.',
           'Buka **Konten**, klik **Buat Konten**, lalu tunggu gambar dan caption-nya jadi.',
@@ -104,6 +104,15 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
           'Mau dibuatkan AI: klik **Buat Konten**, lalu pilih **Slide** atau **Story** di Jenis Konten. Bisa juga di **Jadwal Tayang**.',
         ],
         note: 'Slide dan Story belum bisa diposting otomatis ke TikTok. Story tidak memakai caption.',
+      },
+      {
+        title: 'Membuat gambar dengan AI lain',
+        steps: [
+          'Pilih **Manual** di **Dibuat Oleh** saat membuat konten atau jadwal.',
+          'Buka kontennya, salin briefnya, lalu tempel ke AI mana saja bersama gambar contohnya. AI gratis juga bisa.',
+          'Unggah gambarnya, tempel captionnya, lalu klik **Simpan Hasil**.',
+        ],
+        note: 'Konten yang gagal dibuat AI bisa diselesaikan dengan cara yang sama lewat **Selesaikan sendiri**.',
       },
       {
         title: 'Mengenal audiens',

@@ -24,7 +24,7 @@ const GUIDES: Guide[] = [
       'Login dengan akun Luma-mu, lalu tekan "Izinkan".',
       'Di chat, klik "+", pilih "Connectors", dan nyalakan Luma.',
     ],
-    note: 'Akun Claude gratis bisa memasang satu konektor buatan sendiri.',
+    note: 'Akun Claude gratis bisa memasang satu konektor, tetapi jatahnya kecil. Kalau dipakai rutin, pakai langganan Claude Pro ke atas.',
   },
   {
     name: 'ChatGPT',
@@ -35,7 +35,7 @@ const GUIDES: Guide[] = [
       'Setujui peringatannya, klik "Create as a plugin", lalu pasang plugin itu.',
       'Login dengan akun Luma-mu, lalu tekan "Izinkan".',
     ],
-    note: 'Tergantung paket akunnya, menu ini bisa belum ada di ChatGPT-mu.',
+    note: 'Biasanya butuh ChatGPT berlangganan. Tergantung paket akunnya, menu ini bisa belum ada di ChatGPT-mu.',
   },
   {
     name: 'Gemini',
@@ -44,7 +44,7 @@ const GUIDES: Guide[] = [
       `Jalankan perintah ini di terminal, ganti ${KEY_PLACEHOLDER} dengan key-mu.`,
     ],
     command: (url) => `gemini mcp add --transport http --header "X-Api-Key: ${KEY_PLACEHOLDER}" luma ${url}`,
-    note: 'Ini untuk Gemini CLI. Aplikasi Gemini di HP dan web belum membuka sambungan seperti ini untuk pengguna Indonesia.',
+    note: 'Ini untuk Gemini CLI. Aplikasi Gemini di HP dan web belum membuka sambungan seperti ini untuk pengguna Indonesia. Untuk konten, pilih Manual di Buat Konten: briefnya bisa disalin ke Gemini.',
   },
   {
     name: 'Claude Code',

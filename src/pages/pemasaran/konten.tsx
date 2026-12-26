@@ -176,9 +176,12 @@ function ContentList({ branchId }: { branchId: string }) {
         onClose={() => setOpenForm(null)}
         onQueued={(created) => {
           showNewest()
+          const isManual = created[0]?.is_manual
           setToast({
-            message: created.length > 1 ? `${created.length} konten sedang dibuat AI` : 'Konten sedang dibuat AI',
-            description: 'Satu konten per platform. Kartunya diperbarui sendiri saat gambar & caption siap.',
+            message: `${created.length > 1 ? `${created.length} konten` : 'Konten'} ${isManual ? 'menunggu gambarmu' : 'sedang dibuat AI'}`,
+            description: isManual
+              ? 'Satu konten per platform. Salin briefnya, lalu unggah gambarnya.'
+              : 'Satu konten per platform. Kartunya diperbarui sendiri saat gambar & caption siap.',
           })
           if (created[0]) setOpenContentId(created[0].id)
         }}

@@ -184,7 +184,7 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
             )}
             {!uploaded && (
               <>
-                <InfoRow label={content.schedule_id ? 'Ide' : 'Perintah'}>{content.prompt || <span className="text-[#8f99a7]">AI sedang memilih ide</span>}</InfoRow>
+                <InfoRow label={content.schedule_id ? 'Ide' : 'Perintah'}>{content.prompt || <span className="text-[#8f99a7]">{content.is_manual ? 'Bebas, sesuai brief' : 'AI sedang memilih ide'}</span>}</InfoRow>
                 <InfoRow label="Warna">
                   <span className="flex flex-wrap items-center gap-1.5">
                     {content.brand_colors.map((color) => (
@@ -284,7 +284,7 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
           onRegenerate={() =>
             run(
               { action: 'regenerate', id: content.id, prompt: regeneratePrompt.trim() },
-              { title: 'Konten dibuat ulang', description: 'AI sedang membuat versi baru.' },
+              { title: 'Konten dibuat ulang', description: content.is_manual ? 'Unggah gambar barunya di sini.' : 'AI sedang membuat versi baru.' },
             )
           }
           onReject={() => run({ action: 'reject', id: content.id }, { title: 'Konten ditolak', description: 'Konten tidak akan dijadwalkan.' })}

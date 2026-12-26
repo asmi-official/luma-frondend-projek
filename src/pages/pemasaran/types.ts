@@ -234,6 +234,10 @@ export type MarketingContent = {
   format: ContentParam
   category_id: string | null
   category: ContentParam | null
+  /** the Owner's AI that makes it through Luma MCP; null = Luma's AI (or by hand) */
+  maker: { id: string; name: string } | null
+  /** the user uploads the images, made with any AI outside Luma */
+  is_manual: boolean
   prompt: string
   /** the brand colors the image was made with (copied from the brief) */
   brand_colors: string[]
@@ -350,6 +354,10 @@ export type MarketingSchedule = {
   with_story: boolean
   /** carousel: Facebook gets a single image */
   facebook_single_image: boolean
+  /** the Owner's AI that makes it through Luma MCP; null = Luma's AI (or by hand) */
+  maker: { id: string; name: string } | null
+  /** the user uploads the images, made with any AI outside Luma */
+  is_manual: boolean
   repeat_type: ScheduleRepeatType
   days_of_week: number[]
   /** "HH:MM" WIB */
@@ -393,7 +401,7 @@ export type MarketingPublication = {
   content_id: string | null
   content: Pick<
     MarketingContent,
-    'id' | 'brief_id' | 'status' | 'prompt' | 'media_type' | 'slides' | 'duration_sec' | 'result_url' | 'thumbnail_url' | 'caption' | 'error' | 'platform_id' | 'category_id'
+    'id' | 'brief_id' | 'status' | 'prompt' | 'media_type' | 'slides' | 'duration_sec' | 'result_url' | 'thumbnail_url' | 'caption' | 'error' | 'platform_id' | 'category_id' | 'is_manual'
   > | null
   social_account_id: string
   account: ScheduleAccount | null

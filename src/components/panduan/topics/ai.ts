@@ -115,6 +115,18 @@ export const AI_TOPICS: GuideTopic[] = [
         ],
       },
       {
+        title: 'Membuat konten dengan AI-mu',
+        steps: [
+          'Beri AI itu izin **Baca & ubah** untuk **Pemasaran**.',
+          'Di **Buat Konten** atau **Jadwal Tayang**, pilih AI itu di **Dibuat Oleh**.',
+          'Buka chat AI-mu dan ketik **/agent-luma-konten**. AI mengambil briefnya, lalu mengirim hasilnya ke Luma.',
+        ],
+        points: [
+          'Punya Claude Pro ke atas? Klik **Buat Konten** di AI yang tersambung supaya Luma yang memanggilnya otomatis.',
+          'Kalau AI-mu tidak mengerjakan menjelang jam tayang, AI Luma yang membuatnya.',
+        ],
+      },
+      {
         title: 'Yang perlu diketahui',
         points: [
           'Pertanyaannya memakai kuota akun AI-mu sendiri, jadi tidak terpengaruh limit AI bawaan Luma.',

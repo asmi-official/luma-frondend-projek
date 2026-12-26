@@ -63,9 +63,9 @@ function ScheduleContent({ branchId }: { branchId: string }) {
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const closeToast = useCallback(() => setToast(null), [])
 
-  const tabs: { key: PageTab; label: string; count: number }[] = [
-    { key: 'publications', label: `Akan Tayang (${UPCOMING_DAYS} hari)`, count: upcoming.list.length },
-    { key: 'history', label: `Riwayat (${HISTORY_DAYS} hari)`, count: historyList.length },
+  const tabs: { key: PageTab; label: string; days?: number; count: number }[] = [
+    { key: 'publications', label: 'Akan Tayang', days: UPCOMING_DAYS, count: upcoming.list.length },
+    { key: 'history', label: 'Riwayat', days: HISTORY_DAYS, count: historyList.length },
     { key: 'schedules', label: 'Jadwal', count: scheduleList.length },
   ]
 
@@ -108,6 +108,8 @@ function ScheduleContent({ branchId }: { branchId: string }) {
               }`}
             >
               {item.label}
+              {/* left out on phones, so all three tabs fit on the screen */}
+              {item.days && <span className="hidden sm:inline">({item.days} hari)</span>}
               <span className="rounded-md bg-[#f2f3f5] px-1.5 text-xs text-[#6a7789]">{item.count}</span>
             </button>
           ))}

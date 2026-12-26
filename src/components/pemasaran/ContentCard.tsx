@@ -1,4 +1,4 @@
-import { CalendarClock, CircleDashed, Images, Loader2, Play, type LucideIcon } from 'lucide-react'
+import { Bot, CalendarClock, CircleDashed, ImageUp, Images, Loader2, Play, type LucideIcon } from 'lucide-react'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import { MARKETING_CONTENT_STATUSES, type ContentMediaType, type MarketingContent } from '../../pages/pemasaran/types'
 import { contentCover, contentSubtitle, contentTitle, isUploaded } from './contentLabels'
@@ -19,9 +19,10 @@ export default function ContentCard({ content, onOpen }: { content: MarketingCon
   const status = MARKETING_CONTENT_STATUSES[content.status]
   const typeBadge = TYPE_BADGES[content.media_type]
   const cover = contentCover(content)
+  const waitsFor = content.status !== 'queued' ? null : content.is_manual ? 'gambarmu' : (content.maker?.name ?? null)
   const isRunning = content.status === 'queued' || content.status === 'generating'
 
-  const emptyText = isUploaded(content) ? 'Tanpa caption' : 'AI sedang memilih ide konten'
+  const emptyText = isUploaded(content) ? 'Tanpa caption' : content.is_manual ? 'Salin briefnya, lalu unggah gambarnya' : 'AI sedang memilih ide konten'
 
   return (
     <button
@@ -30,7 +31,12 @@ export default function ContentCard({ content, onOpen }: { content: MarketingCon
       className="flex w-full flex-col overflow-hidden rounded-2xl border border-[#ebedf1] bg-white text-left transition-shadow hover:shadow-[0_4px_16px_rgba(16,24,40,0.08)]"
     >
       <div className="relative aspect-[4/5] w-full bg-[#f7f8fc]">
-        {isRunning ? (
+        {waitsFor ? (
+          <span className="flex size-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-[#4e5bd6]">
+            {content.is_manual ? <ImageUp size={22} /> : <Bot size={22} />}
+            <span className="line-clamp-2">Menunggu {waitsFor}</span>
+          </span>
+        ) : isRunning ? (
           <span className="flex size-full flex-col items-center justify-center gap-2 text-xs text-[#4e5bd6]">
             <Loader2 size={22} className="animate-spin" />
             {content.status === 'queued' ? 'Menunggu antrean' : 'AI sedang membuat'}
