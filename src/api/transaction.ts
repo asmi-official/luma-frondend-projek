@@ -65,6 +65,10 @@ export async function refundTransaction({ id, reason }: { id: string; reason: st
   return toTransaction(data.data)
 }
 
+/** Sends the PDF receipt to the buyer's WhatsApp; WhatsApp needs a moment to take the file */
+export const sendReceipt = ({ id, phone }: { id: string; phone: string }) =>
+  api.post(`/transactions/${id}/receipt`, { phone }, { timeout: PAYMENT_TIMEOUT_MS })
+
 /** One sale for its detail drawer; refreshed together with the lists */
 export const transactionDetailOptions = (id: string) =>
   queryOptions({ queryKey: [...TRANSACTIONS_QUERY_KEY, 'detail', id], queryFn: () => getTransaction(id) })

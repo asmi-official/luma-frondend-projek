@@ -13,6 +13,7 @@ import { OrderTotals } from '../kasir/OrderTotals'
 import { CustomerCard } from './CustomerCard'
 import { PaymentProofCard } from './PaymentProofCard'
 import { RefundTransaction } from './RefundTransaction'
+import { SendReceiptForm } from './SendReceiptForm'
 import { PaymentMethodChip, TransactionStatusBadge } from './TransactionParts'
 import { VaDetails } from './VaDetails'
 import MenuLink from '../global/MenuLink'
@@ -184,6 +185,9 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
             </p>
           </section>
 
+          {isPaid && !transaction.customer && (
+            <SendReceiptForm key={transaction.id} transactionId={transaction.id} className="rounded-xl border border-[#ebedf1] p-4" />
+          )}
           {isPaid && transaction.proof && <PaymentProofCard proof={transaction.proof} />}
           {isPaid && <RefundTransaction key={transaction.id} transaction={transaction} onRefunded={onUpdated} />}
         </div>

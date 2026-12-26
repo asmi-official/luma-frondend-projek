@@ -3,6 +3,7 @@ import { PAYMENT_METHOD_LABELS } from '../../pages/kasir/types'
 import { toReceiptPrintData, type Transaction } from '../../pages/riwayat-transaksi/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import ModalShell from '../global/ModalShell'
+import { SendReceiptForm } from '../riwayat-transaksi/SendReceiptForm'
 import { printReceipt } from '../../utils/printReceipt'
 
 type KasirPaymentSuccessModalProps = {
@@ -10,7 +11,7 @@ type KasirPaymentSuccessModalProps = {
   onClose: () => void
 }
 
-/** "Pembayaran Berhasil": transaction number, method and amount, with the option to print the receipt */
+/** "Pembayaran Berhasil": transaction number, method and amount, with the receipt on the buyer's WhatsApp or on paper */
 export function KasirPaymentSuccessModal({ receipt, onClose }: KasirPaymentSuccessModalProps) {
   const rows = [
     { label: 'No. Transaksi', value: receipt.number },
@@ -49,6 +50,8 @@ export function KasirPaymentSuccessModal({ receipt, onClose }: KasirPaymentSucce
             {receipt.statusNote}. Cek stoknya di menu Produk.
           </p>
         )}
+
+        <SendReceiptForm transactionId={receipt.id} className="mt-5" />
 
         <div className="mt-6 flex w-full gap-3">
           <button
