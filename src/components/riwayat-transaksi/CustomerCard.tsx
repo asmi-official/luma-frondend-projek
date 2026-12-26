@@ -1,8 +1,12 @@
-import { MessageCircle } from 'lucide-react'
+import { MessageCircle, ReceiptText } from 'lucide-react'
 import { invoiceMessage, orderNumber } from '../../lib/invoiceMessage'
 import { customerOrderPath } from '../../lib/publicPaths'
 import { whatsappUrl } from '../../lib/whatsapp'
 import { TRANSACTION_STATUS_LABELS, type Transaction } from '../../pages/riwayat-transaksi/types'
+
+// Equal shares of one row, so the pair stays side by side on a 360px phone
+const ACTION_CLASS =
+  'flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 font-semibold whitespace-nowrap'
 
 type CustomerCardProps = { transaction: Transaction; customer: { name: string; phone: string } }
 
@@ -29,26 +33,28 @@ export function CustomerCard({ transaction, customer }: CustomerCardProps) {
           <p className="text-lg font-bold text-[#4e5bd6]">{orderNumber(number)}</p>
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex gap-2">
+        <a
+          href={customerOrderPath(id)}
+          target="_blank"
+          rel="noreferrer"
+          className={`${ACTION_CLASS} border border-[#4e5bd6] text-[#4e5bd6] hover:bg-[#f7f8fc]`}
+        >
+          <ReceiptText size={14} />
+          Lihat Invoice
+        </a>
         {chat && (
           <a
             href={chat}
             target="_blank"
             rel="noreferrer"
-            className="flex h-9 items-center gap-1.5 rounded-lg bg-[#149042] px-3 font-semibold text-white hover:bg-[#107536]"
+            aria-label="Kirim invoice ke WhatsApp pelanggan"
+            className={`${ACTION_CLASS} bg-[#149042] text-white hover:bg-[#107536]`}
           >
             <MessageCircle size={14} />
-            Kirim Invoice ke WhatsApp
+            Kirim ke WA
           </a>
         )}
-        <a
-          href={customerOrderPath(id)}
-          target="_blank"
-          rel="noreferrer"
-          className="flex h-9 items-center rounded-lg border border-[#4e5bd6] px-3 font-semibold text-[#4e5bd6] hover:bg-[#f7f8fc]"
-        >
-          Lihat Invoice
-        </a>
       </div>
     </section>
   )
