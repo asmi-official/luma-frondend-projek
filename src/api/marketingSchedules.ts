@@ -17,28 +17,38 @@ export type MarketingScheduleListResponse = {
   meta: { page: number; limit: number; total: number; total_pages: number }
 }
 
-export async function getMarketingSchedules() {
-  const { data } = await api.get<MarketingScheduleListResponse>('/marketing-schedules', { params: { page: 1, limit: 100 } })
+export async function getMarketingSchedules(companyId: string) {
+  const { data } = await api.get<MarketingScheduleListResponse>('/marketing-schedules', {
+    params: { page: 1, limit: 100, company_id: companyId },
+  })
   return data
 }
 
-export function useMarketingSchedules() {
-  return useQuery({ queryKey: MARKETING_SCHEDULE_QUERY_KEY, queryFn: getMarketingSchedules })
+/** Schedules of one branch */
+export function useMarketingSchedules(companyId: string) {
+  return useQuery({ queryKey: [...MARKETING_SCHEDULE_QUERY_KEY, companyId], queryFn: () => getMarketingSchedules(companyId) })
 }
 
-/** The whole schedule is sent on update too. Pick a category (category_id) or type a new one (category_name) */
+/** The whole schedule is sent on update too. Categories are picked (category_id) or typed (category_name), and take turns each publishing day */
 export type MarketingSchedulePayload = {
   name: string
   brief_id: string
-  category_id?: string
-  category_name?: string
+  categories: { category_id?: string; category_name?: string }[]
   theme: string
   media_type: ContentMediaType
+  /** carousel only */
+  slide_count: number | null
   /** video only: 8 to 60 */
   duration_sec: number | null
   story_template: StoryTemplate | null
   with_text_overlay: boolean
   with_music: boolean
+  prepare_weekly: boolean
+  with_story: boolean
+  /** carousel only */
+  facebook_single_image: boolean
+  mcp_connection_id: string | null
+  is_manual: boolean
   repeat_type: ScheduleRepeatType
   days_of_week: number[]
   publish_times: string[]
@@ -101,7 +111,7 @@ export function useDeleteMarketingSchedule() {
 // ---------- publications (calendar) ----------
 
 /** from / to are ISO dates or times; at most ~2 months apart */
-export type MarketingPublicationQuery = { from: string; to: string; schedule_id?: string }
+export type MarketingPublicationQuery = { company_id: string; from: string; to: string; schedule_id?: string }
 
 /** Refreshed every 30 seconds so posts going out show up without reloading */
 const PUBLICATION_POLL_MS = 30000

@@ -185,7 +185,7 @@ export default function CreatePaymentMethodModal({
       slotProps={{ paper: { sx: { borderRadius: '24px', width: '533px', maxWidth: '533px' } } }}
     >
       <form onSubmit={handleSubmit(submit)} className="flex w-full flex-col items-start">
-        <div className="flex w-full items-start gap-3 border-b border-[#f0f1f5] p-6">
+        <div className="flex w-full items-start gap-3 border-b border-[#f0f1f5] p-4 sm:p-6">
           <span
             className="flex size-11 shrink-0 items-center justify-center rounded-xl"
             style={{ backgroundColor: '#edeffb' }}
@@ -209,7 +209,7 @@ export default function CreatePaymentMethodModal({
           </button>
         </div>
 
-        <div className="flex w-full flex-col items-start gap-5 p-6">
+        <div className="flex w-full flex-col items-start gap-5 p-4 sm:p-6">
           <Controller
             control={control}
             name="flexParamId"
@@ -255,7 +255,7 @@ export default function CreatePaymentMethodModal({
           />
         </div>
 
-        <div className="flex w-full items-center gap-3 border-t border-[#f0f1f5] p-6">
+        <div className="flex w-full items-center gap-3 border-t border-[#f0f1f5] p-4 sm:p-6">
           <button
             type="button"
             onClick={handleClose}

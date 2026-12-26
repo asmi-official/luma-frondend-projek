@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 import type { PromoDiscountType, PromoStatus } from '../pages/data-master/event-promo/types'
@@ -42,6 +42,7 @@ export type Promo = {
   status: PromoStatus
   user_id: string
   owner_id: string
+  company_id: string | null
   created_at: string
   created_by: string
   updated_at: string
@@ -54,6 +55,7 @@ export type Promo = {
 export type PromoColumn =
   | 'id'
   | 'name'
+  | 'company_id'
   | 'discount_type'
   | 'discount_value'
   | 'discount_text'
@@ -102,10 +104,25 @@ export async function getPromos(query?: PromoListQuery) {
   return data
 }
 
-export function usePromos(query?: PromoListQuery) {
-  return useQuery({
+export const promosOptions = (query?: PromoListQuery) =>
+  queryOptions({
     queryKey: [...PROMOS_QUERY_KEY, query],
     queryFn: () => getPromos(query),
+  })
+
+/** Promos of a branch running right now; the backend switches their status by date and hour every 5 minutes */
+export function useActivePromos(branchId: string) {
+  return useQuery({
+    queryKey: [...PROMOS_QUERY_KEY, 'active', branchId],
+    queryFn: async () => {
+      const params = buildListQueryParams<PromoColumn>({
+        filter: [{ key: 'company_id', operator: 'equal', value: branchId }],
+      })
+      const { data } = await api.get<{ status: string; message: string; data: Promo[] }>('/promos/active', { params })
+      return data
+    },
+    // The cashier page stays open all day, so a promo that starts or ends has to show up by itself
+    refetchInterval: 60_000,
   })
 }
 
@@ -116,6 +133,7 @@ export type CreatePromoProduct = {
 }
 
 export type CreatePromoPayload = {
+  company_id: string
   name: string
   description: string
   discount_type: string
@@ -169,6 +187,10 @@ export async function getPromoDetail(id: string) {
   return data
 }
 
+/** For the detail drawer; under the promos key, so it is refreshed together with the list */
+export const promoDetailOptions = (id: string) =>
+  queryOptions({ queryKey: [...PROMOS_QUERY_KEY, 'detail', id], queryFn: async () => (await getPromoDetail(id)).data })
+
 export function usePromoDetail(id: string | undefined) {
   return useQuery({
     queryKey: [...PROMOS_QUERY_KEY, id],
@@ -177,7 +199,7 @@ export function usePromoDetail(id: string | undefined) {
   })
 }
 
-export type UpdatePromoPayload = Omit<CreatePromoPayload, 'start_date' | 'start_time' | 'end_time'> & {
+export type UpdatePromoPayload = Omit<CreatePromoPayload, 'company_id' | 'start_date' | 'start_time' | 'end_time'> & {
   id: string
   /** Only send when the start date was changed: the API rejects a start date before today */
   start_date?: string

@@ -2,6 +2,8 @@ import Button from "@mui/material/Button";
 import type { ReactNode } from "react";
 import PlusIcon from "../../icon/PlusIcon";
 
+const TAILWIND_MD = "@media (min-width: 768px)";
+
 type PageHeaderProps = {
   title: string;
   description: string;
@@ -46,17 +48,19 @@ export default function PageHeader({
             title={actionLabel}
             sx={{
               height: "40px",
-              // Phones: a square icon button; wider screens: icon + label
-              minWidth: { xs: "40px", md: "64px" },
-              px: { xs: 0, md: "16px" },
+              // Phones: a square icon button
+              minWidth: "40px",
+              px: 0,
               bgcolor: "#4e5bd6",
               color: "#fdfeff",
               textTransform: "none",
               borderRadius: "8px",
               fontWeight: 600,
               boxShadow: "none",
-              // MUI's own start-icon margins on wider screens, none when the icon is alone
-              "& .MuiButton-startIcon": { ml: { xs: 0, md: "-4px" }, mr: { xs: 0, md: "8px" } },
+              "& .MuiButton-startIcon": { ml: 0, mr: 0 },
+              // From Tailwind's md (768px) — where the label appears — icon + label with MUI's own icon margins.
+              // MUI's own `md` is 900px, so its breakpoint keys would leave the label without padding on tablets
+              [TAILWIND_MD]: { minWidth: "64px", px: "16px", "& .MuiButton-startIcon": { ml: "-4px", mr: "8px" } },
               "&:hover": { bgcolor: "#3f4bc0", boxShadow: "none" },
             }}
           >

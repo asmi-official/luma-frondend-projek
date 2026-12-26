@@ -3,18 +3,16 @@ import TextField from '@mui/material/TextField'
 import { Check, ImagePlus, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import {
-  STORY_TEMPLATES,
-  VIDEO_DURATIONS,
-  type StoryTemplate,
   type ContentCategory,
+  type ContentMediaType,
   type MarketingAsset,
   type SocialAccount,
   postsAutomatically,
 } from '../../pages/pemasaran/types'
 import AssetThumb from './AssetThumb'
-import { dialogInputSx } from './formStyles'
+import { dialogInputSx } from '../global/inputStyles'
 import ReferencePickerDialog, { MAX_REFERENCES } from './ReferencePickerDialog'
-import type { MediaChoice } from './mediaChoice'
+import MenuLink from '../global/MenuLink'
 
 /**
  * Fields shared by the publishing forms (Jadwal Tayang and Buat Konten): the accounts allowed to post, the caption
@@ -26,16 +24,6 @@ export type CategoryValue = ContentCategory | { inputValue: string; value_param:
 
 const filterCategories = createFilterOptions<CategoryValue>()
 
-export function FieldLabel({ children, hint, required = false }: { children: ReactNode; hint?: string; required?: boolean }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <label className="text-sm leading-[1.4] font-medium text-[#20242d]">
-        {children} {required && <span className="text-xs text-[#a72131]">*</span>}
-      </label>
-      {hint && <p className="text-xs leading-[1.4] text-[#8f99a7]">{hint}</p>}
-    </div>
-  )
-}
 
 export function ChipButton({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
   return (
@@ -53,23 +41,36 @@ export function ChipButton({ selected, onClick, children }: { selected: boolean;
 }
 
 /** what happens when this account's publish time comes (follows its Cara Tayang), shown under its name */
-const accountNote = (account: SocialAccount): { text: string; tone: 'muted' | 'warn' } | null => {
+const accountNote = (account: SocialAccount, isUnsupported: boolean): { text: string; tone: 'muted' | 'warn' } | null => {
   if (!account.is_active) return { text: 'Akun dinonaktifkan', tone: 'muted' }
-  if (!postsAutomatically(account)) return { text: 'Manual: konten kamu setujui dulu, lalu diunggah sendiri', tone: 'muted' }
+  if (isUnsupported) return { text: 'Slide dan Story belum bisa diposting ke TikTok', tone: 'warn' }
+  if (!postsAutomatically(account)) return { text: 'Manual: kamu unggah sendiri setelah konten disetujui', tone: 'muted' }
   if (account.status !== 'connected') return { text: 'Perlu dihubungkan ulang, posting akan gagal', tone: 'warn' }
   if (account.platform?.value_param.toLowerCase() === 'tiktok') return { text: 'Otomatis: diposting sebagai video pendek', tone: 'muted' }
   return { text: 'Otomatis: langsung diposting', tone: 'muted' }
 }
 
+/** TikTok only takes videos from Luma, so slides and Stories cannot be posted there automatically */
+const cannotPost = (account: SocialAccount, mediaType: ContentMediaType) =>
+  (mediaType === 'carousel' || mediaType === 'story') && account.platform?.value_param.toLowerCase() === 'tiktok' && postsAutomatically(account)
+
+type AccountPickerProps = {
+  accounts: SocialAccount[]
+  value: string[]
+  onChange: (ids: string[]) => void
+  /** What will be posted: accounts that cannot take it are not selectable */
+  mediaType: ContentMediaType
+}
+
 /** Accounts allowed to post, grouped by platform; inactive ones are shown but cannot be ticked */
-export function AccountPicker({ accounts, value, onChange }: { accounts: SocialAccount[]; value: string[]; onChange: (ids: string[]) => void }) {
+export function AccountPicker({ accounts, value, onChange, mediaType }: AccountPickerProps) {
   const groups = new Map<string, SocialAccount[]>()
   for (const account of accounts) {
     const platform = account.platform?.value_param ?? 'Lainnya'
     groups.set(platform, [...(groups.get(platform) ?? []), account])
   }
   if (accounts.length === 0) {
-    return <p className="text-xs text-[#a65e00]">Belum ada akun sosial media. Tambahkan dulu di menu Akun Sosial Media.</p>
+    return <p className="text-xs text-[#a65e00]">Belum ada akun sosial media. Tambahkan dulu di <MenuLink menu="Akun Sosial Media" />.</p>
   }
 
   return (
@@ -79,14 +80,16 @@ export function AccountPicker({ accounts, value, onChange }: { accounts: SocialA
           <p className="text-xs font-medium tracking-wide text-[#8f99a7] uppercase">{platform}</p>
           {items.map((account) => {
             const checked = value.includes(account.id)
-            const note = accountNote(account)
+            const isUnsupported = cannotPost(account, mediaType)
+            const note = accountNote(account, isUnsupported)
             return (
               <button
                 key={account.id}
                 type="button"
                 role="checkbox"
                 aria-checked={checked}
-                disabled={!account.is_active}
+                // an account ticked before the type changed can still be unticked
+                disabled={!account.is_active || (isUnsupported && !checked)}
                 onClick={() => onChange(checked ? value.filter((id) => id !== account.id) : [...value, account.id])}
                 className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-50 ${
                   checked ? 'border-[#4e5bd6] bg-[#f6f7fe]' : 'border-[#e9e9ea] hover:border-[#c7c9ce]'
@@ -166,7 +169,15 @@ export function CategoryField({
 }
 
 /** Up to MAX_REFERENCES Pustaka Aset items whose editing style the AI copies (colors stay the brand's) */
-export function ReferencesField({ value, onChange }: { value: MarketingAsset[]; onChange: (assets: MarketingAsset[]) => void }) {
+export function ReferencesField({
+  branchId,
+  value,
+  onChange,
+}: {
+  branchId: string
+  value: MarketingAsset[]
+  onChange: (assets: MarketingAsset[]) => void
+}) {
   const [pickerOpen, setPickerOpen] = useState(false)
   return (
     <>
@@ -196,6 +207,7 @@ export function ReferencesField({ value, onChange }: { value: MarketingAsset[]; 
       </div>
       {pickerOpen && (
         <ReferencePickerDialog
+          branchId={branchId}
           open
           value={value}
           onClose={() => setPickerOpen(false)}
@@ -206,71 +218,5 @@ export function ReferencesField({ value, onChange }: { value: MarketingAsset[]; 
         />
       )}
     </>
-  )
-}
-
-/**
- * Image or video. A video is made of 10-second AI clips joined together (the last one shorter, e.g. 45 = 4 × 10 + 5),
- * following a story template, with each scene's on-screen text overlaid by Luma and an optional AI backsound.
- */
-export function MediaTypeField({ value, onChange }: { value: MediaChoice; onChange: (value: MediaChoice) => void }) {
-  // klip Veo ±10 detik; adegan terakhir sisanya (30 = 3 × 10, 45 = 4 × 10 + 5, 60 = 6 × 10)
-  const clips = Math.ceil(value.duration / 10)
-  const lastClip = value.duration - (clips - 1) * 10
-  const set = (changes: Partial<MediaChoice>) => onChange({ ...value, ...changes })
-  return (
-    <div className="flex w-full flex-col gap-2">
-      <div className="flex w-full flex-wrap gap-2">
-        <ChipButton selected={value.mediaType === 'image'} onClick={() => set({ mediaType: 'image' })}>
-          Gambar
-        </ChipButton>
-        <ChipButton selected={value.mediaType === 'video'} onClick={() => set({ mediaType: 'video' })}>
-          Video
-        </ChipButton>
-      </div>
-      {value.mediaType === 'video' && (
-        <>
-          <div className="flex w-full flex-wrap gap-2">
-            {(Object.keys(STORY_TEMPLATES) as StoryTemplate[]).map((template) => (
-              <ChipButton key={template} selected={value.storyTemplate === template} onClick={() => set({ storyTemplate: template })}>
-                {STORY_TEMPLATES[template].label}
-              </ChipButton>
-            ))}
-          </div>
-          <p className="text-xs leading-[1.5] text-[#8f99a7]">{STORY_TEMPLATES[value.storyTemplate].hint}</p>
-          <div className="flex w-full flex-wrap gap-2">
-            {VIDEO_DURATIONS.map((seconds) => (
-              <ChipButton key={seconds} selected={value.duration === seconds} onClick={() => set({ duration: seconds })}>
-                {seconds} detik
-              </ChipButton>
-            ))}
-          </div>
-          <label className="flex items-center gap-2 text-sm text-[#20242d]">
-            <input
-              type="checkbox"
-              checked={value.withTextOverlay}
-              onChange={(event) => set({ withTextOverlay: event.target.checked })}
-              className="size-4 accent-[#4e5bd6]"
-            />
-            Tampilkan teks di layar (ditempel Luma di setiap adegan)
-          </label>
-          <label className="flex items-center gap-2 text-sm text-[#20242d]">
-            <input
-              type="checkbox"
-              checked={value.withMusic}
-              onChange={(event) => set({ withMusic: event.target.checked })}
-              className="size-4 accent-[#4e5bd6]"
-            />
-            Pakai backsound (musik dibuat AI sesuai suasana cerita)
-          </label>
-          <p className="text-xs leading-[1.5] text-[#8f99a7]">
-            {clips} adegan ({lastClip === 10 ? `${clips} × 10 detik` : `${clips - 1} × 10 detik + ${lastClip} detik`}), dibuat AI satu per satu lalu disambung. Ucapan tidak pernah dipotong, jadi durasi akhir bisa sedikit lebih panjang.
-            {value.withMusic && ' Backsound mengecil saat ada ucapan dan bisa diatur per adegan (penuh, pelan, tanpa musik).'}
-            Tiap adegan memakai 1 kuota video harian akun Gemini dan butuh 1–3 menit; bila kuota habis di tengah jalan, adegan yang sudah jadi
-            disimpan dan bisa dilanjutkan. Format vertikal 9:16.
-          </p>
-        </>
-      )}
-    </div>
   )
 }

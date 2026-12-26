@@ -1,4 +1,6 @@
 import FilterDropdown from "../global/FilterDropdown";
+import { useActiveBranch } from "../../hooks/useActiveBranch";
+import BranchFilter from "../global/BranchFilter";
 import ListToolbar, { ToolbarSearch } from "../global/ListToolbar";
 import { useKaryawanRoles } from "./useKaryawanRoles";
 
@@ -22,6 +24,8 @@ export function EmployeeFilters({
   const { roles } = useKaryawanRoles();
   // Backend memfilter karyawan berdasarkan nama role, jadi value-nya value_param
   const roleOptions = roles.map((item) => ({ value: item.value_param, label: item.value_param }));
+
+  const { branches } = useActiveBranch();
 
   return (
     <ListToolbar
@@ -51,6 +55,8 @@ export function EmployeeFilters({
         value={status}
         onChange={onStatusChange}
       />
+
+      {branches.length > 1 && <BranchFilter />}
     </ListToolbar>
   );
 }

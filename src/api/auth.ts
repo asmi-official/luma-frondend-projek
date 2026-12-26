@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { api } from '../lib/axios'
 import { getAccessToken } from '../lib/authToken'
@@ -78,6 +78,8 @@ export type ProfileResponse = {
     agree: boolean
     company_id: string | null
     header_id: string | null
+    /** Menus this user's role may open; null = all (Owner) */
+    menus: string[] | null
     created_at: string
     updated_at: string
     deleted_at: string | null
@@ -107,3 +109,27 @@ export function useProfile() {
   return query
 }
 
+export type UpdateProfilePayload = {
+  full_name: string
+  phone: string
+  photo: File | null
+}
+
+export async function updateProfile(payload: UpdateProfilePayload) {
+  const formData = new FormData()
+  formData.append('full_name', payload.full_name)
+  formData.append('phone', payload.phone)
+  if (payload.photo) formData.append('photo', payload.photo)
+
+  // A photo from a phone can take longer than the default timeout on a slow connection
+  await api.put('/users/profile', formData, { timeout: 60000 })
+}
+
+export function useUpdateProfile() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: updateProfile,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['profile'] }),
+  })
+}

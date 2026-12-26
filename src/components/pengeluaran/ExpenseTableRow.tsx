@@ -1,37 +1,21 @@
-import { Eye, Paperclip, Pencil } from 'lucide-react'
+import { Paperclip } from 'lucide-react'
 import type { Purchase } from '../../api/purchase'
 import { formatRupiahAmount, getPurchaseTotal } from '../../pages/pengeluaran/types'
 import { HeadOfficeBadge } from '../cabang/HeadOfficeBadge'
-import ActionMenu, { type ActionMenuItem } from '../global/ActionMenu'
+import type { ActionMenuItem } from '../global/ActionMenu'
+import RowActionMenu from '../global/RowActionMenu'
 import ExpenseStatusBadge from './ExpenseStatusBadge'
-
-function formatShortDate(isoDate: string) {
-  return new Date(`${isoDate}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-}
+import { formatShortDate } from './formatShortDate'
 
 type ExpenseTableRowProps = {
   purchase: Purchase
   isAlternate: boolean
-  isMenuOpen: boolean
-  onToggleMenu: () => void
+  menuItems: ActionMenuItem[]
   onViewDetail: () => void
-  onEdit: () => void
 }
 
-export default function ExpenseTableRow({
-  purchase,
-  isAlternate,
-  isMenuOpen,
-  onToggleMenu,
-  onViewDetail,
-  onEdit,
-}: ExpenseTableRowProps) {
+export default function ExpenseTableRow({ purchase, isAlternate, menuItems, onViewDetail }: ExpenseTableRowProps) {
   const [firstItem, ...otherItems] = purchase.items ?? []
-  const menuItems: ActionMenuItem[] = [
-    { label: 'Lihat Detail', icon: <Eye size={16} />, onClick: onViewDetail },
-    // Only a draft can still be changed
-    ...(purchase.status === 'Draft' ? [{ label: 'Ubah', icon: <Pencil size={16} />, onClick: onEdit }] : []),
-  ]
 
   return (
     <div className={`flex h-16 w-full items-center gap-4 px-4 ${isAlternate ? 'bg-[#fafafb]' : 'bg-white'}`}>
@@ -93,12 +77,7 @@ export default function ExpenseTableRow({
       </div>
 
       <div className="flex w-10 shrink-0 items-center justify-center">
-        <ActionMenu
-          isOpen={isMenuOpen}
-          onToggle={onToggleMenu}
-          items={menuItems}
-          ariaLabel={`Aksi untuk ${purchase.purchase_number}`}
-        />
+        <RowActionMenu items={menuItems} ariaLabel={`Aksi untuk ${purchase.purchase_number}`} />
       </div>
     </div>
   )

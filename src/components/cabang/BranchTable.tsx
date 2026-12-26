@@ -1,5 +1,8 @@
-import type { Cabang } from "../../api/cabang";
+import type { ReactNode } from "react";
+import type { BranchTotals, Cabang } from "../../api/cabang";
 import { formatRupiahWithPrefix } from "../../utils/currency";
+import RecordCard from "../global/RecordCard";
+import ResponsiveList from "../global/ResponsiveList";
 import { BranchActionMenu } from "./BranchActionMenu";
 import { HeadOfficeBadge } from "./HeadOfficeBadge";
 import { formatOperationalHours } from "./operationalHours";
@@ -8,8 +11,10 @@ interface BranchTableProps {
   isLoading: boolean;
   isError: boolean;
   branches: Cabang[];
-  openMenuId: string | null;
-  onToggleMenu: (id: string) => void;
+  /** Today's figures; undefined until they are loaded */
+  totals?: BranchTotals[];
+  /** Only the owner may change or delete a branch */
+  canManage: boolean;
   onViewDetail: (id: string) => void;
   onEditBranch: (id: string) => void;
   onDeleteBranch: (branch: Cabang) => void;
@@ -21,38 +26,68 @@ export function BranchTable({
   isLoading,
   isError,
   branches,
-  openMenuId,
-  onToggleMenu,
+  totals,
+  canManage,
   onViewDetail,
   onEditBranch,
   onDeleteBranch,
 }: BranchTableProps) {
+  const totalsByBranch = new Map(totals?.map((row) => [row.company_id, row]));
+  const formatAmount = (amount: number | undefined) => (amount === undefined ? "-" : formatRupiahWithPrefix(amount));
+
+  let message: ReactNode = null;
+  if (isLoading) {
+    message = <p className="py-10 text-center text-sm text-[#8f99a7]">Memuat data cabang...</p>;
+  } else if (isError) {
+    message = (
+      <p className="py-10 text-center text-sm text-[#8f99a7]">Data cabang gagal dimuat. Silakan coba lagi.</p>
+    );
+  }
+
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
-      <div className="flex min-w-[960px] flex-col items-start">
+    <ResponsiveList
+      message={message}
+      cards={branches.map((branch) => (
+        <RecordCard
+          key={branch.id}
+          title={branch.company_name}
+          subtitle={branch.company_code}
+          badges={!branch.company_cabang && <HeadOfficeBadge />}
+          fields={[
+            { label: "Penjualan Hari Ini", value: formatAmount(totalsByBranch.get(branch.id)?.sales_total) },
+            {
+              label: "Pengeluaran Hari Ini",
+              value: <span className="text-[#d1293d]">{formatAmount(totalsByBranch.get(branch.id)?.expense_total)}</span>,
+            },
+            { label: "Transaksi Hari Ini", value: totalsByBranch.get(branch.id)?.transaction_count ?? "-" },
+            { label: "Jam Operasional", value: formatOperationalHours(branch.open_time, branch.close_time) },
+            { label: "Alamat", value: branch.address || "-", isWide: true },
+          ]}
+          menu={
+            <BranchActionMenu
+              branch={branch}
+              canManage={canManage}
+              onViewDetail={() => onViewDetail(branch.id)}
+              onEdit={() => onEditBranch(branch.id)}
+              onDelete={() => onDeleteBranch(branch)}
+            />
+          }
+          onView={() => onViewDetail(branch.id)}
+        />
+      ))}
+    >
+      <div className="flex min-w-[1040px] flex-col items-start">
         <div className="flex w-full items-center border-b border-[#ebedf1] bg-[#fafafb]">
           <p className={`min-w-0 flex-1 ${HEADER_CELL}`}>Cabang</p>
-          <p className={`w-[260px] shrink-0 ${HEADER_CELL}`}>Alamat</p>
+          <p className={`w-[200px] shrink-0 ${HEADER_CELL}`}>Alamat</p>
           <p className={`w-[140px] shrink-0 ${HEADER_CELL}`}>Jam Operasional</p>
-          <p className={`w-[130px] shrink-0 ${HEADER_CELL}`}>Penjualan</p>
-          <p className={`w-[100px] shrink-0 ${HEADER_CELL}`}>Transaksi</p>
-          <p className={`w-[130px] shrink-0 ${HEADER_CELL}`}>Pengeluaran</p>
+          <p className={`w-[160px] shrink-0 ${HEADER_CELL}`}>Penjualan Hari Ini</p>
+          <p className={`w-[140px] shrink-0 ${HEADER_CELL}`}>Transaksi Hari Ini</p>
+          <p className={`w-[160px] shrink-0 ${HEADER_CELL}`}>Pengeluaran Hari Ini</p>
           <p className={`w-[56px] shrink-0 text-right ${HEADER_CELL}`}>Aksi</p>
         </div>
 
-        {isLoading && (
-          <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Memuat data cabang...</p>
-        )}
-
-        {isError && (
-          <p className="w-full py-10 text-center text-sm text-[#8f99a7]">
-            Data cabang gagal dimuat. Silakan coba lagi.
-          </p>
-        )}
-
-        {!isLoading &&
-          !isError &&
-          branches.map((branch, index) => (
+        {branches.map((branch, index) => (
             <div
               key={branch.id}
               className={`flex w-full items-center ${index % 2 === 1 ? "bg-[#fafafb]" : "bg-white"}`}
@@ -72,7 +107,7 @@ export function BranchTable({
               </button>
 
               <p
-                className="w-[260px] shrink-0 truncate px-4 py-3 text-sm leading-[1.4] text-[#6a7789]"
+                className="w-[200px] shrink-0 truncate px-4 py-3 text-sm leading-[1.4] text-[#6a7789]"
                 title={branch.address ?? undefined}
               >
                 {branch.address || "-"}
@@ -82,23 +117,22 @@ export function BranchTable({
                 {formatOperationalHours(branch.open_time, branch.close_time)}
               </p>
 
-              <p className="w-[130px] shrink-0 px-4 py-3 text-sm leading-[1.4] font-medium whitespace-nowrap text-[#20242d]">
-                {formatRupiahWithPrefix(branch.sales_total ?? 0)}
+              <p className="w-[160px] shrink-0 px-4 py-3 text-sm leading-[1.4] font-medium whitespace-nowrap text-[#20242d]">
+                {formatAmount(totalsByBranch.get(branch.id)?.sales_total)}
               </p>
 
-              <p className="w-[100px] shrink-0 px-4 py-3 text-sm leading-[1.4] whitespace-nowrap text-[#6a7789]">
-                {branch.transaction_count ?? 0}
+              <p className="w-[140px] shrink-0 px-4 py-3 text-sm leading-[1.4] whitespace-nowrap text-[#6a7789]">
+                {totalsByBranch.get(branch.id)?.transaction_count ?? "-"}
               </p>
 
-              <p className="w-[130px] shrink-0 px-4 py-3 text-sm leading-[1.4] font-medium whitespace-nowrap text-[#d1293d]">
-                {formatRupiahWithPrefix(branch.expense_total ?? 0)}
+              <p className="w-[160px] shrink-0 px-4 py-3 text-sm leading-[1.4] font-medium whitespace-nowrap text-[#d1293d]">
+                {formatAmount(totalsByBranch.get(branch.id)?.expense_total)}
               </p>
 
               <div className="flex w-[56px] shrink-0 items-center justify-end px-4 py-3">
                 <BranchActionMenu
                   branch={branch}
-                  isOpen={openMenuId === branch.id}
-                  onToggle={() => onToggleMenu(branch.id)}
+                  canManage={canManage}
                   onViewDetail={() => onViewDetail(branch.id)}
                   onEdit={() => onEditBranch(branch.id)}
                   onDelete={() => onDeleteBranch(branch)}
@@ -107,6 +141,6 @@ export function BranchTable({
             </div>
           ))}
       </div>
-    </div>
+    </ResponsiveList>
   );
 }

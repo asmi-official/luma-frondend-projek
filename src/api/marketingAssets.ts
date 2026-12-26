@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import type { MarketingAsset, MarketingAssetFolder, MarketingAssetMediaType } from '../pages/pemasaran/types'
 
@@ -9,19 +9,23 @@ type ApiResponse<T> = { status: string; message: string; data: T }
 
 // ---------- folders ----------
 
-export async function getAssetFolders() {
-  const { data } = await api.get<ApiResponse<MarketingAssetFolder[]>>('/marketing-asset-folders')
+export async function getAssetFolders(companyId: string) {
+  const { data } = await api.get<ApiResponse<MarketingAssetFolder[]>>('/marketing-asset-folders', {
+    params: { company_id: companyId },
+  })
   return data
 }
 
-export function useAssetFolders() {
-  return useQuery({ queryKey: MARKETING_ASSET_FOLDER_QUERY_KEY, queryFn: getAssetFolders })
+/** Folders of one branch */
+export function useAssetFolders(companyId: string) {
+  return useQuery({ queryKey: [...MARKETING_ASSET_FOLDER_QUERY_KEY, companyId], queryFn: () => getAssetFolders(companyId) })
 }
 
-export async function saveAssetFolder({ id, name }: { id?: string; name: string }) {
+/** companyId: the branch of a new folder; it cannot be moved afterwards */
+export async function saveAssetFolder({ id, name, companyId }: { id?: string; name: string; companyId: string }) {
   const { data } = id
     ? await api.put<ApiResponse<MarketingAssetFolder>>(`/marketing-asset-folders/${id}`, { name })
-    : await api.post<ApiResponse<MarketingAssetFolder>>('/marketing-asset-folders', { name })
+    : await api.post<ApiResponse<MarketingAssetFolder>>('/marketing-asset-folders', { name, company_id: companyId })
   return data
 }
 
@@ -69,12 +73,15 @@ export async function getAssets(query: MarketingAssetListQuery) {
   return data
 }
 
-export function useAssets(query: MarketingAssetListQuery, options?: { enabled?: boolean }) {
-  return useQuery({
+export const assetsOptions = (query: MarketingAssetListQuery, options?: { enabled?: boolean }) =>
+  queryOptions({
     queryKey: [...MARKETING_ASSET_QUERY_KEY, query],
     queryFn: () => getAssets(query),
     enabled: options?.enabled ?? true,
   })
+
+export function useAssets(query: MarketingAssetListQuery, options?: { enabled?: boolean }) {
+  return useQuery(assetsOptions(query, options))
 }
 
 /** A video is sent with a frame of it (thumbnail): the preview, and what the AI sees when it is a reference */

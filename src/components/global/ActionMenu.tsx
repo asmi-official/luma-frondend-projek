@@ -88,7 +88,8 @@ export default function ActionMenu({
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={onToggle}
-        className="flex size-6 items-center justify-center rounded-md text-[#8f99a7] hover:bg-[#f0f1f5]"
+        // The ::before only widens the touch area; the button keeps its size in the table
+        className="relative flex size-6 items-center justify-center rounded-md text-[#8f99a7] before:absolute before:-inset-2 before:content-[''] hover:bg-[#f0f1f5]"
       >
         <EllipsisVerticalIcon size={18} />
       </button>

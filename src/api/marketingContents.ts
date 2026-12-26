@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import type { ContentCategory, ContentMediaType, MarketingContent, MarketingContentStatus, SceneMusicLevel, StoryTemplate } from '../pages/pemasaran/types'
 
@@ -18,16 +18,20 @@ export type ContentCategoryListResponse = ApiResponse<ContentCategory[]> & {
   can_manage: boolean
 }
 
-export async function getContentCategories() {
-  const { data } = await api.get<ContentCategoryListResponse>('/marketing-content-categories')
+export async function getContentCategories(companyId: string) {
+  const { data } = await api.get<ContentCategoryListResponse>('/marketing-content-categories', {
+    params: { company_id: companyId },
+  })
   return data
 }
 
-export function useContentCategories() {
-  return useQuery({ queryKey: CONTENT_CATEGORY_QUERY_KEY, queryFn: getContentCategories })
+/** Luma's own categories and those of one branch */
+export function useContentCategories(companyId: string) {
+  return useQuery({ queryKey: [...CONTENT_CATEGORY_QUERY_KEY, companyId], queryFn: () => getContentCategories(companyId) })
 }
 
-export type ContentCategoryPayload = { name: string; description: string; active?: boolean }
+/** company_id: the branch of a new category; cannot be changed afterwards */
+export type ContentCategoryPayload = { name: string; description: string; active?: boolean; company_id?: string }
 
 export async function saveContentCategory({ id, ...payload }: ContentCategoryPayload & { id?: string }) {
   const { data } = id
@@ -62,13 +66,15 @@ export function useDeleteContentCategory() {
 export type MarketingContentListResponse = {
   status: string
   message: string
-  /** Counted over every content of the business, without the active filters */
+  /** Counted over every content of the branch, without the active filters */
   count_by_status: Partial<Record<MarketingContentStatus, number>>
   data: MarketingContent[]
   meta: { page: number; limit: number; total: number; total_pages: number }
 }
 
 export type MarketingContentListQuery = {
+  /** Only contents of this branch */
+  company_id: string
   /** one status, or several separated by commas */
   status?: string
   schedule_id?: string
@@ -83,13 +89,12 @@ export async function getMarketingContents(query: MarketingContentListQuery) {
   return data
 }
 
-export function useMarketingContents(query: MarketingContentListQuery) {
-  return useQuery({
+export const marketingContentsOptions = (query: MarketingContentListQuery) =>
+  queryOptions({
     queryKey: [...MARKETING_CONTENT_QUERY_KEY, query],
     queryFn: () => getMarketingContents(query),
-    refetchInterval: (state) => (state.state.data?.data.some((content) => isRunning(content.status)) ? POLL_INTERVAL_MS : false),
+    refetchInterval: (state) => (state.state.data?.data.some((content) => isRunning(content.status) && !content.is_manual) ? POLL_INTERVAL_MS : false),
   })
-}
 
 /**
  * Buat Konten without a schedule: one content per platform of the chosen accounts. Pick a category (category_id) or
@@ -104,11 +109,15 @@ export type GenerateContentPayload = {
   reference_asset_ids: string[]
   publish_at: string | null
   media_type: ContentMediaType
+  /** carousel only */
+  slide_count: number | null
   /** video only: 8 to 60 */
   duration_sec: number | null
   story_template: StoryTemplate | null
   with_text_overlay: boolean
   with_music: boolean
+  mcp_connection_id: string | null
+  is_manual: boolean
 }
 
 export async function generateContent(payload: GenerateContentPayload) {
@@ -129,11 +138,47 @@ export function useGenerateContent() {
   })
 }
 
+/** feed = a post (several images become a carousel); story = one Story per image */
+export type UploadPlacement = 'feed' | 'story'
+
+export type UploadContentPayload = {
+  company_id: string
+  placement: UploadPlacement
+  /** In posting order */
+  images: File[]
+  account_ids: string[]
+  caption: string
+  /** null = posted right away */
+  publish_at: string | null
+}
+
+export async function uploadContent({ images, account_ids, publish_at, ...fields }: UploadContentPayload) {
+  const formData = new FormData()
+  for (const [key, value] of Object.entries(fields)) formData.append(key, value)
+  for (const id of account_ids) formData.append('account_ids[]', id)
+  if (publish_at) formData.append('publish_at', publish_at)
+  for (const image of images) formData.append('images', image)
+  // up to 100 MB from a phone connection
+  const { data } = await api.post<ApiResponse<MarketingContent[]>>('/marketing-contents/upload', formData, { timeout: 300000 })
+  return data
+}
+
+export function useUploadContent() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: uploadContent,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: MARKETING_CONTENT_QUERY_KEY })
+      queryClient.invalidateQueries({ queryKey: ['marketing-publications'] })
+    },
+  })
+}
+
 type ContentAction =
   | { action: 'caption'; id: string; caption: string }
   | { action: 'approve' | 'reject' | 'delete'; id: string }
   | { action: 'regenerate'; id: string; prompt?: string }
-  /** video: make only the failed / missing scenes, then join again */
+  /** video and carousel: make only the failed / missing scenes or slides */
   | { action: 'resume'; id: string }
   /** video: new on-screen text or backsound level only re-joins; a new dialog remakes that scene's clip */
   | { action: 'scene-update'; id: string; sceneId: string; on_screen_text?: string; dialog?: string; music_level?: SceneMusicLevel }

@@ -7,6 +7,7 @@ import { calculatePromoPrice, formatPromoPeriod } from '../../../pages/data-mast
 import { PROMO_DISCOUNT_TYPE_TITLE } from '../../../pages/data-master/event-promo/types'
 import { formatRupiahWithPrefix } from '../../../utils/currency'
 import PromoStatusBadge from './PromoStatusBadge'
+import ProductThumbnail from '../../global/ProductThumbnail'
 
 /** "09:00:00" -> "09:00" */
 function formatTime(time: string) {
@@ -139,13 +140,7 @@ function DrawerContent({
 
               return (
                 <div key={product.id} className="flex w-full items-center gap-3">
-                  {product.photo_url ? (
-                    <img src={product.photo_url} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
-                  ) : (
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#f0f1f5]">
-                      <DynamicLucideIcon name="package" size={18} className="text-[#8f99a7]" />
-                    </span>
-                  )}
+                  <ProductThumbnail src={product.photo_url} />
 
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <p className="truncate text-sm font-semibold text-[#20242d]">{product.name}</p>
@@ -162,7 +157,7 @@ function DrawerContent({
         </div>
       </div>
 
-      <div className="flex w-full shrink-0 items-start gap-3 border-t border-[#e7e9ed] bg-white px-6 py-4">
+      <div className="flex w-full shrink-0 items-start gap-3 border-t border-[#e7e9ed] bg-white px-4 sm:px-6 py-4">
         {canDeactivate && (
           <button
             type="button"

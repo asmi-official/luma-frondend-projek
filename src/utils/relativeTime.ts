@@ -1,5 +1,11 @@
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 
+/** Calendar days between a moment and now: 0 = today, 1 = yesterday */
+export function getDaysAgo(isoDateTime: string, now = new Date()) {
+  const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+  return Math.round((startOfDay(now) - startOfDay(new Date(isoDateTime))) / MS_PER_DAY)
+}
+
 /** "2 menit lalu", "3 jam lalu", "Hari ini, 09:12", "Kemarin, 17:05" or "30 Sep 2026" */
 export function formatLastUpdated(isoDateTime: string) {
   const updatedAt = new Date(isoDateTime)
@@ -15,8 +21,7 @@ export function formatLastUpdated(isoDateTime: string) {
   const time = updatedAt
     .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })
     .replace('.', ':')
-  const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
-  const daysAgo = Math.round((startOfDay(now) - startOfDay(updatedAt)) / MS_PER_DAY)
+  const daysAgo = getDaysAgo(isoDateTime, now)
 
   if (daysAgo === 0) return `Hari ini, ${time}`
   if (daysAgo === 1) return `Kemarin, ${time}`

@@ -20,7 +20,7 @@ export function SuccessToast({
   }, [onClose]);
 
   return (
-    <div className="absolute right-7 top-6 z-50 flex w-[360px] min-h-[57px] items-start justify-between rounded-xl border border-[#d3dcf3] bg-white p-4 shadow-[0_10px_25px_rgba(0,0,0,0.08)]">
+    <div className="absolute inset-x-4 top-6 z-50 flex sm:left-auto sm:right-7 sm:w-[360px] min-h-[57px] items-start justify-between rounded-xl border border-[#d3dcf3] bg-white p-4 shadow-[0_10px_25px_rgba(0,0,0,0.08)]">
       <div className="flex items-start gap-3 pr-2">
         <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#E9F6F1] text-[#19875A]">
           <DynamicLucideIcon name="check" size={16} />

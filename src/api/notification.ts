@@ -1,0 +1,75 @@
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { api } from '../lib/axios'
+import type { CopyResult } from './copyJob'
+
+export const NOTIFICATIONS_QUERY_KEY = ['notifications']
+const PAGE_SIZE = 20
+const POLL_INTERVAL_MS = 30_000
+
+export type NotificationType =
+  | 'PAYMENT_SUCCESS'
+  | 'PAYMENT_STOCK_SHORT'
+  | 'TRANSACTION_REFUNDED'
+  | 'SHIFT_DIFFERENCE'
+  | 'STOCK_LOW'
+  | 'STOCK_EMPTY'
+  | 'PRODUCT_COPY_RUNNING'
+  | 'PRODUCT_COPY_DONE'
+  | 'PRODUCT_COPY_SKIPPED'
+  | 'PRODUCT_COPY_FAILED'
+  | 'CATEGORY_COPY_RUNNING'
+  | 'CATEGORY_COPY_DONE'
+  | 'CATEGORY_COPY_FAILED'
+  | 'PROMO_ENDING'
+  | 'CONTENT_PUBLISHED'
+  | 'CONTENT_FAILED'
+  | 'FEEDBACK_STATUS'
+
+export type AppNotification = {
+  id: string
+  type: NotificationType
+  title: string
+  message: string
+  /** Name of the menu to open, see routeByLabel */
+  menu: string
+  /** What it is about; which table depends on the type, see getNotificationPath */
+  reference_id: string | null
+  company_id: string | null
+  company: { id: string; company_name: string } | null
+  is_read: boolean
+  /** Copies to other branches: the result per branch once finished. FEEDBACK_STATUS: the report it is about */
+  details: { results?: CopyResult[]; feedback_id?: string } | null
+  created_at: string
+}
+
+type NotificationsResponse = {
+  data: AppNotification[]
+  count_unread: number
+  meta: { page: number; total_pages: number }
+}
+
+/** Newest first. The backend already leaves out menus and branches the user may not open. */
+export function useNotifications() {
+  return useInfiniteQuery({
+    queryKey: NOTIFICATIONS_QUERY_KEY,
+    queryFn: async ({ pageParam }) =>
+      (await api.get<NotificationsResponse>('/notifications', { params: { page: pageParam, limit: PAGE_SIZE } })).data,
+    initialPageParam: 1,
+    getNextPageParam: ({ meta }) => (meta.page < meta.total_pages ? meta.page + 1 : undefined),
+    refetchInterval: POLL_INTERVAL_MS,
+    // A new notification moves the last row of a page to the next one; it is shown once
+    select: ({ pages }) => ({
+      notifications: [...new Map(pages.flatMap((page) => page.data).map((row) => [row.id, row])).values()],
+      unread: pages[0].count_unread,
+    }),
+  })
+}
+
+/** Without ids: every notification */
+export function useReadNotifications() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (ids?: string[]) => api.post('/notifications/read', { ids }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY }),
+  })
+}

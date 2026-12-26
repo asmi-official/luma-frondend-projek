@@ -65,12 +65,12 @@ export default function ResetPasswordModal({
             borderRadius: "20px",
             width: "560px",
             maxWidth: "560px",
-            padding: "8px",
+            padding: { xs: 0, sm: "8px" },
           },
         },
       }}
     >
-      <div className="flex w-full flex-col items-start gap-5 p-6">
+      <div className="flex w-full flex-col items-start gap-5 p-4 sm:p-6">
         <div className="flex w-full items-start justify-between">
           <div className="flex items-center gap-3.5">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#eef2ff] text-[#4e5bd6]">

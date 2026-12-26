@@ -8,6 +8,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useRef, useState, type ElementType, type ReactNode } from "react";
 import { Controller, useWatch, type Control, type FieldValues, type Path, type RegisterOptions } from "react-hook-form";
 import { FormField, FormSection } from "./FormSection";
+import { textFieldSx } from "./inputStyles";
 
 export type CustomFormOption = {
   label: string;
@@ -85,20 +86,7 @@ type CustomFormProps<TValues extends FieldValues> = {
   className?: string;
 };
 
-const inputSx = {
-  "& .MuiInputLabel-root": { display: "none" },
-  "& .MuiOutlinedInput-root": {
-    borderRadius: "12px",
-    fontSize: "14px",
-    color: "#20242d",
-    backgroundColor: "#ffffff",
-    "& fieldset": { borderColor: "#e9e9ea" },
-    "&:hover fieldset": { borderColor: "#c7c9ce" },
-    "&.Mui-focused fieldset": { borderColor: "#4e5bd6" },
-    "&.Mui-disabled fieldset": { borderColor: "#e5e8eb" },
-  },
-  "& .MuiOutlinedInput-input::placeholder": { color: "#8f99a7", opacity: 1 },
-};
+const inputSx = textFieldSx;
 
 function FieldControl<TValues extends FieldValues>({
   field,

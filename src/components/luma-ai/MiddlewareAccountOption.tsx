@@ -54,7 +54,7 @@ function SecretKeyDialog({ open, onClose, onSaved }: { open: boolean; onClose: (
       slotProps={{ paper: { sx: { borderRadius: '16px', width: '480px', maxWidth: 'calc(100vw - 32px)' } } }}
     >
       <form
-        className="flex w-full flex-col items-start gap-5 p-6"
+        className="flex w-full flex-col items-start gap-5 p-4 sm:p-6"
         onSubmit={(event) => {
           event.preventDefault()
           if (apiKey.trim())
@@ -120,7 +120,7 @@ function SecretKeyDialog({ open, onClose, onSaved }: { open: boolean; onClose: (
           Akun Gemini yang sudah kamu hubungkan lewat Luma tetap tersimpan di akun Luma, dan bisa dipakai lagi bila kamu kembali.
         </p>
 
-        <div className="flex w-full items-center justify-end gap-3">
+        <div className="flex w-full items-center justify-end gap-3 [&>*]:flex-1 sm:[&>*]:flex-none">
           <Button
             type="button"
             variant="outlined"

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 
 export const KARYAWAN_QUERY_KEY = ['karyawan']
@@ -20,6 +20,8 @@ export type Employee = {
   branchId: string
   cabang: string | null
   branch: string | null
+  /** Every branch this employee may manage, including the one they work at */
+  aksesCabang: { id: string; name: string }[]
   loginAccess: boolean
   active: boolean
   lastLogin: string | null
@@ -67,6 +69,8 @@ export type CreateKaryawanPayload = {
   nomorHp: string
   idKaryawan?: string
   cabangId: string
+  /** Branches the employee may manage; the backend always adds cabangId */
+  cabangIds?: string[]
   role: string
   flexParamsRoleId?: string | null
   loginAccess: boolean
@@ -83,11 +87,14 @@ export async function getKaryawans(query?: KaryawanListQuery) {
   return data
 }
 
-export function useKaryawans(query?: KaryawanListQuery) {
-  return useQuery({
+export const karyawansOptions = (query?: KaryawanListQuery) =>
+  queryOptions({
     queryKey: [...KARYAWAN_QUERY_KEY, query],
     queryFn: () => getKaryawans(query),
   })
+
+export function useKaryawans(query?: KaryawanListQuery) {
+  return useQuery(karyawansOptions(query))
 }
 
 export async function getKaryawanDetail(id: string) {

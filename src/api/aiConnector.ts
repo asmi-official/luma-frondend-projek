@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { api } from '../lib/axios'
+import { runtimeEnv } from '../lib/runtimeEnv'
 
 export const AI_CONNECTOR_QUERY_KEY = ['ai-connector']
 
@@ -129,6 +130,22 @@ export function cancelAILogin(id: string) {
   void api.delete(`/ai-connector/login/${id}`).catch(() => undefined)
 }
 
+/** Connects a service that uses an API key, or replaces its key; a rejected key is not saved */
+export async function saveAIKey(payload: { provider_id: string; api_key: string }) {
+  const { data } = await api.put<ApiResponse<AIAccount>>('/ai-connector/api-key', payload, { timeout: 60000 })
+  return data
+}
+
+export function useSaveAIKey() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: saveAIKey,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: AI_CONNECTOR_QUERY_KEY })
+    },
+  })
+}
+
 export async function checkAIAccount(id: string) {
   const { data } = await api.post<ApiResponse<AIAccount>>(`/ai-connector/accounts/${id}/check`, null, { timeout: 60000 })
   return data
@@ -191,7 +208,7 @@ export function useDeleteMiddlewareKey() {
 }
 
 /** Web address of Middleware AI, where the Owner signs in and creates the secret key (optional) */
-export const MIDDLEWARE_WEB_URL = (import.meta.env.VITE_MIDDLEWARE_WEB_URL as string | undefined)?.replace(/\/+$/, '') || null
+export const MIDDLEWARE_WEB_URL = runtimeEnv('VITE_MIDDLEWARE_WEB_URL')?.replace(/\/+$/, '') || null
 
 /** WebSocket URL of the sign-in screen, on the same host as the API */
 export function aiLoginScreenUrl(vncPath: string) {

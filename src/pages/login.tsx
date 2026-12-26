@@ -1,14 +1,16 @@
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import KeyOutlinedIcon from "@mui/icons-material/KeyOutlined";
-import Button from "@mui/material/Button";
 import { useMutation } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../api/auth";
 import AuthLayout from "../components/auth/AuthLayout";
+import AuthSubmitButton from "../components/auth/AuthSubmitButton";
 import AuthTextField from "../components/auth/AuthTextField";
+import { emailRules } from "../components/auth/authRules";
 import { setAuthTokens } from "../lib/authToken";
+import { pageAfterLogin } from "../lib/loginReturn";
 
 type LoginFormValues = {
   email: string;
@@ -21,6 +23,8 @@ type ServerErrorResponse = {
 
 export default function Login() {
   const navigate = useNavigate();
+  const { search, state } = useLocation();
+  const passwordChanged = !!(state as { passwordChanged?: boolean } | null)?.passwordChanged;
   const { control, handleSubmit, setError } = useForm<LoginFormValues>({
     defaultValues: { email: "", password: "" },
   });
@@ -29,7 +33,7 @@ export default function Login() {
     mutationFn: loginUser,
     onSuccess: (response) => {
       setAuthTokens(response.data.access_token, response.data.refresh_token);
-      navigate("/dashboard");
+      navigate(pageAfterLogin(search));
     },
     onError: (error) => {
       if (!isAxiosError(error)) return;
@@ -54,6 +58,11 @@ export default function Login() {
       formSubtitle="Masuk untuk melanjutkan ke Luma"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+        {passwordChanged && (
+          <p role="status" className="rounded-xl bg-[#e9f8f0] px-4 py-3 text-sm text-[#17734a]">
+            Password berhasil diganti. Silakan masuk dengan password baru.
+          </p>
+        )}
         <AuthTextField
           control={control}
           name="email"
@@ -63,13 +72,7 @@ export default function Login() {
           startIcon={
             <EmailOutlinedIcon sx={{ fontSize: 16, color: "#8f99a7" }} />
           }
-          rules={{
-            required: "Email wajib diisi",
-            pattern: {
-              value: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
-              message: "Format email tidak valid",
-            },
-          }}
+          rules={emailRules}
         />
 
         <div className="flex flex-col gap-2">
@@ -86,7 +89,7 @@ export default function Login() {
           />
           <div className="flex justify-end">
             <Link
-              to="#"
+              to="/lupa-password"
               className="text-[13.5px] font-semibold text-[#4e5bd6] no-underline hover:underline"
             >
               Lupa password?
@@ -94,31 +97,7 @@ export default function Login() {
           </div>
         </div>
 
-        <Button
-          type="submit"
-          variant="contained"
-          fullWidth
-          disableElevation
-          disabled={loginMutation.isPending}
-          sx={{
-            bgcolor: "#4e5bd6",
-            color: "#fdfeff",
-            textTransform: "none",
-            borderRadius: "8px",
-            fontSize: "14px",
-            fontWeight: 600,
-            py: 1,
-            mt: 0.5,
-            "&:hover": { bgcolor: "#3f4bc0" },
-            "&.Mui-disabled": {
-              bgcolor: "#4e5bd6",
-              color: "#fdfeff",
-              opacity: 0.7,
-            },
-          }}
-        >
-          {loginMutation.isPending ? "Memproses..." : "Masuk"}
-        </Button>
+        <AuthSubmitButton label="Masuk" isPending={loginMutation.isPending} />
 
         <p className="text-center text-sm text-[#7b8499]">
           Belum punya akun?{" "}

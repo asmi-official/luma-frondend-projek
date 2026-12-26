@@ -1,6 +1,7 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
+import { useTrackStartedCopy } from './copyJob'
 
 export const PRODUCTS_QUERY_KEY = ['products']
 
@@ -25,6 +26,8 @@ export type Product = {
   user_id: string
   owner_id: string | null
   company_id: string | null
+  /** Set on a copy from another branch: the very first product it comes from */
+  source_product_id: string | null
   created_at: string
   created_by: string
   updated_at: string
@@ -39,6 +42,7 @@ export type ProductColumn =
   | 'name'
   | 'category'
   | 'category_id'
+  | 'company_id'
   | 'unit'
   | 'cost_price'
   | 'sell_price'
@@ -82,11 +86,14 @@ export async function getProducts(query?: ProductListQuery) {
   return data
 }
 
-export function useProducts(query?: ProductListQuery) {
-  return useQuery({
+export const productsOptions = (query?: ProductListQuery) =>
+  queryOptions({
     queryKey: [...PRODUCTS_QUERY_KEY, query],
     queryFn: () => getProducts(query),
   })
+
+export function useProducts(query?: ProductListQuery) {
+  return useQuery(productsOptions(query))
 }
 
 export function useInfiniteProducts(query?: Omit<ProductListQuery, 'page'>) {
@@ -101,7 +108,34 @@ export function useInfiniteProducts(query?: Omit<ProductListQuery, 'page'>) {
   })
 }
 
+/** The last `days` days against the same number of days before them; only paid sales, money before tax */
+export type ProductSalesAnalytics = {
+  days: number
+  sold: number
+  /** null when the days before had no sales to compare with */
+  sold_growth_percent: number | null
+  revenue: number
+  revenue_growth_percent: number | null
+  /** Average sold per day, Monday to Sunday */
+  average_per_weekday: number[]
+  category: string
+  /** null when the product was not sold */
+  category_rank: number | null
+}
+
+export function useProductSalesAnalytics(productId: string | null) {
+  return useQuery({
+    queryKey: [...PRODUCTS_QUERY_KEY, 'sales-analytics', productId],
+    queryFn: async () => {
+      const { data } = await api.get<{ data: ProductSalesAnalytics }>(`/products/${productId}/sales-analytics`)
+      return data
+    },
+    enabled: productId !== null,
+  })
+}
+
 export type CreateProductPayload = {
+  company_id: string
   name: string
   category: string
   category_id: string
@@ -122,6 +156,7 @@ export type CreateProductResponse = {
 
 export async function createProduct(payload: CreateProductPayload) {
   const formData = new FormData()
+  formData.append('company_id', payload.company_id)
   formData.append('name', payload.name)
   formData.append('category', payload.category)
   formData.append('category_id', payload.category_id)
@@ -146,6 +181,28 @@ export function useCreateProduct() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
     },
+  })
+}
+
+export type CopyProductsPayload = {
+  from_company_id: string
+  /** Target branches */
+  company_ids: string[]
+  /** Left out: every product of the source branch */
+  product_ids?: string[]
+  /** true: products the branch already has get the source's name, photo and category; else they are skipped */
+  update_existing: boolean
+  /** true: the prices of those products follow the source too. Their stock never changes. */
+  update_price: boolean
+}
+
+/** Only waits until the server has accepted it; the copy itself is followed through useRunningCopies */
+export function useCopyProducts() {
+  const trackStartedCopy = useTrackStartedCopy()
+
+  return useMutation({
+    mutationFn: async (payload: CopyProductsPayload) => (await api.post<{ data: { id: string } }>('/products/copy', payload)).data.data,
+    onSuccess: ({ id }) => trackStartedCopy({ id, kind: 'PRODUCT' }),
   })
 }
 
@@ -208,6 +265,10 @@ export async function getProductDetail(id: string) {
   const { data } = await api.get<ProductDetailResponse>(`/products/${id}`)
   return data
 }
+
+/** For the detail drawer; under the products key, so it is refreshed together with the list */
+export const productDetailOptions = (id: string) =>
+  queryOptions({ queryKey: [...PRODUCTS_QUERY_KEY, 'detail', id], queryFn: async () => (await getProductDetail(id)).data })
 
 export function useProductDetail(id: string | undefined) {
   return useQuery({

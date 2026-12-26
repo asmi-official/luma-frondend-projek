@@ -7,6 +7,12 @@ import SearchableSelect from '../global/SearchableSelect'
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 
+const HINTS: Record<BriefAssetKind, string> = {
+  logo: 'Logo ditempel apa adanya, tidak digambar ulang.',
+  foto_produk: 'Pakai foto asli produk supaya AI tidak mengubah bentuk botol, kemasan, atau label.',
+  contoh_gaya: 'Unggah 1 sampai 3 poster brand kamu yang sudah bagus. AI meniru gayanya di setiap gambar supaya terlihat satu seri.',
+}
+
 /** An asset as shown in the form: saved already (savedId), or added here and uploaded when the brief is saved */
 export type DraftBriefAsset = {
   key: string
@@ -19,19 +25,25 @@ export type DraftBriefAsset = {
 }
 
 type BriefAssetsFieldProps = {
+  branchId: string
   value: DraftBriefAsset[]
   onChange: (value: DraftBriefAsset[]) => void
 }
 
-/** Logo and real product photos the AI works from: uploaded images, or photos of Luma products */
-export default function BriefAssetsField({ value, onChange }: BriefAssetsFieldProps) {
+/** Logo, real product photos and style samples the AI works from: uploaded images, or photos of Luma products */
+export default function BriefAssetsField({ branchId, value, onChange }: BriefAssetsFieldProps) {
   const [kind, setKind] = useState<BriefAssetKind>('foto_produk')
   const [isPickingProduct, setIsPickingProduct] = useState(false)
   const [productSearch, setProductSearch] = useState('')
   const [error, setError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const debouncedSearch = useDebouncedValue(productSearch, 300)
-  const products = useProducts({ page: 1, limit: 20, search: debouncedSearch || undefined })
+  const products = useProducts({
+    page: 1,
+    limit: 20,
+    search: debouncedSearch || undefined,
+    filter: [{ key: 'company_id', operator: 'equal', value: branchId }],
+  })
   // only products with a photo can be an asset
   const productOptions = (products.data?.data ?? [])
     .filter((product) => product.photo_url && !value.some((asset) => asset.product_id === product.id))
@@ -158,7 +170,7 @@ export default function BriefAssetsField({ value, onChange }: BriefAssetsFieldPr
 
       {error && <p className="text-xs text-[#d32f2f]">{error}</p>}
       <p className="text-xs leading-[1.5] text-[#8f99a7]">
-        Pakai foto asli produk supaya AI tidak mengubah bentuk botol, kemasan, atau label. Gambar maks. 10 MB.
+        {HINTS[kind]} Gambar maks. 10 MB.
       </p>
     </div>
   )

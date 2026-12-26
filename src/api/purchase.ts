@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 
@@ -96,12 +96,11 @@ export async function getPurchases(query?: PurchaseListQuery) {
   return data
 }
 
-export function usePurchases(query?: PurchaseListQuery) {
-  return useQuery({
+export const purchasesOptions = (query?: PurchaseListQuery) =>
+  queryOptions({
     queryKey: [...PURCHASE_QUERY_KEY, query],
     queryFn: () => getPurchases(query),
   })
-}
 
 type PurchaseResponse = {
   status: string

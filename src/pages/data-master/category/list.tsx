@@ -2,29 +2,45 @@ import PageHeader from '../../../components/global/PageHeader'
 import { useEffect, useRef, useState } from 'react'
 import { useDeleteFlexParam, useInfiniteFlexParams } from '../../../api/flexParams'
 import CategoryCard from '../../../components/data-master/category/CategoryCard'
+import CopyCategoriesDrawer, { type CopyCategoriesTarget } from '../../../components/data-master/category/CopyCategoriesDrawer'
 import CreateCategoryModal from '../../../components/data-master/category/CreateCategoryModal'
 import StatCard from '../../../components/data-master/role-management/StatCard'
+import CopyToBranchButton from '../../../components/global/CopyToBranchButton'
+import CopyProgressCard from '../../../components/copy/CopyProgressCard'
 import ConfirmDeleteModal from '../../../components/global/ConfirmDeleteModal'
-import DashboardLayout from '../../../components/global/DashboardLayout'
+import BranchPage from '../../../components/global/BranchPage'
 import BoxIcon from '../../../icon/BoxIcon'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
-import { useAuthStore } from '../../../store/authStore'
+import { useCopyForm } from '../../../hooks/useDetailParam'
+import { useActiveBranch } from '../../../hooks/useActiveBranch'
+import { useOwnerId } from '../../../hooks/useOwnerId'
 import type { Category, CategoryFormValues } from './types'
 
 const CATEGORY_TYPE_PARAM = 'CATEGORY_OWNER'
 
 export default function CategoryList() {
+    return (
+        <BranchPage pageTitle="Kategori">
+            {(branch) => <CategoryListContent branchId={branch.id} />}
+        </BranchPage>
+    )
+}
+
+function CategoryListContent({ branchId }: { branchId: string }) {
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [categoryToEdit, setCategoryToEdit] = useState<Category | null>(null)
     const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null)
+    const { branches } = useActiveBranch()
+    const canCopy = branches.length > 1
+    const copyForm = useCopyForm<CopyCategoriesTarget>({ category: null })
     const sentinelRef = useRef<HTMLDivElement>(null)
 
-    const user = useAuthStore((state) => state.user)
-    const ownerId = user ? (user.role === 'Owner' ? user.id : user.header_id) : undefined
+    const ownerId = useOwnerId()
 
     const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteFlexParams({
         filter: [
             { key: 'type_param', operator: 'equal', value: CATEGORY_TYPE_PARAM },
+            { key: 'company_id', operator: 'equal', value: branchId },
             ...(ownerId ? [{ key: 'owner_id' as const, operator: 'equal' as const, value: ownerId }] : []),
         ],
         sort: 'created_at',
@@ -92,14 +108,18 @@ export default function CategoryList() {
     }
 
     return (
-        <DashboardLayout pageTitle="Kategori">
+        <>
             <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
                 <PageHeader
                   title="Kategori"
                   description="Kelola kategori produk & layanan untuk katalog bisnis Anda."
                   actionLabel="Tambah Kategori"
                   onAction={handleOpenCreate}
-                />
+                >
+                    {canCopy && <CopyToBranchButton kind="CATEGORY" onClick={() => copyForm.open({ category: null })} />}
+                </PageHeader>
+
+                {canCopy && <CopyProgressCard kind="CATEGORY" />}
 
                 <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
                     <StatCard
@@ -131,6 +151,7 @@ export default function CategoryList() {
                             key={category.id}
                             category={category}
                             onEdit={() => handleOpenEdit(category)}
+                            onCopy={canCopy ? () => copyForm.open({ category }) : undefined}
                             onDelete={() => setCategoryToDelete(category)}
                         />
                     ))}
@@ -144,10 +165,20 @@ export default function CategoryList() {
 
             <CreateCategoryModal
                 open={isModalOpen}
+                branchId={branchId}
                 onClose={handleCloseModal}
                 onSubmit={handleSubmitCategory}
                 categoryToEdit={categoryToEdit}
             />
+
+            {canCopy && copyForm.target && (
+                <CopyCategoriesDrawer
+                    branchId={branchId}
+                    target={copyForm.target}
+                    reportId={copyForm.reportId}
+                    onClose={copyForm.close}
+                />
+            )}
 
             <ConfirmDeleteModal
                 open={categoryToDelete !== null}
@@ -156,6 +187,6 @@ export default function CategoryList() {
                 onCancel={() => setCategoryToDelete(null)}
                 onConfirm={handleConfirmDelete}
             />
-        </DashboardLayout>
+        </>
     )
 }

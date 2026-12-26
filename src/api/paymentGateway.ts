@@ -1,91 +1,58 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
+import { PAYMENT_METHODS_QUERY_KEY } from './paymentMethod'
 
 export const PAYMENT_GATEWAY_QUERY_KEY = ['payment-gateway']
 
+/** sandbox = test payments without real money */
+export type GatewayEnvironment = 'sandbox' | 'production'
+
 export type PaymentGateway = {
   id: string
+  environment: GatewayEnvironment
+  /** Used for new payments; at most one of the two */
+  is_active: boolean
+  is_connected: boolean
+  merchant_id: string
+  client_key: string
+}
+
+export type PaymentGatewayPayload = {
+  environment: GatewayEnvironment
   merchant_id: string
   client_key: string
   server_key: string
-  active: boolean
-  created_at: string
-  updated_at: string
 }
 
-export type ConnectPaymentGatewayPayload = {
-  merchant_id: string
-  client_key: string
-  server_key: string
+type Response<T> = { status: string; message: string; data: T }
+
+/** The keys of every mode that was connected; the server key only comes back masked */
+async function getPaymentGateways() {
+  const { data } = await api.get<Response<{ gateways: PaymentGateway[] }>>('/payment-gateway')
+  return data.data.gateways
 }
 
-export type ConnectPaymentGatewayResponse = {
-  status: string
-  message: string
-  data: PaymentGateway
+export function usePaymentGateways(enabled = true) {
+  return useQuery({ queryKey: PAYMENT_GATEWAY_QUERY_KEY, queryFn: getPaymentGateways, enabled })
 }
 
-export async function connectPaymentGateway(payload: ConnectPaymentGatewayPayload) {
-  const { data } = await api.post<ConnectPaymentGatewayResponse>('/payment-gateway', payload)
-  return data
-}
-
-export function useConnectPaymentGateway() {
+/** The payment methods carry the mode that is used, so they are read again too */
+function useGatewayMutation<T>(mutationFn: (variables: T) => Promise<unknown>) {
   const queryClient = useQueryClient()
-
   return useMutation({
-    mutationFn: connectPaymentGateway,
+    mutationFn,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PAYMENT_GATEWAY_QUERY_KEY })
+      void queryClient.invalidateQueries({ queryKey: PAYMENT_GATEWAY_QUERY_KEY })
+      void queryClient.invalidateQueries({ queryKey: PAYMENT_METHODS_QUERY_KEY })
     },
   })
 }
 
-export type UpdatePaymentGatewayPayload = {
-  merchant_id: string
-  client_key: string
-  server_key: string
-}
+/** Connects a mode, or replaces the keys of one that is connected */
+export const useSavePaymentGateway = () =>
+  useGatewayMutation(({ isConnected, ...payload }: PaymentGatewayPayload & { isConnected: boolean }) =>
+    isConnected ? api.put('/payment-gateway', payload) : api.post('/payment-gateway', payload),
+  )
 
-export type UpdatePaymentGatewayResponse = {
-  status: string
-  message: string
-  data: PaymentGateway
-}
-
-export async function updatePaymentGateway(payload: UpdatePaymentGatewayPayload) {
-  const { data } = await api.put<UpdatePaymentGatewayResponse>('/payment-gateway', payload)
-  return data
-}
-
-export function useUpdatePaymentGateway() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: updatePaymentGateway,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PAYMENT_GATEWAY_QUERY_KEY })
-    },
-  })
-}
-
-export type GetPaymentGatewayResponse = {
-  status: string
-  message: string
-  data: PaymentGateway | null
-}
-
-export async function getPaymentGateway() {
-  const { data } = await api.get<GetPaymentGatewayResponse>('/payment-gateway', {
-    params: { reveal: true },
-  })
-  return data
-}
-
-export function usePaymentGateway(enabled = true) {
-  return useQuery({
-    queryKey: PAYMENT_GATEWAY_QUERY_KEY,
-    queryFn: getPaymentGateway,
-    enabled,
-  })
-}
+export const useActivatePaymentGateway = () =>
+  useGatewayMutation((environment: GatewayEnvironment) => api.put('/payment-gateway/active', { environment }))

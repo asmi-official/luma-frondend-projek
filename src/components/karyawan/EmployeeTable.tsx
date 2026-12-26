@@ -1,11 +1,11 @@
 import StatusBadge from "../data-master/category/StatusBadge";
 import { EmployeeActionMenu } from "./EmployeeActionMenu";
+import RecordCard from "../global/RecordCard";
+import ResponsiveList from "../global/ResponsiveList";
 import type { Employee } from "../../api/karyawan";
 
 interface EmployeeTableProps {
   employees: Employee[];
-  openMenuId: string | null;
-  onToggleMenu: (id: string) => void;
   onViewDetail: (employee: Employee) => void;
   onManageAccess: (employee: Employee) => void;
   onDelete: (employee: Employee) => void;
@@ -21,16 +21,42 @@ const formatLastLogin = (lastLogin: string | null) =>
       }).format(new Date(lastLogin))
     : "Belum pernah login";
 
+/** The main branch, plus how many more: "Ampera +2" (the detail lists them all) */
+const formatBranches = ({ branch, aksesCabang }: Employee) =>
+  aksesCabang.length > 1 ? `${branch ?? aksesCabang[0].name} +${aksesCabang.length - 1}` : (branch ?? "-");
+
 export function EmployeeTable({
   employees,
-  openMenuId,
-  onToggleMenu,
   onViewDetail,
   onManageAccess,
   onDelete,
 }: EmployeeTableProps) {
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
+    <ResponsiveList
+      cards={employees.map((employee) => (
+        <RecordCard
+          key={employee.id}
+          title={employee.name}
+          subtitle={employee.employeeId}
+          badges={<StatusBadge active={employee.active} />}
+          fields={[
+            { label: "Role", value: employee.role },
+            { label: "Cabang", value: formatBranches(employee) },
+            { label: "Email", value: employee.email, isWide: true },
+            { label: "Terakhir Login", value: formatLastLogin(employee.lastLogin), isWide: true },
+          ]}
+          menu={
+            <EmployeeActionMenu
+              employee={employee}
+              onViewDetail={() => onViewDetail(employee)}
+              onManageAccess={() => onManageAccess(employee)}
+              onDelete={() => onDelete(employee)}
+            />
+          }
+          onView={() => onViewDetail(employee)}
+        />
+      ))}
+    >
       <div className="flex min-w-[960px] flex-col items-start">
         <div className="flex w-full items-center border-b border-[#ebedf1] bg-[#fafafb]">
           <p className={`min-w-0 flex-1 ${HEADER_CELL}`}>Karyawan</p>
@@ -67,7 +93,7 @@ export function EmployeeTable({
             </p>
 
             <p className="w-[150px] shrink-0 truncate px-4 py-3 text-sm leading-[1.4] text-[#6a7789]">
-              {employee.branch ?? "-"}
+              {formatBranches(employee)}
             </p>
 
             <div className="flex w-[110px] shrink-0 items-center px-4 py-3">
@@ -81,8 +107,6 @@ export function EmployeeTable({
             <div className="flex w-[56px] shrink-0 items-center justify-end px-4 py-3">
               <EmployeeActionMenu
                 employee={employee}
-                isOpen={openMenuId === employee.id}
-                onToggle={() => onToggleMenu(employee.id)}
                 onViewDetail={() => onViewDetail(employee)}
                 onManageAccess={() => onManageAccess(employee)}
                 onDelete={() => onDelete(employee)}
@@ -91,6 +115,6 @@ export function EmployeeTable({
           </div>
         ))}
       </div>
-    </div>
+    </ResponsiveList>
   );
 }

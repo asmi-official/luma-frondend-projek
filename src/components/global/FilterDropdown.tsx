@@ -124,7 +124,7 @@ export default function FilterDropdown<T extends string>({
               width: MENU_WIDTH,
               visibility: position ? 'visible' : 'hidden',
             }}
-            className="fixed z-[1300] flex flex-col overflow-hidden rounded-xl border border-[#e9e9ea] bg-white shadow-lg"
+            className="fixed z-[1400] flex flex-col overflow-hidden rounded-xl border border-[#e9e9ea] bg-white shadow-lg"
           >
             {searchPlaceholder && (
               <div className="border-b border-[#f0f1f5] p-2">

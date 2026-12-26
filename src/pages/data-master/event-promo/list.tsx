@@ -1,24 +1,32 @@
 import ListToolbar, { ToolbarSearch } from "../../../components/global/ListToolbar";
+import { Eye, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   useDeletePromo,
-  usePromos,
+  promoDetailOptions,
+  promosOptions,
   useUpdatePromoStatus,
   type Promo,
 } from "../../../api/promo";
 import PromoDetailDrawer from "../../../components/data-master/event-promo/PromoDetailDrawer";
+import PromoCard from "../../../components/data-master/event-promo/PromoCard";
 import PromoTableRow from "../../../components/data-master/event-promo/PromoTableRow";
 import ConfirmDeleteModal from "../../../components/global/ConfirmDeleteModal";
-import DashboardLayout from "../../../components/global/DashboardLayout";
+import BranchPage from "../../../components/global/BranchPage";
+import DetailMissingNotice from "../../../components/global/DetailMissingNotice";
 import FilterDropdown, {
   type FilterDropdownOption,
 } from "../../../components/global/FilterDropdown";
+import type { ActionMenuItem } from "../../../components/global/ActionMenu";
 import Pagination from "../../../components/global/Pagination";
+import ResponsiveList from "../../../components/global/ResponsiveList";
 import PageHeader from "../../../components/global/PageHeader";
 import { PROMO_STATUSES, type PromoStatus } from "./types";
+import { useDetailView } from "../../../hooks/useDetailParam";
+import { usePagedQuery } from "../../../hooks/usePagedQuery";
+import { usePageSize } from "../../../hooks/usePageSize";
 
-const PAGE_SIZE = 10;
 const CREATE_PATH = "/data-master/event-promo/create";
 
 const STATUS_OPTIONS: FilterDropdownOption<PromoStatus>[] = PROMO_STATUSES.map(
@@ -29,21 +37,35 @@ const STATUS_OPTIONS: FilterDropdownOption<PromoStatus>[] = PROMO_STATUSES.map(
 );
 
 export default function EventPromoList() {
+  return (
+    <BranchPage pageTitle="Promo & Event">
+      {(branch) => <EventPromoListContent branchId={branch.id} />}
+    </BranchPage>
+  );
+}
+
+function EventPromoListContent({ branchId }: { branchId: string }) {
+  const pageSize = usePageSize();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<PromoStatus | null>(null);
   const [page, setPage] = useState(1);
   const [promoToDelete, setPromoToDelete] = useState<Promo | null>(null);
-  const [promoToView, setPromoToView] = useState<Promo | null>(null);
+  const { view: promoToView, setView: setPromoToView, isMissing, dismissMissing } = useDetailView(promoDetailOptions);
 
-  const { data, isLoading } = usePromos({
+  const { data, isLoading, more } = usePagedQuery((page) => promosOptions({
     search: search.trim() || undefined,
-    filter: status ? [{ key: "status", operator: "equal", value: status }] : [],
+    filter: [
+      { key: "company_id", operator: "equal", value: branchId },
+      ...(status
+        ? [{ key: "status" as const, operator: "equal" as const, value: status }]
+        : []),
+    ],
     sort: "created_at",
     order: "desc",
     page,
-    limit: PAGE_SIZE,
-  });
+    limit: pageSize,
+  }), page);
 
   const promos = data?.data ?? [];
 
@@ -55,9 +77,7 @@ export default function EventPromoList() {
     deletePromoMutation.mutate(promoToDelete.id, {
       onSuccess: () => {
         setPromoToDelete(null);
-        setPromoToView((current) =>
-          current?.id === promoToDelete.id ? null : current,
-        );
+        setPromoToView(null);
       },
     });
   };
@@ -86,11 +106,17 @@ export default function EventPromoList() {
   const totalPages = data?.meta.total_pages ?? 1;
   const currentPage = data?.meta.page ?? page;
   const rangeStart =
-    promos.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+    promos.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const rangeEnd = rangeStart === 0 ? 0 : rangeStart + promos.length - 1;
 
+  const getMenuItems = (promo: Promo): ActionMenuItem[] => [
+    { label: "Ubah Promo", icon: <Pencil size={16} />, onClick: () => navigate(`/data-master/event-promo/${promo.id}/update`) },
+    { label: "Lihat Detail", icon: <Eye size={16} />, onClick: () => setPromoToView(promo) },
+    { label: "Hapus Promo", icon: <Trash2 size={16} />, destructive: true, onClick: () => setPromoToDelete(promo) },
+  ];
+
   return (
-    <DashboardLayout pageTitle="Promo & Event">
+    <>
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         <PageHeader
           title="Promo & Event"
@@ -98,6 +124,8 @@ export default function EventPromoList() {
           actionLabel="Tambah Promo"
           onAction={() => navigate(CREATE_PATH)}
         />
+
+        {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
 
         <ListToolbar
           search={
@@ -145,7 +173,24 @@ export default function EventPromoList() {
           </p>
         </div>
 
-        <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
+        <ResponsiveList
+          message={
+            !isLoading &&
+            promos.length === 0 && (
+              <p className="py-10 text-center text-sm text-[#8f99a7]">
+                Tidak ada promo ditemukan
+              </p>
+            )
+          }
+          cards={promos.map((promo) => (
+            <PromoCard
+              key={promo.id}
+              promo={promo}
+              menuItems={getMenuItems(promo)}
+              onView={() => setPromoToView(promo)}
+            />
+          ))}
+        >
           <div className="flex min-w-[960px] flex-col items-start">
             <div className="flex h-11 w-full items-center border-b border-[#ebedf1] bg-[#fbfcfe]">
               <p className="min-w-0 flex-1 pr-6 pl-4 text-xs leading-[1.4] font-medium text-[#797c81]">
@@ -168,39 +213,27 @@ export default function EventPromoList() {
               </p>
             </div>
 
-            {!isLoading && promos.length === 0 && (
-              <p className="w-full py-10 text-center text-sm text-[#8f99a7]">
-                Tidak ada promo ditemukan
-              </p>
-            )}
-
             {promos.map((promo, index) => (
               <PromoTableRow
                 key={promo.id}
                 promo={promo}
                 isAlternate={index % 2 === 1}
-                onEdit={() =>
-                  navigate(`/data-master/event-promo/${promo.id}/update`)
-                }
-                onViewDetail={() => setPromoToView(promo)}
-                onDelete={() => setPromoToDelete(promo)}
+                menuItems={getMenuItems(promo)}
               />
             ))}
           </div>
-        </div>
+        </ResponsiveList>
 
-        <div className="flex w-full items-center justify-between pt-1">
-          <p className="text-[13px] leading-[normal] whitespace-nowrap text-[#6a7789]">
-            Menampilkan {rangeStart}–{rangeEnd} dari {data?.meta.total ?? 0}{" "}
-            promo &amp; event
-          </p>
-
-          <Pagination
-            page={currentPage}
-            totalPages={totalPages}
-            onChange={setPage}
-          />
-        </div>
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          onChange={setPage}
+          rangeStart={rangeStart}
+          rangeEnd={rangeEnd}
+          totalItems={data?.meta.total ?? 0}
+          itemLabel="promo & event"
+          more={more}
+        />
       </div>
 
       <PromoDetailDrawer
@@ -228,6 +261,6 @@ export default function EventPromoList() {
         isLoading={deletePromoMutation.isPending}
         onConfirm={handleConfirmDelete}
       />
-    </DashboardLayout>
+    </>
   );
 }

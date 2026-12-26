@@ -1,8 +1,10 @@
 import axios from 'axios'
 import { clearAuthTokens, getAccessToken, getRefreshToken, setAccessToken } from './authToken'
+import { loginPathFrom } from './loginReturn'
+import { runtimeEnv } from './runtimeEnv'
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api',
+  baseURL: runtimeEnv('VITE_API_BASE_URL') ?? '/api',
   timeout: 10000,
 })
 
@@ -56,7 +58,7 @@ api.interceptors.response.use(
 
     if (!newAccessToken) {
       if (window.location.pathname !== '/login') {
-        window.location.href = '/login'
+        window.location.href = loginPathFrom(window.location)
       }
       return Promise.reject(error)
     }

@@ -23,7 +23,7 @@ const POPUP_FEATURES = 'width=520,height=720'
  * The user signs in and clicks "Allow" there; the backend saves the account and its callback page
  * reports back here. The user never sees a token.
  */
-export function useSocialOAuthPopup(onResult: (result: SocialOAuthResult) => void) {
+export function useSocialOAuthPopup(branchId: string, onResult: (result: SocialOAuthResult) => void) {
   const queryClient = useQueryClient()
   const [pendingPlatformId, setPendingPlatformId] = useState<string | null>(null)
   const popupRef = useRef<Window | null>(null)
@@ -73,7 +73,7 @@ export function useSocialOAuthPopup(onResult: (result: SocialOAuthResult) => voi
     popupRef.current = popup
     setPendingPlatformId(platformId)
     try {
-      const url = await startSocialOAuth(platformId)
+      const url = await startSocialOAuth(platformId, branchId)
       // popups blocked (or a phone browser): continue in this tab, the callback page links back to Luma
       if (popup) popup.location.href = url
       else window.location.href = url

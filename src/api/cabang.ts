@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 
@@ -26,15 +26,14 @@ export type Cabang = {
   open_time: string | null
   /** "HH:mm:ss" */
   close_time: string | null
+  /** Percent added to every sale, e.g. "11.00"; "0.00" = no tax */
+  tax_rate: string
   user_id: string
   owner_id: string | null
   /** The owner's head-office company */
   header_id: string | null
   /** Detail only; always null for the head office, which is managed by the owner */
   manager?: CabangManager | null
-  sales_total?: number
-  transaction_count?: number
-  expense_total?: number
   created_at: string
   created_by: string
   updated_at: string
@@ -86,11 +85,14 @@ export async function getCabangs(query?: CabangListQuery) {
   return data
 }
 
-export function useCabangs(query?: CabangListQuery) {
-  return useQuery({
+export const cabangsOptions = (query?: CabangListQuery) =>
+  queryOptions({
     queryKey: [...CABANG_QUERY_KEY, query],
     queryFn: () => getCabangs(query),
   })
+
+export function useCabangs(query?: CabangListQuery) {
+  return useQuery(cabangsOptions(query))
 }
 
 /** Optional branch manager account, created together with the branch */
@@ -110,6 +112,8 @@ export type CreateCabangPayload = {
   /** "HH:mm" or "HH:mm:ss" */
   open_time: string
   close_time: string
+  /** Percent, 0 to 100 */
+  tax_rate?: number
   manager?: CabangManagerPayload | null
 }
 
@@ -176,6 +180,51 @@ export function useCabangDetail(id: string | undefined) {
     queryKey: [...CABANG_QUERY_KEY, id],
     queryFn: () => getCabangDetail(id as string),
     enabled: !!id,
+  })
+}
+
+/** Paid sales (with tax) and final expenses of one branch */
+export type BranchTotals = {
+  company_id: string
+  sales_total: number
+  transaction_count: number
+  expense_total: number
+  expense_count: number
+}
+
+export type BranchActivity = {
+  type: 'sale' | 'expense' | 'stock_in'
+  id: string
+  /** Transaction number, expense number or name of the stock */
+  title: string
+  /** Products sold, supplier or incoming amount */
+  detail: string | null
+  /** null for incoming stock */
+  amount: number | null
+  user_name: string | null
+  created_at: string
+}
+
+export type BranchSummary = {
+  today: BranchTotals
+  /** From the 1st of this month until today */
+  month: BranchTotals
+  low_stock: { count: number; items: { id: string; name: string; category: string; stock: number; unit: string }[] }
+  activities: BranchActivity[]
+}
+
+/** Today's figures of every branch the user may open */
+export function useBranchTodayTotals() {
+  return useQuery({
+    queryKey: [...CABANG_QUERY_KEY, 'today-totals'],
+    queryFn: async () => (await api.get<{ data: BranchTotals[] }>('/cabangs/today-totals')).data.data,
+  })
+}
+
+export function useBranchSummary(id: string) {
+  return useQuery({
+    queryKey: [...CABANG_QUERY_KEY, id, 'summary'],
+    queryFn: async () => (await api.get<{ data: BranchSummary }>(`/cabangs/${id}/summary`)).data.data,
   })
 }
 

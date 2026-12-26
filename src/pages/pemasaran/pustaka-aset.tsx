@@ -4,7 +4,7 @@ import { FolderInput, FolderPlus, Pencil, Trash2, Upload } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import {
   useAssetFolders,
-  useAssets,
+  assetsOptions,
   useDeleteAsset,
   useDeleteAssetFolder,
   useSaveAssetFolder,
@@ -13,7 +13,7 @@ import {
 } from '../../api/marketingAssets'
 import ActionMenu, { type ActionMenuItem } from '../../components/global/ActionMenu'
 import CustomConfirmModal from '../../components/global/CustomConfirmModal'
-import DashboardLayout from '../../components/global/DashboardLayout'
+import BranchPage from '../../components/global/BranchPage'
 import FilterDropdown from '../../components/global/FilterDropdown'
 import ListToolbar, { ToolbarSearch } from '../../components/global/ListToolbar'
 import PageHeader from '../../components/global/PageHeader'
@@ -21,15 +21,16 @@ import Pagination from '../../components/global/Pagination'
 import { SuccessToast } from '../../components/global/SuccessToast'
 import AssetThumb from '../../components/pemasaran/AssetThumb'
 import FormDialog from '../../components/pemasaran/FormDialog'
-import { dialogInputSx } from '../../components/pemasaran/formStyles'
+import { dialogInputSx } from '../../components/global/inputStyles'
 import MarketingEmptyCard from '../../components/pemasaran/MarketingEmptyCard'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { captureVideoThumbnail } from '../../lib/videoThumbnail'
 import type { MarketingAsset, MarketingAssetFolder, MarketingAssetMediaType } from './types'
+import { usePagedQuery } from '../../hooks/usePagedQuery'
+import { usePageSize } from '../../hooks/usePageSize'
 
-const PAGE_SIZE = 24
 const ACCEPTED_FILES = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm'
 const MEDIA_FILTERS: { value: MarketingAssetMediaType; label: string }[] = [
   { value: 'image', label: 'Gambar' },
@@ -40,7 +41,12 @@ type NameTarget = { kind: 'new-folder' } | { kind: 'rename-folder'; folder: Mark
 type DeleteTarget = { kind: 'folder'; folder: MarketingAssetFolder } | { kind: 'asset'; asset: MarketingAsset }
 
 export default function AssetLibraryPage() {
-  const folders = useAssetFolders()
+  return <BranchPage pageTitle="Pustaka Aset">{(branch) => <AssetLibraryContent branchId={branch.id} />}</BranchPage>
+}
+
+function AssetLibraryContent({ branchId }: { branchId: string }) {
+  const pageSize = usePageSize()
+  const folders = useAssetFolders(branchId)
   const [pickedFolderId, setFolderId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [mediaType, setMediaType] = useState<MarketingAssetMediaType | null>(null)
@@ -52,16 +58,16 @@ export default function AssetLibraryPage() {
   const activeFolder = folderList.find((folder) => folder.id === pickedFolderId) ?? folderList[0] ?? null
   const folderId = activeFolder?.id ?? null
 
-  const assets = useAssets(
+  const assets = usePagedQuery((page) => assetsOptions(
     {
       folder_id: folderId ?? undefined,
       media_type: mediaType ?? undefined,
       search: debouncedSearch.trim() || undefined,
       page,
-      limit: PAGE_SIZE,
+      limit: pageSize,
     },
     { enabled: folderId !== null },
-  )
+  ), page)
   const assetList = assets.data?.data ?? []
   const totalItems = assets.data?.meta.total ?? 0
   const totalPages = Math.max(1, assets.data?.meta.total_pages ?? 1)
@@ -106,7 +112,7 @@ export default function AssetLibraryPage() {
       return
     }
     saveFolder.mutate(
-      { id: nameTarget.kind === 'rename-folder' ? nameTarget.folder.id : undefined, name },
+      { id: nameTarget.kind === 'rename-folder' ? nameTarget.folder.id : undefined, name, companyId: branchId },
       {
         onSuccess: ({ data }) => {
           if (nameTarget.kind === 'new-folder') {
@@ -207,7 +213,7 @@ export default function AssetLibraryPage() {
   const isFiltering = debouncedSearch.trim() !== '' || mediaType !== null
 
   return (
-    <DashboardLayout pageTitle="Pustaka Aset">
+    <>
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         {toast && <SuccessToast message={toast.message} description={toast.description} onClose={closeToast} />}
 
@@ -276,7 +282,7 @@ export default function AssetLibraryPage() {
                   <FolderPlus size={14} /> Baru
                 </button>
               </div>
-              <div className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+              <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-col lg:overflow-visible">
                 {folderList.map((folder) => {
                   const isActive = folder.id === folderId
                   return (
@@ -370,15 +376,16 @@ export default function AssetLibraryPage() {
                 </div>
               )}
 
-              {totalPages > 1 && (
+              {totalItems > 0 && (
                 <Pagination
                   page={page}
                   totalPages={totalPages}
                   onChange={setPage}
-                  rangeStart={(page - 1) * PAGE_SIZE + 1}
-                  rangeEnd={Math.min(page * PAGE_SIZE, totalItems)}
+                  rangeStart={(page - 1) * pageSize + 1}
+                  rangeEnd={Math.min(page * pageSize, totalItems)}
                   totalItems={totalItems}
                   itemLabel="aset"
+                  more={assets.more}
                 />
               )}
             </section>
@@ -452,6 +459,6 @@ export default function AssetLibraryPage() {
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />
-    </DashboardLayout>
+    </>
   )
 }

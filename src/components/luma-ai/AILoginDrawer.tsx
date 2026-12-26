@@ -144,7 +144,7 @@ export default function AILoginDrawer({ target, onClose, onSaved }: AILoginDrawe
         <p className="text-sm">Membuka halaman login...</p>
       </>
     ) : screen === 'disconnected' && state === 'waiting' ? (
-      <p className="px-6 text-center text-sm">Layar login terputus. Tutup lalu coba hubungkan lagi.</p>
+      <p className="px-4 sm:px-6 text-center text-sm">Layar login terputus. Tutup lalu coba hubungkan lagi.</p>
     ) : null
 
   return (
@@ -165,7 +165,7 @@ export default function AILoginDrawer({ target, onClose, onSaved }: AILoginDrawe
       }}
     >
       <div className="flex h-full w-full flex-col items-start bg-white">
-        <div className="flex w-full shrink-0 items-center border-b border-[#e7e9ed] px-6 py-[18px]">
+        <div className="flex w-full shrink-0 items-center border-b border-[#e7e9ed] px-4 sm:px-6 py-[18px]">
           <p className="min-w-0 flex-1 text-base leading-[1.4] font-semibold text-[#20242d]">{title}</p>
           <button
             type="button"
@@ -178,7 +178,7 @@ export default function AILoginDrawer({ target, onClose, onSaved }: AILoginDrawe
           </button>
         </div>
 
-        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-4 overflow-y-auto p-6">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-4 overflow-y-auto p-4 sm:p-6">
           {start.isError ? (
             <div className="flex w-full flex-col items-start gap-3">
               <p className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs leading-[1.4] text-[#c83e50]">
@@ -219,7 +219,7 @@ export default function AILoginDrawer({ target, onClose, onSaved }: AILoginDrawe
           )}
         </div>
 
-        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-6 py-4">
+        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-4 sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">
           <Button
             type="button"
             variant="outlined"

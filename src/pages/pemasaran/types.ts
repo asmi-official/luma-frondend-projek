@@ -54,12 +54,16 @@ export const PUBLISH_MODES: Record<PublishMode, string> = {
   manual: 'Unggah Manual',
 }
 
-/** Sent to the image AI as-is: the real logo and product it must not redraw. Style references live in Pustaka Aset */
-export type BriefAssetKind = 'logo' | 'foto_produk'
+/**
+ * Sent to the image AI: the real logo and product it must not redraw, and the brand's own posts whose style every
+ * new image follows. Style references from elsewhere live in Pustaka Aset
+ */
+export type BriefAssetKind = 'logo' | 'foto_produk' | 'contoh_gaya'
 
 export const BRIEF_ASSET_KINDS: Record<BriefAssetKind, string> = {
   logo: 'Logo',
   foto_produk: 'Foto Produk',
+  contoh_gaya: 'Contoh Gaya',
 }
 
 /** An image of a brief: uploaded here, or the photo of a Luma product (product_id) */
@@ -153,7 +157,11 @@ export const MARKETING_CONTENT_STATUSES: Record<MarketingContentStatus, { label:
 type ContentParam = { id: string; value_param: string; description: string | null } | null
 
 /** image = one picture; video = AI clips of about 8 seconds (Veo through the business's Gemini account), joined */
-export type ContentMediaType = 'image' | 'video'
+/** carousel = 2 to 10 images people swipe through ("Slide"); story = one vertical image without a caption, gone after 24 hours */
+export type ContentMediaType = 'image' | 'carousel' | 'story' | 'video'
+
+/** One image of a carousel; url is null while the AI has not made it yet */
+export type ContentSlide = { prompt: string | null; file_id: string | null; url: string | null }
 
 /**
  * Video lengths: 30 to 60 seconds so every video follows the same full story. Made of ±10-second Veo clips, the last
@@ -210,25 +218,35 @@ export type MarketingContentScene = {
   finished_at: string | null
 }
 
-/** A promo image + caption made by the AI from a brief, copying the editing style of the reference assets */
+/**
+ * A promo image, carousel, Story or video: made by the AI from a brief (copying the editing style of the reference
+ * assets), or finished images uploaded by the business (brief_id null)
+ */
 export type MarketingContent = {
   id: string
-  brief_id: string
-  brief_version: number
+  brief_id: string | null
+  brief_version: number | null
   brief: { id: string; brand_name: string; version: number } | null
   platform_id: string
   platform: ContentParam
   /** value_param = "widthxheight", e.g. "1080x1350" */
   format_id: string
   format: ContentParam
-  category_id: string
-  category: ContentParam
+  category_id: string | null
+  category: ContentParam | null
+  /** the Owner's AI that makes it through Luma MCP; null = Luma's AI (or by hand) */
+  maker: { id: string; name: string } | null
+  /** the user uploads the images, made with any AI outside Luma */
+  is_manual: boolean
   prompt: string
   /** the brand colors the image was made with (copied from the brief) */
   brand_colors: string[]
   status: MarketingContentStatus
-  /** image, or a video joined from ±8-second AI clips */
   media_type: ContentMediaType
+  /** carousel: how many slides it has */
+  slide_count: number | null
+  /** carousel: its slides in order (empty for the other types) */
+  slides: ContentSlide[]
   /** video length in seconds (8, 16 or 24) */
   duration_sec: number | null
   /** video: a frame used as its preview */
@@ -245,6 +263,8 @@ export type MarketingContent = {
   /** video: its scenes in order (empty for images) */
   scenes?: MarketingContentScene[]
   /** the editing style the AI read from the references (without colors) */
+  /** lessons from earlier posts that the AI applied; null when there is too little data */
+  evaluation: string | null
   style_notes: string | null
   image_prompt: string | null
   image_model: string | null
@@ -318,15 +338,26 @@ export type MarketingSchedule = {
   name: string
   brief_id: string
   brief: { id: string; brand_name: string; brand_colors: string[]; is_active: boolean } | null
-  category_id: string
-  category: ContentParam
+  /** they take turns, one per publishing day; usually just one */
+  categories: NonNullable<ContentParam>[]
   /** what the contents are about; empty = the AI picks a new idea every time */
   theme: string | null
   media_type: ContentMediaType
+  slide_count: number | null
   duration_sec: number | null
   story_template: StoryTemplate | null
   with_text_overlay: boolean
   with_music: boolean
+  /** the contents of Monday to Sunday are made the Saturday before */
+  prepare_weekly: boolean
+  /** a Story on the same topic 30 minutes after each post, on Instagram and Facebook */
+  with_story: boolean
+  /** carousel: Facebook gets a single image */
+  facebook_single_image: boolean
+  /** the Owner's AI that makes it through Luma MCP; null = Luma's AI (or by hand) */
+  maker: { id: string; name: string } | null
+  /** the user uploads the images, made with any AI outside Luma */
+  is_manual: boolean
   repeat_type: ScheduleRepeatType
   days_of_week: number[]
   /** "HH:MM" WIB */
@@ -370,7 +401,7 @@ export type MarketingPublication = {
   content_id: string | null
   content: Pick<
     MarketingContent,
-    'id' | 'status' | 'prompt' | 'media_type' | 'duration_sec' | 'result_url' | 'thumbnail_url' | 'caption' | 'error' | 'platform_id' | 'category_id'
+    'id' | 'brief_id' | 'status' | 'prompt' | 'media_type' | 'slides' | 'duration_sec' | 'result_url' | 'thumbnail_url' | 'caption' | 'error' | 'platform_id' | 'category_id' | 'is_manual'
   > | null
   social_account_id: string
   account: ScheduleAccount | null
@@ -381,4 +412,49 @@ export type MarketingPublication = {
   error: string | null
   attempts: number
   published_at: string | null
+}
+
+// ---------- audiens ----------
+
+export type AudienceDimension = 'age' | 'gender' | 'city' | 'country'
+
+/** One group of people, largest first; percent is of everyone the platform knows this about */
+export type AudienceShare = { label: string; value: number; percent: number }
+
+export type AudienceDemographics = Partial<Record<AudienceDimension, AudienceShare[]>>
+
+/**
+ * too_small = the platform only tells who the audience is from 100 followers, need_permission = connect again,
+ * empty = no data from the platform yet, pending = not read yet
+ */
+export type AudienceStatus = 'ready' | 'too_small' | 'need_permission' | 'empty' | 'pending' | 'disconnected' | 'unsupported'
+
+/** The audience of one social media account. Reach, views and interactions are of the last 28 days */
+export type AudienceAccount = Pick<SocialAccount, 'id' | 'account_name' | 'username' | 'avatar_url' | 'platform'> & {
+  status: AudienceStatus
+  can_refresh: boolean
+  followers: number | null
+  followers_change: number | null
+  /** date the change is counted from */
+  followers_since: string | null
+  reach: number | null
+  views: number | null
+  interactions: number | null
+  /** engaged = people who liked, commented, shared or saved (Instagram only) */
+  demographics: { followers: AudienceDemographics; engaged: AudienceDemographics }
+  updated_at: string | null
+}
+
+export type PostInsights = Partial<Record<'reach' | 'views' | 'likes' | 'comments' | 'shares' | 'saves' | 'interactions', number>>
+
+/** A published post with its results; insights is null until the platform has numbers */
+export type AudiencePost = {
+  id: string
+  social_account_id: string
+  published_at: string | null
+  permalink: string | null
+  insights: PostInsights | null
+  insights_at: string | null
+  account: Pick<SocialAccount, 'id' | 'account_name' | 'platform'> | null
+  content: Pick<MarketingContent, 'id' | 'media_type' | 'caption' | 'result_url' | 'thumbnail_url' | 'category'> | null
 }

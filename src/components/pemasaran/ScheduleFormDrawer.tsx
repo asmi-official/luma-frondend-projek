@@ -3,7 +3,7 @@ import Drawer from '@mui/material/Drawer'
 import MenuItem from '@mui/material/MenuItem'
 import Switch from '@mui/material/Switch'
 import TextField from '@mui/material/TextField'
-import { Plus, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useState } from 'react'
 import { useMarketingBriefs } from '../../api/marketingBrief'
 import { useContentCategories } from '../../api/marketingContents'
@@ -11,20 +11,23 @@ import { useSaveMarketingSchedule } from '../../api/marketingSchedules'
 import { useSocialAccounts } from '../../api/socialAccount'
 import { getApiErrorMessage } from '../../lib/apiError'
 import {
-  SCHEDULE_REPEAT_TYPES,
   VIDEO_DURATIONS,
-  WEEK_DAYS,
   type ContentCategory,
   type MarketingAsset,
   type MarketingSchedule,
-  type ScheduleRepeatType,
 } from '../../pages/pemasaran/types'
-import { dialogInputSx } from './formStyles'
+import FieldLabel from '../global/FieldLabel'
+import { dialogInputSx } from '../global/inputStyles'
 import { MAX_REFERENCES } from './ReferencePickerDialog'
 import { DEFAULT_MEDIA_CHOICE, mediaChoicePayload } from './mediaChoice'
-import { AccountPicker, CategoryField, ChipButton, FieldLabel, MediaTypeField, ReferencesField, type CategoryValue } from './PublishFields'
-
-const MAX_TIMES = 6
+import MakerField from './MakerField'
+import { makerChoiceOf, makerPayload } from './maker'
+import MediaTypeField from './MediaTypeField'
+import { AccountPicker, ReferencesField, type CategoryValue } from './PublishFields'
+import RotatingCategoriesField from './RotatingCategoriesField'
+import ScheduleOptionsField, { type ScheduleOptions } from './ScheduleOptionsField'
+import ScheduleTimeField, { type ScheduleTime } from './ScheduleTimeField'
+import MenuLink from '../global/MenuLink'
 
 /** today in WIB (YYYY-MM-DD), the time zone publish times are written in */
 const todayWib = () => new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
@@ -32,6 +35,7 @@ const todayWib = () => new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().s
 export type ScheduleFormTarget = { mode: 'create' } | { mode: 'edit'; schedule: MarketingSchedule }
 
 type ScheduleFormDrawerProps = {
+  branchId: string
   /** give the drawer a new key each time it opens, so the form starts from this target */
   target: ScheduleFormTarget | null
   onClose: () => void
@@ -43,33 +47,43 @@ type ScheduleFormDrawerProps = {
  * an optional theme and style references. Before each publish time Luma makes one AI content per platform
  * and posts it to the chosen accounts, after approval unless approval is turned off.
  */
-export default function ScheduleFormDrawer({ target, onClose, onSaved }: ScheduleFormDrawerProps) {
+export default function ScheduleFormDrawer({ branchId, target, onClose, onSaved }: ScheduleFormDrawerProps) {
   const editing = target?.mode === 'edit' ? target.schedule : null
-  const briefs = useMarketingBriefs({ limit: 100 })
-  const socialAccounts = useSocialAccounts({ limit: 100 })
-  const categories = useContentCategories()
+  const briefs = useMarketingBriefs({ company_id: branchId, limit: 100 })
+  const socialAccounts = useSocialAccounts({ company_id: branchId, limit: 100 })
+  const categories = useContentCategories(branchId)
   const save = useSaveMarketingSchedule()
 
   const activeBriefs = (briefs.data?.data ?? []).filter((brief) => brief.is_active || brief.id === editing?.brief_id)
   const accountList = socialAccounts.data?.data ?? []
-  const categoryList = (categories.data?.data ?? []).filter((category) => category.active || category.id === editing?.category_id)
+  const categoryList = (categories.data?.data ?? []).filter((category) => category.active || editing?.categories.some((used) => used.id === category.id))
   const canTypeCategory = categories.data?.can_manage ?? false
 
   const [name, setName] = useState(editing?.name ?? '')
   // empty = the first active brief (a sensible first choice once the list is loaded)
   const [pickedBriefId, setBriefId] = useState(editing?.brief_id ?? '')
   const [accountIds, setAccountIds] = useState<string[]>(editing?.accounts.map((row) => row.social_account_id) ?? [])
-  const [repeatType, setRepeatType] = useState<ScheduleRepeatType>(editing?.repeat_type ?? 'weekly')
-  const [days, setDays] = useState<number[]>(editing?.days_of_week ?? [1, 3, 5])
-  const [times, setTimes] = useState<string[]>(editing?.publish_times ?? ['19:00'])
-  const [startDate, setStartDate] = useState(editing?.start_date ?? todayWib())
-  const [endDate, setEndDate] = useState(editing?.end_date ?? '')
-  const [category, setCategory] = useState<CategoryValue | null>((editing?.category as ContentCategory | null) ?? null)
+  const [time, setTime] = useState<ScheduleTime>({
+    repeatType: editing?.repeat_type ?? 'weekly',
+    days: editing?.days_of_week ?? [1, 3, 5],
+    times: editing?.publish_times ?? ['19:00'],
+    startDate: editing?.start_date ?? todayWib(),
+    endDate: editing?.end_date ?? '',
+  })
+  const [pickedCategories, setPickedCategories] = useState<(CategoryValue | null)[]>(
+    editing?.categories.length ? (editing.categories as ContentCategory[]) : [null],
+  )
+  const [options, setOptions] = useState<ScheduleOptions>({
+    prepareWeekly: editing?.prepare_weekly ?? false,
+    withStory: editing?.with_story ?? false,
+    facebookSingleImage: editing?.facebook_single_image ?? true,
+  })
   const [theme, setTheme] = useState(editing?.theme ?? '')
   const [media, setMedia] = useState(
     editing
       ? {
           mediaType: editing.media_type,
+          slideCount: editing.slide_count ?? DEFAULT_MEDIA_CHOICE.slideCount,
           // durasi lama di luar pilihan sekarang (30-60 detik) diganti bawaan
           duration: VIDEO_DURATIONS.includes(editing.duration_sec ?? 0) ? (editing.duration_sec as number) : DEFAULT_MEDIA_CHOICE.duration,
           storyTemplate: editing.story_template ?? DEFAULT_MEDIA_CHOICE.storyTemplate,
@@ -78,6 +92,7 @@ export default function ScheduleFormDrawer({ target, onClose, onSaved }: Schedul
         }
       : DEFAULT_MEDIA_CHOICE,
   )
+  const [maker, setMaker] = useState(editing ? makerChoiceOf(editing) : 'luma')
   const [references, setReferences] = useState<MarketingAsset[]>(
     (editing?.references ?? []).map((row) => row.asset).filter((asset): asset is NonNullable<typeof asset> => asset !== null) as MarketingAsset[],
   )
@@ -88,28 +103,37 @@ export default function ScheduleFormDrawer({ target, onClose, onSaved }: Schedul
   const selectedBrief = activeBriefs.find((brief) => brief.id === briefId)
   const missingColors = selectedBrief !== undefined && selectedBrief.brand_colors.length === 0
 
+  const postsToFacebook = accountList.some(
+    (account) => accountIds.includes(account.id) && account.platform?.value_param.toLowerCase() === 'facebook',
+  )
+
   const submit = () => {
     setFormError(null)
     if (!name.trim()) return setFormError('Isi nama jadwal.')
     if (!briefId) return setFormError('Pilih brief dulu.')
     if (accountIds.length === 0) return setFormError('Centang minimal satu akun yang boleh menayangkan jadwal ini.')
-    if (repeatType === 'weekly' && days.length === 0) return setFormError('Pilih minimal satu hari tayang.')
-    if (times.some((time) => !time)) return setFormError('Isi semua jam tayang.')
-    if (!category) return setFormError('Pilih atau ketik kategori.')
+    if (time.repeatType === 'weekly' && time.days.length === 0) return setFormError('Pilih minimal satu hari tayang.')
+    if (time.times.some((item) => !item)) return setFormError('Isi semua jam tayang.')
+    const categories = pickedCategories.filter((category) => category !== null)
+    if (categories.length < pickedCategories.length) return setFormError('Pilih atau ketik semua kategori.')
 
     save.mutate(
       {
         id: editing?.id,
         name: name.trim(),
         brief_id: briefId,
-        ...('id' in category ? { category_id: category.id } : { category_name: category.inputValue }),
+        categories: categories.map((category) => ('id' in category ? { category_id: category.id } : { category_name: category.inputValue })),
         theme: theme.trim(),
         ...mediaChoicePayload(media),
-        repeat_type: repeatType,
-        days_of_week: repeatType === 'weekly' ? days : [],
-        publish_times: times,
-        start_date: startDate,
-        end_date: repeatType === 'once' || !endDate ? null : endDate,
+        ...makerPayload(maker, media.mediaType),
+        prepare_weekly: options.prepareWeekly,
+        with_story: options.withStory,
+        facebook_single_image: options.facebookSingleImage,
+        repeat_type: time.repeatType,
+        days_of_week: time.repeatType === 'weekly' ? time.days : [],
+        publish_times: time.times,
+        start_date: time.startDate,
+        end_date: time.repeatType === 'once' || !time.endDate ? null : time.endDate,
         account_ids: accountIds,
         reference_asset_ids: references.map((asset) => asset.id),
         is_active: isActive,
@@ -132,7 +156,7 @@ export default function ScheduleFormDrawer({ target, onClose, onSaved }: Schedul
       }}
     >
       <div className="flex h-full w-full flex-col bg-white">
-        <div className="flex w-full shrink-0 items-center border-b border-[#e7e9ed] px-6 py-[18px]">
+        <div className="flex w-full shrink-0 items-center border-b border-[#e7e9ed] px-4 sm:px-6 py-[18px]">
           <div className="flex min-w-0 flex-1 flex-col">
             <p className="text-base leading-[1.4] font-semibold text-[#20242d]">{editing ? 'Edit Jadwal Tayang' : 'Buat Jadwal Tayang'}</p>
             <p className="text-xs leading-[1.4] text-[#8f99a7]">AI membuat konten sebelum jam tayang, lalu Luma memostingnya ke akun yang dipilih</p>
@@ -148,7 +172,7 @@ export default function ScheduleFormDrawer({ target, onClose, onSaved }: Schedul
           </button>
         </div>
 
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-5 overflow-y-auto p-6 [&>*]:shrink-0">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6 [&>*]:shrink-0">
           {formError && <p className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">{formError}</p>}
 
           <div className="flex w-full flex-col gap-2">
@@ -180,7 +204,7 @@ export default function ScheduleFormDrawer({ target, onClose, onSaved }: Schedul
               ))}
             </TextField>
             {missingColors && (
-              <p className="text-xs text-[#a65e00]">Brief ini belum punya Warna Brand. Isi dulu di menu Brief & Aset.</p>
+              <p className="text-xs text-[#a65e00]">Brief ini belum punya Warna Brand. Isi dulu di <MenuLink menu="Brief & Aset" />.</p>
             )}
           </div>
 
@@ -194,7 +218,7 @@ export default function ScheduleFormDrawer({ target, onClose, onSaved }: Schedul
             {socialAccounts.isLoading ? (
               <p className="text-xs text-[#8f99a7]">Memuat akun...</p>
             ) : (
-              <AccountPicker accounts={accountList} value={accountIds} onChange={setAccountIds} />
+              <AccountPicker accounts={accountList} value={accountIds} onChange={setAccountIds} mediaType={media.mediaType} />
             )}
           </div>
 
@@ -205,74 +229,13 @@ export default function ScheduleFormDrawer({ target, onClose, onSaved }: Schedul
             <MediaTypeField value={media} onChange={setMedia} />
           </div>
 
+          <MakerField value={maker} onChange={setMaker} mediaType={media.mediaType} />
+
           <div className="flex w-full flex-col gap-2">
             <FieldLabel required hint="Jam dalam WIB.">
               Waktu Tayang
             </FieldLabel>
-            <div className="flex w-full flex-wrap gap-2">
-              {(Object.keys(SCHEDULE_REPEAT_TYPES) as ScheduleRepeatType[]).map((type) => (
-                <ChipButton key={type} selected={repeatType === type} onClick={() => setRepeatType(type)}>
-                  {SCHEDULE_REPEAT_TYPES[type]}
-                </ChipButton>
-              ))}
-            </div>
-            {repeatType === 'weekly' && (
-              <div className="flex w-full flex-wrap gap-2">
-                {WEEK_DAYS.map((day) => (
-                  <ChipButton
-                    key={day.value}
-                    selected={days.includes(day.value)}
-                    onClick={() => setDays((current) => (current.includes(day.value) ? current.filter((value) => value !== day.value) : [...current, day.value]))}
-                  >
-                    {day.label}
-                  </ChipButton>
-                ))}
-              </div>
-            )}
-            <div className="flex w-full flex-wrap items-center gap-2">
-              {times.map((time, index) => (
-                <div key={index} className="flex items-center gap-1">
-                  <TextField
-                    type="time"
-                    value={time}
-                    onChange={(event) => setTimes((current) => current.map((value, i) => (i === index ? event.target.value : value)))}
-                    sx={{ ...dialogInputSx, width: '130px' }}
-                    aria-label={`Jam tayang ${index + 1}`}
-                  />
-                  {times.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setTimes((current) => current.filter((_, i) => i !== index))}
-                      aria-label={`Hapus jam ${time}`}
-                      className="flex size-7 items-center justify-center rounded-lg text-[#6a7789] hover:bg-[#f5f6f7]"
-                    >
-                      <X size={14} />
-                    </button>
-                  )}
-                </div>
-              ))}
-              {times.length < MAX_TIMES && (
-                <button
-                  type="button"
-                  onClick={() => setTimes((current) => [...current, '12:00'])}
-                  className="flex h-10 items-center gap-1 rounded-lg border border-dashed border-[#c7c9ce] px-3 text-sm text-[#4e5bd6] hover:bg-[#f7f8fc]"
-                >
-                  <Plus size={14} /> Jam
-                </button>
-              )}
-            </div>
-            <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-1">
-                <span className="text-xs text-[#6a7789]">{repeatType === 'once' ? 'Tanggal' : 'Mulai'}</span>
-                <TextField type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} sx={dialogInputSx} fullWidth />
-              </div>
-              {repeatType !== 'once' && (
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs text-[#6a7789]">Selesai (opsional)</span>
-                  <TextField type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} sx={dialogInputSx} fullWidth />
-                </div>
-              )}
-            </div>
+            <ScheduleTimeField value={time} onChange={setTime} />
           </div>
 
           <div className="flex w-full flex-col gap-2">
@@ -282,8 +245,16 @@ export default function ScheduleFormDrawer({ target, onClose, onSaved }: Schedul
             >
               Kategori
             </FieldLabel>
-            <CategoryField value={category} onChange={setCategory} options={categoryList} canType={canTypeCategory} />
+            <RotatingCategoriesField value={pickedCategories} onChange={setPickedCategories} options={categoryList} canType={canTypeCategory} />
           </div>
+
+          <ScheduleOptionsField
+            value={options}
+            onChange={setOptions}
+            mediaType={media.mediaType}
+            repeatType={time.repeatType}
+            postsToFacebook={postsToFacebook}
+          />
 
           <div className="flex w-full flex-col gap-2">
             <FieldLabel hint="Opsional. Kosongkan supaya AI memilih ide baru setiap tayang (tidak mengulang ide sebelumnya).">Tema / Arahan</FieldLabel>
@@ -301,7 +272,7 @@ export default function ScheduleFormDrawer({ target, onClose, onSaved }: Schedul
 
           <div className="flex w-full flex-col gap-2">
             <FieldLabel hint={`Opsional, maksimal ${MAX_REFERENCES}. AI meniru gaya editingnya, warnanya tetap warna brand.`}>Referensi Gaya</FieldLabel>
-            <ReferencesField value={references} onChange={setReferences} />
+            <ReferencesField branchId={branchId} value={references} onChange={setReferences} />
           </div>
 
           <div className="flex w-full items-start gap-3 rounded-xl border border-[#ebedf1] px-4 py-3">
@@ -313,7 +284,7 @@ export default function ScheduleFormDrawer({ target, onClose, onSaved }: Schedul
           </div>
         </div>
 
-        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-6 py-4">
+        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-4 sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">
           <Button
             type="button"
             variant="outlined"

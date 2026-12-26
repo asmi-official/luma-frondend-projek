@@ -11,6 +11,7 @@ import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
 import type { Category, CategoryFormValues } from '../../../pages/data-master/category/types'
 import ColorPicker from '../role-management/ColorPicker'
 import IconPicker from '../role-management/IconPicker'
+import { textFieldSx } from '../../global/inputStyles'
 
 const CATEGORY_TYPE_PARAM = 'CATEGORY_OWNER'
 
@@ -32,19 +33,7 @@ const fieldNameMap: Record<string, keyof CategoryFormValues> = {
   active: 'active',
 }
 
-const inputSx = {
-  '& .MuiOutlinedInput-root': {
-    borderRadius: '12px',
-    fontSize: '14px',
-    '& fieldset': { borderColor: '#e9e9ea' },
-    '&:hover fieldset': { borderColor: '#c7c9ce' },
-    '&.Mui-focused fieldset': { borderColor: '#4e5bd6' },
-  },
-  '& .MuiOutlinedInput-input::placeholder': {
-    color: '#8f99a7',
-    opacity: 1,
-  },
-}
+const inputSx = textFieldSx
 
 function RequiredMark() {
   return <span className="text-[13px] font-semibold text-[#a72131]">*</span>
@@ -70,6 +59,8 @@ function toFormValues(category: Category): CategoryFormValues {
 
 type CreateCategoryModalProps = {
   open: boolean
+  /** The branch a new category belongs to */
+  branchId: string
   onClose: () => void
   onSubmit: (values: CategoryFormValues) => void
   categoryToEdit?: Category | null
@@ -78,6 +69,7 @@ type CreateCategoryModalProps = {
 
 export default function CreateCategoryModal({
   open,
+  branchId,
   onClose,
   onSubmit,
   categoryToEdit,
@@ -149,6 +141,7 @@ export default function CreateCategoryModal({
     createFlexParamMutation.mutate(
       {
         type_param: CATEGORY_TYPE_PARAM,
+        company_id: branchId,
         value_param: values.name,
         description: values.description,
         icon: values.icon,
@@ -168,7 +161,7 @@ export default function CreateCategoryModal({
       slotProps={{ paper: { sx: { borderRadius: '24px', width: '599px', maxWidth: '599px' } } }}
     >
       <form onSubmit={handleSubmit(submit)} className="flex w-full flex-col items-start">
-        <div className="flex w-full items-start gap-3 border-b border-[#f0f1f5] p-6">
+        <div className="flex w-full items-start gap-3 border-b border-[#f0f1f5] p-4 sm:p-6">
           <span
             className="flex size-11 shrink-0 items-center justify-center rounded-xl"
             style={{ backgroundColor: '#edeffb' }}
@@ -192,7 +185,7 @@ export default function CreateCategoryModal({
           </button>
         </div>
 
-        <div className="flex max-h-[70vh] w-full flex-col items-start gap-5 overflow-y-auto p-6">
+        <div className="flex max-h-[70vh] w-full flex-col items-start gap-5 overflow-y-auto p-4 sm:p-6">
           <Controller
             control={control}
             name="name"
@@ -280,7 +273,7 @@ export default function CreateCategoryModal({
           />
         </div>
 
-        <div className="flex w-full items-center gap-3 border-t border-[#f0f1f5] p-6">
+        <div className="flex w-full items-center gap-3 border-t border-[#f0f1f5] p-4 sm:p-6">
           <button
             type="button"
             onClick={handleClose}

@@ -6,20 +6,12 @@ import { useEffect, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import CloseIcon from '../../../icon/CloseIcon'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
+import type { GatewayEnvironment, PaymentGateway } from '../../../api/paymentGateway'
+import { textFieldSx } from '../../global/inputStyles'
+import { MIDTRANS_MODES } from './midtransModes'
+import MidtransTutorial from './MidtransTutorial'
 
-const inputSx = {
-  '& .MuiOutlinedInput-root': {
-    borderRadius: '12px',
-    fontSize: '14px',
-    '& fieldset': { borderColor: '#e9e9ea' },
-    '&:hover fieldset': { borderColor: '#c7c9ce' },
-    '&.Mui-focused fieldset': { borderColor: '#4e5bd6' },
-  },
-  '& .MuiOutlinedInput-input::placeholder': {
-    color: '#8f99a7',
-    opacity: 1,
-  },
-}
+const inputSx = textFieldSx
 
 function RequiredMark() {
   return <span className="text-[12px] font-semibold text-[#a72131]">*</span>
@@ -37,43 +29,23 @@ const emptyValues: MidtransFormValues = {
   serverKey: '',
 }
 
-const TUTORIAL_STEPS = [
-  {
-    title: 'Login ke Midtrans',
-    description: 'Masuk ke Midtrans Merchant Administration Portal menggunakan akun Anda.',
-    action: { label: 'Buka Midtrans', href: 'https://midtrans.com' },
-  },
-  {
-    title: 'Pilih Environment',
-    description: 'Buka Settings, lalu pilih Access Keys.',
-  },
-  {
-    title: 'Pastikan Environment Production',
-    description: 'Pastikan Anda berada pada environment Production sebelum menyalin credential.',
-  },
-  {
-    title: 'Salin credential',
-    description: 'Salin Merchant ID, Client Key, dan Server Key ke form koneksi Luma.',
-  },
-  {
-    title: 'Jaga Server Key',
-    description: 'Server Key merupakan credential rahasia. Jangan membagikannya kepada pihak lain.',
-  },
-]
-
 export type { MidtransFormValues }
 
 type ConnectMidtransDrawerProps = {
   open: boolean
+  /** The mode these keys belong to */
+  environment: GatewayEnvironment
   onClose: () => void
   onSubmit: (values: MidtransFormValues) => void
   isSubmitting?: boolean
   serverError?: string | null
-  existingData?: { merchantId: string; clientKey: string } | null
+  /** The saved keys of this mode; without them the form connects it */
+  existingData?: Pick<PaymentGateway, 'merchant_id' | 'client_key'>
 }
 
 export default function ConnectMidtransDrawer({
   open,
+  environment,
   onClose,
   onSubmit,
   isSubmitting = false,
@@ -88,7 +60,7 @@ export default function ConnectMidtransDrawer({
 
   useEffect(() => {
     if (!open) return
-    reset(existingData ? { ...existingData, serverKey: '' } : emptyValues)
+    reset(existingData ? { merchantId: existingData.merchant_id, clientKey: existingData.client_key, serverKey: '' } : emptyValues)
   }, [open, existingData, reset])
 
   const handleClose = () => {
@@ -96,25 +68,20 @@ export default function ConnectMidtransDrawer({
     onClose()
   }
 
-  const submit = (values: MidtransFormValues) => {
-    onSubmit(values)
-    reset(emptyValues)
-  }
-
   return (
     <Drawer
       anchor="right"
       open={open}
       onClose={handleClose}
-      slotProps={{ paper: { sx: { width: '420px' } } }}
+      slotProps={{ paper: { sx: { width: '420px', maxWidth: '100vw' } } }}
     >
       <form
-        onSubmit={handleSubmit(submit)}
+        onSubmit={handleSubmit(onSubmit)}
         className="flex h-full w-full flex-col items-start bg-white"
       >
         <div className="flex w-full items-start justify-between border-b border-[#eceef0] px-5 py-[18px]">
           <p className="text-base leading-[1.4] font-semibold text-[#20242d]">
-            {isEditMode ? 'Perbarui Midtrans' : 'Hubungkan Midtrans'}
+            {isEditMode ? 'Perbarui' : 'Hubungkan'} Midtrans {MIDTRANS_MODES[environment].label}
           </p>
           <button
             type="button"
@@ -137,7 +104,7 @@ export default function ConnectMidtransDrawer({
             <div className="flex w-full flex-col items-start gap-1">
               <p className="text-sm font-semibold text-[#20242d]">Access Key</p>
               <p className="text-xs text-[#8f99a7]">
-                Masukkan credential dari Midtrans Merchant Administration Portal.
+                Masukkan credential {MIDTRANS_MODES[environment].label} dari Midtrans Merchant Administration Portal.
               </p>
             </div>
 
@@ -256,51 +223,10 @@ export default function ConnectMidtransDrawer({
 
           <div className="h-px w-full bg-[#e7e9ed]" />
 
-          <div className="flex w-full flex-col items-start gap-3">
-            <p className="w-full text-base font-semibold text-[#20242d]">
-              Cara Mendapatkan Access Key Midtrans
-            </p>
-
-            <div className="flex w-full flex-col items-start gap-4">
-              {TUTORIAL_STEPS.map((step, index) => (
-                <div key={step.title} className="flex w-full items-start gap-3">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#edeffb] text-xs font-semibold text-[#4e5bd6]">
-                    {index + 1}
-                  </span>
-                  <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                    <p className="text-sm font-semibold text-[#20242d]">{step.title}</p>
-                    <p className="text-xs text-[#8f99a7]">{step.description}</p>
-                    {step.action && (
-                      <a
-                        href={step.action.href}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-0.5 text-xs font-semibold text-[#4e5bd6]"
-                      >
-                        {step.action.label}
-                        <DynamicLucideIcon name="arrow-up-right" size={16} />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <a
-              href="https://docs.midtrans.com"
-              target="_blank"
-              rel="noreferrer"
-              className="flex w-full items-center gap-2 rounded-xl bg-[#f7f8fc] px-4 py-2"
-            >
-              <span className="flex-1 text-xs font-semibold text-[#4e5bd6]">
-                Pelajari selengkapnya di dokumentasi Midtrans
-              </span>
-              <DynamicLucideIcon name="arrow-up-right" size={16} className="text-[#4e5bd6]" />
-            </a>
-          </div>
+          <MidtransTutorial environment={environment} />
         </div>
 
-        <div className="flex w-full items-start gap-3 border-t border-[#e7e9ed] px-6 py-4">
+        <div className="flex w-full items-start gap-3 border-t border-[#e7e9ed] px-4 sm:px-6 py-4">
           <button
             type="button"
             onClick={handleClose}

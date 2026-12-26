@@ -1,14 +1,17 @@
 import Button from '@mui/material/Button'
 import Drawer from '@mui/material/Drawer'
 import TextField from '@mui/material/TextField'
-import { Check, Download, Loader2, Play, RefreshCw, Trash2, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useContentAction } from '../../api/marketingContents'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { MARKETING_CONTENT_STATUSES, PUBLICATION_STATUSES, type MarketingContent } from '../../pages/pemasaran/types'
 import AssetThumb from './AssetThumb'
+import { contentSubtitle, contentTitle, isUploaded } from './contentLabels'
+import ContentDetailActions, { type ContentDetailMode } from './ContentDetailActions'
+import ContentMedia from './ContentMedia'
 import ContentScenesPanel from './ContentScenesPanel'
-import { dialogInputSx } from './formStyles'
+import { dialogInputSx } from '../global/inputStyles'
 
 const buttonSx = {
   height: '36px',
@@ -18,6 +21,9 @@ const buttonSx = {
   fontWeight: 600,
   boxShadow: 'none',
 } as const
+
+/** The panel a footer button opens sits below the fold. A stable ref, so typing in it does not scroll again */
+const scrollToPanel = (panel: HTMLElement | null) => panel?.scrollIntoView({ block: 'end' })
 
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -35,14 +41,13 @@ type ContentDetailDrawerProps = {
   onDone: (message: { title: string; description: string }) => void
 }
 
-/** Review one AI content: the image, the caption (editable), what it was made from, and the decision */
+/** Review one content: the image, slides or video, the caption (editable), what it was made from, and the decision */
 export default function ContentDetailDrawer({ content, onClose, onDone }: ContentDetailDrawerProps) {
   const action = useContentAction()
   // null = not edited: follows the saved value, which changes while the AI works
   const [captionDraft, setCaption] = useState<string | null>(null)
   const [promptDraft, setRegeneratePrompt] = useState<string | null>(null)
-  const [isRegenerating, setIsRegenerating] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [mode, setMode] = useState<ContentDetailMode>('review')
   const [error, setError] = useState<string | null>(null)
 
   if (!content) return <Drawer anchor="right" open={false} />
@@ -54,10 +59,12 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
   const isReviewable = ['draft', 'approved', 'rejected'].includes(content.status)
   const captionChanged = caption.trim() !== (content.caption ?? '').trim()
   const isVideo = content.media_type === 'video'
+  const isStory = content.media_type === 'story'
+  const uploaded = isUploaded(content)
   const scenes = content.scenes ?? []
-  const scenesDone = scenes.filter((scene) => scene.status === 'done').length
-  // video yang berhenti di tengah (mis. kuota habis): adegan yang sudah jadi disimpan, sisanya bisa dilanjutkan
-  const canResume = isVideo && !isRunning && scenes.length > 0 && scenesDone < scenes.length
+  // a video or carousel that stopped halfway (e.g. out of quota) keeps its finished parts, the rest can be continued
+  const partsMissing = isVideo ? scenes.filter((scene) => scene.status !== 'done').length : content.slides.filter((slide) => !slide.url).length
+  const partName = isVideo ? 'adegan' : 'slide'
 
   const run = (input: Parameters<typeof action.mutate>[0], message: { title: string; description: string }, closeAfter = false) => {
     setError(null)
@@ -65,7 +72,7 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
       onSuccess: () => {
         setCaption(null)
         setRegeneratePrompt(null)
-        setIsRegenerating(false)
+        setMode('review')
         onDone(message)
         if (closeAfter) onClose()
       },
@@ -84,13 +91,13 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
       }}
     >
       <div className="flex h-full w-full flex-col bg-white">
-        <div className="flex w-full shrink-0 items-center gap-3 border-b border-[#e7e9ed] px-6 py-[18px]">
+        <div className="flex w-full shrink-0 items-center gap-3 border-b border-[#e7e9ed] px-4 sm:px-6 py-[18px]">
           <div className="flex min-w-0 flex-1 flex-col">
             <p className="truncate text-base leading-[1.4] font-semibold text-[#20242d]">
-              {content.brief?.brand_name ?? 'Konten'} · {content.platform?.value_param ?? '-'}
+              {contentTitle(content)}
             </p>
             <p className="text-xs leading-[1.4] text-[#8f99a7]">
-              {content.format?.description ?? content.format?.value_param} · {content.category?.value_param ?? '-'}
+              {contentSubtitle(content)}
             </p>
           </div>
           <span
@@ -104,46 +111,10 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
           </button>
         </div>
 
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-5 overflow-y-auto p-6 [&>*]:shrink-0">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6 [&>*]:shrink-0">
           {error && <p className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">{error}</p>}
 
-          {isRunning ? (
-            <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-2xl bg-[#f7f8fc] text-center">
-              <Loader2 size={28} className="animate-spin text-[#4e5bd6]" />
-              <p className="text-sm font-medium text-[#20242d]">
-                {content.status === 'queued'
-                  ? 'Menunggu antrean AI...'
-                  : isVideo && scenes.length > 0
-                    ? `AI membuat adegan ${Math.min(scenesDone + 1, scenes.length)} dari ${scenes.length}...`
-                    : 'AI sedang membuat konten...'}
-              </p>
-              <p className="max-w-xs text-xs text-[#8f99a7]">
-                {isVideo
-                  ? `Video ${content.duration_sec ?? 8} detik dibuat per adegan (±1–3 menit per adegan), lalu disambung. Halaman ini diperbarui sendiri.`
-                  : 'Biasanya kurang dari 2 menit. Halaman ini diperbarui sendiri.'}
-              </p>
-            </div>
-          ) : content.status === 'failed' ? (
-            <div className="flex w-full flex-col gap-2 rounded-2xl border border-[#f2c7ce] bg-[#fdedef] p-4">
-              <p className="text-sm font-medium text-[#c83e50]">Konten gagal dibuat</p>
-              <p className="text-xs leading-[1.6] text-[#c83e50]">{content.error ?? 'Terjadi kesalahan.'}</p>
-            </div>
-          ) : (
-            content.result_url &&
-            (content.media_type === 'video' ? (
-              <video
-                src={content.result_url}
-                poster={content.thumbnail_url ?? undefined}
-                controls
-                playsInline
-                className="mx-auto max-h-[560px] w-auto rounded-2xl border border-[#ebedf1] bg-black"
-              />
-            ) : (
-              <a href={content.result_url} target="_blank" rel="noreferrer" className="block w-full overflow-hidden rounded-2xl border border-[#ebedf1] bg-[#f7f8fc]">
-                <img src={content.result_url} alt="Gambar konten" className="mx-auto max-h-[560px] w-auto object-contain" />
-              </a>
-            ))
-          )}
+          <ContentMedia content={content} />
 
           {isVideo && (
             <ContentScenesPanel
@@ -154,7 +125,7 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
             />
           )}
 
-          {isReviewable && (
+          {isReviewable && !isStory && (
             <div className="flex w-full flex-col gap-2">
               <label className="text-sm font-medium text-[#20242d]">Caption</label>
               <TextField
@@ -185,7 +156,7 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
           <div className="flex w-full flex-col gap-3 rounded-2xl border border-[#ebedf1] p-4">
             {content.scheduled_at && (
               <InfoRow label="Jadwal">
-                {content.schedule?.name ?? (content.schedule_id ? 'Jadwal dihapus' : 'Buat Konten')} ·{' '}
+                {content.schedule?.name ?? (content.schedule_id ? 'Jadwal dihapus' : uploaded ? 'Unggah Konten' : 'Buat Konten')} ·{' '}
                 {new Date(content.scheduled_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })} WIB
               </InfoRow>
             )}
@@ -211,33 +182,43 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
                 </span>
               </InfoRow>
             )}
-            <InfoRow label={content.schedule_id ? 'Ide' : 'Perintah'}>{content.prompt || <span className="text-[#8f99a7]">AI sedang memilih ide</span>}</InfoRow>
-            <InfoRow label="Warna">
-              <span className="flex flex-wrap items-center gap-1.5">
-                {content.brand_colors.map((color) => (
-                  <span key={color} className="flex items-center gap-1 text-xs text-[#6a7789]">
-                    <span className="size-3.5 rounded border border-black/10" style={{ backgroundColor: color }} />
-                    {color}
+            {!uploaded && (
+              <>
+                <InfoRow label={content.schedule_id ? 'Ide' : 'Perintah'}>{content.prompt || <span className="text-[#8f99a7]">{content.is_manual ? 'Bebas, sesuai brief' : 'AI sedang memilih ide'}</span>}</InfoRow>
+                <InfoRow label="Warna">
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    {content.brand_colors.map((color) => (
+                      <span key={color} className="flex items-center gap-1 text-xs text-[#6a7789]">
+                        <span className="size-3.5 rounded border border-black/10" style={{ backgroundColor: color }} />
+                        {color}
+                      </span>
+                    ))}
                   </span>
-                ))}
-              </span>
-            </InfoRow>
-            <InfoRow label="Referensi">
-              {content.references.length === 0 ? (
-                <span className="text-[#8f99a7]">Tanpa referensi</span>
-              ) : (
-                <span className="flex flex-wrap gap-2">
-                  {content.references.map(
-                    (reference) =>
-                      reference.asset && (
-                        <span key={reference.id} title={reference.asset.name}>
-                          <AssetThumb asset={reference.asset} className="size-14 rounded-lg border border-[#ebedf1]" />
-                        </span>
-                      ),
+                </InfoRow>
+                <InfoRow label="Referensi">
+                  {content.references.length === 0 ? (
+                    <span className="text-[#8f99a7]">Tanpa referensi</span>
+                  ) : (
+                    <span className="flex flex-wrap gap-2">
+                      {content.references.map(
+                        (reference) =>
+                          reference.asset && (
+                            <span key={reference.id} title={reference.asset.name}>
+                              <AssetThumb asset={reference.asset} className="size-14 rounded-lg border border-[#ebedf1]" />
+                            </span>
+                          ),
+                      )}
+                    </span>
                   )}
-                </span>
-              )}
-            </InfoRow>
+                </InfoRow>
+              </>
+            )}
+            {content.evaluation && (
+              <InfoRow label="Evaluasi AI">
+                <p className="text-xs leading-[1.6] whitespace-pre-line text-[#6a7789]">{content.evaluation}</p>
+                <p className="mt-1 text-xs text-[#8f99a7]">Dari hasil postingan 90 hari terakhir, dipakai untuk membuat konten ini.</p>
+              </InfoRow>
+            )}
             {content.style_notes && (
               <InfoRow label="Gaya ditiru">
                 <p className="text-xs leading-[1.6] whitespace-pre-line text-[#6a7789]">{content.style_notes}</p>
@@ -254,8 +235,8 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
             )}
           </div>
 
-          {isRegenerating && (
-            <div className="flex w-full flex-col gap-2 rounded-2xl border border-[#ebedf1] p-4">
+          {mode === 'regenerate' && (
+            <div ref={scrollToPanel} className="flex w-full flex-col gap-2 rounded-2xl border border-[#ebedf1] p-4">
               <label className="text-sm font-medium text-[#20242d]">Perintah untuk Buat Ulang</label>
               <TextField
                 value={regeneratePrompt}
@@ -269,103 +250,46 @@ export default function ContentDetailDrawer({ content, onClose, onDone }: Conten
               <p className="text-xs text-[#8f99a7]">
                 {isVideo
                   ? `Storyboard dan semua ${scenes.length || ''} adegan dibuat ulang dari awal (memakai kuota video sebanyak jumlah adegan). Untuk mengganti satu adegan saja, pakai Buat ulang adegan.`
-                  : 'Referensi, ukuran, dan kategori tetap sama. Gambar lama diganti setelah gambar baru jadi.'}
+                  : content.media_type === 'carousel'
+                    ? 'Semua slide dirancang dan dibuat ulang dari awal (memakai kuota gambar minimal sebanyak jumlah slide).'
+                    : 'Referensi, ukuran, dan kategori tetap sama. Gambar lama diganti setelah gambar baru jadi.'}
               </p>
             </div>
           )}
 
-          {confirmDelete && (
-            <p className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">
-              Konten dan gambarnya akan dihapus permanen dari daftar. Klik Hapus sekali lagi untuk memastikan.
+          {mode === 'delete' && (
+            <p ref={scrollToPanel} className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">
+              Konten dan gambarnya akan dihapus permanen dari daftar. Tekan Ya, Hapus untuk memastikan.
             </p>
           )}
         </div>
 
-        <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[#e7e9ed] px-6 py-4">
-          <Button
-            variant="text"
-            disabled={action.isPending}
-            startIcon={<Trash2 size={16} />}
-            onClick={() =>
-              confirmDelete
-                ? run({ action: 'delete', id: content.id }, { title: 'Konten dihapus', description: 'Konten sudah dihapus.' }, true)
-                : setConfirmDelete(true)
-            }
-            sx={{ ...buttonSx, color: '#c83e50', mr: 'auto' }}
-          >
-            Hapus
-          </Button>
-          {content.result_url && !isRunning && (
-            <Button
-              component="a"
-              href={content.result_url}
-              download
-              target="_blank"
-              variant="text"
-              startIcon={<Download size={16} />}
-              sx={{ ...buttonSx, color: '#4e5bd6' }}
-            >
-              Unduh
-            </Button>
-          )}
-          {canResume && (
-            <Button
-              variant="contained"
-              disabled={action.isPending}
-              startIcon={<Play size={16} />}
-              onClick={() =>
-                run(
-                  { action: 'resume', id: content.id },
-                  { title: 'Video dilanjutkan', description: `${scenes.length - scenesDone} adegan yang belum jadi dibuat, lalu video disambung.` },
-                )
-              }
-              sx={{ ...buttonSx, bgcolor: '#4e5bd6', '&:hover': { bgcolor: '#3f4bc0', boxShadow: 'none' } }}
-            >
-              Lanjutkan ({scenes.length - scenesDone} adegan)
-            </Button>
-          )}
-          {!isRunning && (
-            <Button
-              variant="outlined"
-              disabled={action.isPending || (isRegenerating && !regeneratePrompt.trim())}
-              startIcon={<RefreshCw size={16} />}
-              onClick={() =>
-                isRegenerating
-                  ? run(
-                      { action: 'regenerate', id: content.id, prompt: regeneratePrompt.trim() },
-                      { title: 'Konten dibuat ulang', description: 'AI sedang membuat versi baru.' },
-                    )
-                  : setIsRegenerating(true)
-              }
-              sx={{ ...buttonSx, borderColor: '#4e5bd6', color: '#4e5bd6' }}
-            >
-              {isRegenerating ? 'Kirim ke AI' : isVideo ? 'Buat Ulang Semua' : 'Buat Ulang'}
-            </Button>
-          )}
-          {isReviewable && content.status !== 'rejected' && (
-            <Button
-              variant="outlined"
-              disabled={action.isPending}
-              startIcon={<X size={16} />}
-              onClick={() => run({ action: 'reject', id: content.id }, { title: 'Konten ditolak', description: 'Konten tidak akan dijadwalkan.' })}
-              sx={{ ...buttonSx, borderColor: '#c83e50', color: '#c83e50' }}
-            >
-              Tolak
-            </Button>
-          )}
-          {isReviewable && content.status !== 'approved' && (
-            <Button
-              variant="contained"
-              disabled={action.isPending || captionChanged}
-              title={captionChanged ? 'Simpan caption dulu' : undefined}
-              startIcon={<Check size={16} />}
-              onClick={() => run({ action: 'approve', id: content.id }, { title: 'Konten disetujui', description: 'Konten siap dijadwalkan tayang.' })}
-              sx={{ ...buttonSx, bgcolor: '#149042', '&:hover': { bgcolor: '#0f7a37', boxShadow: 'none' } }}
-            >
-              Setujui
-            </Button>
-          )}
-        </div>
+        <ContentDetailActions
+          content={content}
+          mode={mode}
+          onModeChange={setMode}
+          busy={action.isPending}
+          resumeLabel={!isRunning && partsMissing > 0 ? `${partsMissing} ${partName}` : null}
+          canRegenerate={!isRunning && !uploaded}
+          canSubmitRegenerate={Boolean(regeneratePrompt.trim())}
+          canReview={isReviewable}
+          captionChanged={captionChanged}
+          onDelete={() => run({ action: 'delete', id: content.id }, { title: 'Konten dihapus', description: 'Konten sudah dihapus.' }, true)}
+          onResume={() =>
+            run(
+              { action: 'resume', id: content.id },
+              { title: 'Konten dilanjutkan', description: `${partsMissing} ${partName} yang belum jadi sedang dibuat.` },
+            )
+          }
+          onRegenerate={() =>
+            run(
+              { action: 'regenerate', id: content.id, prompt: regeneratePrompt.trim() },
+              { title: 'Konten dibuat ulang', description: content.is_manual ? 'Unggah gambar barunya di sini.' : 'AI sedang membuat versi baru.' },
+            )
+          }
+          onReject={() => run({ action: 'reject', id: content.id }, { title: 'Konten ditolak', description: 'Konten tidak akan dijadwalkan.' })}
+          onApprove={() => run({ action: 'approve', id: content.id }, { title: 'Konten disetujui', description: 'Konten siap dijadwalkan tayang.' })}
+        />
       </div>
     </Drawer>
   )

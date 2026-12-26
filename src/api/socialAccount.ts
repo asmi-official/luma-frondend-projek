@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 import type { PublishMode, SocialAccount, SocialPlatformOption } from '../pages/pemasaran/types'
@@ -24,7 +24,7 @@ export type SocialAccountColumn =
 export type SocialAccountListResponse = {
   status: string
   message: string
-  /** Counted over every account of the business, without the active filters: platform id -> number of accounts */
+  /** Counted over every account of the branch, without the active filters: platform id -> number of accounts */
   count_by_platform: Record<string, number>
   /** Accounts whose status is not connected */
   count_needs_attention: number
@@ -35,22 +35,27 @@ export type SocialAccountListResponse = {
 export type SocialAccountListQuery = ListQueryParams<SocialAccountColumn> & {
   /** Case-insensitive search on account name and username */
   search?: string
+  /** Only accounts of this branch */
+  company_id: string
 }
 
-export async function getSocialAccounts(query?: SocialAccountListQuery) {
-  const { search, ...rest } = query ?? {}
+export async function getSocialAccounts({ search, company_id, ...rest }: SocialAccountListQuery) {
   const params = buildListQueryParams(rest)
+  params.company_id = company_id
   if (search) params.search = search
 
   const { data } = await api.get<SocialAccountListResponse>('/marketing-social-accounts', { params })
   return data
 }
 
-export function useSocialAccounts(query?: SocialAccountListQuery) {
-  return useQuery({
+export const socialAccountsOptions = (query: SocialAccountListQuery) =>
+  queryOptions({
     queryKey: [...SOCIAL_ACCOUNT_QUERY_KEY, query],
     queryFn: () => getSocialAccounts(query),
   })
+
+export function useSocialAccounts(query: SocialAccountListQuery) {
+  return useQuery(socialAccountsOptions(query))
 }
 
 type SocialAccountResponse = {
@@ -64,6 +69,8 @@ type SocialAccountResponse = {
  * manual → no token, account_name is required
  */
 export type CreateSocialAccountPayload = {
+  /** Branch that owns the account; cannot be changed afterwards */
+  company_id: string
   platform_id: string
   publish_mode: PublishMode
   access_token?: string
@@ -76,7 +83,7 @@ export type CreateSocialAccountPayload = {
 }
 
 /** A token left out (or empty) keeps the stored one */
-export type UpdateSocialAccountPayload = Partial<Omit<CreateSocialAccountPayload, 'platform_id'>> & { id: string }
+export type UpdateSocialAccountPayload = Partial<Omit<CreateSocialAccountPayload, 'platform_id' | 'company_id'>> & { id: string }
 
 export async function createSocialAccount(payload: CreateSocialAccountPayload) {
   const { data } = await api.post<SocialAccountResponse>('/marketing-social-accounts', payload, {
@@ -153,9 +160,10 @@ export function useSocialPlatforms() {
 }
 
 /** URL of the platform's own sign-in page; opened in a popup, it comes back to the backend and saves the account */
-export async function startSocialOAuth(platformId: string) {
+export async function startSocialOAuth(platformId: string, companyId: string) {
   const { data } = await api.get<{ status: string; message: string; data: { url: string } }>(
     `/marketing-social-accounts/oauth/${platformId}/start`,
+    { params: { company_id: companyId } },
   )
   return data.data.url
 }

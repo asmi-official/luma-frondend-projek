@@ -1,3 +1,4 @@
+import FieldLabel from '../global/FieldLabel'
 import Button from '@mui/material/Button'
 import Drawer from '@mui/material/Drawer'
 import Switch from '@mui/material/Switch'
@@ -52,17 +53,6 @@ const inputSx = {
   '& .MuiFormHelperText-root': { mx: 0 },
 }
 
-function FieldLabel({ children, required = false, hint }: { children: ReactNode; required?: boolean; hint?: string }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <label className="flex items-center gap-1 text-sm leading-[1.4] font-medium text-[#20242d]">
-        {children}
-        {required && <span className="text-xs text-[#a72131]">*</span>}
-      </label>
-      {hint && <p className="text-xs leading-[1.4] text-[#8f99a7]">{hint}</p>}
-    </div>
-  )
-}
 
 function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
@@ -129,13 +119,14 @@ const toDraftAssets = (brief: MarketingBrief | null): DraftBriefAsset[] =>
 export type BriefFormTarget = { mode: 'create' } | { mode: 'edit'; brief: MarketingBrief }
 
 type BriefFormDrawerProps = {
+  branchId: string
   target: BriefFormTarget | null
   onClose: () => void
   onSaved: (brief: MarketingBrief, message: { title: string; description: string }) => void
 }
 
 /** Create or edit a brief with its assets; the assets are uploaded or removed when the brief is saved */
-export default function BriefFormDrawer({ target, onClose, onSaved }: BriefFormDrawerProps) {
+export default function BriefFormDrawer({ branchId, target, onClose, onSaved }: BriefFormDrawerProps) {
   const editingBrief = target?.mode === 'edit' ? target.brief : null
   const title = editingBrief ? 'Edit Brief' : 'Buat Brief'
   const { control, handleSubmit, reset, setError } = useForm<BriefFormValues>({ defaultValues: EMPTY_VALUES })
@@ -178,6 +169,7 @@ export default function BriefFormDrawer({ target, onClose, onSaved }: BriefFormD
       hashtags: values.hashtags,
       notes: values.notes,
       is_active: values.is_active,
+      company_id: branchId,
     }
     const keptIds = new Set(assets.map((asset) => asset.savedId).filter(Boolean))
 
@@ -276,7 +268,7 @@ export default function BriefFormDrawer({ target, onClose, onSaved }: BriefFormD
       }}
     >
       <form onSubmit={handleSubmit(submit)} className="flex h-full w-full flex-col items-start bg-white">
-        <div className="flex w-full shrink-0 items-center border-b border-[#e7e9ed] px-6 py-[18px]">
+        <div className="flex w-full shrink-0 items-center border-b border-[#e7e9ed] px-4 sm:px-6 py-[18px]">
           <div className="flex min-w-0 flex-1 flex-col">
             <p className="text-base leading-[1.4] font-semibold text-[#20242d]">{title}</p>
             {editingBrief && <p className="text-xs leading-[1.4] text-[#8f99a7]">Versi {editingBrief.version}, menyimpan membuat versi baru</p>}
@@ -292,7 +284,7 @@ export default function BriefFormDrawer({ target, onClose, onSaved }: BriefFormD
           </button>
         </div>
 
-        <div className="flex min-h-0 w-full flex-1 flex-col items-start gap-5 overflow-y-auto p-6 [&>*]:shrink-0">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-start gap-5 overflow-y-auto p-4 sm:p-6 [&>*]:shrink-0">
           {formError && (
             <p className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">{formError}</p>
           )}
@@ -322,10 +314,10 @@ export default function BriefFormDrawer({ target, onClose, onSaved }: BriefFormD
           </Section>
 
           <Section
-            title="Logo & Foto Produk"
-            description="Dipakai AI apa adanya: botol, kemasan, label, dan logo tidak digambar ulang. Foto referensi gaya simpan di Pustaka Aset."
+            title="Logo, Foto Produk & Contoh Gaya"
+            description="Botol, kemasan, label, dan logo tidak digambar ulang. Contoh Gaya ditiru gayanya supaya semua gambar seragam."
           >
-            <BriefAssetsField value={assets} onChange={setAssets} />
+            <BriefAssetsField branchId={branchId} value={assets} onChange={setAssets} />
           </Section>
 
           <Section title="Catatan untuk AI" description="Opsional. Gaya bahasa caption diatur lewat Kategori Konten saat membuat konten.">
@@ -347,7 +339,7 @@ export default function BriefFormDrawer({ target, onClose, onSaved }: BriefFormD
           </div>
         </div>
 
-        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-6 py-4">
+        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-4 sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">
           <Button
             type="button"
             variant="outlined"

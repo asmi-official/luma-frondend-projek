@@ -6,6 +6,9 @@ export function formatRupiah(value: number | string) {
   return numericValue ? rupiahFormatter.format(numericValue) : ''
 }
 
+/** Like formatRupiah, for counts: 0 stays "0" */
+export const formatNumber = (value: number) => rupiahFormatter.format(value)
+
 /** Formats a number with a "Rp" prefix, e.g. 10000 -> "Rp 10.000" */
 export function formatRupiahWithPrefix(value: number | string) {
   const formatted = formatRupiah(value)
@@ -16,4 +19,13 @@ export function formatRupiahWithPrefix(value: number | string) {
 export function parseRupiah(text: string) {
   const digitsOnly = text.replace(/\D/g, '')
   return digitsOnly ? Number(digitsOnly) : 0
+}
+
+/** Short rupiah for chart axes: 12000000 -> "Rp12jt", 2500000 -> "Rp2,5jt", 750000 -> "Rp750rb" */
+export function formatCompactRupiah(value: number, prefix = 'Rp') {
+  const format = (n: number) => n.toLocaleString('id-ID', { maximumFractionDigits: 1 })
+  if (value >= 1_000_000_000) return `${prefix}${format(value / 1_000_000_000)}M`
+  if (value >= 1_000_000) return `${prefix}${format(value / 1_000_000)}jt`
+  if (value >= 1_000) return `${prefix}${format(value / 1_000)}rb`
+  return `${prefix}${value}`
 }

@@ -1,24 +1,38 @@
+import { ChartColumn, Copy, Eye, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import ListToolbar, { ToolbarSearch } from "../../components/global/ListToolbar";
 import { useNavigate } from "react-router-dom";
 import {
   useDeleteProduct,
-  useProducts,
+  productDetailOptions,
+  productsOptions,
   useUpdateProduct,
   type Product,
 } from "../../api/product";
 import { useProductCategoryOptions } from "../../api/productCategory";
+import CopyToBranchButton from "../../components/global/CopyToBranchButton";
+import CopyProductsDrawer, {
+  type CopyProductsTarget,
+} from "../../components/product/CopyProductsDrawer";
+import ProductCard from "../../components/product/ProductCard";
 import ProductTableRow from "../../components/product/ProductTableRow";
 import ProductDetailDrawer from "../../components/product/ProductDetailDrawer";
 import ProductSalesAnalyticsDrawer from "../../components/product/ProductSalesAnalyticsDrawer";
 import ConfirmDeleteModal from "../../components/global/ConfirmDeleteModal";
-import DashboardLayout from "../../components/global/DashboardLayout";
+import BranchPage from "../../components/global/BranchPage";
+import DetailMissingNotice from "../../components/global/DetailMissingNotice";
 import FilterDropdown, {
   type FilterDropdownOption,
 } from "../../components/global/FilterDropdown";
 import PageHeader from "../../components/global/PageHeader";
-
-const PAGE_SIZE = 15;
+import CopyProgressCard from "../../components/copy/CopyProgressCard";
+import Pagination from "../../components/global/Pagination";
+import ResponsiveList from "../../components/global/ResponsiveList";
+import type { ActionMenuItem } from "../../components/global/ActionMenu";
+import { useCopyForm, useDetailView } from "../../hooks/useDetailParam";
+import { usePagedQuery } from "../../hooks/usePagedQuery";
+import { usePageSize } from "../../hooks/usePageSize";
+import { useActiveBranch } from "../../hooks/useActiveBranch";
 
 type ProductStatusValue = "active" | "inactive";
 
@@ -28,20 +42,34 @@ const STATUS_OPTIONS: FilterDropdownOption<ProductStatusValue>[] = [
 ];
 
 export default function ProductList() {
+  return (
+    <BranchPage pageTitle="Produk">
+      {(branch) => <ProductListContent branchId={branch.id} />}
+    </BranchPage>
+  );
+}
+
+function ProductListContent({ branchId }: { branchId: string }) {
+  const pageSize = usePageSize();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [status, setStatus] = useState<ProductStatusValue | null>(null);
   const [page, setPage] = useState(1);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
-  const [productToView, setProductToView] = useState<Product | null>(null);
+  const { view: productToView, setView: setProductToView, isMissing, dismissMissing } = useDetailView(productDetailOptions);
   const [productToAnalyze, setProductToAnalyze] = useState<Product | null>(
     null,
   );
 
-  const { data, isLoading } = useProducts({
+  const { branches } = useActiveBranch();
+  const canCopy = branches.length > 1;
+  const copyForm = useCopyForm<CopyProductsTarget>({ product: null });
+
+  const { data, isLoading, more } = usePagedQuery((page) => productsOptions({
     search: search.trim() || undefined,
     filter: [
+      { key: "company_id", operator: "equal", value: branchId },
       ...(categoryId
         ? [
             {
@@ -64,10 +92,10 @@ export default function ProductList() {
     sort: "created_at",
     order: "desc",
     page,
-    limit: PAGE_SIZE,
-  });
+    limit: pageSize,
+  }), page);
 
-  const categoryOptions = useProductCategoryOptions();
+  const categoryOptions = useProductCategoryOptions(branchId);
 
   const products = data?.data ?? [];
   const totalProducts = (data?.total_active ?? 0) + (data?.total_inactive ?? 0);
@@ -81,9 +109,7 @@ export default function ProductList() {
     deleteProductMutation.mutate(productToDelete.id, {
       onSuccess: () => {
         setProductToDelete(null);
-        setProductToView((current) =>
-          current?.id === productToDelete.id ? null : current,
-        );
+        setProductToView(null);
       },
     });
   };
@@ -106,9 +132,7 @@ export default function ProductList() {
       },
       {
         onSuccess: (response) => {
-          setProductToView((current) =>
-            current?.id === product.id ? response.data : current,
-          );
+          setProductToView(response.data);
         },
       },
     );
@@ -117,18 +141,33 @@ export default function ProductList() {
   const totalPages = data?.meta.total_pages ?? 1;
   const currentPage = data?.meta.page ?? page;
   const rangeStart =
-    products.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+    products.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const rangeEnd = rangeStart === 0 ? 0 : rangeStart + products.length - 1;
 
+  const getMenuItems = (product: Product): ActionMenuItem[] => [
+    { label: "Ubah Produk", icon: <Pencil size={16} />, onClick: () => navigate(`/product/${product.id}/update`) },
+    { label: "Lihat Detail", icon: <Eye size={16} />, onClick: () => setProductToView(product) },
+    { label: "Analitik Penjualan", icon: <ChartColumn size={16} />, onClick: () => setProductToAnalyze(product) },
+    ...(canCopy
+      ? [{ label: "Salin ke Cabang Lain", icon: <Copy size={16} />, onClick: () => copyForm.open({ product }) }]
+      : []),
+    { label: "Hapus Produk", icon: <Trash2 size={16} />, destructive: true, onClick: () => setProductToDelete(product) },
+  ];
+
   return (
-    <DashboardLayout pageTitle="Produk">
+    <>
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         <PageHeader
           title="Produk"
           description="Kelola produk yang tersedia di bisnis Anda."
           actionLabel="Tambah Produk"
           onAction={() => navigate("/product/create")}
-        />
+        >
+          {canCopy && <CopyToBranchButton kind="PRODUCT" onClick={() => copyForm.open({ product: null })} />}
+        </PageHeader>
+
+        {canCopy && <CopyProgressCard kind="PRODUCT" />}
+        {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
 
         <ListToolbar
           search={
@@ -180,8 +219,24 @@ export default function ProductList() {
           </p>
         </div>
 
-        <div className="w-full overflow-x-auto rounded-xl border border-[#ebedf1] bg-white">
-          {/* Keeps the columns readable on phones; the table scrolls sideways instead */}
+        <ResponsiveList
+          message={
+            !isLoading &&
+            products.length === 0 && (
+              <p className="py-10 text-center text-sm text-[#8f99a7]">
+                Tidak ada produk ditemukan
+              </p>
+            )
+          }
+          cards={products.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              menuItems={getMenuItems(product)}
+              onView={() => setProductToView(product)}
+            />
+          ))}
+        >
           <div className="flex min-w-[760px] flex-col items-start">
           <div className="flex w-full items-center border-b border-[#ebedf1] bg-[#fafafb]">
             <div className="flex-1 px-4 py-2.5">
@@ -204,53 +259,27 @@ export default function ProductList() {
             </div>
           </div>
 
-          {!isLoading && products.length === 0 && (
-            <p className="w-full py-10 text-center text-sm text-[#8f99a7]">
-              Tidak ada produk ditemukan
-            </p>
-          )}
-
           {products.map((product, index) => (
             <ProductTableRow
               key={product.id}
               product={product}
               isAlternate={index % 2 === 1}
-              onEdit={() => navigate(`/product/${product.id}/update`)}
-              onViewDetail={() => setProductToView(product)}
-              onViewSalesAnalytics={() => setProductToAnalyze(product)}
-              onDelete={() => setProductToDelete(product)}
+              menuItems={getMenuItems(product)}
             />
           ))}
           </div>
-        </div>
+        </ResponsiveList>
 
-        <div className="flex w-full items-center justify-between pt-1">
-          <p className="text-[13px] leading-[normal] whitespace-nowrap text-[#6a7789]">
-            Menampilkan {rangeStart}–{rangeEnd} dari {data?.meta.total ?? 0}{" "}
-            produk
-          </p>
-
-          <div className="flex items-stretch overflow-hidden rounded-[10px] border border-[#ebedf1] bg-white">
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-              (pageNumber, i) => (
-                <button
-                  key={pageNumber}
-                  type="button"
-                  onClick={() => setPage(pageNumber)}
-                  className={`flex items-center justify-center px-3 py-2 text-[12.5px] whitespace-nowrap ${
-                    i > 0 ? "border-l border-[#ebedf1]" : ""
-                  } ${
-                    pageNumber === currentPage
-                      ? "bg-[#eff0f3] font-semibold text-[#a6abb4]"
-                      : "font-medium text-[#4e5bd6] hover:bg-[#f7f8fc]"
-                  }`}
-                >
-                  {pageNumber}
-                </button>
-              ),
-            )}
-          </div>
-        </div>
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          onChange={setPage}
+          rangeStart={rangeStart}
+          rangeEnd={rangeEnd}
+          totalItems={data?.meta.total ?? 0}
+          itemLabel="produk"
+          more={more}
+        />
       </div>
 
       <ProductDetailDrawer
@@ -270,6 +299,15 @@ export default function ProductList() {
         onClose={() => setProductToAnalyze(null)}
       />
 
+      {canCopy && copyForm.target && (
+        <CopyProductsDrawer
+          branchId={branchId}
+          target={copyForm.target}
+          reportId={copyForm.reportId}
+          onClose={copyForm.close}
+        />
+      )}
+
       <ConfirmDeleteModal
         open={productToDelete !== null}
         itemName={productToDelete?.name ?? ""}
@@ -285,6 +323,6 @@ export default function ProductList() {
         onCancel={() => setProductToDelete(null)}
         onConfirm={handleConfirmDelete}
       />
-    </DashboardLayout>
+    </>
   );
 }

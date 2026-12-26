@@ -1,0 +1,137 @@
+import type { GuideTopic } from '../types'
+
+export const BUSINESS_TOPICS: GuideTopic[] = [
+  {
+    id: 'produk',
+    title: 'Produk',
+    summary: 'Tambah produk, ubah stok, salin ke cabang lain',
+    menu: 'Produk',
+    sections: [
+      {
+        title: 'Menambah produk',
+        steps: [
+          'Buat kategorinya dulu di **Data Master → Kategori** kalau belum ada.',
+          'Klik **Tambah Produk**. Isi nama, kategori, satuan, dan deskripsi.',
+          'Isi **Harga Beli (Modal)**, **Harga Jual**, dan **Stok Awal**. Harga modal dipakai untuk menghitung laba.',
+          'Tambahkan foto kalau ada, lalu simpan.',
+        ],
+      },
+      {
+        title: 'Menyalin ke cabang lain',
+        steps: [
+          'Salin kategorinya dulu: buka **Data Master → Kategori**, lalu klik **Salin ke Cabang**.',
+          'Buka **Produk** di cabang asalnya, lalu klik **Salin ke Cabang**.',
+          'Pilih **Semua produk** atau **Pilih produk**, lalu centang cabang tujuannya.',
+          'Untuk produk yang sudah ada di sana, pilih **Perbarui** atau **Lewati**, lalu klik **Salin Produk**.',
+          'Kamu bisa langsung membuka menu lain. Persennya terlihat di halaman Produk, dan hasilnya masuk ke notifikasi. Klik **Lihat Detail** di sana untuk melihat apa yang kurang.',
+        ],
+        note: 'Produk yang kategorinya belum ada di cabang tujuan dilewati. Produk baru tersalin lengkap dengan harga dan stoknya. Stok produk yang sudah ada tidak berubah. Tombolnya muncul kalau cabangmu lebih dari satu.',
+      },
+    ],
+  },
+  {
+    id: 'kategori',
+    title: 'Kategori',
+    summary: 'Kelompok produk di tiap cabang',
+    menu: 'Kategori',
+    sections: [
+      { title: 'Menambah kategori', steps: ['Klik **Tambah Kategori**.', 'Isi nama dan deskripsinya, pilih ikon dan warna, lalu simpan.'] },
+      {
+        title: 'Menyalin ke cabang lain',
+        steps: ['Klik **Salin ke Cabang**.', 'Pilih kategorinya, centang cabang tujuannya, lalu klik **Salin Kategori**.'],
+        note: 'Salinannya berjalan sendiri dan hasilnya masuk ke notifikasi. Setelah kategorinya ada, produknya disalin dengan **Salin ke Cabang** di menu Produk.',
+      },
+    ],
+  },
+  {
+    id: 'inventory',
+    title: 'Inventory',
+    summary: 'Catat bahan yang masuk dan takarannya',
+    menu: 'Inventory',
+    sections: [
+      {
+        title: 'Mencatat bahan masuk',
+        steps: [
+          'Klik **Tambah Stok Masuk** dan pilih cabangnya.',
+          'Isi nama barang, satuan, dan jumlahnya.',
+          'Pilih produk yang memakainya dan isi **Takaran** untuk satu produk, lalu simpan.',
+        ],
+        note: 'Belanja barang yang sama lagi? Pakai **Belanja Lagi** di menu titik tiga.',
+      },
+      { title: 'Yang perlu diketahui', points: ['Penjualan di Kasir mengurangi stok produk, belum mengurangi stok bahan di sini.'] },
+    ],
+  },
+  {
+    id: 'pengeluaran',
+    title: 'Pengeluaran',
+    summary: 'Catat belanja dan biaya usaha',
+    menu: 'Pengeluaran',
+    sections: [
+      {
+        title: 'Mencatat pengeluaran',
+        steps: [
+          'Klik **Catat Pengeluaran**. Isi tanggal, cabang, dan supplier.',
+          'Tambahkan barangnya: nama, jumlah, satuan, dan harga. Totalnya dihitung otomatis.',
+          'Unggah foto struk kalau ada, lalu simpan.',
+        ],
+        note: 'Hanya pengeluaran berstatus Draft yang masih bisa diubah.',
+      },
+    ],
+  },
+  {
+    id: 'pemasaran',
+    title: 'Pemasaran',
+    summary: 'Konten promosi, slide, Story, dan jadwal tayang',
+    menu: 'Konten',
+    alsoFor: ['Brief & Aset', 'Pustaka Aset', 'Kategori Konten', 'Jadwal Tayang', 'Audiens', 'Akun Sosial Media'],
+    sections: [
+      {
+        title: 'Urutan yang disarankan',
+        steps: [
+          'Owner menghubungkan akun AI di **AI Connect**. Dipakai untuk membuat gambar dan video.',
+          'Owner menghubungkan Instagram, Facebook, atau TikTok di **Akun Sosial Media**.',
+          'Isi data brand di **Brief & Aset** dengan **Buat Brief**. Warna brand wajib diisi.',
+          'Buka **Konten**, klik **Buat Konten**, lalu tunggu gambar dan caption-nya jadi.',
+          'Tinjau hasilnya, lalu setujui supaya bisa tayang.',
+        ],
+      },
+      {
+        title: 'Slide dan Story untuk Instagram dan Facebook',
+        steps: [
+          'Punya gambar yang sudah jadi: buka **Konten**, klik **Unggah**, lalu pilih **Postingan** atau **Story**.',
+          'Pilih gambarnya, maksimal 10. Dua gambar atau lebih di Postingan menjadi slide; di Story, setiap gambar menjadi satu Story.',
+          'Centang akun tujuan, isi caption, lalu pilih tayang sekarang atau waktu lain.',
+          'Mau dibuatkan AI: klik **Buat Konten**, lalu pilih **Slide** atau **Story** di Jenis Konten. Bisa juga di **Jadwal Tayang**.',
+        ],
+        note: 'Slide dan Story belum bisa diposting otomatis ke TikTok. Story tidak memakai caption.',
+      },
+      {
+        title: 'Membuat gambar dengan AI lain',
+        steps: [
+          'Pilih **Manual** di **Dibuat Oleh** saat membuat konten atau jadwal.',
+          'Buka kontennya, salin briefnya, lalu tempel ke AI mana saja bersama gambar contohnya. AI gratis juga bisa.',
+          'Unggah gambarnya, tempel captionnya, lalu klik **Simpan Hasil**.',
+        ],
+        note: 'Konten yang gagal dibuat AI bisa diselesaikan dengan cara yang sama lewat **Selesaikan sendiri**.',
+      },
+      {
+        title: 'Mengenal audiens',
+        points: [
+          'Buka **Audiens**. Tab **Dashboard** berisi umur, gender, dan daerah pengikut.',
+          'Tab **Log Konten** berisi hasil tiap konten, bisa dicari dan disaring menurut kategori atau jenisnya.',
+          'Instagram dan Facebook baru membuka data ini setelah akunnya punya 100 pengikut.',
+        ],
+        note: 'Facebook tidak lagi memberi umur dan gender, jadi yang tampil hanya daerahnya.',
+      },
+      {
+        title: 'Tayang rutin',
+        points: [
+          'Pakai **Jadwal Tayang** supaya konten dibuat dan diposting otomatis pada hari dan jam pilihanmu.',
+          'Nyalakan **Siapkan seminggu tiap Sabtu** supaya konten Senin sampai Minggu sudah jadi sebelumnya dan sempat kamu cek.',
+          'Tambah **Kategori bergantian** supaya isinya tidak promo terus, misalnya hari ini promo dan besok edukasi.',
+          'Supaya gambarnya seragam, unggah poster yang kamu suka sebagai **Contoh Gaya** di **Brief & Aset**.',
+        ],
+      },
+    ],
+  },
+]

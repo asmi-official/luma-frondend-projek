@@ -9,15 +9,20 @@ import { useContentCategories, useGenerateContent } from '../../api/marketingCon
 import { useSocialAccounts } from '../../api/socialAccount'
 import { getApiErrorMessage } from '../../lib/apiError'
 import type { MarketingAsset, MarketingContent } from '../../pages/pemasaran/types'
-import { dialogInputSx } from './formStyles'
+import FieldLabel from '../global/FieldLabel'
+import { dialogInputSx } from '../global/inputStyles'
 import { MAX_REFERENCES } from './ReferencePickerDialog'
 import { DEFAULT_MEDIA_CHOICE, mediaChoicePayload } from './mediaChoice'
-import { AccountPicker, CategoryField, ChipButton, FieldLabel, MediaTypeField, ReferencesField, type CategoryValue } from './PublishFields'
-
-/** "YYYY-MM-DDTHH:MM" in WIB, the value a datetime-local input shows */
-const wibInputValue = (at: Date) => new Date(at.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 16)
+import MakerField from './MakerField'
+import { makerPayload, type MakerChoice } from './maker'
+import MediaTypeField from './MediaTypeField'
+import { AccountPicker, CategoryField, ReferencesField, type CategoryValue } from './PublishFields'
+import { defaultPublishTime, publishTimeIso } from './publishTime'
+import PublishTimeField from './PublishTimeField'
+import MenuLink from '../global/MenuLink'
 
 type ContentFormDrawerProps = {
+  branchId: string
   open: boolean
   onClose: () => void
   onQueued: (contents: MarketingContent[]) => void
@@ -28,10 +33,10 @@ type ContentFormDrawerProps = {
  * accounts ALLOWED to post it, caption category, an optional request, style references, and when it goes out.
  * One content is made per platform; automatic accounts post it, manual accounts wait for approval.
  */
-export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFormDrawerProps) {
-  const briefs = useMarketingBriefs({ limit: 100 })
-  const socialAccounts = useSocialAccounts({ limit: 100 })
-  const categories = useContentCategories()
+export default function ContentFormDrawer({ branchId, open, onClose, onQueued }: ContentFormDrawerProps) {
+  const briefs = useMarketingBriefs({ company_id: branchId, limit: 100 })
+  const socialAccounts = useSocialAccounts({ company_id: branchId, limit: 100 })
+  const categories = useContentCategories(branchId)
   const generate = useGenerateContent()
 
   const activeBriefs = (briefs.data?.data ?? []).filter((brief) => brief.is_active)
@@ -45,9 +50,9 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
   const [category, setCategory] = useState<CategoryValue | null>(null)
   const [prompt, setPrompt] = useState('')
   const [media, setMedia] = useState(DEFAULT_MEDIA_CHOICE)
+  const [maker, setMaker] = useState<MakerChoice>('luma')
   const [references, setReferences] = useState<MarketingAsset[]>([])
-  const [publishLater, setPublishLater] = useState(false)
-  const [publishAt, setPublishAt] = useState(() => wibInputValue(new Date(Date.now() + 60 * 60 * 1000)))
+  const [publishTime, setPublishTime] = useState(defaultPublishTime)
   const [formError, setFormError] = useState<string | null>(null)
 
   const briefId = pickedBriefId || activeBriefs[0]?.id || ''
@@ -59,7 +64,7 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
     if (!briefId) return setFormError('Pilih brief dulu.')
     if (accountIds.length === 0) return setFormError('Centang minimal satu akun yang boleh mengunggah konten ini.')
     if (!category) return setFormError('Pilih atau ketik kategori.')
-    if (publishLater && !publishAt) return setFormError('Isi waktu tayang.')
+    if (publishTime.later && !publishTime.at) return setFormError('Isi waktu tayang.')
 
     generate.mutate(
       {
@@ -68,9 +73,9 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
         ...('id' in category ? { category_id: category.id } : { category_name: category.inputValue }),
         prompt: prompt.trim(),
         reference_asset_ids: references.map((asset) => asset.id),
-        // the input is WIB wall time
-        publish_at: publishLater ? new Date(`${publishAt}:00+07:00`).toISOString() : null,
+        publish_at: publishTimeIso(publishTime),
         ...mediaChoicePayload(media),
+        ...makerPayload(maker, media.mediaType),
       },
       {
         onSuccess: ({ data }) => onQueued(data),
@@ -90,7 +95,7 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
       }}
     >
       <div className="flex h-full w-full flex-col bg-white">
-        <div className="flex w-full shrink-0 items-center border-b border-[#e7e9ed] px-6 py-[18px]">
+        <div className="flex w-full shrink-0 items-center border-b border-[#e7e9ed] px-4 sm:px-6 py-[18px]">
           <div className="flex min-w-0 flex-1 flex-col">
             <p className="text-base leading-[1.4] font-semibold text-[#20242d]">Buat Konten dengan AI</p>
             <p className="text-xs leading-[1.4] text-[#8f99a7]">Sekali buat, tanpa jadwal. Satu konten per platform dari akun yang dipilih</p>
@@ -106,7 +111,7 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
           </button>
         </div>
 
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-5 overflow-y-auto p-6 [&>*]:shrink-0">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6 [&>*]:shrink-0">
           {formError && <p className="w-full rounded-lg border border-[#f2c7ce] bg-[#fdedef] px-3 py-2 text-xs text-[#c83e50]">{formError}</p>}
 
           <div className="flex w-full flex-col gap-2">
@@ -125,7 +130,7 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
                 </MenuItem>
               ))}
             </TextField>
-            {missingColors && <p className="text-xs text-[#a65e00]">Brief ini belum punya Warna Brand. Isi dulu di menu Brief & Aset.</p>}
+            {missingColors && <p className="text-xs text-[#a65e00]">Brief ini belum punya Warna Brand. Isi dulu di <MenuLink menu="Brief & Aset" />.</p>}
           </div>
 
           <div className="flex w-full flex-col gap-2">
@@ -138,7 +143,7 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
             {socialAccounts.isLoading ? (
               <p className="text-xs text-[#8f99a7]">Memuat akun...</p>
             ) : (
-              <AccountPicker accounts={accountList} value={accountIds} onChange={setAccountIds} />
+              <AccountPicker accounts={accountList} value={accountIds} onChange={setAccountIds} mediaType={media.mediaType} />
             )}
           </div>
 
@@ -147,28 +152,9 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
             <MediaTypeField value={media} onChange={setMedia} />
           </div>
 
-          <div className="flex w-full flex-col gap-2">
-            <FieldLabel required hint="Jam dalam WIB.">
-              Waktu Tayang
-            </FieldLabel>
-            <div className="flex w-full flex-wrap gap-2">
-              <ChipButton selected={!publishLater} onClick={() => setPublishLater(false)}>
-                Segera setelah jadi
-              </ChipButton>
-              <ChipButton selected={publishLater} onClick={() => setPublishLater(true)}>
-                Pilih waktu
-              </ChipButton>
-            </div>
-            {publishLater && (
-              <TextField
-                type="datetime-local"
-                value={publishAt}
-                onChange={(event) => setPublishAt(event.target.value)}
-                sx={{ ...dialogInputSx, maxWidth: '260px' }}
-                aria-label="Waktu tayang"
-              />
-            )}
-          </div>
+          <MakerField value={maker} onChange={setMaker} mediaType={media.mediaType} />
+
+          <PublishTimeField value={publishTime} onChange={setPublishTime} nowLabel="Segera setelah jadi" />
 
           <div className="flex w-full flex-col gap-2">
             <FieldLabel
@@ -196,11 +182,11 @@ export default function ContentFormDrawer({ open, onClose, onQueued }: ContentFo
 
           <div className="flex w-full flex-col gap-2">
             <FieldLabel hint={`Opsional, maksimal ${MAX_REFERENCES}. AI meniru gaya editingnya, warnanya tetap warna brand.`}>Referensi Gaya</FieldLabel>
-            <ReferencesField value={references} onChange={setReferences} />
+            <ReferencesField branchId={branchId} value={references} onChange={setReferences} />
           </div>
         </div>
 
-        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-6 py-4">
+        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-4 sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">
           <Button
             type="button"
             variant="outlined"

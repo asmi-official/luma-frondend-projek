@@ -28,7 +28,7 @@ export default function IconPicker({ value, onChange, color }: IconPickerProps) 
         className="w-full rounded-xl border border-[#e9e9ea] p-3 text-sm text-[#20242d] placeholder:text-[#797c81] focus:border-[#4e5bd6] focus:outline-none"
       />
 
-      <div className="grid max-h-[156px] grid-cols-8 gap-1.5 overflow-y-auto">
+      <div className="grid max-h-[156px] grid-cols-[repeat(auto-fill,36px)] gap-1.5 sm:grid-cols-8 overflow-y-auto">
         {filteredIcons.map((name) => {
           const isActive = value === name
           return (

@@ -5,13 +5,16 @@ import {
   useCheckAIAccount,
   useDisconnectAIAccount,
   type AIAccount,
+  type AIProvider,
 } from '../../api/aiConnector'
 import CustomConfirmModal from '../../components/global/CustomConfirmModal'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import PageHeader from '../../components/global/PageHeader'
 import { SuccessToast } from '../../components/global/SuccessToast'
+import AIKeyDialog from '../../components/luma-ai/AIKeyDialog'
 import AILoginDrawer, { type AILoginTarget } from '../../components/luma-ai/AILoginDrawer'
 import AIProviderCard from '../../components/luma-ai/AIProviderCard'
+import { usesApiKey } from '../../components/luma-ai/aiProvider'
 import MiddlewareAccountOption from '../../components/luma-ai/MiddlewareAccountOption'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 
@@ -34,25 +37,33 @@ export default function AIConnect() {
   const checkAccount = useCheckAIAccount()
   const disconnectAccount = useDisconnectAIAccount()
   const [loginTarget, setLoginTarget] = useState<AILoginTarget | null>(null)
+  const [keyProvider, setKeyProvider] = useState<AIProvider | null>(null)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [disconnectTarget, setDisconnectTarget] = useState<AIAccount | null>(null)
   const [toast, setToast] = useState<{ message: string; description: string } | null>(null)
   const closeToast = useCallback(() => setToast(null), [])
 
   const status = data?.data
-  // only providers that can make something for Luma AI (e.g. ChatGPT is not ready yet)
+  // only providers that can make something for Luma AI (e.g. the ChatGPT website login is not ready yet)
   const connections = (status?.connections ?? []).filter(
     ({ provider }) => provider.enabled && (provider.driver_info.text || provider.driver_info.image || provider.driver_info.video),
   )
 
-  const handleCheck = (account: AIAccount) => {
+  const handleConnect = (provider: AIProvider, account?: AIAccount) => {
     setOpenMenuId(null)
+    if (usesApiKey(provider)) setKeyProvider(provider)
+    else setLoginTarget({ provider, account })
+  }
+
+  const handleCheck = (provider: AIProvider, account: AIAccount) => {
+    setOpenMenuId(null)
+    const service = usesApiKey(provider) ? provider.name : account.name
     checkAccount.mutate(account.id, {
       onSuccess: (res) => {
         const ok = res.data.status === 'ok'
         setToast({
-          message: ok ? 'Sesi akun masih aktif' : 'Akun perlu login ulang',
-          description: ok ? `${account.name} siap dipakai Luma AI.` : `Login ulang ${account.name} agar bisa dipakai lagi.`,
+          message: ok ? 'Akun masih aktif' : 'Akun belum bisa dipakai',
+          description: ok ? `${service} siap dipakai Luma AI.` : res.data.last_error || `Hubungkan ulang ${service} agar bisa dipakai lagi.`,
         })
       },
     })
@@ -110,12 +121,9 @@ export default function AIConnect() {
                 openMenuId={openMenuId}
                 checkingId={checkAccount.isPending ? (checkAccount.variables ?? null) : null}
                 onToggleMenu={(accountId) => setOpenMenuId((current) => (current === accountId ? null : accountId))}
-                onConnect={() => setLoginTarget({ provider: connection.provider })}
-                onCheck={handleCheck}
-                onRelogin={(account) => {
-                  setOpenMenuId(null)
-                  setLoginTarget({ provider: connection.provider, account })
-                }}
+                onConnect={() => handleConnect(connection.provider)}
+                onCheck={(account) => handleCheck(connection.provider, account)}
+                onRelogin={(account) => handleConnect(connection.provider, account)}
                 onDisconnect={(account) => {
                   setOpenMenuId(null)
                   setDisconnectTarget(account)
@@ -139,13 +147,24 @@ export default function AIConnect() {
         }
       />
 
+      {keyProvider && (
+        <AIKeyDialog
+          provider={keyProvider}
+          onClose={() => setKeyProvider(null)}
+          onSaved={() => {
+            setKeyProvider(null)
+            setToast({ message: 'API key disimpan', description: `${keyProvider.name} terhubung ke Luma AI.` })
+          }}
+        />
+      )}
+
       <CustomConfirmModal
         open={disconnectTarget !== null}
         title="Putuskan Akun AI?"
         description={
           <>
-            Akun <span className="font-medium">{disconnectTarget?.name}</span> tidak akan dipakai lagi untuk membuat teks,
-            gambar, dan video. Untuk memakainya lagi, kamu perlu login ulang.
+            Akun <span className="font-medium">{disconnectTarget?.name}</span> tidak akan dipakai lagi oleh Luma AI. Untuk
+            memakainya lagi, kamu perlu menghubungkannya ulang.
             {disconnectAccount.isError && (
               <span className="mt-2 block text-[#c83e50]">
                 {getAIConnectorErrorMessage(disconnectAccount.error, 'Akun gagal diputuskan. Silakan coba lagi.')}

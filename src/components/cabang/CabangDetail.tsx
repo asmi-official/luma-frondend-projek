@@ -3,9 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useCabangDetail } from "../../api/cabang";
 import { BranchHeader } from "../../components/cabang/BranchDetailComponents";
 import DashboardLayout from "../../components/global/DashboardLayout";
-import { BranchOperationalSummary } from "../../components/cabang/detail/BranchOperationalSummary";
-import { BranchFinancialActivity } from "../../components/cabang/detail/BranchFinancialActivity";
-import { BranchModulesGrid } from "../../components/cabang/detail/BranchModulesGrid";
+import { BranchSummarySection } from "../../components/cabang/detail/BranchSummarySection";
 import { BranchUsersSection } from "../../components/cabang/detail/BranchUsersSection";
 import { formatOperationalHours } from "./operationalHours";
 
@@ -50,21 +48,7 @@ export default function DetailCabang() {
               isHeadOffice={!branch.company_cabang}
             />
 
-            <BranchOperationalSummary branch={branch} />
-
-            <BranchFinancialActivity />
-
-            <BranchModulesGrid />
-
-            {/* Aktivitas Terbaru */}
-            <section className="flex flex-col gap-4 rounded-xl border border-[#eef0f4] bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
-              <h2 className="text-base font-semibold text-[#20242d]">
-                Aktivitas Terbaru
-              </h2>
-              <div className="py-8 text-center text-xs text-[#8f99a7]">
-                Belum ada aktivitas tercatat
-              </div>
-            </section>
+            <BranchSummarySection branch={branch} />
 
             <BranchUsersSection branch={branch} />
           </>

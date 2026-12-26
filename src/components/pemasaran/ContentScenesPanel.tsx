@@ -8,7 +8,7 @@ import {
   type MarketingContentScene,
   type SceneMusicLevel,
 } from '../../pages/pemasaran/types'
-import { dialogInputSx } from './formStyles'
+import { dialogInputSx } from '../global/inputStyles'
 import { ChipButton } from './PublishFields'
 
 type SceneAction =

@@ -13,28 +13,30 @@ type ListToolbarProps = {
  *
  * Phones (below md), by number of filters/buttons:
  * - 1-2: on the same row as the search, as icon buttons
- * - 3:   a 3-column grid under the search
- * - 4+:  a 4-column grid under the search
+ * - 3-5: one row of that many columns under the search (icon buttons stay large enough to tap)
+ * - 6+:  rows of 3 or 4 columns, whichever splits them evenly
  *
- * Wider screens: one row with labelled filters; when they do not fit they scroll sideways.
+ * From md: labelled filters on the search's row; when they do not fit (e.g. tablets with many filters)
+ * they move to the next row and wrap there, instead of squeezing the search or hiding off-screen.
  */
+// static class names, so Tailwind keeps them in the build
+const GRID_COLUMNS: Record<number, string> = { 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5' }
+const gridColumns = (count: number) => GRID_COLUMNS[count] ?? (count % 3 === 0 ? 'grid-cols-3' : 'grid-cols-4')
+
 export default function ListToolbar({ search, children }: ListToolbarProps) {
   const items = Children.toArray(children)
   const count = items.length
   const isInline = count <= 2
 
   // Grid cells stretch their button to the full cell width on phones only
-  const gridClass =
-    count === 3
-      ? 'grid grid-cols-3 gap-2 [&>*]:w-full [&>div>button]:w-full'
-      : 'grid grid-cols-4 gap-2 [&>*]:w-full [&>div>button]:w-full'
+  const gridClass = `grid ${gridColumns(count)} gap-2 [&>*]:w-full [&>div>button]:w-full`
 
   return (
-    <div className={`flex w-full gap-3 ${isInline ? 'flex-row items-stretch' : 'flex-col md:flex-row md:items-stretch'}`}>
+    <div className={`flex w-full gap-3 ${isInline ? 'flex-row items-stretch' : 'flex-col md:flex-row md:flex-wrap md:items-stretch'}`}>
       <div className="flex min-w-0 flex-1 md:min-w-[220px]">{search}</div>
       {count > 0 && (
         <div
-          className={`${isInline ? 'flex items-stretch gap-2' : gridClass} md:flex md:min-w-0 md:max-w-full md:items-stretch md:gap-3 md:overflow-x-auto md:pb-0.5 md:[&>*]:w-auto md:[&>*]:shrink-0 md:[&>div>button]:w-auto`}
+          className={`${isInline ? 'flex items-stretch gap-2' : gridClass} md:flex md:max-w-full md:flex-wrap md:items-stretch md:gap-3 md:[&>*]:w-auto md:[&>*]:shrink-0 md:[&>div>button]:w-auto`}
         >
           {items}
         </div>
@@ -47,18 +49,26 @@ type ToolbarSearchProps = {
   value: string
   onChange: (value: string) => void
   placeholder: string
+  /** "compact": smaller grey box used inside popups */
+  size?: 'default' | 'compact'
 }
 
-export function ToolbarSearch({ value, onChange, placeholder }: ToolbarSearchProps) {
+export function ToolbarSearch({ value, onChange, placeholder, size = 'default' }: ToolbarSearchProps) {
+  const isCompact = size === 'compact'
   return (
-    <div className="flex w-full items-center gap-2 rounded-xl border border-[#e9e9ea] bg-white p-3">
-      <DynamicLucideIcon name="search" size={18} className="shrink-0 text-[#8f99a7]" />
+    <div
+      className={`flex w-full items-center gap-2 border ${
+        isCompact ? 'rounded-[10px] border-[#f0f1f5] bg-[#f7f8fc] px-3 py-2' : 'rounded-xl border-[#e9e9ea] bg-white p-3'
+      }`}
+    >
+      <DynamicLucideIcon name="search" size={isCompact ? 20 : 18} className="shrink-0 text-[#8f99a7]" />
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full min-w-0 text-sm text-[#20242d] placeholder:text-[#8f99a7] focus:outline-none"
+        aria-label={placeholder}
+        className={`w-full min-w-0 bg-transparent text-[#20242d] placeholder:text-[#8f99a7] focus:outline-none ${isCompact ? 'text-[13px]' : 'text-sm'}`}
       />
     </div>
   )

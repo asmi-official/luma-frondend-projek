@@ -30,7 +30,7 @@ export default function EmployeeDetailDrawer({
       anchor="right"
       open={employee !== null}
       onClose={onClose}
-      slotProps={{ paper: { sx: { width: "420px" } } }}
+      slotProps={{ paper: { sx: { width: "420px", maxWidth: "100vw" } } }}
     >
       {employee && (
         <div className="flex h-full w-full flex-col items-start bg-white">
@@ -75,7 +75,7 @@ export default function EmployeeDetailDrawer({
                 <div className="flex w-full flex-col gap-0.5">
                   <p className="text-[11px] text-[#8f99a7]">Cabang</p>
                   <p className="font-medium text-[#20242d]">
-                    {employee.branch ?? "-"}
+                    {employee.aksesCabang.map((branch) => branch.name).join(", ") || "-"}
                   </p>
                 </div>
                 <div className="flex w-full flex-col gap-0.5">
@@ -128,7 +128,7 @@ export default function EmployeeDetailDrawer({
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <p className="text-[11px] text-[#8f99a7]">Hari ini, 13:54</p>
-                  <p className="text-[#20242d]">Melakukan penyesuaian stok</p>
+                  <p className="text-[#20242d]">Mencatat stok masuk</p>
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <p className="text-[11px] text-[#8f99a7]">Hari ini, 08:42</p>
@@ -146,7 +146,8 @@ export default function EmployeeDetailDrawer({
               onClick={onToggleActive}
               disabled={!employee.userId}
               sx={{
-                flex: 1,
+                flex: "1 1 auto",
+                whiteSpace: "nowrap",
                 height: "40px",
                 borderColor: employee.active ? "#d1293d" : "#4e5bd6",
                 color: employee.active ? "#d1293d" : "#4e5bd6",
@@ -170,7 +171,8 @@ export default function EmployeeDetailDrawer({
                 onEdit(employee);
               }}
               sx={{
-                flex: 1,
+                flex: "1 1 auto",
+                whiteSpace: "nowrap",
                 height: "40px",
                 bgcolor: "#4e5bd6",
                 color: "#fdfeff",

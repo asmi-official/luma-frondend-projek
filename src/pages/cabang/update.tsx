@@ -1,4 +1,3 @@
-import Button from "@mui/material/Button";
 import { isAxiosError } from "axios";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -6,11 +5,14 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useCabangDetail, useUpdateCabang } from "../../api/cabang";
 import CabangForm from "../../components/cabang/CabangForm";
 import DashboardLayout from "../../components/global/DashboardLayout";
+import FormPageHeader from "../../components/global/FormPageHeader";
 import { useKaryawanRoles } from "../../components/karyawan/useKaryawanRoles";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import {
   CABANG_SERVER_FIELD_MAP,
   EMPTY_CABANG_FORM_VALUES,
+  formatTaxRateInput,
+  parseTaxRate,
   type CabangFormValues,
 } from "./types";
 
@@ -49,6 +51,7 @@ export default function UpdateCabang() {
       // The API returns "HH:mm:ss"; the time picker works with "HH:mm"
       jamBuka: branch.open_time?.slice(0, 5) ?? "",
       jamTutup: branch.close_time?.slice(0, 5) ?? "",
+      pajak: formatTaxRateInput(branch.tax_rate),
       managerAccess: Boolean(branch.manager),
       username: branch.manager?.username ?? "",
       namaPengguna: branch.manager?.full_name ?? "",
@@ -106,6 +109,7 @@ export default function UpdateCabang() {
         phone: values.telepon.trim(),
         open_time: values.jamBuka,
         close_time: values.jamTutup,
+        tax_rate: parseTaxRate(values.pajak),
         ...(sendManager && {
           manager: {
             username: text(values.username),
@@ -137,52 +141,14 @@ export default function UpdateCabang() {
         onSubmit={handleSubmit(submit)}
         className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6"
       >
-        <div className="flex w-full items-center justify-between">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold leading-[1.2] text-[#20242d]">
-              Ubah Cabang
-            </h1>
-            <p className="text-sm leading-[1.4] text-[#6a7789]">
-              Perbarui detail cabang untuk mengatur operasional dan akses tim.
-            </p>
-          </div>
-
-          <div className="flex shrink-0 items-center justify-end gap-3">
-            <Button
-              type="button"
-              variant="outlined"
-              onClick={() => navigate("/cabang")}
-              sx={{
-                height: "40px",
-                textTransform: "none",
-                borderRadius: "8px",
-                borderColor: "#4e5bd6",
-                color: "#4e5bd6",
-                fontWeight: 600,
-                "&:hover": { borderColor: "#4e5bd6", backgroundColor: "#f7f8fc" },
-              }}
-            >
-              Batal
-            </Button>
-            <Button
-              type="submit"
-              variant="contained"
-              disabled={updateCabangMutation.isPending || isFetching}
-              sx={{
-                height: "40px",
-                bgcolor: "#4e5bd6",
-                color: "#fdfeff",
-                textTransform: "none",
-                borderRadius: "8px",
-                fontWeight: 600,
-                boxShadow: "none",
-                "&:hover": { bgcolor: "#3f4bc0", boxShadow: "none" },
-              }}
-            >
-              {updateCabangMutation.isPending ? "Menyimpan..." : "Simpan"}
-            </Button>
-          </div>
-        </div>
+        <FormPageHeader
+          title="Ubah Cabang"
+          description="Perbarui detail cabang untuk mengatur operasional dan akses tim."
+          submitLabel="Simpan"
+          isSubmitting={updateCabangMutation.isPending}
+          isDisabled={isFetching}
+          onCancel={() => navigate("/cabang")}
+        />
 
         <CabangForm
           control={control}

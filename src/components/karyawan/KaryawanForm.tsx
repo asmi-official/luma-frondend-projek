@@ -1,26 +1,21 @@
 import type { Control } from "react-hook-form";
 import CustomForm, { type CustomFormSection } from "../global/CustomForm";
+import BranchSelectField from "./BranchSelectField";
 import type { KaryawanFormValues } from "../../pages/karyawan/types";
 
 type KaryawanFormProps = {
   control: Control<KaryawanFormValues>;
-  branchOptions?: Array<{ label: string; value: string }>;
   roleOptions?: Array<{ label: string; value: string }>;
   isUpdate?: boolean;
-  /** Server-side search for the Cabang and Role dropdowns */
-  onBranchSearch?: (text: string) => void;
+  /** Server-side search for the Role dropdown */
   onRoleSearch?: (text: string) => void;
-  isBranchLoading?: boolean;
   isRoleLoading?: boolean;
 };
 
-type SearchProps = Pick<
-  KaryawanFormProps,
-  "onBranchSearch" | "onRoleSearch" | "isBranchLoading" | "isRoleLoading"
->;
+type SearchProps = Pick<KaryawanFormProps, "onRoleSearch" | "isRoleLoading">;
 
 function createSections(
-  branchOptions: Array<{ label: string; value: string }> = [],
+  control: Control<KaryawanFormValues>,
   roleOptions: Array<{ label: string; value: string }> = [],
   isUpdate: boolean = false,
   search: SearchProps = {}
@@ -67,20 +62,6 @@ function createSections(
       rules: isUpdate ? { required: "ID Karyawan wajib diisi" } : undefined,
     } as any,
     {
-      id: "branch",
-      kind: "select",
-      name: "cabangId",
-      label: "Cabang",
-      required: true,
-      placeholder: "Cari atau pilih cabang",
-      options: branchOptions,
-      searchable: true,
-      noOptionsText: "Cabang tidak ditemukan",
-      onSearchChange: search.onBranchSearch,
-      loading: search.isBranchLoading,
-      rules: { required: "Cabang wajib diisi" },
-    },
-    {
       id: "role",
       kind: "select",
       name: "flexParamsRoleId",
@@ -93,6 +74,12 @@ function createSections(
       onSearchChange: search.onRoleSearch,
       loading: search.isRoleLoading,
       rules: { required: "Role wajib diisi" },
+    },
+    {
+      id: "branches",
+      kind: "render",
+      fullWidth: true,
+      render: () => <BranchSelectField control={control} />,
     },
   ];
 
@@ -159,7 +146,6 @@ function createSections(
 
 export default function KaryawanForm({
   control,
-  branchOptions = [],
   roleOptions,
   isUpdate = false,
   ...search
@@ -167,7 +153,7 @@ export default function KaryawanForm({
   return (
     <CustomForm
       control={control}
-      sections={createSections(branchOptions, roleOptions, isUpdate, search)}
+      sections={createSections(control, roleOptions, isUpdate, search)}
     />
   );
 }

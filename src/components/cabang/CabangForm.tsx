@@ -1,7 +1,7 @@
 import { Controller, type Control } from "react-hook-form";
 import DateTimeInput from "../global/DateTimeInput";
 import CustomForm, { type CustomFormSection } from "../global/CustomForm";
-import type { CabangFormValues } from "../../pages/cabang/types";
+import { parseTaxRate, TAX_RATE_ERROR, type CabangFormValues } from "../../pages/cabang/types";
 
 type CabangFormProps = {
   control: Control<CabangFormValues>;
@@ -114,6 +114,16 @@ function createSections(
           id: "closing-time",
           kind: "render",
           render: () => <TimeField control={control} name="jamTutup" label="Jam Operasional (Tutup)" />,
+        },
+        {
+          id: "tax-rate",
+          kind: "text",
+          name: "pajak",
+          label: "Pajak Penjualan (%)",
+          placeholder: "0",
+          helperText: "Ditambahkan ke setiap transaksi cabang ini. Kosongkan kalau tidak memungut pajak.",
+          fullWidth: true,
+          rules: { validate: (value) => !Number.isNaN(parseTaxRate(String(value ?? ""))) || TAX_RATE_ERROR },
         },
       ],
     },
