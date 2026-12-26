@@ -13,7 +13,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Klik **Buka Kasir** dan isi **Modal di Laci**, yaitu uang kembalian yang sudah ada.',
           'Ketuk produk yang dibeli dan atur jumlahnya. Harga promo dipakai otomatis.',
           'Pilih **Tunai** atau **QRIS**. Untuk Tunai, isi **Uang Diterima** supaya kembaliannya terlihat.',
-          'Klik bayar. **Cetak Struk** kalau pembeli memintanya.',
+          'Klik bayar. Kalau pembeli meminta struk, ketik nomor WhatsApp-nya lalu klik **Kirim**, atau klik **Cetak Struk**.',
         ],
       },
       {
