@@ -1,12 +1,13 @@
 import type { Cabang } from "../../api/cabang";
 import type { ActionMenuItem } from "../global/ActionMenu";
 import RowActionMenu from "../global/RowActionMenu";
-import { Eye, Pencil, Trash2 } from "lucide-react";
+import { Eye, Pencil, QrCode, Trash2 } from "lucide-react";
 
 interface BranchActionMenuProps {
   branch: Cabang;
   canManage: boolean;
   onViewDetail: () => void;
+  onShowQr: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }
@@ -15,6 +16,7 @@ export function BranchActionMenu({
   branch,
   canManage,
   onViewDetail,
+  onShowQr,
   onEdit,
   onDelete,
 }: BranchActionMenuProps) {
@@ -23,6 +25,11 @@ export function BranchActionMenu({
       label: "Lihat Detail",
       icon: <Eye size={16} />,
       onClick: onViewDetail,
+    },
+    {
+      label: "QR Code Menu",
+      icon: <QrCode size={16} />,
+      onClick: onShowQr,
     },
     ...(canManage ? [{
       label: "Ubah Cabang",

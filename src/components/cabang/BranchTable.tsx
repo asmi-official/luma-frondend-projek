@@ -16,6 +16,7 @@ interface BranchTableProps {
   /** Only the owner may change or delete a branch */
   canManage: boolean;
   onViewDetail: (id: string) => void;
+  onShowQr: (branch: Cabang) => void;
   onEditBranch: (id: string) => void;
   onDeleteBranch: (branch: Cabang) => void;
 }
@@ -29,6 +30,7 @@ export function BranchTable({
   totals,
   canManage,
   onViewDetail,
+  onShowQr,
   onEditBranch,
   onDeleteBranch,
 }: BranchTableProps) {
@@ -68,6 +70,7 @@ export function BranchTable({
               branch={branch}
               canManage={canManage}
               onViewDetail={() => onViewDetail(branch.id)}
+              onShowQr={() => onShowQr(branch)}
               onEdit={() => onEditBranch(branch.id)}
               onDelete={() => onDeleteBranch(branch)}
             />
@@ -134,6 +137,7 @@ export function BranchTable({
                   branch={branch}
                   canManage={canManage}
                   onViewDetail={() => onViewDetail(branch.id)}
+                  onShowQr={() => onShowQr(branch)}
                   onEdit={() => onEditBranch(branch.id)}
                   onDelete={() => onDeleteBranch(branch)}
                 />
