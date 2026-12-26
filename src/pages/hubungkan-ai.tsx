@@ -1,8 +1,10 @@
 import Button from '@mui/material/Button'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useDecideMcpAuthorization, useMcpAuthorization, type McpAuthorization } from '../api/mcpConnections'
 import logo from '../assets/logo.svg'
+import McpAccessField from '../components/luma-ai/mcp/McpAccessField'
+import { readOnlyAccess } from '../components/luma-ai/mcp/mcpAccess'
 import { useAccess } from '../hooks/useAccess'
 import DynamicLucideIcon from '../icon/DynamicLucideIcon'
 import { getApiErrorMessage } from '../lib/apiError'
@@ -11,8 +13,8 @@ import { loginPathFrom } from '../lib/loginReturn'
 
 const PERMISSIONS = [
   { icon: 'eye', text: 'Membaca data usahamu di semua cabang, seperti produk, stok, dan pengeluaran' },
-  { icon: 'lock', text: 'Tidak bisa menambah, mengubah, atau menghapus data' },
-  { icon: 'unlink', text: 'Bisa kamu putuskan kapan saja di menu Luma MCP' },
+  { icon: 'lock', text: 'Hanya mengubah data yang kamu pilih di bawah; bawaannya tidak ada' },
+  { icon: 'unlink', text: 'Izinnya bisa kamu ganti atau putuskan kapan saja di menu Luma MCP' },
 ]
 
 const buttonSx = { height: '44px', textTransform: 'none', borderRadius: '12px', fontWeight: 600, flex: 1 }
@@ -39,16 +41,17 @@ function AppAddress({ app }: { app: McpAuthorization }) {
 
 function Consent({ app, request }: { app: McpAuthorization; request: string }) {
   const { isOwner, isLoading } = useAccess()
+  const [access, setAccess] = useState(() => readOnlyAccess(app.modules))
   const decide = useDecideMcpAuthorization()
   const isBusy = isLoading || decide.isPending || decide.isSuccess
 
   const answer = (allow: boolean) =>
-    decide.mutate({ request, allow }, { onSuccess: ({ redirect_url }) => window.location.assign(redirect_url) })
+    decide.mutate({ request, allow, ...(allow && { modules: access }) }, { onSuccess: ({ redirect_url }) => window.location.assign(redirect_url) })
 
   return (
     <>
       <div className="flex w-full flex-col gap-1">
-        <h1 className="text-xl leading-[1.3] font-semibold break-words text-[#20242d]">Izinkan {app.client_name} membaca data usahamu?</h1>
+        <h1 className="text-xl leading-[1.3] font-semibold break-words text-[#20242d]">Izinkan {app.client_name} membuka data usahamu?</h1>
         <p className="text-sm leading-[1.5] break-words text-[#6a7789]">Masuk sebagai {app.account_email}</p>
       </div>
 
@@ -60,6 +63,8 @@ function Consent({ app, request }: { app: McpAuthorization; request: string }) {
           </li>
         ))}
       </ul>
+
+      <McpAccessField modules={app.modules} value={access} onChange={setAccess} />
 
       <AppAddress app={app} />
 
@@ -84,7 +89,7 @@ function Consent({ app, request }: { app: McpAuthorization; request: string }) {
   )
 }
 
-/** Opened by an AI app (Claude, ChatGPT) that wants to read the business's data through Luma MCP */
+/** Opened by an AI app (Claude, ChatGPT) that wants to use the business's data through Luma MCP */
 export default function ConnectAI() {
   const [searchParams] = useSearchParams()
   const location = useLocation()
