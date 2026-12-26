@@ -8,10 +8,11 @@ type McpConnectionListProps = {
   modules: ApiModule[]
   onCreateKey: () => void
   onEditAccess: (connection: McpConnection) => void
+  onEditCallback: (connection: McpConnection) => void
   onDisconnect: (connection: McpConnection) => void
 }
 
-export default function McpConnectionList({ connections, modules, onCreateKey, onEditAccess, onDisconnect }: McpConnectionListProps) {
+export default function McpConnectionList({ connections, modules, onCreateKey, onEditAccess, onEditCallback, onDisconnect }: McpConnectionListProps) {
   return (
     <section className="flex w-full flex-col gap-4 rounded-2xl border border-[#ebedf1] bg-white p-4 sm:p-5">
       <div className="flex w-full items-center justify-between gap-3">
@@ -38,6 +39,7 @@ export default function McpConnectionList({ connections, modules, onCreateKey, o
               connection={connection}
               modules={modules}
               onEditAccess={() => onEditAccess(connection)}
+              onEditCallback={() => onEditCallback(connection)}
               onDisconnect={() => onDisconnect(connection)}
             />
           ))}

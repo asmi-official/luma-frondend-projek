@@ -20,6 +20,8 @@ import FieldLabel from '../global/FieldLabel'
 import { dialogInputSx } from '../global/inputStyles'
 import { MAX_REFERENCES } from './ReferencePickerDialog'
 import { DEFAULT_MEDIA_CHOICE, mediaChoicePayload } from './mediaChoice'
+import MakerField from './MakerField'
+import { makerChoiceOf, makerPayload } from './maker'
 import MediaTypeField from './MediaTypeField'
 import { AccountPicker, ReferencesField, type CategoryValue } from './PublishFields'
 import RotatingCategoriesField from './RotatingCategoriesField'
@@ -90,6 +92,7 @@ export default function ScheduleFormDrawer({ branchId, target, onClose, onSaved 
         }
       : DEFAULT_MEDIA_CHOICE,
   )
+  const [maker, setMaker] = useState(editing ? makerChoiceOf(editing) : 'luma')
   const [references, setReferences] = useState<MarketingAsset[]>(
     (editing?.references ?? []).map((row) => row.asset).filter((asset): asset is NonNullable<typeof asset> => asset !== null) as MarketingAsset[],
   )
@@ -122,6 +125,7 @@ export default function ScheduleFormDrawer({ branchId, target, onClose, onSaved 
         categories: categories.map((category) => ('id' in category ? { category_id: category.id } : { category_name: category.inputValue })),
         theme: theme.trim(),
         ...mediaChoicePayload(media),
+        ...makerPayload(maker, media.mediaType),
         prepare_weekly: options.prepareWeekly,
         with_story: options.withStory,
         facebook_single_image: options.facebookSingleImage,
@@ -224,6 +228,8 @@ export default function ScheduleFormDrawer({ branchId, target, onClose, onSaved 
             </FieldLabel>
             <MediaTypeField value={media} onChange={setMedia} />
           </div>
+
+          <MakerField value={maker} onChange={setMaker} mediaType={media.mediaType} />
 
           <div className="flex w-full flex-col gap-2">
             <FieldLabel required hint="Jam dalam WIB.">

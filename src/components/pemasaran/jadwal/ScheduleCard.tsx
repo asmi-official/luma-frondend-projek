@@ -17,6 +17,8 @@ export default function ScheduleCard({ schedule, isMenuOpen, onToggleMenu, onEdi
   const accounts = schedule.accounts.map((row) => row.account).filter((account) => account !== null)
   const manualCount = accounts.filter((account) => !postsAutomatically(account)).length
   const extras = [
+    schedule.maker && `Dibuat ${schedule.maker.name}`,
+    schedule.is_manual && 'Gambar diunggah manual',
     schedule.categories.length > 1 && 'Kategori bergantian',
     schedule.prepare_weekly && 'Disiapkan tiap Sabtu',
     schedule.with_story && 'Sekalian Story',

@@ -55,7 +55,7 @@ export default function PublicationRow({ publication, busy, onRetry, onCancel, o
   const files = content?.media_type === 'carousel' ? content.slides.flatMap((slide) => slide.url ?? []) : [content?.result_url ?? '']
   const contentStatus = content?.status ?? ''
   const needsReview =
-    status === 'pending' && (['failed', 'rejected'].includes(contentStatus) || (contentStatus === 'draft' && !isAutomatic(publication)))
+    status === 'pending' && (['failed', 'rejected'].includes(contentStatus) || (contentStatus === 'queued' && content?.is_manual) || (contentStatus === 'draft' && !isAutomatic(publication)))
   const uploadByHand = (status === 'manual' || status === 'failed') && Boolean(content?.result_url)
 
   return (
@@ -92,7 +92,7 @@ export default function PublicationRow({ publication, busy, onRetry, onCancel, o
         <StatusBadge badge={publicationBadge(publication)} />
         {needsReview && (
           <SmallButton onClick={onReview} icon={<Check size={14} />}>
-            Tinjau
+            {contentStatus === 'queued' ? 'Kerjakan' : 'Tinjau'}
           </SmallButton>
         )}
         {status === 'published' && publication.permalink && (

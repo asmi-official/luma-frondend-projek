@@ -13,6 +13,8 @@ import FieldLabel from '../global/FieldLabel'
 import { dialogInputSx } from '../global/inputStyles'
 import { MAX_REFERENCES } from './ReferencePickerDialog'
 import { DEFAULT_MEDIA_CHOICE, mediaChoicePayload } from './mediaChoice'
+import MakerField from './MakerField'
+import { makerPayload, type MakerChoice } from './maker'
 import MediaTypeField from './MediaTypeField'
 import { AccountPicker, CategoryField, ReferencesField, type CategoryValue } from './PublishFields'
 import { defaultPublishTime, publishTimeIso } from './publishTime'
@@ -48,6 +50,7 @@ export default function ContentFormDrawer({ branchId, open, onClose, onQueued }:
   const [category, setCategory] = useState<CategoryValue | null>(null)
   const [prompt, setPrompt] = useState('')
   const [media, setMedia] = useState(DEFAULT_MEDIA_CHOICE)
+  const [maker, setMaker] = useState<MakerChoice>('luma')
   const [references, setReferences] = useState<MarketingAsset[]>([])
   const [publishTime, setPublishTime] = useState(defaultPublishTime)
   const [formError, setFormError] = useState<string | null>(null)
@@ -72,6 +75,7 @@ export default function ContentFormDrawer({ branchId, open, onClose, onQueued }:
         reference_asset_ids: references.map((asset) => asset.id),
         publish_at: publishTimeIso(publishTime),
         ...mediaChoicePayload(media),
+        ...makerPayload(maker, media.mediaType),
       },
       {
         onSuccess: ({ data }) => onQueued(data),
@@ -147,6 +151,8 @@ export default function ContentFormDrawer({ branchId, open, onClose, onQueued }:
             <FieldLabel required>Jenis Konten</FieldLabel>
             <MediaTypeField value={media} onChange={setMedia} />
           </div>
+
+          <MakerField value={maker} onChange={setMaker} mediaType={media.mediaType} />
 
           <PublishTimeField value={publishTime} onChange={setPublishTime} nowLabel="Segera setelah jadi" />
 

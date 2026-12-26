@@ -15,6 +15,10 @@ export type McpConnection = {
   /** start of the key, e.g. "luma_Ab12Cd3"; null for a login */
   key_prefix: string | null
   modules: McpAccess
+  /** Luma can start this AI by itself when content has to be made */
+  has_callback: boolean
+  /** why the last call failed, or why Luma's AI took the content over */
+  callback_error: string | null
   last_used_at: string | null
   created_at: string
 }
@@ -67,6 +71,20 @@ export function useUpdateMcpAccess() {
       await api.put(`/mcp-connections/${id}/access`, { modules })
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: MCP_CONNECTIONS_QUERY_KEY }),
+  })
+}
+
+/** url null = Luma no longer starts this AI. The token is stored encrypted and never sent back */
+export function useUpdateMcpCallback() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, ...callback }: { id: string; url: string | null; token?: string }) => {
+      await api.put(`/mcp-connections/${id}/callback`, callback)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: MCP_CONNECTIONS_QUERY_KEY })
+      queryClient.invalidateQueries({ queryKey: ['content-makers'] })
+    },
   })
 }
 

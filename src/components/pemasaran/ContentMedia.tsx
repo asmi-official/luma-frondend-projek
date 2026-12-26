@@ -1,5 +1,8 @@
 import { Loader2 } from 'lucide-react'
 import type { MarketingContent } from '../../pages/pemasaran/types'
+import { isUploaded } from './contentLabels'
+import MakerWaiting, { FinishByHand } from './MakerWaiting'
+import ManualContentPanel from './ManualContentPanel'
 
 /** What the AI is busy with, and how long it usually takes */
 function RunningNote({ content }: { content: MarketingContent }) {
@@ -74,8 +77,10 @@ function Result({ content }: { content: MarketingContent }) {
   )
 }
 
-/** Top of the content detail: the progress while the AI works, why it failed, or the finished image, slides or video */
+/** Top of the content detail: what to do by hand, the progress while the AI works, why it failed, or the finished image, slides or video */
 export default function ContentMedia({ content }: { content: MarketingContent }) {
+  if (content.status === 'queued' && content.is_manual) return <ManualContentPanel content={content} />
+  if (content.status === 'queued' && content.maker) return <MakerWaiting content={content} />
   if (content.status === 'queued' || content.status === 'generating') return <RunningNote content={content} />
   if (content.status !== 'failed') return <Result content={content} />
   return (
@@ -85,6 +90,7 @@ export default function ContentMedia({ content }: { content: MarketingContent })
         <p className="text-xs leading-[1.6] text-[#c83e50]">{content.error ?? 'Terjadi kesalahan.'}</p>
       </div>
       {content.media_type === 'carousel' && <Result content={content} />}
+      {content.media_type !== 'video' && !isUploaded(content) && <FinishByHand content={content} />}
     </>
   )
 }

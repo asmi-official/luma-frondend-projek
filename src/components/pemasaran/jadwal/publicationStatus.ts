@@ -43,6 +43,9 @@ export function publicationBadge(publication: MarketingPublication): Badge {
       return { ...content, label: 'Konten Gagal Dibuat' }
     case 'rejected':
       return { ...content, label: 'Konten Ditolak' }
+    case 'queued':
+      if (publication.content.is_manual) return { ...MARKETING_CONTENT_STATUSES.draft, label: 'Menunggu Gambarmu' }
+      return { ...content, label: 'Konten Sedang Dibuat' }
     default:
       return { ...content, label: 'Konten Sedang Dibuat' }
   }

@@ -5,6 +5,7 @@ import CustomConfirmModal from '../../components/global/CustomConfirmModal'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import PageHeader from '../../components/global/PageHeader'
 import { SuccessToast } from '../../components/global/SuccessToast'
+import CallbackDialog from '../../components/luma-ai/mcp/CallbackDialog'
 import CreateKeyDialog from '../../components/luma-ai/mcp/CreateKeyDialog'
 import EditAccessDialog from '../../components/luma-ai/mcp/EditAccessDialog'
 import McpConnectionList from '../../components/luma-ai/mcp/McpConnectionList'
@@ -34,6 +35,7 @@ export default function LumaMcp() {
   const [isCreating, setIsCreating] = useState(false)
   const [disconnectTarget, setDisconnectTarget] = useState<McpConnection | null>(null)
   const [accessTarget, setAccessTarget] = useState<McpConnection | null>(null)
+  const [callbackTarget, setCallbackTarget] = useState<McpConnection | null>(null)
   const [toast, setToast] = useState<{ message: string; description: string } | null>(null)
   const closeToast = useCallback(() => setToast(null), [])
 
@@ -81,6 +83,7 @@ export default function LumaMcp() {
             modules={status.modules}
             onCreateKey={() => setIsCreating(true)}
             onEditAccess={setAccessTarget}
+            onEditCallback={setCallbackTarget}
             onDisconnect={setDisconnectTarget}
           />
         )}
@@ -97,6 +100,20 @@ export default function LumaMcp() {
             setAccessTarget(null)
           }}
           onClose={() => setAccessTarget(null)}
+        />
+      )}
+
+      {callbackTarget && (
+        <CallbackDialog
+          connection={callbackTarget}
+          onSaved={(isCalled) => {
+            setToast({
+              message: isCalled ? 'Panggilan otomatis aktif' : 'Panggilan otomatis dimatikan',
+              description: isCalled ? `Luma memanggil ${callbackTarget.name} saat ada konten untuknya.` : 'Kontennya menunggu perintah dari chat.',
+            })
+            setCallbackTarget(null)
+          }}
+          onClose={() => setCallbackTarget(null)}
         />
       )}
 

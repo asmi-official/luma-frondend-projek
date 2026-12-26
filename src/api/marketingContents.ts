@@ -93,7 +93,7 @@ export const marketingContentsOptions = (query: MarketingContentListQuery) =>
   queryOptions({
     queryKey: [...MARKETING_CONTENT_QUERY_KEY, query],
     queryFn: () => getMarketingContents(query),
-    refetchInterval: (state) => (state.state.data?.data.some((content) => isRunning(content.status)) ? POLL_INTERVAL_MS : false),
+    refetchInterval: (state) => (state.state.data?.data.some((content) => isRunning(content.status) && !content.is_manual) ? POLL_INTERVAL_MS : false),
   })
 
 /**
@@ -116,6 +116,8 @@ export type GenerateContentPayload = {
   story_template: StoryTemplate | null
   with_text_overlay: boolean
   with_music: boolean
+  mcp_connection_id: string | null
+  is_manual: boolean
 }
 
 export async function generateContent(payload: GenerateContentPayload) {
