@@ -7,7 +7,7 @@ import EmptyState from '../../components/global/EmptyState'
 import FilterChips from '../../components/global/FilterChips'
 import { ToolbarSearch } from '../../components/global/ListToolbar'
 import MenuHeader from '../../components/menu-pelanggan/MenuHeader'
-import MenuProductRow from '../../components/menu-pelanggan/MenuProductRow'
+import MenuProductCard from '../../components/menu-pelanggan/MenuProductCard'
 import { groupMenu } from '../../components/menu-pelanggan/menuGroups'
 
 /** A branch's menu for its customers, opened by scanning the branch's QR code */
@@ -64,9 +64,9 @@ function MenuList({ menu: { branch, products } }: { menu: Menu }) {
         {groups.map((group) => (
           <section key={group.category} className="flex flex-col gap-3">
             <h2 className="text-base font-semibold text-[#20242d]">{group.category}</h2>
-            <ul className="grid gap-3 md:grid-cols-2">
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {group.products.map((product) => (
-                <MenuProductRow key={product.id} product={product} />
+                <MenuProductCard key={product.id} product={product} />
               ))}
             </ul>
           </section>
