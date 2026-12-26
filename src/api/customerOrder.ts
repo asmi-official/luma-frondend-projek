@@ -36,7 +36,7 @@ export type CustomerOrder = {
   paid_at: string | null
   /** The phone number is partly hidden, because the link can be passed on */
   customer: { name: string; phone: string }
-  branch: { id: string; name: string; address: string | null; phone: string | null }
+  branch: { id: string; name: string; address: string | null }
   items: { name: string; quantity: number; price: number }[]
   subtotal: number
   discount: number

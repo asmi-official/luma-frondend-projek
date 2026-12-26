@@ -29,7 +29,7 @@ export default function WhatsappCodeDialog({ open, onClose, isLinked, code, phon
           <div role="status" className="flex flex-col items-center gap-2 py-4 text-center">
             <CircleCheck size={40} className="text-[#149042]" />
             <p className="text-base font-semibold text-[#20242d]">WhatsApp sudah terhubung</p>
-            <p className="text-[13px] leading-[1.5] text-[#6a7789]">Invoice pesanan berikutnya terkirim otomatis dari nomor ini.</p>
+            <p className="text-[13px] leading-[1.5] text-[#6a7789]">Struk pesanan berikutnya terkirim otomatis dari nomor ini.</p>
           </div>
         ) : (
           <>
@@ -71,11 +71,6 @@ export default function WhatsappCodeDialog({ open, onClose, isLinked, code, phon
             >
               Minta Kode Baru
             </button>
-
-            <p className="rounded-xl border border-[#f1d8c5] bg-[#fff4e8] px-4 py-3 text-xs leading-[1.5] text-[#8a5a3c]">
-              Pengiriman ini memakai layanan tidak resmi, jadi WhatsApp bisa membatasi atau memblokir nomornya. Chat nomor ini ikut tersinkron
-              ke server Luma, tetapi hanya dipakai untuk mengirim invoice.
-            </p>
           </>
         )}
       </div>

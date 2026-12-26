@@ -10,7 +10,7 @@ const ACTION_CLASS =
 
 type CustomerCardProps = { transaction: Transaction; customer: { name: string; phone: string } }
 
-/** Who placed the order from the QR menu, with the invoice to send from the business's own WhatsApp */
+/** Who placed the order from the QR menu, and whether the receipt reached them */
 export function CustomerCard({ transaction, customer }: CustomerCardProps) {
   const { id, number, branch, status, lines, total, invoice } = transaction
   const chat = whatsappUrl(
@@ -36,13 +36,13 @@ export function CustomerCard({ transaction, customer }: CustomerCardProps) {
       {invoice.sentAt ? (
         <p className="flex items-center gap-1.5 font-medium text-[#149042]">
           <CircleCheck size={14} className="shrink-0" />
-          Invoice terkirim otomatis ke WhatsApp
+          Struk PDF terkirim otomatis ke WhatsApp
         </p>
       ) : (
         invoice.error && (
           <p className="flex items-start gap-1.5 text-[#a72131]">
             <CircleAlert size={14} className="mt-px shrink-0" />
-            Invoice otomatis gagal: {invoice.error}
+            Struk otomatis gagal terkirim: {invoice.error}
           </p>
         )
       )}
@@ -56,7 +56,8 @@ export function CustomerCard({ transaction, customer }: CustomerCardProps) {
           <ReceiptText size={14} />
           Lihat Invoice
         </a>
-        {chat && (
+        {/* Receipts go out on their own, so sending by hand is only the way out when that failed */}
+        {invoice.error && chat && (
           <a
             href={chat}
             target="_blank"

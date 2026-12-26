@@ -9,7 +9,7 @@ const LINKING_POLL_MS = 3_000
 /** WhatsApp takes a while to hand out a code */
 const CODE_TIMEOUT_MS = 35_000
 
-/** The business's WhatsApp number that sends the invoices */
+/** The business's WhatsApp number that sends the receipts */
 export type WhatsappStatus = {
   is_linked: boolean
   is_online: boolean

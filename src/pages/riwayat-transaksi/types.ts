@@ -62,7 +62,7 @@ export type Transaction = {
   proof: PaymentProof | null
   /** Who ordered from the QR menu; null for a sale at the cashier */
   customer: { name: string; phone: string } | null
-  /** The invoice Luma sends by itself; both null when the business has no WhatsApp linked */
+  /** The PDF receipt Luma sends by itself; both null when the business has no WhatsApp linked */
   invoice: { sentAt: string | null; error: string | null }
   /** Paid through Midtrans Sandbox: no real money, and not counted as a sale */
   isTest: boolean

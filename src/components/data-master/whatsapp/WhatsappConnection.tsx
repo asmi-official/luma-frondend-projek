@@ -11,7 +11,7 @@ const getState = ({ is_linked, is_online }: WhatsappStatus): { tone: StatusPillT
   return is_online ? { tone: 'green', label: 'Terhubung' } : { tone: 'amber', label: 'Menyambung ulang' }
 }
 
-/** The owner's WhatsApp number, which sends the invoice as soon as a QR menu order is paid */
+/** The owner's WhatsApp number, which sends the receipt as soon as a QR menu order is paid */
 export default function WhatsappConnection() {
   const [isLinking, setIsLinking] = useState(false)
   const [isUnlinking, setIsUnlinking] = useState(false)
@@ -33,8 +33,8 @@ export default function WhatsappConnection() {
     <section className="flex w-full flex-col gap-4 rounded-2xl border border-[#ebedf1] bg-white p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5 leading-[1.4]">
-          <h2 className="text-sm font-semibold text-[#20242d]">Invoice WhatsApp Otomatis</h2>
-          <p className="text-xs text-[#8f99a7]">Pesanan dari menu QR yang sudah dibayar langsung dikirimi invoice dari WhatsApp usaha Anda.</p>
+          <h2 className="text-sm font-semibold text-[#20242d]">Struk WhatsApp Otomatis</h2>
+          <p className="text-xs text-[#8f99a7]">Pesanan dari menu QR yang sudah dibayar langsung dikirimi struk PDF dari WhatsApp usaha Anda.</p>
         </div>
         {state && <StatusPill tone={state.tone}>{state.label}</StatusPill>}
       </div>
@@ -92,7 +92,7 @@ export default function WhatsappConnection() {
           title="Putuskan WhatsApp usaha?"
           description={
             <>
-              Invoice tidak lagi terkirim otomatis. Anda masih bisa mengirimnya dari Riwayat Transaksi.
+              Struk pesanan dari menu QR tidak lagi terkirim otomatis ke pelanggan.
               {unlink.isError && (
                 <span role="alert" className="mt-2 block text-[#a72131]">
                   {getApiErrorMessage(unlink.error)}

@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, Clock, MessageCircle, SearchX, WifiOff } from 'lucide-react'
+import { CircleCheck, CircleX, Clock, SearchX, WifiOff } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { isOrderMissing, useCustomerOrder, type CustomerOrder as Order } from '../../api/customerOrder'
 import logo from '../../assets/logo.svg'
@@ -6,15 +6,14 @@ import CopyButton from '../../components/global/CopyButton'
 import EmptyState from '../../components/global/EmptyState'
 import OrderInvoice from '../../components/pesanan-pelanggan/OrderInvoice'
 import OrderPayment from '../../components/pesanan-pelanggan/OrderPayment'
-import { invoiceMessage, orderNumber } from '../../lib/invoiceMessage'
-import { whatsappUrl } from '../../lib/whatsapp'
+import { orderNumber } from '../../lib/invoiceMessage'
 import type { TransactionStatus } from '../riwayat-transaksi/types'
 
-const STATUS: Record<TransactionStatus, { title: string; description: string; label: string; icon: typeof Clock; color: string }> = {
-  pending: { title: 'Menunggu pembayaran', description: 'Pesanan diproses setelah pembayaran diterima.', label: 'Menunggu pembayaran', icon: Clock, color: 'text-[#b5650a]' },
-  paid: { title: 'Pembayaran berhasil', description: 'Sebutkan nomor pesanan ini saat mengambil pesanan.', label: 'Lunas', icon: CircleCheck, color: 'text-[#149042]' },
-  cancelled: { title: 'Pesanan tidak dibayar', description: 'Waktu bayarnya sudah habis. Silakan pesan lagi dari menu.', label: 'Dibatalkan', icon: CircleX, color: 'text-[#d1293d]' },
-  refunded: { title: 'Pesanan dibatalkan', description: 'Tanyakan pengembalian uangnya ke kasir.', label: 'Dibatalkan', icon: CircleX, color: 'text-[#d1293d]' },
+const STATUS: Record<TransactionStatus, { title: string; description: string; icon: typeof Clock; color: string }> = {
+  pending: { title: 'Menunggu pembayaran', description: 'Pesanan diproses setelah pembayaran diterima.', icon: Clock, color: 'text-[#b5650a]' },
+  paid: { title: 'Pembayaran berhasil', description: 'Sebutkan nomor pesanan ini saat mengambil pesanan.', icon: CircleCheck, color: 'text-[#149042]' },
+  cancelled: { title: 'Pesanan tidak dibayar', description: 'Waktu bayarnya sudah habis. Silakan pesan lagi dari menu.', icon: CircleX, color: 'text-[#d1293d]' },
+  refunded: { title: 'Pesanan dibatalkan', description: 'Tanyakan pengembalian uangnya ke kasir.', icon: CircleX, color: 'text-[#d1293d]' },
 }
 
 /** One customer order: how to pay it, then the invoice that proves it. Opened from the menu or a shared link */
@@ -47,14 +46,8 @@ export default function CustomerOrder() {
 }
 
 function OrderDetail({ order }: { order: Order }) {
-  const { branch, customer, invoice_no, status } = order
-  const { title, description, label, icon: Icon, color } = STATUS[status]
-  const chat = whatsappUrl(
-    branch.phone,
-    invoiceMessage(`Halo ${branch.name}, saya ${customer.name}. Ini pesanan saya.`, {
-      id: order.id, invoiceNo: invoice_no, statusLabel: label, lines: order.items, total: order.total,
-    }),
-  )
+  const { branch, invoice_no, status } = order
+  const { title, description, icon: Icon, color } = STATUS[status]
 
   return (
     <main className="min-h-dvh bg-[#f7f8fc] px-4 py-6">
@@ -73,17 +66,6 @@ function OrderDetail({ order }: { order: Order }) {
         <OrderInvoice order={order} />
 
         <div className="flex flex-col gap-3">
-          {chat && status !== 'cancelled' && (
-            <a
-              href={chat}
-              target="_blank"
-              rel="noreferrer"
-              className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#149042] px-4 text-sm font-semibold text-white hover:bg-[#107536]"
-            >
-              <MessageCircle size={18} />
-              Kirim Invoice ke WhatsApp
-            </a>
-          )}
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[#f0f1f5] bg-white px-4 py-3">
             <p className="text-[13px] leading-[1.5] text-[#6a7789]">Simpan link halaman ini sebagai bukti pesanan.</p>
             <CopyButton value={window.location.href} label="Link pesanan" />

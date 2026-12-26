@@ -64,13 +64,13 @@ export const SELLING_TOPICS: GuideTopic[] = [
         note: 'Selama Sandbox dipakai, Kasir menampilkan **Mode tes** dan uangnya tidak sungguhan. Ganti ke Production sebelum menerima pembeli.',
       },
       {
-        title: 'Invoice WhatsApp otomatis (hanya Owner)',
+        title: 'Struk WhatsApp otomatis (hanya Owner)',
         steps: [
-          'Di **Invoice WhatsApp Otomatis**, klik **Hubungkan**. Nomornya diambil dari **Profil**.',
+          'Di **Struk WhatsApp Otomatis**, klik **Hubungkan**. Nomornya diambil dari **Profil**.',
           'Di WhatsApp nomor itu, buka **Perangkat Tertaut** (titik tiga di Android, Pengaturan di iPhone), klik **Tautkan Perangkat**, lalu pilih tautkan dengan nomor telepon.',
-          'Ketik kode dari Luma. Cukup sekali; invoice pesanan dari menu QR berikutnya terkirim sendiri setelah dibayar.',
+          'Ketik kode dari Luma. Cukup sekali; struk PDF pesanan dari menu QR berikutnya terkirim sendiri setelah dibayar.',
         ],
-        note: 'Pengirimannya memakai layanan tidak resmi, jadi WhatsApp bisa membatasi nomornya. Kalau statusnya **Belum terhubung** lagi, ulangi langkah ini.',
+        note: 'Luma menjadi perangkat tertaut di WhatsApp Anda lewat layanan tidak resmi. Chat nomor itu ikut tersinkron ke server Luma dan hanya dipakai untuk mengirim struk. WhatsApp bisa membatasi nomornya, jadi sebaiknya pakai nomor khusus usaha. Kalau statusnya **Belum terhubung** lagi, ulangi langkah ini.',
       },
     ],
   },
