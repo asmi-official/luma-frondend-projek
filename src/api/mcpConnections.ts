@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
+import type { ApiAccessLevel, ApiModule } from './apiKeys'
 
 const MCP_CONNECTIONS_QUERY_KEY = ['mcp-connections']
+
+/** What an AI may do per part of the data; everything can at least be read */
+export type McpAccess = Record<string, ApiAccessLevel>
 
 /** An AI app the Owner connected: with a Luma login, or with an x-api-key made in the menu */
 export type McpConnection = {
@@ -10,6 +14,7 @@ export type McpConnection = {
   type: 'login' | 'key'
   /** start of the key, e.g. "luma_Ab12Cd3"; null for a login */
   key_prefix: string | null
+  modules: McpAccess
   last_used_at: string | null
   created_at: string
 }
@@ -18,6 +23,8 @@ export type McpConnectionStatus = {
   /** address to paste into the AI app; null = the server is not set up yet */
   url: string | null
   connections: McpConnection[]
+  /** parts of the data whose access can be chosen */
+  modules: ApiModule[]
 }
 
 /** The AI app that is asking for access, shown on the consent page */
@@ -28,6 +35,7 @@ export type McpAuthorization = {
   /** the app runs on the Owner's own computer */
   is_local: boolean
   account_email: string
+  modules: ApiModule[]
 }
 
 type ApiResponse<T> = { status: string; message: string; data: T }
@@ -45,8 +53,19 @@ export function useMcpConnections() {
 export function useCreateMcpKey() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (name: string) =>
-      (await api.post<ApiResponse<McpConnection & { key: string }>>('/mcp-connections', { name })).data.data,
+    mutationFn: async (payload: { name: string; modules: McpAccess }) =>
+      (await api.post<ApiResponse<McpConnection & { key: string }>>('/mcp-connections', payload)).data.data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: MCP_CONNECTIONS_QUERY_KEY }),
+  })
+}
+
+/** Applies at once, without connecting the app again */
+export function useUpdateMcpAccess() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, modules }: { id: string; modules: McpAccess }) => {
+      await api.put(`/mcp-connections/${id}/access`, { modules })
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: MCP_CONNECTIONS_QUERY_KEY }),
   })
 }
@@ -73,7 +92,7 @@ export function useMcpAuthorization(request: string) {
 /** Allows or refuses the app; the answer is the address that leads back to it */
 export function useDecideMcpAuthorization() {
   return useMutation({
-    mutationFn: async (payload: { request: string; allow: boolean }) =>
+    mutationFn: async (payload: { request: string; allow: boolean; modules?: McpAccess }) =>
       (await api.post<ApiResponse<{ redirect_url: string }>>('/mcp-connections/authorization', payload)).data.data,
   })
 }

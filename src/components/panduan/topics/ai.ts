@@ -12,7 +12,7 @@ export const AI_TOPICS: GuideTopic[] = [
         points: [
           '**Chat AI**: bertanya soal usahamu langsung di Luma. Bisa langsung dicoba 20 pertanyaan tanpa menyambungkan apa pun.',
           '**AI Connect**: menghubungkan akun AI milikmu ke Luma. Dipakai lebih dulu untuk Chat AI dan Insight, juga untuk membuat gambar dan video.',
-          '**Luma MCP**: kebalikannya. Claude atau ChatGPT yang biasa kamu pakai jadi bisa membaca data usahamu di Luma.',
+          '**Luma MCP**: kebalikannya. Claude atau ChatGPT yang biasa kamu pakai jadi bisa membaca data usahamu di Luma, dan mengubah yang kamu izinkan.',
         ],
       },
       {
@@ -92,7 +92,7 @@ export const AI_TOPICS: GuideTopic[] = [
   {
     id: 'luma-mcp',
     title: 'Luma MCP',
-    summary: 'Pakai Claude atau ChatGPT milikmu untuk membaca data Luma',
+    summary: 'Pakai Claude atau ChatGPT milikmu untuk membaca dan mengerjakan data Luma',
     menu: 'Luma MCP',
     ownerOnly: true,
     sections: [
@@ -101,10 +101,18 @@ export const AI_TOPICS: GuideTopic[] = [
         steps: [
           'Buka **Luma AI → Luma MCP** dan salin alamatnya.',
           'Pilih aplikasi AI-mu di **Cara Menyambungkan**, lalu ikuti langkahnya.',
-          'Saat halaman izin Luma terbuka, klik **Izinkan**.',
+          'Saat halaman izin Luma terbuka, pilih data yang boleh diubah, lalu klik **Izinkan**.',
           'Tanyakan ke AI-mu, misalnya "Berapa penjualan Luma saya minggu ini?".',
         ],
-        note: 'AI itu hanya bisa membaca. Klik **Putuskan** kapan saja untuk mencabutnya.',
+        note: 'Bawaannya AI itu hanya bisa membaca. Klik **Putuskan** kapan saja untuk mencabutnya.',
+      },
+      {
+        title: 'Membiarkan AI mengerjakan',
+        points: [
+          'Klik **Atur Izin** di AI yang tersambung, lalu pilih **Baca & ubah** untuk data yang boleh diubah.',
+          'Dengan izin **Pemasaran**, AI-mu bisa mendesain gambar konten sendiri dan menjadwalkannya. Berguna saat akun AI di AI Connect sedang gagal.',
+          'Minta AI menunjukkan gambarnya dulu sebelum dijadwalkan, karena konten itu tayang sendiri sesuai jadwalnya.',
+        ],
       },
       {
         title: 'Yang perlu diketahui',

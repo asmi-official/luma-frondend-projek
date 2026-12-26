@@ -6,6 +6,7 @@ import DashboardLayout from '../../components/global/DashboardLayout'
 import PageHeader from '../../components/global/PageHeader'
 import { SuccessToast } from '../../components/global/SuccessToast'
 import CreateKeyDialog from '../../components/luma-ai/mcp/CreateKeyDialog'
+import EditAccessDialog from '../../components/luma-ai/mcp/EditAccessDialog'
 import McpConnectionList from '../../components/luma-ai/mcp/McpConnectionList'
 import McpGuide from '../../components/luma-ai/mcp/McpGuide'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
@@ -20,7 +21,7 @@ function McpAddress({ url }: { url: string }) {
         <CopyButton value={url} label="alamat Luma MCP" />
       </div>
       <p className="text-xs leading-[1.5] text-[#8f99a7]">
-        AI hanya bisa membaca data usahamu, tidak bisa mengubahnya. Data yang dibaca akan diproses oleh penyedia AI yang kamu
+        AI bisa membaca data usahamu, dan hanya mengubah data yang kamu izinkan di bawah. Data yang dibaca akan diproses oleh penyedia AI yang kamu
         pakai.
       </p>
     </section>
@@ -32,14 +33,15 @@ export default function LumaMcp() {
   const disconnect = useDeleteMcpConnection()
   const [isCreating, setIsCreating] = useState(false)
   const [disconnectTarget, setDisconnectTarget] = useState<McpConnection | null>(null)
-  const [disconnectedName, setDisconnectedName] = useState<string | null>(null)
-  const closeToast = useCallback(() => setDisconnectedName(null), [])
+  const [accessTarget, setAccessTarget] = useState<McpConnection | null>(null)
+  const [toast, setToast] = useState<{ message: string; description: string } | null>(null)
+  const closeToast = useCallback(() => setToast(null), [])
 
   const handleDisconnect = () => {
     if (!disconnectTarget) return
     disconnect.mutate(disconnectTarget.id, {
       onSuccess: () => {
-        setDisconnectedName(disconnectTarget.name)
+        setToast({ message: 'Sambungan diputuskan', description: `${disconnectTarget.name} tidak bisa membuka data usahamu lagi.` })
         setDisconnectTarget(null)
       },
     })
@@ -48,11 +50,9 @@ export default function LumaMcp() {
   return (
     <DashboardLayout pageTitle="Luma MCP">
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
-        {disconnectedName && (
-          <SuccessToast message="Sambungan diputuskan" description={`${disconnectedName} tidak bisa membaca data usahamu lagi.`} onClose={closeToast} />
-        )}
+        {toast && <SuccessToast {...toast} onClose={closeToast} />}
 
-        <PageHeader title="Luma MCP" description="Sambungkan AI yang biasa kamu pakai supaya bisa menjawab dari data usahamu di Luma." />
+        <PageHeader title="Luma MCP" description="Sambungkan AI yang biasa kamu pakai supaya bisa menjawab dari data usahamu di Luma, dan mengerjakan yang kamu izinkan." />
 
         {isLoading && <p className="w-full py-10 text-center text-sm text-[#8f99a7]">Memuat sambungan AI...</p>}
 
@@ -76,18 +76,36 @@ export default function LumaMcp() {
           </>
         )}
         {status && (status.url || status.connections.length > 0) && (
-          <McpConnectionList connections={status.connections} onCreateKey={() => setIsCreating(true)} onDisconnect={setDisconnectTarget} />
+          <McpConnectionList
+            connections={status.connections}
+            modules={status.modules}
+            onCreateKey={() => setIsCreating(true)}
+            onEditAccess={setAccessTarget}
+            onDisconnect={setDisconnectTarget}
+          />
         )}
       </div>
 
-      {isCreating && <CreateKeyDialog onClose={() => setIsCreating(false)} />}
+      {status && isCreating && <CreateKeyDialog modules={status.modules} onClose={() => setIsCreating(false)} />}
+
+      {status && accessTarget && (
+        <EditAccessDialog
+          connection={accessTarget}
+          modules={status.modules}
+          onSaved={() => {
+            setToast({ message: 'Izin disimpan', description: `Izin ${accessTarget.name} langsung berlaku.` })
+            setAccessTarget(null)
+          }}
+          onClose={() => setAccessTarget(null)}
+        />
+      )}
 
       <CustomConfirmModal
         open={disconnectTarget !== null}
         title="Putuskan AI Ini?"
         description={
           <>
-            <span className="font-medium">{disconnectTarget?.name}</span> langsung tidak bisa membaca data usahamu lagi. Untuk
+            <span className="font-medium">{disconnectTarget?.name}</span> langsung tidak bisa membuka data usahamu lagi. Untuk
             memakainya lagi, kamu perlu menyambungkannya dari awal.
             {disconnect.isError && (
               <span className="mt-2 block text-[#c83e50]">

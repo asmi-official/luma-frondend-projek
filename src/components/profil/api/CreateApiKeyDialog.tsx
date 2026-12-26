@@ -9,8 +9,8 @@ import { FormErrorMessage } from '../../global/FormDrawer'
 import { dialogInputSx } from '../../global/inputStyles'
 import NewKeyPanel from '../../global/NewKeyPanel'
 import BranchAccessPicker from './BranchAccessPicker'
-import ModuleAccessPicker from './ModuleAccessPicker'
-import SegmentedChoice from './SegmentedChoice'
+import ModuleAccessPicker from '../../global/ModuleAccessPicker'
+import SegmentedChoice from '../../global/SegmentedChoice'
 
 const NAME_MAX_LENGTH = 60
 const FORM_ID = 'create-api-key'

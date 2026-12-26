@@ -1,6 +1,6 @@
 import Checkbox from '@mui/material/Checkbox'
 import { useCabangs } from '../../../api/cabang'
-import SegmentedChoice from './SegmentedChoice'
+import SegmentedChoice from '../../global/SegmentedChoice'
 
 type BranchAccessPickerProps = {
   /** null = every branch, also the ones made later */
