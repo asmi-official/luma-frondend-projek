@@ -22,7 +22,7 @@ export const MANAGEMENT_TOPICS: GuideTopic[] = [
           'Di daftar Cabang, buka menu titik tiga lalu klik **QR Code Menu**.',
           'Klik **Unduh Gambar**, lalu cetak.',
         ],
-        note: 'Pelanggan yang memindainya melihat produk aktif cabang itu dengan harga promonya, tanpa login. Pelanggan memilih menu dan porsinya, mengisi nama dan nomor WhatsApp, lalu membayar dengan QRIS, Virtual Account, atau e-wallet yang aktif di **Metode Pembayaran**. Tunai tetap lewat kasir. Pesanannya masuk ke **Riwayat Transaksi**; buka detailnya untuk mengirim invoice ke WhatsApp pelanggan. Kodenya tetap sama walaupun nama cabang diubah.',
+        note: 'Pelanggan yang memindainya melihat produk aktif cabang itu dengan harga promonya, tanpa login. Pelanggan memilih menu dan porsinya, mengisi nama dan nomor WhatsApp, lalu membayar dengan QRIS, Virtual Account, atau e-wallet yang aktif di **Metode Pembayaran**. Tunai tetap lewat kasir. Pesanannya masuk ke **Riwayat Transaksi**; invoice-nya terkirim otomatis kalau WhatsApp usaha sudah dihubungkan di **Metode Pembayaran**, atau kirim sendiri dari detailnya. Kodenya tetap sama walaupun nama cabang diubah.',
       },
     ],
   },

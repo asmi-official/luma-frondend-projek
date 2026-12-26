@@ -63,6 +63,15 @@ export const SELLING_TOPICS: GuideTopic[] = [
         ],
         note: 'Selama Sandbox dipakai, Kasir menampilkan **Mode tes** dan uangnya tidak sungguhan. Ganti ke Production sebelum menerima pembeli.',
       },
+      {
+        title: 'Invoice WhatsApp otomatis (hanya Owner)',
+        steps: [
+          'Di **Invoice WhatsApp Otomatis**, klik **Hubungkan**. Nomornya diambil dari **Profil**.',
+          'Di WhatsApp nomor itu, buka **Perangkat Tertaut** (titik tiga di Android, Pengaturan di iPhone), klik **Tautkan Perangkat**, lalu pilih tautkan dengan nomor telepon.',
+          'Ketik kode dari Luma. Cukup sekali; invoice pesanan dari menu QR berikutnya terkirim sendiri setelah dibayar.',
+        ],
+        note: 'Pengirimannya memakai layanan tidak resmi, jadi WhatsApp bisa membatasi nomornya. Kalau statusnya **Belum terhubung** lagi, ulangi langkah ini.',
+      },
     ],
   },
   {

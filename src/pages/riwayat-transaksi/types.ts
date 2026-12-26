@@ -62,6 +62,8 @@ export type Transaction = {
   proof: PaymentProof | null
   /** Who ordered from the QR menu; null for a sale at the cashier */
   customer: { name: string; phone: string } | null
+  /** The invoice Luma sends by itself; both null when the business has no WhatsApp linked */
+  invoice: { sentAt: string | null; error: string | null }
   /** Paid through Midtrans Sandbox: no real money, and not counted as a sale */
   isTest: boolean
 }
@@ -89,6 +91,8 @@ export type ApiTransaction = {
   is_test: boolean
   customer_name: string | null
   customer_phone: string | null
+  invoice_sent_at: string | null
+  invoice_error: string | null
   company_id: string
   source: { value_param: string; description: string | null } | null
   payment_method: { value_param: string } | null
@@ -118,6 +122,7 @@ export const toTransaction = (row: ApiTransaction): Transaction => ({
   refund: row.refunded_at ? { date: row.refunded_at, by: row.refunder?.full_name ?? '-' } : null,
   proof: row.payment_proof,
   customer: row.customer_phone ? { name: row.customer_name ?? '-', phone: row.customer_phone } : null,
+  invoice: { sentAt: row.invoice_sent_at, error: row.invoice_error },
   isTest: row.is_test,
 })
 

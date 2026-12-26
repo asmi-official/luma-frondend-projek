@@ -1,4 +1,4 @@
-import { MessageCircle, ReceiptText } from 'lucide-react'
+import { CircleAlert, CircleCheck, MessageCircle, ReceiptText } from 'lucide-react'
 import { invoiceMessage, orderNumber } from '../../lib/invoiceMessage'
 import { customerOrderPath } from '../../lib/publicPaths'
 import { whatsappUrl } from '../../lib/whatsapp'
@@ -12,7 +12,7 @@ type CustomerCardProps = { transaction: Transaction; customer: { name: string; p
 
 /** Who placed the order from the QR menu, with the invoice to send from the business's own WhatsApp */
 export function CustomerCard({ transaction, customer }: CustomerCardProps) {
-  const { id, number, branch, status, lines, total } = transaction
+  const { id, number, branch, status, lines, total, invoice } = transaction
   const chat = whatsappUrl(
     customer.phone,
     invoiceMessage(`Halo ${customer.name}, terima kasih sudah memesan di ${branch}.`, {
@@ -33,6 +33,19 @@ export function CustomerCard({ transaction, customer }: CustomerCardProps) {
           <p className="text-lg font-bold text-[#4e5bd6]">{orderNumber(number)}</p>
         </div>
       </div>
+      {invoice.sentAt ? (
+        <p className="flex items-center gap-1.5 font-medium text-[#149042]">
+          <CircleCheck size={14} className="shrink-0" />
+          Invoice terkirim otomatis ke WhatsApp
+        </p>
+      ) : (
+        invoice.error && (
+          <p className="flex items-start gap-1.5 text-[#a72131]">
+            <CircleAlert size={14} className="mt-px shrink-0" />
+            Invoice otomatis gagal: {invoice.error}
+          </p>
+        )
+      )}
       <div className="flex gap-2">
         <a
           href={customerOrderPath(id)}

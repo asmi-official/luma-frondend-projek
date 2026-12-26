@@ -4,6 +4,7 @@ import { useCreatePaymentMethod, usePaymentMethods, useUpdatePaymentMethod } fro
 import CreatePaymentMethodModal from '../../../components/data-master/payment-methods/CreatePaymentMethodModal'
 import MidtransConnection from '../../../components/data-master/payment-methods/MidtransConnection'
 import PaymentMethodRow from '../../../components/data-master/payment-methods/PaymentMethodRow'
+import WhatsappConnection from '../../../components/data-master/whatsapp/WhatsappConnection'
 import StatCard from '../../../components/data-master/role-management/StatCard'
 import DashboardLayout from '../../../components/global/DashboardLayout'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
@@ -119,6 +120,8 @@ export default function PaymentMethodList() {
                         />
                     ))}
                 </div>
+
+                {isOwner && <WhatsappConnection />}
             </div>
 
             <CreatePaymentMethodModal
