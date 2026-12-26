@@ -193,7 +193,8 @@ function SocialAccountsContent({ branchId }: { branchId: string }) {
     const needsReconnect = isApi && account.status !== 'connected'
     const openForm = () => runRowAction(() => setFormTarget({ mode: 'edit', account }))
     // A platform with its own sign-in page reconnects there instead of in the token form
-    const reconnect = platformById.get(account.platform_id)?.can_connect
+    const canSignIn = platformById.get(account.platform_id)?.can_connect
+    const reconnect = canSignIn
       ? () =>
           runRowAction(() =>
             oauth.connect(account.platform_id).catch((error) => setActionError(getApiErrorMessage(error))),
@@ -201,9 +202,11 @@ function SocialAccountsContent({ branchId }: { branchId: string }) {
       : openForm
 
     return [
-      needsReconnect
-        ? { label: 'Hubungkan Ulang', icon: <RefreshCw size={16} />, onClick: reconnect }
-        : { label: 'Edit', icon: <Pencil size={16} />, onClick: openForm },
+      ...(needsReconnect ? [] : [{ label: 'Edit', icon: <Pencil size={16} />, onClick: openForm }]),
+      // Also for a working account: a permission added later is only granted by signing in again
+      ...(needsReconnect || (isApi && canSignIn)
+        ? [{ label: 'Hubungkan Ulang', icon: <RefreshCw size={16} />, onClick: reconnect }]
+        : []),
       ...(isApi ? [{ label: 'Cek Koneksi', icon: <ShieldCheck size={16} />, onClick: () => handleCheck(account) }] : []),
       account.is_active
         ? { label: 'Nonaktifkan', icon: <PowerOff size={16} />, onClick: () => handleToggleActive(account) }
