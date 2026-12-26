@@ -33,17 +33,22 @@ export default function MakerField({ value, onChange, mediaType }: MakerFieldPro
         sx={dialogInputSx}
         fullWidth
       >
-        <MenuItem value="luma">AI Luma (akun di AI Connect)</MenuItem>
+        <MenuItem value="luma">AI Luma</MenuItem>
         {makers.map(({ id, name }) => (
           <MenuItem key={id} value={id}>
-            {name} (lewat Luma MCP)
+            Luma MCP: {name}
           </MenuItem>
         ))}
+        {makers.length === 0 && (
+          <MenuItem value="mcp" disabled>
+            Luma MCP (belum ada AI yang siap)
+          </MenuItem>
+        )}
         <MenuItem value="manual">Manual, pakai AI mana saja</MenuItem>
       </TextField>
       <p className="text-xs leading-[1.5] text-[#8f99a7]">
         {isVideo && 'Video hanya bisa dibuat AI Luma.'}
-        {!isVideo && shown === 'luma' && (makers.length > 0 ? 'Gambar dan caption dibuat Luma sendiri.' : <>Mau pakai Claude atau ChatGPT-mu sendiri? Sambungkan di <MenuLink menu="Luma MCP" />, lalu izinkan mengubah Pemasaran.</>)}
+        {!isVideo && shown === 'luma' && (makers.length > 0 ? 'Gambar dan caption dibuat Luma dengan akun di AI Connect.' : <>Mau pakai Claude atau ChatGPT-mu sendiri? Sambungkan di <MenuLink menu="Luma MCP" />, lalu izinkan mengubah Pemasaran.</>)}
         {shown === 'manual' && 'Salin brief dari Luma ke AI mana saja, termasuk yang gratis, lalu unggah gambarnya. Kalau sampai sejam sebelum tayang belum diunggah, AI Luma yang membuatnya.'}
         {!isVideo && maker?.has_callback && `Luma memanggil ${maker.name} saat kontennya perlu dibuat. Kalau tidak ada hasil, AI Luma yang membuatnya.`}
         {!isVideo && maker && !maker.has_callback && `Buka chat ${maker.name}, lalu ketik ${AGENT_COMMAND}. Kalau belum dikerjakan menjelang jam tayang, AI Luma yang membuatnya.`}
