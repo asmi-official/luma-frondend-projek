@@ -46,7 +46,17 @@ import Profile from "./pages/profil";
 import ApiDocs from "./pages/dokumentasi-api";
 import CustomerMenu from "./pages/menu-pelanggan";
 import CustomerOrder from "./pages/pesanan-pelanggan";
-import { API_DOCS_PATH, CUSTOMER_MENU_PATH, CUSTOMER_ORDER_PATH } from "./lib/publicPaths";
+import PrivacyPolicy from "./pages/legal/kebijakan-privasi";
+import TermsOfService from "./pages/legal/syarat-ketentuan";
+import DataDeletion from "./pages/legal/hapus-data";
+import {
+  API_DOCS_PATH,
+  CUSTOMER_MENU_PATH,
+  CUSTOMER_ORDER_PATH,
+  DATA_DELETION_PATH,
+  PRIVACY_PATH,
+  TERMS_PATH,
+} from "./lib/publicPaths";
 
 function App() {
   return (
@@ -56,6 +66,9 @@ function App() {
       <Route path={API_DOCS_PATH} element={<ApiDocs />} />
       <Route path={CUSTOMER_MENU_PATH} element={<CustomerMenu />} />
       <Route path={CUSTOMER_ORDER_PATH} element={<CustomerOrder />} />
+      <Route path={PRIVACY_PATH} element={<PrivacyPolicy />} />
+      <Route path={TERMS_PATH} element={<TermsOfService />} />
+      <Route path={DATA_DELETION_PATH} element={<DataDeletion />} />
 
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<Login />} />

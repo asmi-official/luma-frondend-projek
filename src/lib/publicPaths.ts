@@ -11,3 +11,8 @@ export const customerOrderPath = (orderId: string) => `/pesanan/${orderId}`
 
 /** Uses the branch id, which never changes, so a printed QR code stays valid when the branch is renamed */
 export const customerMenuUrl = (branchId: string) => `${window.location.origin}/menu/${branchId}`
+
+/** Meta and TikTok open these three without a login when they review Luma, so their addresses must not change */
+export const PRIVACY_PATH = '/kebijakan-privasi'
+export const TERMS_PATH = '/syarat-ketentuan'
+export const DATA_DELETION_PATH = '/hapus-data'
