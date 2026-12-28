@@ -1,4 +1,4 @@
-import { Blocks, BookOpen, ChartPie, FolderOpen, Megaphone, MessageSquareText } from 'lucide-react'
+import { Blocks, BookOpen, ChartPie, ClipboardList, FolderOpen, Megaphone, MessageSquareText } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useFlexParams, type FlexParam } from '../../api/flexParams'
@@ -36,6 +36,7 @@ const LUCIDE_STROKE = 1.35
 const BlocksIcon: IconComponent = (props) => <Blocks strokeWidth={LUCIDE_STROKE} {...props} />
 const BookOpenIcon: IconComponent = (props) => <BookOpen strokeWidth={LUCIDE_STROKE} {...props} />
 const FolderOpenIcon: IconComponent = (props) => <FolderOpen strokeWidth={LUCIDE_STROKE} {...props} />
+const ClipboardListIcon: IconComponent = (props) => <ClipboardList strokeWidth={LUCIDE_STROKE} {...props} />
 const MegaphoneIcon: IconComponent = (props) => <Megaphone strokeWidth={LUCIDE_STROKE} {...props} />
 const ChartPieIcon: IconComponent = (props) => <ChartPie strokeWidth={LUCIDE_STROKE} {...props} />
 const MessageSquareTextIcon: IconComponent = (props) => <MessageSquareText strokeWidth={LUCIDE_STROKE} {...props} />
@@ -43,6 +44,7 @@ const MessageSquareTextIcon: IconComponent = (props) => <MessageSquareText strok
 const iconByLabel: Record<string, IconComponent> = {
   Dashboard: LayoutGridIcon,
   Kasir: ShoppingCartIcon,
+  'Order Customer': ClipboardListIcon,
   'Riwayat Transaksi': HistoryIcon,
   Produk: Package2Icon,
   Inventory: BoxIcon,
@@ -112,6 +114,7 @@ const defaultMenuTree: {
       title: 'Transaksi',
       items: [
         { id: 'cashier', label: 'Kasir', to: '/kasir', icon: ShoppingCartIcon, children: [] },
+        { id: 'customer-order', label: 'Order Customer', to: '/order-customer', icon: ClipboardListIcon, children: [] },
         { id: 'history', label: 'Riwayat Transaksi', to: '/riwayat-transaksi', icon: HistoryIcon, children: [] },
       ],
     },
@@ -180,6 +183,7 @@ const MENU_POSITION = [
   'Dashboard',
   'TRANSAKSI',
   'Kasir',
+  'Order Customer',
   'Riwayat Transaksi',
   'BISNIS',
   'Produk',

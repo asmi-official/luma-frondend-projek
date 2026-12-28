@@ -66,6 +66,8 @@ export type Transaction = {
   invoice: { sentAt: string | null; error: string | null }
   /** Paid through Midtrans Sandbox: no real money, and not counted as a sale */
   isTest: boolean
+  /** When a QR menu order was brought to the customer */
+  deliveredAt: string | null
 }
 
 /** Name of each method in the API (flex param PAYMENT_METHODS) */
@@ -93,6 +95,7 @@ export type ApiTransaction = {
   customer_phone: string | null
   invoice_sent_at: string | null
   invoice_error: string | null
+  delivered_at?: string | null
   company_id: string
   source: { value_param: string; description: string | null } | null
   payment_method: { value_param: string } | null
@@ -124,6 +127,7 @@ export const toTransaction = (row: ApiTransaction): Transaction => ({
   customer: row.customer_phone ? { name: row.customer_name ?? '-', phone: row.customer_phone } : null,
   invoice: { sentAt: row.invoice_sent_at, error: row.invoice_error },
   isTest: row.is_test,
+  deliveredAt: row.delivered_at ?? null,
 })
 
 /** "Americano ×2, Croissant ×1" */
