@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useBusinessTypes } from "../../api/businessType";
 import type { BranchTotals, Cabang } from "../../api/cabang";
 import { formatRupiahWithPrefix } from "../../utils/currency";
 import RecordCard from "../global/RecordCard";
@@ -37,6 +38,9 @@ export function BranchTable({
   const totalsByBranch = new Map(totals?.map((row) => [row.company_id, row]));
   const formatAmount = (amount: number | undefined) => (amount === undefined ? "-" : formatRupiahWithPrefix(amount));
 
+  const { businessTypes } = useBusinessTypes();
+  const businessTypeNames = new Map(businessTypes.map((type) => [type.id, type.value_param]));
+
   let message: ReactNode = null;
   if (isLoading) {
     message = <p className="py-10 text-center text-sm text-[#8f99a7]">Memuat data cabang...</p>;
@@ -63,6 +67,7 @@ export function BranchTable({
             },
             { label: "Transaksi Hari Ini", value: totalsByBranch.get(branch.id)?.transaction_count ?? "-" },
             { label: "Jam Operasional", value: formatOperationalHours(branch.open_time, branch.close_time) },
+            { label: "Jenis Usaha", value: businessTypeNames.get(branch.business_type_id) ?? "-", isWide: true },
             { label: "Alamat", value: branch.address || "-", isWide: true },
           ]}
           menu={
@@ -79,14 +84,15 @@ export function BranchTable({
         />
       ))}
     >
-      <div className="flex min-w-[1040px] flex-col items-start">
+      <div className="flex min-w-[1090px] flex-col items-start">
         <div className="flex w-full items-center border-b border-[#ebedf1] bg-[#fafafb]">
           <p className={`min-w-0 flex-1 ${HEADER_CELL}`}>Cabang</p>
-          <p className={`w-[200px] shrink-0 ${HEADER_CELL}`}>Alamat</p>
-          <p className={`w-[140px] shrink-0 ${HEADER_CELL}`}>Jam Operasional</p>
-          <p className={`w-[160px] shrink-0 ${HEADER_CELL}`}>Penjualan Hari Ini</p>
-          <p className={`w-[140px] shrink-0 ${HEADER_CELL}`}>Transaksi Hari Ini</p>
-          <p className={`w-[160px] shrink-0 ${HEADER_CELL}`}>Pengeluaran Hari Ini</p>
+          <p className={`w-[120px] shrink-0 ${HEADER_CELL}`}>Jenis Usaha</p>
+          <p className={`w-[160px] shrink-0 ${HEADER_CELL}`}>Alamat</p>
+          <p className={`w-[130px] shrink-0 ${HEADER_CELL}`}>Jam Operasional</p>
+          <p className={`w-[148px] shrink-0 ${HEADER_CELL}`}>Penjualan Hari Ini</p>
+          <p className={`w-[134px] shrink-0 ${HEADER_CELL}`}>Transaksi Hari Ini</p>
+          <p className={`w-[148px] shrink-0 ${HEADER_CELL}`}>Pengeluaran Hari Ini</p>
           <p className={`w-[56px] shrink-0 text-right ${HEADER_CELL}`}>Aksi</p>
         </div>
 
@@ -109,26 +115,30 @@ export function BranchTable({
                 <span className="max-w-full truncate text-xs text-[#8f99a7]">{branch.company_code}</span>
               </button>
 
+              <p className="w-[120px] shrink-0 px-4 py-3 text-sm leading-[1.4] whitespace-nowrap text-[#6a7789]">
+                {businessTypeNames.get(branch.business_type_id) ?? "-"}
+              </p>
+
               <p
-                className="w-[200px] shrink-0 truncate px-4 py-3 text-sm leading-[1.4] text-[#6a7789]"
+                className="w-[160px] shrink-0 truncate px-4 py-3 text-sm leading-[1.4] text-[#6a7789]"
                 title={branch.address ?? undefined}
               >
                 {branch.address || "-"}
               </p>
 
-              <p className="w-[140px] shrink-0 px-4 py-3 text-sm leading-[1.4] whitespace-nowrap text-[#6a7789]">
+              <p className="w-[130px] shrink-0 px-4 py-3 text-sm leading-[1.4] whitespace-nowrap text-[#6a7789]">
                 {formatOperationalHours(branch.open_time, branch.close_time)}
               </p>
 
-              <p className="w-[160px] shrink-0 px-4 py-3 text-sm leading-[1.4] font-medium whitespace-nowrap text-[#20242d]">
+              <p className="w-[148px] shrink-0 px-4 py-3 text-sm leading-[1.4] font-medium whitespace-nowrap text-[#20242d]">
                 {formatAmount(totalsByBranch.get(branch.id)?.sales_total)}
               </p>
 
-              <p className="w-[140px] shrink-0 px-4 py-3 text-sm leading-[1.4] whitespace-nowrap text-[#6a7789]">
+              <p className="w-[134px] shrink-0 px-4 py-3 text-sm leading-[1.4] whitespace-nowrap text-[#6a7789]">
                 {totalsByBranch.get(branch.id)?.transaction_count ?? "-"}
               </p>
 
-              <p className="w-[160px] shrink-0 px-4 py-3 text-sm leading-[1.4] font-medium whitespace-nowrap text-[#d1293d]">
+              <p className="w-[148px] shrink-0 px-4 py-3 text-sm leading-[1.4] font-medium whitespace-nowrap text-[#d1293d]">
                 {formatAmount(totalsByBranch.get(branch.id)?.expense_total)}
               </p>
 

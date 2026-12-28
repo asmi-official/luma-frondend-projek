@@ -13,6 +13,8 @@ type CabangFormProps = {
     isHeadOffice?: boolean;
     /** Update only: the branch already has a manager account, so the password becomes optional */
     hasExistingManager?: boolean;
+    /** UMKM, Supply Chain, or Keduanya (master data from flex params) */
+    businessTypeOptions?: { label: string; value: string }[];
     /** Manager role choices (master roles from flex-params), searched on the server */
     roleOptions?: { label: string; value: string }[];
     onRoleSearch?: (text: string) => void;
@@ -116,13 +118,23 @@ function createSections(
           render: () => <TimeField control={control} name="jamTutup" label="Jam Operasional (Tutup)" />,
         },
         {
+          id: "business-type",
+          kind: "select",
+          name: "businessType",
+          label: "Jenis Usaha",
+          required: true,
+          placeholder: "Pilih jenis usaha",
+          options: options?.businessTypeOptions ?? [],
+          helperText: "UMKM melayani pembeli di Kasir. Supply Chain memasok usaha lain, misalnya maklon.",
+          rules: { required: "Jenis usaha wajib dipilih" },
+        },
+        {
           id: "tax-rate",
           kind: "text",
           name: "pajak",
           label: "Pajak Penjualan (%)",
           placeholder: "0",
           helperText: "Ditambahkan ke setiap transaksi cabang ini. Kosongkan kalau tidak memungut pajak.",
-          fullWidth: true,
           rules: { validate: (value) => !Number.isNaN(parseTaxRate(String(value ?? ""))) || TAX_RATE_ERROR },
         },
       ],
