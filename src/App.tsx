@@ -21,6 +21,7 @@ import EventPromoList from "./pages/data-master/event-promo/list";
 import UpdatePromo from "./pages/data-master/event-promo/update";
 import PaymentMethodList from "./pages/data-master/payment-methods/list";
 import RoleManagementList from "./pages/data-master/role-management/list";
+import Home from "./pages/beranda";
 import Login from "./pages/login";
 import ProductList from "./pages/product/list";
 import CreateProduct from "./pages/product/create";
@@ -61,7 +62,7 @@ import {
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/" element={<Home />} />
 
       <Route path={API_DOCS_PATH} element={<ApiDocs />} />
       <Route path={CUSTOMER_MENU_PATH} element={<CustomerMenu />} />
