@@ -1,5 +1,6 @@
 import { ChevronLeft } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useBusinessTypes } from "../../api/businessType";
 import { useCabangDetail } from "../../api/cabang";
 import { BranchHeader } from "../../components/cabang/BranchDetailComponents";
 import DashboardLayout from "../../components/global/DashboardLayout";
@@ -11,7 +12,9 @@ export default function DetailCabang() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: cabangDetail, isLoading, isError } = useCabangDetail(id);
+  const { businessTypes } = useBusinessTypes();
   const branch = cabangDetail?.data;
+  const businessType = businessTypes.find((type) => type.id === branch?.business_type_id)?.value_param ?? "-";
 
   return (
     <DashboardLayout pageTitle="Detail Cabang">
@@ -45,6 +48,7 @@ export default function DetailCabang() {
               address={branch.address ?? "Alamat belum diatur"}
               phone={branch.phone ?? "-"}
               operationalHours={formatOperationalHours(branch.open_time, branch.close_time)}
+              businessType={businessType}
               isHeadOffice={!branch.company_cabang}
             />
 
