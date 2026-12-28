@@ -9,6 +9,8 @@ type FormDialogProps = {
   description?: string
   confirmText: string
   isLoading?: boolean
+  /** the form cannot be sent yet, e.g. what it needs is still loading */
+  isDisabled?: boolean
   /** shown above the buttons, e.g. the message of a failed save */
   error?: string | null
   onSubmit: () => void
@@ -17,10 +19,10 @@ type FormDialogProps = {
 }
 
 /** Small centered form (a name, a folder to move to...) with Batal / confirm buttons */
-export default function FormDialog({ open, title, description, confirmText, isLoading = false, error, onSubmit, onClose, children }: FormDialogProps) {
+export default function FormDialog({ open, title, description, confirmText, isLoading = false, isDisabled = false, error, onSubmit, onClose, children }: FormDialogProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (!isLoading) onSubmit()
+    if (!isLoading && !isDisabled) onSubmit()
   }
 
   return (
@@ -75,7 +77,7 @@ export default function FormDialog({ open, title, description, confirmText, isLo
           <Button
             type="submit"
             variant="contained"
-            disabled={isLoading}
+            disabled={isLoading || isDisabled}
             sx={{
               height: '36px',
               px: '16px',

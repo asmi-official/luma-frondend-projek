@@ -30,10 +30,23 @@ export type Badge = { label: string; bg: string; border: string; text: string }
 /** a manual account's publication waits for its content to be approved; an automatic one does not */
 export const isAutomatic = (publication: MarketingPublication) => publication.account !== null && postsAutomatically(publication.account)
 
+const EDITABLE_STATUSES: MarketingPublication['status'][] = ['pending', 'failed', 'skipped']
+
+/** TikTok posts need the owner's own choices first; only possible once the content is finished */
+export const canSetUpTikTok = (publication: MarketingPublication) =>
+  isAutomatic(publication) &&
+  publication.account?.platform?.value_param.toLowerCase() === 'tiktok' &&
+  EDITABLE_STATUSES.includes(publication.status) &&
+  Boolean(publication.content?.result_url)
+
+export const isTikTokApproved = (publication: MarketingPublication) =>
+  publication.tiktok_settings !== null && publication.tiktok_settings.media_url === publication.content?.result_url
+
 /** A pending publication shows how far its content is: being made, waiting for approval (manual accounts), or ready */
 export function publicationBadge(publication: MarketingPublication): Badge {
   if (publication.status !== 'pending' || !publication.content) return PUBLICATION_STATUSES[publication.status]
   const content = MARKETING_CONTENT_STATUSES[publication.content.status]
+  if (canSetUpTikTok(publication) && !isTikTokApproved(publication)) return { ...MARKETING_CONTENT_STATUSES.draft, label: 'Perlu Diatur' }
   switch (publication.content.status) {
     case 'approved':
       return PUBLICATION_STATUSES.pending

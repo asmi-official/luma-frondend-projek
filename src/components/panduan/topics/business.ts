@@ -93,6 +93,7 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
           'Isi data brand di **Brief & Aset** dengan **Buat Brief**. Warna brand wajib diisi.',
           'Buka **Konten**, klik **Buat Konten**, lalu tunggu gambar dan caption-nya jadi.',
           'Tinjau hasilnya, lalu setujui supaya bisa tayang.',
+          'Untuk TikTok, buka **Jadwal Tayang** dan klik **Atur Posting TikTok** di setiap videonya. TikTok mewajibkan kamu memilih sendiri siapa yang bisa melihatnya.',
         ],
       },
       {

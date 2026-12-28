@@ -10,6 +10,7 @@ import { dialogInputSx } from '../../global/inputStyles'
 import FormDialog from '../FormDialog'
 import MarketingEmptyCard from '../MarketingEmptyCard'
 import PublicationRow from './PublicationRow'
+import TikTokPostDialog from './TikTokPostDialog'
 import { PUBLICATION_FILTERS } from './publicationStatus'
 import { CountChips, FilterBar, NoMatch } from './ScheduleFilters'
 import { formatDateTime, formatDayLabel } from './scheduleFormat'
@@ -33,6 +34,7 @@ export default function PublicationsTab({ isHistory, isLoading, publications, fi
   // what will be removed from the list: one row, or everything this filter shows
   const [removeTarget, setRemoveTarget] = useState<{ ids: string[]; label: string } | null>(null)
   const [markTarget, setMarkTarget] = useState<MarketingPublication | null>(null)
+  const [tiktokTarget, setTiktokTarget] = useState<MarketingPublication | null>(null)
   const [permalink, setPermalink] = useState('')
   const [dialogError, setDialogError] = useState<string | null>(null)
 
@@ -116,6 +118,7 @@ export default function PublicationsTab({ isHistory, isLoading, publications, fi
                 publication={publication}
                 busy={publicationAction.isPending}
                 onReview={() => navigate('/pemasaran/konten')}
+                onSetUpTikTok={() => setTiktokTarget(publication)}
                 onCopyCaption={() => void copyCaption(publication)}
                 onRetry={() =>
                   runAction(
@@ -152,6 +155,20 @@ export default function PublicationsTab({ isHistory, isLoading, publications, fi
           </div>
         ))}
       </section>
+
+      {tiktokTarget && (
+        <TikTokPostDialog
+          publication={tiktokTarget}
+          onClose={() => setTiktokTarget(null)}
+          onSaved={() => {
+            setTiktokTarget(null)
+            onDone({
+              message: 'Posting TikTok disetujui',
+              description: 'Setelah dikirim, videonya bisa perlu beberapa menit sampai muncul di profil TikTok.',
+            })
+          }}
+        />
+      )}
 
       <FormDialog
         open={markTarget !== null}

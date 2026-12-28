@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { MARKETING_CONTENT_QUERY_KEY, CONTENT_CATEGORY_QUERY_KEY } from './marketingContents'
-import type { ContentMediaType, MarketingPublication, MarketingSchedule, ScheduleRepeatType, StoryTemplate } from '../pages/pemasaran/types'
+import type {
+  ContentMediaType,
+  MarketingPublication,
+  MarketingSchedule,
+  ScheduleRepeatType,
+  StoryTemplate,
+  TikTokCreator,
+  TikTokPostOptions,
+} from '../pages/pemasaran/types'
 
 export const MARKETING_SCHEDULE_QUERY_KEY = ['marketing-schedules']
 export const MARKETING_PUBLICATION_QUERY_KEY = ['marketing-publications']
@@ -148,4 +156,25 @@ export async function runPublicationAction(input: PublicationAction) {
 export function usePublicationAction() {
   const invalidate = useInvalidateSchedules()
   return useMutation({ mutationFn: runPublicationAction, onSuccess: invalidate })
+}
+
+// ---------- TikTok ----------
+
+/** Read again every time the form opens: TikTok requires the account's latest settings */
+export function useTikTokCreator(publicationId: string) {
+  return useQuery({
+    queryKey: ['tiktok-creator', publicationId],
+    queryFn: async () => (await api.get<ApiResponse<TikTokCreator>>(`/marketing-publications/${publicationId}/tiktok`)).data.data,
+    gcTime: 0,
+    retry: false,
+  })
+}
+
+export function useSaveTikTokSettings() {
+  const invalidate = useInvalidateSchedules()
+  return useMutation({
+    mutationFn: async ({ id, options }: { id: string; options: TikTokPostOptions }) =>
+      (await api.put<ApiResponse<MarketingPublication>>(`/marketing-publications/${id}/tiktok`, options)).data,
+    onSuccess: invalidate,
+  })
 }
