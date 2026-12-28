@@ -2,6 +2,7 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
 import SecurityIcon from '@mui/icons-material/Security'
 import PeopleAltIcon from '@mui/icons-material/PeopleAlt'
 import type { ReactNode } from 'react'
+import LegalLinks from '../legal/LegalLinks'
 import promoImage from '../../assets/images-login-register.png'
 
 type PromoBadge = {
@@ -73,6 +74,7 @@ export default function AuthLayout({
             <p className="mt-2 text-base text-[#7b8499]">{formSubtitle}</p>
           </div>
           {children}
+          <LegalLinks className="mt-8 justify-center" />
         </div>
       </div>
     </div>
