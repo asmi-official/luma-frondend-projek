@@ -15,6 +15,7 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
           'Isi **Harga Beli (Modal)**, **Harga Jual**, dan **Stok Awal**. Harga modal dipakai untuk menghitung laba.',
           'Tambahkan foto kalau ada, lalu simpan.',
         ],
+        note: 'Isiannya mengikuti **Jenis Usaha** cabang. Di cabang **Supply Chain** yang diisi **Harga Partai**, **Minimal Order**, dan **Lama Pengerjaan**, dan produknya tidak tampil di Kasir dan menu QR. Di cabang **Keduanya** semuanya bisa diisi. Isian yang sudah disimpan tidak hilang saat jenis usahanya diganti.',
       },
       {
         title: 'Menyalin ke cabang lain',

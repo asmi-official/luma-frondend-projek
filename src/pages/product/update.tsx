@@ -1,70 +1,38 @@
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useBranchSelling } from '../../api/businessType'
 import { useProductDetail, useUpdateProduct } from '../../api/product'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import FormPageHeader from '../../components/global/FormPageHeader'
 import ProductForm from '../../components/product/ProductForm'
-import type { ProductFormValues } from './types'
+import { useActiveBranch } from '../../hooks/useActiveBranch'
+import { EMPTY_PRODUCT, toProductForm, toProductPayload, type ProductFormValues } from './types'
 
 export default function UpdateProduct() {
     const navigate = useNavigate()
     const { id } = useParams<{ id: string }>()
     const { control, handleSubmit, setValue, reset } = useForm<ProductFormValues>({
-        defaultValues: {
-            name: '',
-            category: '',
-            category_id: '',
-            sku: '',
-            unit: '',
-            cost_price: 0,
-            sell_price: 0,
-            stock: 0,
-            description: '',
-            active: true,
-            image: null,
-        },
+        defaultValues: EMPTY_PRODUCT,
     })
 
     const { data: productDetail } = useProductDetail(id)
+    // The product's own branch, which may differ from the one picked in the sidebar
+    const { branches } = useActiveBranch()
+    const branchId = productDetail?.data.company_id ?? null
+    const selling = useBranchSelling(branches.find((branch) => branch.id === branchId)?.business_type_id)
 
     useEffect(() => {
-        if (!productDetail) return
-        const product = productDetail.data
-        reset({
-            name: product.name,
-            category: product.category,
-            category_id: product.category_id,
-            sku: product.sku,
-            unit: product.unit,
-            cost_price: Number(product.cost_price),
-            sell_price: Number(product.sell_price),
-            stock: product.stock,
-            description: product.description ?? '',
-            active: product.active,
-            image: null,
-        })
+        if (productDetail) reset(toProductForm(productDetail.data))
     }, [productDetail, reset])
 
     const updateProductMutation = useUpdateProduct()
 
     const onSubmit = (values: ProductFormValues) => {
-        if (!id) return
+        if (!id || !selling) return
 
         updateProductMutation.mutate(
-            {
-                id,
-                name: values.name,
-                category: values.category,
-                category_id: values.category_id,
-                unit: values.unit,
-                cost_price: values.cost_price,
-                sell_price: values.sell_price,
-                stock: values.stock,
-                description: values.description,
-                active: values.active,
-                photo: values.image,
-            },
+            { id, ...toProductPayload(values, selling) },
             {
                 onSuccess: () => navigate('/product'),
             },
@@ -82,15 +50,19 @@ export default function UpdateProduct() {
                     description="Perbarui detail produk di katalog bisnis Anda."
                     submitLabel="Ubah"
                     isSubmitting={updateProductMutation.isPending}
+                    isDisabled={!selling}
                     onCancel={() => navigate('/product')}
                 />
 
-                <ProductForm
-                    control={control}
-                    setValue={setValue}
-                    branchId={productDetail?.data.company_id ?? null}
-                    existingPhotoUrl={productDetail?.data.photo_url}
-                />
+                {selling && (
+                    <ProductForm
+                        control={control}
+                        setValue={setValue}
+                        branchId={branchId}
+                        selling={selling}
+                        existingPhotoUrl={productDetail?.data.photo_url}
+                    />
+                )}
             </form>
         </DashboardLayout>
     )

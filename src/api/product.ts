@@ -15,6 +15,10 @@ export type Product = {
   cost_price: string
   sell_price: string
   stock: number
+  /** Price per unit for orders of other businesses, decimal as text; null = not filled in, like the two below */
+  bulk_price: string | null
+  min_order: number | null
+  lead_time_days: number | null
   description: string | null
   /** The promo this product currently belongs to, null when it has none */
   promo_id: string | null
@@ -134,19 +138,34 @@ export function useProductSalesAnalytics(productId: string | null) {
   })
 }
 
-export type CreateProductPayload = {
-  company_id: string
+type ProductPayload = {
   name: string
   category: string
   category_id: string
   unit: string
   cost_price: number
-  sell_price: number
-  stock: number
+  /** Left out: 0 on a new product, unchanged on an existing one */
+  sell_price?: number
+  stock?: number
+  /** '' clears it, left out keeps it */
+  bulk_price?: number | ''
+  min_order?: number | ''
+  lead_time_days?: number | ''
   description?: string
   active?: boolean
   photo?: File | null
 }
+
+const toFormData = (payload: ProductPayload & { company_id?: string }) => {
+  const formData = new FormData()
+  for (const [key, value] of Object.entries(payload)) {
+    if (value instanceof File) formData.append(key, value)
+    else if (value !== undefined && value !== null) formData.append(key, String(value))
+  }
+  return formData
+}
+
+export type CreateProductPayload = ProductPayload & { company_id: string }
 
 export type CreateProductResponse = {
   status: string
@@ -155,21 +174,7 @@ export type CreateProductResponse = {
 }
 
 export async function createProduct(payload: CreateProductPayload) {
-  const formData = new FormData()
-  formData.append('company_id', payload.company_id)
-  formData.append('name', payload.name)
-  formData.append('category', payload.category)
-  formData.append('category_id', payload.category_id)
-  formData.append('unit', payload.unit)
-  formData.append('cost_price', String(payload.cost_price))
-  formData.append('sell_price', String(payload.sell_price))
-  formData.append('stock', String(payload.stock))
-
-  if (payload.description !== undefined) formData.append('description', payload.description)
-  if (payload.active !== undefined) formData.append('active', String(payload.active))
-  if (payload.photo) formData.append('photo', payload.photo)
-
-  const { data } = await api.post<CreateProductResponse>('/products', formData)
+  const { data } = await api.post<CreateProductResponse>('/products', toFormData(payload))
   return data
 }
 
@@ -206,19 +211,7 @@ export function useCopyProducts() {
   })
 }
 
-export type UpdateProductPayload = {
-  id: string
-  name: string
-  category: string
-  category_id: string
-  unit: string
-  cost_price: number
-  sell_price: number
-  stock: number
-  description?: string
-  active?: boolean
-  photo?: File | null
-}
+export type UpdateProductPayload = ProductPayload & { id: string }
 
 export type UpdateProductResponse = {
   status: string
@@ -227,20 +220,7 @@ export type UpdateProductResponse = {
 }
 
 export async function updateProduct({ id, ...payload }: UpdateProductPayload) {
-  const formData = new FormData()
-  formData.append('name', payload.name)
-  formData.append('category', payload.category)
-  formData.append('category_id', payload.category_id)
-  formData.append('unit', payload.unit)
-  formData.append('cost_price', String(payload.cost_price))
-  formData.append('sell_price', String(payload.sell_price))
-  formData.append('stock', String(payload.stock))
-
-  if (payload.description !== undefined) formData.append('description', payload.description)
-  if (payload.active !== undefined) formData.append('active', String(payload.active))
-  if (payload.photo) formData.append('photo', payload.photo)
-
-  const { data } = await api.put<UpdateProductResponse>(`/products/${id}`, formData)
+  const { data } = await api.put<UpdateProductResponse>(`/products/${id}`, toFormData(payload))
   return data
 }
 
