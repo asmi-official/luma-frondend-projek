@@ -9,6 +9,7 @@ import Checkbox from '@mui/material/Checkbox'
 import { useMutation } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
+import { PRIVACY_PATH, TERMS_PATH } from '../lib/publicPaths'
 import { registerUser } from '../api/auth'
 import AuthLayout from '../components/auth/AuthLayout'
 import AuthSubmitButton from '../components/auth/AuthSubmitButton'
@@ -198,11 +199,11 @@ export default function Register() {
                   />
                   <span>
                     Dengan mendaftar, Anda menyetujui{' '}
-                    <Link to="#" className="font-medium text-[#4e5bd6] no-underline hover:underline">
+                    <Link to={TERMS_PATH} target="_blank" className="font-medium text-[#4e5bd6] no-underline hover:underline">
                       Syarat &amp; Ketentuan
                     </Link>{' '}
                     dan{' '}
-                    <Link to="#" className="font-medium text-[#4e5bd6] no-underline hover:underline">
+                    <Link to={PRIVACY_PATH} target="_blank" className="font-medium text-[#4e5bd6] no-underline hover:underline">
                       Kebijakan Privasi
                     </Link>{' '}
                     Luma.
