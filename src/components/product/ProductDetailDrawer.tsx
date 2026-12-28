@@ -1,9 +1,11 @@
 import Drawer from '@mui/material/Drawer'
+import type { Selling } from '../../api/businessType'
 import type { Product } from '../../api/product'
 import StatusBadge from '../data-master/category/StatusBadge'
 import CloseIcon from '../../icon/CloseIcon'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import ProductThumbnail from '../global/ProductThumbnail'
+import { formatBulkPrice, formatLeadTime, formatMinOrder } from './bulkOrder'
 
 function formatPrice(price: string) {
   return `Rp ${Number(price).toLocaleString('id-ID')}`
@@ -17,8 +19,19 @@ function formatDate(dateString: string) {
   })
 }
 
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex w-full items-center justify-between">
+      <p className="text-[#6a7789]">{label}</p>
+      <p className="font-medium text-[#20242d]">{value}</p>
+    </div>
+  )
+}
+
 type ProductDetailDrawerProps = {
   product: Product | null
+  /** null while loading */
+  selling: Selling | null
   onClose: () => void
   onToggleActive: () => void
   onEdit: () => void
@@ -27,6 +40,7 @@ type ProductDetailDrawerProps = {
 
 export default function ProductDetailDrawer({
   product,
+  selling,
   onClose,
   onToggleActive,
   onEdit,
@@ -71,22 +85,21 @@ export default function ProductDetailDrawer({
             <div className="h-px w-full bg-[#eceef0]" />
 
             <div className="flex w-full flex-col items-start gap-3.5 text-xs leading-[1.4]">
-              <div className="flex w-full items-center justify-between">
-                <p className="text-[#6a7789]">Kategori</p>
-                <p className="font-medium text-[#20242d]">{product.category}</p>
-              </div>
-              <div className="flex w-full items-center justify-between">
-                <p className="text-[#6a7789]">Harga Jual</p>
-                <p className="font-medium text-[#20242d]">{formatPrice(product.sell_price)}</p>
-              </div>
-              <div className="flex w-full items-center justify-between">
-                <p className="text-[#6a7789]">Stok Tersedia</p>
-                <p className="font-medium text-[#20242d]">{product.stock} unit</p>
-              </div>
-              <div className="flex w-full items-center justify-between">
-                <p className="text-[#6a7789]">Ditambahkan pada</p>
-                <p className="font-medium text-[#20242d]">{formatDate(product.created_at)}</p>
-              </div>
+              <DetailRow label="Kategori" value={product.category} />
+              {selling?.direct !== false && (
+                <>
+                  <DetailRow label="Harga Jual" value={formatPrice(product.sell_price)} />
+                  <DetailRow label="Stok Tersedia" value={`${product.stock} unit`} />
+                </>
+              )}
+              {selling?.supply && (
+                <>
+                  <DetailRow label="Harga Partai" value={formatBulkPrice(product)} />
+                  <DetailRow label="Minimal Order" value={formatMinOrder(product)} />
+                  <DetailRow label="Lama Pengerjaan" value={formatLeadTime(product)} />
+                </>
+              )}
+              <DetailRow label="Ditambahkan pada" value={formatDate(product.created_at)} />
             </div>
 
             <div className="h-px w-full bg-[#eceef0]" />

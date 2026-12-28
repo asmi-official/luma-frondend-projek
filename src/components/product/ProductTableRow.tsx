@@ -3,6 +3,7 @@ import StatusBadge from '../data-master/category/StatusBadge'
 import type { ActionMenuItem } from '../global/ActionMenu'
 import RowActionMenu from '../global/RowActionMenu'
 import ProductThumbnail from '../global/ProductThumbnail'
+import { formatBulkPrice, formatMinOrder } from './bulkOrder'
 
 function formatPrice(price: string) {
   return `Rp ${Number(price).toLocaleString('id-ID')}`
@@ -11,11 +12,13 @@ function formatPrice(price: string) {
 type ProductTableRowProps = {
   product: Product
   isAlternate: boolean
+  /** The branch only sells in bulk: its bulk price and minimal order take the place of price and stock */
+  isBulk: boolean
   menuItems: ActionMenuItem[]
 }
 
-export default function ProductTableRow({ product, isAlternate, menuItems }: ProductTableRowProps) {
-  const isLowStock = product.stock <= 10
+export default function ProductTableRow({ product, isAlternate, isBulk, menuItems }: ProductTableRowProps) {
+  const isLowStock = !isBulk && product.stock <= 10
 
   return (
     <div className={`flex w-full items-center ${isAlternate ? 'bg-[#fafafb]' : 'bg-white'}`}>
@@ -33,15 +36,15 @@ export default function ProductTableRow({ product, isAlternate, menuItems }: Pro
 
       <div className="flex w-[120px] shrink-0 items-center px-4 py-3">
         <p className="text-sm font-medium leading-[1.4] whitespace-nowrap text-[#20242d]">
-          {formatPrice(product.sell_price)}
+          {isBulk ? formatBulkPrice(product) : formatPrice(product.sell_price)}
         </p>
       </div>
 
-      <div className="flex w-[90px] shrink-0 items-center px-4 py-3">
+      <div className={`flex shrink-0 items-center px-4 py-3 ${isBulk ? 'w-[130px]' : 'w-[90px]'}`}>
         <p
           className={`text-sm leading-[1.4] whitespace-nowrap ${isLowStock ? 'text-[#d1293d]' : 'text-[#6a7789]'}`}
         >
-          {product.stock}
+          {isBulk ? formatMinOrder(product) : product.stock}
         </p>
       </div>
 
