@@ -21,15 +21,16 @@ export function useBusinessTypes() {
     order: 'asc',
     limit: 100,
   })
-  return { businessTypes: data?.data ?? [], isLoading }
+  const businessTypes = data?.data ?? []
+  const nameOf = (id: string) => businessTypes.find((type) => type.id === id)?.value_param
+  return { businessTypes, isLoading, nameOf, suppliesBulk: (id: string) => [SUPPLY_ONLY, BOTH].includes(nameOf(id) ?? '') }
 }
 
 /** How a branch sells; null while loading */
 export function useBranchSelling(businessTypeId: string | undefined): Selling | null {
-  const { businessTypes, isLoading } = useBusinessTypes()
+  const { isLoading, nameOf, suppliesBulk } = useBusinessTypes()
   if (isLoading || !businessTypeId) return null
-  const name = businessTypes.find((type) => type.id === businessTypeId)?.value_param
-  return { direct: name !== SUPPLY_ONLY, supply: name === SUPPLY_ONLY || name === BOTH }
+  return { direct: nameOf(businessTypeId) !== SUPPLY_ONLY, supply: suppliesBulk(businessTypeId) }
 }
 
 export const toBusinessTypeOption = (type: FlexParam) => ({

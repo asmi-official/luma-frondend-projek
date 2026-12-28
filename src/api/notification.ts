@@ -24,6 +24,7 @@ export type NotificationType =
   | 'CONTENT_PUBLISHED'
   | 'CONTENT_FAILED'
   | 'FEEDBACK_STATUS'
+  | 'SALES_ORDER_NEW'
 
 export type AppNotification = {
   id: string

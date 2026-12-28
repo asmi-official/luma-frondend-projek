@@ -9,8 +9,30 @@ export const CUSTOMER_ORDER_PATH = '/pesanan/:orderId'
 
 export const customerOrderPath = (orderId: string) => `/pesanan/${orderId}`
 
+export const customerMenuPath = (branchId: string) => `/menu/${branchId}`
+
 /** Uses the branch id, which never changes, so a printed QR code stays valid when the branch is renamed */
-export const customerMenuUrl = (branchId: string) => `${window.location.origin}/menu/${branchId}`
+export const customerMenuUrl = (branchId: string) => `${window.location.origin}${customerMenuPath(branchId)}`
+
+/**
+ * Online shop for bulk orders. The fixed pages stand next to /toko/<id>, which cannot clash because a shop's id is a uuid.
+ * A shop and the cart open without a login; the rest belongs to the buyer's account.
+ */
+export const BUYER_HOME_PATH = '/toko'
+export const SHOP_PATH = '/toko/:shopId'
+export const CART_PATH = '/toko/keranjang'
+export const BUYER_ORDERS_PATH = '/toko/pesanan'
+export const BUYER_ORDER_PATH = '/toko/pesanan/:orderId'
+export const BUYER_ACCOUNT_PATH = '/toko/akun'
+export const BUYER_LOGIN_PATH = '/toko/masuk'
+export const BUYER_REGISTER_PATH = '/toko/daftar'
+
+export const shopPath = (shopId: string) => `/toko/${shopId}`
+export const cartPath = (shopId: string) => `${CART_PATH}?toko=${shopId}`
+export const buyerOrderPath = (orderId: string) => `${BUYER_ORDERS_PATH}/${orderId}`
+
+/** The link a supplier shares; uses the head office's id, which never changes */
+export const shopUrl = (shopId: string) => `${window.location.origin}${shopPath(shopId)}`
 
 /** Meta and TikTok open these three without a login when they review Luma, so their addresses must not change */
 export const PRIVACY_PATH = '/kebijakan-privasi'

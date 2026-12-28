@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { clearAuthTokens, getAccessToken, getRefreshToken, setAccessToken } from './authToken'
-import { loginPathFrom } from './loginReturn'
+import { isLoginPage, loginPathFrom } from './loginReturn'
 import { runtimeEnv } from './runtimeEnv'
 
 export const api = axios.create({
@@ -57,7 +57,7 @@ api.interceptors.response.use(
     const newAccessToken = await refreshPromise
 
     if (!newAccessToken) {
-      if (window.location.pathname !== '/login') {
+      if (!isLoginPage(window.location.pathname)) {
         window.location.href = loginPathFrom(window.location)
       }
       return Promise.reject(error)

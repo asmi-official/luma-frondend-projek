@@ -1,0 +1,114 @@
+import { useQuery } from '@tanstack/react-query'
+import { FileText, Link2 } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { salesOrderDetailOptions, salesOrdersOptions, type SalesOrderStatus } from '../../api/salesOrder'
+import BranchFilter from '../../components/global/BranchFilter'
+import DashboardLayout from '../../components/global/DashboardLayout'
+import DetailMissingNotice from '../../components/global/DetailMissingNotice'
+import EmptyState from '../../components/global/EmptyState'
+import ListToolbar, { ToolbarSearch } from '../../components/global/ListToolbar'
+import PageHeader from '../../components/global/PageHeader'
+import Pagination from '../../components/global/Pagination'
+import { SalesOrderDrawer } from '../../components/sales-order/SalesOrderDrawer'
+import { SalesOrderList } from '../../components/sales-order/SalesOrderList'
+import { SalesOrderTabs } from '../../components/sales-order/SalesOrderTabs'
+import { ShopLinkDialog } from '../../components/sales-order/ShopLinkDialog'
+import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { useDetailView } from '../../hooks/useDetailParam'
+import { usePagedQuery } from '../../hooks/usePagedQuery'
+import { usePageSize } from '../../hooks/usePageSize'
+
+const EMPTY_TEXT: Record<SalesOrderStatus, { title: string; description: string }> = {
+  waiting: { title: 'Tidak ada pesanan yang menunggu', description: 'Kirim Link Toko ke pelanggan. Pesanan partai mereka muncul di sini dengan sendirinya.' },
+  confirmed: { title: 'Belum ada pesanan yang diterima', description: 'Pesanan yang Anda terima akan tersimpan di sini.' },
+  rejected: { title: 'Tidak ada pesanan yang ditolak', description: 'Pesanan yang Anda tolak akan tersimpan di sini bersama alasannya.' },
+}
+
+/** Bulk orders from the online shop, for the supplier to accept or reject */
+export default function SalesOrders() {
+  const pageSize = usePageSize()
+  const { branches, branchId } = useActiveBranch()
+  const [page, setPage] = useBranchPage(branchId)
+  const [status, setStatus] = useState<SalesOrderStatus>('waiting')
+  const [search, setSearch] = useState('')
+  const [isLinkOpen, setIsLinkOpen] = useState(false)
+  const { view: selected, setView: setSelected, isMissing, dismissMissing } = useDetailView(salesOrderDetailOptions)
+  const debouncedSearch = useDebouncedValue(search.trim())
+
+  const company_id = branchId ?? undefined
+  const { data, isLoading, isError, more } = usePagedQuery(
+    (page) => salesOrdersOptions({ status, search: debouncedSearch || undefined, company_id, page, limit: pageSize }),
+    page,
+  )
+  // Not the list's own total: the badge must not follow the search
+  const { data: waiting } = useQuery(salesOrdersOptions({ status: 'waiting', company_id, page: 1, limit: 1 }))
+
+  const orders = data?.data ?? []
+  const currentPage = data?.meta.page ?? page
+  const rangeStart = orders.length === 0 ? 0 : (currentPage - 1) * pageSize + 1
+
+  let message: ReactNode = null
+  if (isLoading) {
+    message = <p className="py-14 text-center text-sm text-[#6a7789]">Memuat pesanan...</p>
+  } else if (isError) {
+    message = <p className="py-14 text-center text-sm text-[#d1293d]">Pesanan gagal dimuat. Silakan coba lagi.</p>
+  } else if (orders.length === 0) {
+    message = debouncedSearch ? (
+      <p className="py-14 text-center text-sm text-[#6a7789]">Tidak ada pesanan yang cocok</p>
+    ) : (
+      <EmptyState icon={<FileText size={24} />} {...EMPTY_TEXT[status]} />
+    )
+  }
+
+  return (
+    <DashboardLayout pageTitle="Sales Order">
+      <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-6 sm:px-7 sm:pt-6">
+        <PageHeader
+          title="Sales Order"
+          description="Pesanan partai dari toko online. Terima atau tolak supaya pembeli tahu kelanjutannya."
+          actionLabel="Link Toko"
+          actionIcon={<Link2 size={18} />}
+          onAction={() => setIsLinkOpen(true)}
+        />
+        {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
+        <SalesOrderTabs
+          value={status}
+          waitingCount={waiting?.meta.total ?? 0}
+          onChange={(next) => {
+            setStatus(next)
+            setPage(1)
+          }}
+        />
+        <ListToolbar
+          search={
+            <ToolbarSearch
+              value={search}
+              onChange={(value) => {
+                setSearch(value)
+                setPage(1)
+              }}
+              placeholder="Cari nomor, pembeli, atau nomor PO..."
+            />
+          }
+        >
+          {branches.length > 1 && <BranchFilter />}
+        </ListToolbar>
+        <SalesOrderList orders={orders} message={message} onView={setSelected} />
+        <Pagination
+          page={currentPage}
+          totalPages={Math.max(1, data?.meta.total_pages ?? 1)}
+          onChange={setPage}
+          rangeStart={rangeStart}
+          rangeEnd={rangeStart === 0 ? 0 : rangeStart + orders.length - 1}
+          totalItems={data?.meta.total ?? 0}
+          itemLabel="pesanan"
+          more={more}
+        />
+      </div>
+
+      {selected && <SalesOrderDrawer key={selected.id} order={selected} onClose={() => setSelected(null)} onUpdated={setSelected} />}
+      <ShopLinkDialog open={isLinkOpen} onClose={() => setIsLinkOpen(false)} branches={branches} />
+    </DashboardLayout>
+  )
+}
