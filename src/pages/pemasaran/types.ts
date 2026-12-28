@@ -412,6 +412,37 @@ export type MarketingPublication = {
   error: string | null
   attempts: number
   published_at: string | null
+  /** null = the owner has not chosen how this goes out on TikTok yet, so it will not be posted */
+  tiktok_settings: TikTokSettings | null
+}
+
+export type TikTokPrivacy = 'PUBLIC_TO_EVERYONE' | 'MUTUAL_FOLLOW_FRIENDS' | 'FOLLOWER_OF_CREATOR' | 'SELF_ONLY'
+
+/** What TikTok requires the owner to choose for every post */
+export type TikTokPostOptions = {
+  title: string
+  privacy_level: TikTokPrivacy
+  allow_comment: boolean
+  allow_duet: boolean
+  allow_stitch: boolean
+  own_brand: boolean
+  branded_content: boolean
+  ai_generated: boolean
+}
+
+/** media_url is the file the owner approved; another file needs a new approval */
+export type TikTokSettings = TikTokPostOptions & { media_url: string }
+
+/** The TikTok account as it is right now, with what it allows */
+export type TikTokCreator = {
+  nickname: string
+  username: string | null
+  avatar_url: string | null
+  privacy_options: TikTokPrivacy[]
+  comment_disabled: boolean
+  duet_disabled: boolean
+  stitch_disabled: boolean
+  max_duration_sec: number | null
 }
 
 // ---------- audiens ----------

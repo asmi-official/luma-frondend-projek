@@ -46,7 +46,7 @@ const accountNote = (account: SocialAccount, isUnsupported: boolean): { text: st
   if (isUnsupported) return { text: 'Slide dan Story belum bisa diposting ke TikTok', tone: 'warn' }
   if (!postsAutomatically(account)) return { text: 'Manual: kamu unggah sendiri setelah konten disetujui', tone: 'muted' }
   if (account.status !== 'connected') return { text: 'Perlu dihubungkan ulang, posting akan gagal', tone: 'warn' }
-  if (account.platform?.value_param.toLowerCase() === 'tiktok') return { text: 'Otomatis: diposting sebagai video pendek', tone: 'muted' }
+  if (account.platform?.value_param.toLowerCase() === 'tiktok') return { text: 'Diposting sebagai video setelah kamu atur di Jadwal Tayang', tone: 'muted' }
   return { text: 'Otomatis: langsung diposting', tone: 'muted' }
 }
 

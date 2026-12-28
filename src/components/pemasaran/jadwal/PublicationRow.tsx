@@ -1,9 +1,9 @@
-import { Ban, CalendarClock, Check, Copy, Download, ExternalLink, RotateCw, Trash2 } from 'lucide-react'
+import { Ban, CalendarClock, Check, Copy, Download, ExternalLink, RotateCw, Settings2, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { ContentMediaType, MarketingPublication } from '../../../pages/pemasaran/types'
 import { contentCover, isUploaded } from '../contentLabels'
 import AccountAvatar from './AccountAvatar'
-import { isAutomatic, isDeletable, publicationBadge, type Badge } from './publicationStatus'
+import { canSetUpTikTok, isAutomatic, isDeletable, isTikTokApproved, publicationBadge, type Badge } from './publicationStatus'
 import { formatTime } from './scheduleFormat'
 
 function StatusBadge({ badge }: { badge: Badge }) {
@@ -43,11 +43,12 @@ type PublicationRowProps = {
   onMarkPublished: () => void
   onCopyCaption: () => void
   onReview: () => void
+  onSetUpTikTok: () => void
   onDelete: () => void
 }
 
 /** One account at one publish time: what goes out, its status, and what the owner can do about it */
-export default function PublicationRow({ publication, busy, onRetry, onCancel, onMarkPublished, onCopyCaption, onReview, onDelete }: PublicationRowProps) {
+export default function PublicationRow({ publication, busy, onRetry, onCancel, onMarkPublished, onCopyCaption, onReview, onSetUpTikTok, onDelete }: PublicationRowProps) {
   const { content, account, status } = publication
   const cover = content && contentCover(content)
   const typeLabel = content && TYPE_LABELS[content.media_type]
@@ -56,6 +57,7 @@ export default function PublicationRow({ publication, busy, onRetry, onCancel, o
   const contentStatus = content?.status ?? ''
   const needsReview =
     status === 'pending' && (['failed', 'rejected'].includes(contentStatus) || (contentStatus === 'queued' && content?.is_manual) || (contentStatus === 'draft' && !isAutomatic(publication)))
+  const setsUpTikTok = canSetUpTikTok(publication)
   const uploadByHand = (status === 'manual' || status === 'failed') && Boolean(content?.result_url)
 
   return (
@@ -95,6 +97,11 @@ export default function PublicationRow({ publication, busy, onRetry, onCancel, o
             {contentStatus === 'queued' ? 'Kerjakan' : 'Tinjau'}
           </SmallButton>
         )}
+        {setsUpTikTok && (
+          <SmallButton onClick={onSetUpTikTok} disabled={busy} icon={<Settings2 size={14} />}>
+            {isTikTokApproved(publication) ? 'Ubah Posting TikTok' : 'Atur Posting TikTok'}
+          </SmallButton>
+        )}
         {status === 'published' && publication.permalink && (
           <a href={publication.permalink} target="_blank" rel="noreferrer" className={`${smallButtonClass} text-[#4e5bd6]`}>
             <ExternalLink size={14} /> Lihat Post
@@ -114,7 +121,7 @@ export default function PublicationRow({ publication, busy, onRetry, onCancel, o
             )}
           </>
         )}
-        {(status === 'failed' || status === 'skipped') && (
+        {(status === 'failed' || status === 'skipped') && (!setsUpTikTok || isTikTokApproved(publication)) && (
           <SmallButton onClick={onRetry} disabled={busy} icon={<RotateCw size={14} />}>
             Coba Ulang
           </SmallButton>
