@@ -1,6 +1,6 @@
 import { Controller, type Control } from "react-hook-form";
 import DateTimeInput from "../global/DateTimeInput";
-import CustomForm, { type CustomFormSection } from "../global/CustomForm";
+import CustomForm, { type CustomFormOption, type CustomFormSection } from "../global/CustomForm";
 import { parseTaxRate, TAX_RATE_ERROR, type CabangFormValues } from "../../pages/cabang/types";
 
 type CabangFormProps = {
@@ -13,8 +13,8 @@ type CabangFormProps = {
     isHeadOffice?: boolean;
     /** Update only: the branch already has a manager account, so the password becomes optional */
     hasExistingManager?: boolean;
-    /** UMKM, Supply Chain, or Keduanya (master data from flex params) */
-    businessTypeOptions?: { label: string; value: string }[];
+    /** Layanan & Penjualan, Supply Chain, or Keduanya (master data from flex params) */
+    businessTypeOptions?: CustomFormOption[];
     /** Manager role choices (master roles from flex-params), searched on the server */
     roleOptions?: { label: string; value: string }[];
     onRoleSearch?: (text: string) => void;
@@ -125,7 +125,6 @@ function createSections(
           required: true,
           placeholder: "Pilih jenis usaha",
           options: options?.businessTypeOptions ?? [],
-          helperText: "UMKM melayani pembeli di Kasir. Supply Chain memasok usaha lain, misalnya maklon.",
           rules: { required: "Jenis usaha wajib dipilih" },
         },
         {

@@ -84,11 +84,11 @@ export function BranchTable({
         />
       ))}
     >
-      <div className="flex min-w-[1090px] flex-col items-start">
+      <div className="flex min-w-[1110px] flex-col items-start">
         <div className="flex w-full items-center border-b border-[#ebedf1] bg-[#fafafb]">
           <p className={`min-w-0 flex-1 ${HEADER_CELL}`}>Cabang</p>
-          <p className={`w-[120px] shrink-0 ${HEADER_CELL}`}>Jenis Usaha</p>
-          <p className={`w-[160px] shrink-0 ${HEADER_CELL}`}>Alamat</p>
+          <p className={`w-[168px] shrink-0 ${HEADER_CELL}`}>Jenis Usaha</p>
+          <p className={`w-[136px] shrink-0 ${HEADER_CELL}`}>Alamat</p>
           <p className={`w-[130px] shrink-0 ${HEADER_CELL}`}>Jam Operasional</p>
           <p className={`w-[148px] shrink-0 ${HEADER_CELL}`}>Penjualan Hari Ini</p>
           <p className={`w-[134px] shrink-0 ${HEADER_CELL}`}>Transaksi Hari Ini</p>
@@ -115,12 +115,12 @@ export function BranchTable({
                 <span className="max-w-full truncate text-xs text-[#8f99a7]">{branch.company_code}</span>
               </button>
 
-              <p className="w-[120px] shrink-0 px-4 py-3 text-sm leading-[1.4] whitespace-nowrap text-[#6a7789]">
+              <p className="w-[168px] shrink-0 px-4 py-3 text-sm leading-[1.4] whitespace-nowrap text-[#6a7789]">
                 {businessTypeNames.get(branch.business_type_id) ?? "-"}
               </p>
 
               <p
-                className="w-[160px] shrink-0 truncate px-4 py-3 text-sm leading-[1.4] text-[#6a7789]"
+                className="w-[136px] shrink-0 truncate px-4 py-3 text-sm leading-[1.4] text-[#6a7789]"
                 title={branch.address ?? undefined}
               >
                 {branch.address || "-"}

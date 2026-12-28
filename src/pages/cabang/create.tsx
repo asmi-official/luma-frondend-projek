@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { useCreateCabang } from "../../api/cabang";
-import { useBusinessTypes } from "../../api/businessType";
+import { toBusinessTypeOption, useBusinessTypes } from "../../api/businessType";
 import CabangForm from "../../components/cabang/CabangForm";
 import DashboardLayout from "../../components/global/DashboardLayout";
 import FormPageHeader from "../../components/global/FormPageHeader";
@@ -40,7 +40,7 @@ export default function CreateCabang() {
   const roleOptions = roles.map((role) => ({ label: role.value_param, value: role.value_param }));
 
   const { businessTypes } = useBusinessTypes();
-  const businessTypeOptions = businessTypes.map((type) => ({ label: type.value_param, value: type.id }));
+  const businessTypeOptions = businessTypes.map(toBusinessTypeOption);
 
   // The choices arrive after the form is shown; a choice already made is kept
   const defaultBusinessTypeId = businessTypes[0]?.id;

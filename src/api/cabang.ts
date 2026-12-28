@@ -28,7 +28,7 @@ export type Cabang = {
   close_time: string | null
   /** Percent added to every sale, e.g. "11.00"; "0.00" = no tax */
   tax_rate: string
-  /** UMKM, Supply Chain, or Keduanya; see useBusinessTypes */
+  /** Layanan & Penjualan, Supply Chain, or Keduanya; see useBusinessTypes */
   business_type_id: string
   user_id: string
   owner_id: string | null
@@ -116,7 +116,7 @@ export type CreateCabangPayload = {
   close_time: string
   /** Percent, 0 to 100 */
   tax_rate?: number
-  /** Empty = UMKM */
+  /** Empty = Layanan & Penjualan */
   business_type_id?: string
   manager?: CabangManagerPayload | null
 }

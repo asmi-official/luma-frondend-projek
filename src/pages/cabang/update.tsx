@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useCabangDetail, useUpdateCabang } from "../../api/cabang";
-import { useBusinessTypes } from "../../api/businessType";
+import { toBusinessTypeOption, useBusinessTypes } from "../../api/businessType";
 import CabangForm from "../../components/cabang/CabangForm";
 import DashboardLayout from "../../components/global/DashboardLayout";
 import FormPageHeader from "../../components/global/FormPageHeader";
@@ -80,7 +80,7 @@ export default function UpdateCabang() {
   }
 
   const { businessTypes } = useBusinessTypes();
-  const businessTypeOptions = businessTypes.map((type) => ({ label: type.value_param, value: type.id }));
+  const businessTypeOptions = businessTypes.map(toBusinessTypeOption);
 
   const handleMutationError = (error: unknown) => {
     if (!isAxiosError(error)) return;

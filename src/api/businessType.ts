@@ -1,6 +1,6 @@
-import { useFlexParams } from './flexParams'
+import { useFlexParams, type FlexParam } from './flexParams'
 
-/** What a branch does (UMKM, Supply Chain, Keduanya); master data shared by every business, kept in flex params */
+/** What a branch does (Layanan & Penjualan, Supply Chain, Keduanya); master data shared by every business, kept in flex params */
 const BUSINESS_TYPE_PARAM = 'BUSINESS_TYPE'
 
 /** The first one is the default of a new branch */
@@ -16,3 +16,9 @@ export function useBusinessTypes() {
   })
   return { businessTypes: data?.data ?? [], isLoading }
 }
+
+export const toBusinessTypeOption = (type: FlexParam) => ({
+  value: type.id,
+  label: type.value_param,
+  description: type.description ?? undefined,
+})
