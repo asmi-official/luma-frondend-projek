@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useCabangDetail, useUpdateCabang } from "../../api/cabang";
+import { toBusinessTypeOption, useBusinessTypes } from "../../api/businessType";
 import CabangForm from "../../components/cabang/CabangForm";
 import DashboardLayout from "../../components/global/DashboardLayout";
 import FormPageHeader from "../../components/global/FormPageHeader";
@@ -52,6 +53,7 @@ export default function UpdateCabang() {
       jamBuka: branch.open_time?.slice(0, 5) ?? "",
       jamTutup: branch.close_time?.slice(0, 5) ?? "",
       pajak: formatTaxRateInput(branch.tax_rate),
+      businessType: branch.business_type_id,
       managerAccess: Boolean(branch.manager),
       username: branch.manager?.username ?? "",
       namaPengguna: branch.manager?.full_name ?? "",
@@ -76,6 +78,9 @@ export default function UpdateCabang() {
   ) {
     roleOptions.unshift({ label: currentManagerRole, value: currentManagerRole });
   }
+
+  const { businessTypes } = useBusinessTypes();
+  const businessTypeOptions = businessTypes.map(toBusinessTypeOption);
 
   const handleMutationError = (error: unknown) => {
     if (!isAxiosError(error)) return;
@@ -110,6 +115,7 @@ export default function UpdateCabang() {
         open_time: values.jamBuka,
         close_time: values.jamTutup,
         tax_rate: parseTaxRate(values.pajak),
+        business_type_id: values.businessType,
         ...(sendManager && {
           manager: {
             username: text(values.username),
@@ -157,6 +163,7 @@ export default function UpdateCabang() {
             isUpdate: true,
             isHeadOffice,
             hasExistingManager,
+            businessTypeOptions,
             roleOptions,
             onRoleSearch: setRoleSearch,
             isRoleLoading,

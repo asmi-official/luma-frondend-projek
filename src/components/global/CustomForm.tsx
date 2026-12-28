@@ -13,6 +13,8 @@ import { textFieldSx } from "./inputStyles";
 export type CustomFormOption = {
   label: string;
   value: string;
+  /** select only (not searchable): short explanation under the label in the list */
+  description?: string;
 };
 
 type BaseField<TValues extends FieldValues> = {
@@ -255,7 +257,12 @@ function FieldControl<TValues extends FieldValues>({
             }}
           >
             {field.kind === "select" && field.options?.map((option) => (
-              <MenuItem key={option.value} value={option.value} sx={{ fontSize: "14px" }}>{option.label}</MenuItem>
+              <MenuItem key={option.value} value={option.value} sx={{ fontSize: "14px", whiteSpace: "normal" }}>
+                <span className="flex flex-col">
+                  {option.label}
+                  {option.description && <span className="text-xs leading-[1.4] text-[#8f99a7]">{option.description}</span>}
+                </span>
+              </MenuItem>
             ))}
           </TextField>
         </FormField>
