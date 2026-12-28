@@ -10,6 +10,7 @@ import Dashboard from "./pages/dashboard";
 import Kasir from "./pages/kasir/list";
 import FeedbackList from "./pages/bantuan/list";
 import Guide from "./pages/panduan";
+import CustomerOrders from "./pages/order-customer/list";
 import TransactionHistory from "./pages/riwayat-transaksi/list";
 import { SHIFT_REPORT_PATH } from "./lib/menuAccess";
 import CashierShiftHistory from "./pages/riwayat-transaksi/tutup-kasir";
@@ -83,6 +84,7 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/profil" element={<Profile />} />
           <Route path="/kasir" element={<Kasir />} />
+          <Route path="/order-customer" element={<CustomerOrders />} />
           <Route path="/panduan" element={<Guide />} />
           <Route path="/bantuan" element={<FeedbackList />} />
           <Route path="/riwayat-transaksi" element={<TransactionHistory />} />

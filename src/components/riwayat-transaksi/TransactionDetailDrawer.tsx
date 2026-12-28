@@ -2,7 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert, Printer, Receipt, RefreshCw } from 'lucide-react'
 import { checkPayment, TRANSACTIONS_QUERY_KEY } from '../../api/transaction'
 import { PRODUCTS_QUERY_KEY } from '../../api/product'
+import { useAccess } from '../../hooks/useAccess'
 import { getApiErrorMessage } from '../../lib/apiError'
+import { canOpenMenu } from '../../lib/menuAccess'
 import { PAYMENT_METHOD_LABELS } from '../../pages/kasir/types'
 import { countItems, toReceiptPrintData, type Transaction } from '../../pages/riwayat-transaksi/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
@@ -31,6 +33,8 @@ type TransactionDetailDrawerProps = {
 /** One sale: where and how it was paid, the items, the totals, and the receipt to print again */
 export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: TransactionDetailDrawerProps) {
   const queryClient = useQueryClient()
+  // Order Customer opens this drawer too, for employees who may not refund
+  const { menus } = useAccess()
   const check = useMutation({
     mutationFn: checkPayment,
     onSuccess: (latest) => {
@@ -189,7 +193,7 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
             <SendReceiptForm key={transaction.id} transactionId={transaction.id} className="rounded-xl border border-[#ebedf1] p-4" />
           )}
           {isPaid && transaction.proof && <PaymentProofCard proof={transaction.proof} />}
-          {isPaid && <RefundTransaction key={transaction.id} transaction={transaction} onRefunded={onUpdated} />}
+          {isPaid && canOpenMenu(menus, 'Riwayat Transaksi') && <RefundTransaction key={transaction.id} transaction={transaction} onRefunded={onUpdated} />}
         </div>
       )}
     </DrawerPanel>

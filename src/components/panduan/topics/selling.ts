@@ -30,6 +30,31 @@ export const SELLING_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'order-customer',
+    title: 'Order Customer',
+    summary: 'Pesanan dari menu QR yang harus dikirim',
+    menu: 'Order Customer',
+    sections: [
+      {
+        title: 'Menyelesaikan pesanan',
+        steps: [
+          'Buka tab **Belum Dikirim**. Pesanan yang lunas paling dulu ada di paling atas, dan pesanan baru muncul sendiri.',
+          'Siapkan semua item di kartunya, lalu antar ke pelanggan sesuai nomor pesanan dan namanya.',
+          'Tekan **Sudah Dikirim**. Pesanannya pindah ke tab **History**.',
+        ],
+        note: 'Pesanan yang belum dibayar tidak muncul di sini, supaya tidak telanjur dibuat.',
+      },
+      {
+        title: 'Kalau ada masalah',
+        points: [
+          'Salah tekan: buka **History**, lalu tekan tombol panah untuk mengembalikan pesanannya.',
+          'Perlu bertanya ke pelanggan: tekan tombol WhatsApp di kartunya.',
+          'Karyawan tidak melihat menu ini: Owner menyalakannya di **Role Pengguna**.',
+        ],
+      },
+    ],
+  },
+  {
     id: 'riwayat-transaksi',
     title: 'Riwayat Transaksi',
     summary: 'Cari penjualan, batalkan, lihat laporan kasir',
