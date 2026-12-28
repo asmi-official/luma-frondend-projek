@@ -15,6 +15,7 @@ import { OrderTabs } from '../../components/order-customer/OrderTabs'
 import { TransactionDetailDrawer } from '../../components/riwayat-transaksi/TransactionDetailDrawer'
 import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { useNow } from '../../hooks/useNow'
 import { usePagedQuery } from '../../hooks/usePagedQuery'
 import { usePageSize } from '../../hooks/usePageSize'
 import { getApiErrorMessage } from '../../lib/apiError'
@@ -34,6 +35,7 @@ export default function CustomerOrders() {
   const [tab, setTab] = useState<OrderState>('open')
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<Transaction | null>(null)
+  const now = useNow()
   const debouncedSearch = useDebouncedValue(search.trim())
 
   const company_id = branchId ?? undefined
@@ -108,6 +110,7 @@ export default function CustomerOrders() {
               <OpenOrderCard
                 key={order.id}
                 order={order}
+                now={now}
                 showBranch={!branchId && branches.length > 1}
                 isSaving={delivery.isPending && delivery.variables.id === order.id}
                 onView={() => setSelected(order)}

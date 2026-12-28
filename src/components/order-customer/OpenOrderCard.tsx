@@ -9,6 +9,8 @@ import { LATE_AFTER_MINUTES, minutesSince, waitingLabel } from './waiting'
 
 type OpenOrderCardProps = {
   order: Transaction
+  /** The clock of the page, so every card counts on together */
+  now: number
   /** Only when orders of several branches are shown together */
   showBranch: boolean
   isSaving: boolean
@@ -17,8 +19,8 @@ type OpenOrderCardProps = {
 }
 
 /** One paid order still to be made or brought; every item is written out, because the kitchen works from this card */
-export function OpenOrderCard({ order, showBranch, isSaving, onView, onDelivered }: OpenOrderCardProps) {
-  const waiting = minutesSince(order.date)
+export function OpenOrderCard({ order, now, showBranch, isSaving, onView, onDelivered }: OpenOrderCardProps) {
+  const waiting = minutesSince(order.date, now)
   const isLate = waiting >= LATE_AFTER_MINUTES
   const number = orderNumber(order.number)
   const name = order.customer?.name ?? '-'
