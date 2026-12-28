@@ -45,6 +45,7 @@ const iconByLabel: Record<string, IconComponent> = {
   Dashboard: LayoutGridIcon,
   Kasir: ShoppingCartIcon,
   'Order Customer': ClipboardListIcon,
+  'Sales Order': FileTextIcon,
   'Riwayat Transaksi': HistoryIcon,
   Produk: Package2Icon,
   Inventory: BoxIcon,
@@ -115,6 +116,7 @@ const defaultMenuTree: {
       items: [
         { id: 'cashier', label: 'Kasir', to: '/kasir', icon: ShoppingCartIcon, children: [] },
         { id: 'customer-order', label: 'Order Customer', to: '/order-customer', icon: ClipboardListIcon, children: [] },
+        { id: 'sales-order', label: 'Sales Order', to: '/sales-order', icon: FileTextIcon, children: [] },
         { id: 'history', label: 'Riwayat Transaksi', to: '/riwayat-transaksi', icon: HistoryIcon, children: [] },
       ],
     },
@@ -184,6 +186,7 @@ const MENU_POSITION = [
   'TRANSAKSI',
   'Kasir',
   'Order Customer',
+  'Sales Order',
   'Riwayat Transaksi',
   'BISNIS',
   'Produk',

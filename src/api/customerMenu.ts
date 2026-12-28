@@ -20,6 +20,10 @@ export type CustomerPaymentMethod = 'QRIS' | 'VA' | 'E-WALLET'
 export type CustomerMenu = {
   /** Empty = ordering from the phone is off, the menu is only to look at */
   payment_methods: CustomerPaymentMethod[]
+  /** The business's bulk shop, when this branch takes bulk orders */
+  shop_id: string | null
+  /** False for a branch that only supplies other businesses: it has a shop and no menu */
+  sells_direct: boolean
   branch: {
     name: string
     address: string | null

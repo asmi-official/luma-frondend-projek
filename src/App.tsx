@@ -48,15 +48,32 @@ import Profile from "./pages/profil";
 import ApiDocs from "./pages/dokumentasi-api";
 import CustomerMenu from "./pages/menu-pelanggan";
 import CustomerOrder from "./pages/pesanan-pelanggan";
+import ShopCatalogue from "./pages/toko/katalog";
+import Cart from "./pages/toko/keranjang";
+import BuyerHome from "./pages/toko/beranda";
+import BuyerOrders from "./pages/toko/pesanan";
+import BuyerOrder from "./pages/toko/detail-pesanan";
+import BuyerAccount from "./pages/toko/akun";
+import BuyerLogin from "./pages/toko/masuk";
+import BuyerRegister from "./pages/toko/daftar";
+import SalesOrders from "./pages/sales-order/list";
 import PrivacyPolicy from "./pages/legal/kebijakan-privasi";
 import TermsOfService from "./pages/legal/syarat-ketentuan";
 import DataDeletion from "./pages/legal/hapus-data";
 import {
   API_DOCS_PATH,
+  BUYER_ACCOUNT_PATH,
+  BUYER_HOME_PATH,
+  BUYER_LOGIN_PATH,
+  BUYER_ORDER_PATH,
+  BUYER_ORDERS_PATH,
+  BUYER_REGISTER_PATH,
+  CART_PATH,
   CUSTOMER_MENU_PATH,
   CUSTOMER_ORDER_PATH,
   DATA_DELETION_PATH,
   PRIVACY_PATH,
+  SHOP_PATH,
   TERMS_PATH,
 } from "./lib/publicPaths";
 
@@ -68,6 +85,10 @@ function App() {
       <Route path={API_DOCS_PATH} element={<ApiDocs />} />
       <Route path={CUSTOMER_MENU_PATH} element={<CustomerMenu />} />
       <Route path={CUSTOMER_ORDER_PATH} element={<CustomerOrder />} />
+      <Route path={SHOP_PATH} element={<ShopCatalogue />} />
+      <Route path={CART_PATH} element={<Cart />} />
+      <Route path={BUYER_LOGIN_PATH} element={<BuyerLogin />} />
+      <Route path={BUYER_REGISTER_PATH} element={<BuyerRegister />} />
       <Route path={PRIVACY_PATH} element={<PrivacyPolicy />} />
       <Route path={TERMS_PATH} element={<TermsOfService />} />
       <Route path={DATA_DELETION_PATH} element={<DataDeletion />} />
@@ -80,11 +101,16 @@ function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route path={CONSENT_PATH} element={<ConnectAI />} />
+        <Route path={BUYER_HOME_PATH} element={<BuyerHome />} />
+        <Route path={BUYER_ORDERS_PATH} element={<BuyerOrders />} />
+        <Route path={BUYER_ORDER_PATH} element={<BuyerOrder />} />
+        <Route path={BUYER_ACCOUNT_PATH} element={<BuyerAccount />} />
         <Route element={<MenuRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/profil" element={<Profile />} />
           <Route path="/kasir" element={<Kasir />} />
           <Route path="/order-customer" element={<CustomerOrders />} />
+          <Route path="/sales-order" element={<SalesOrders />} />
           <Route path="/panduan" element={<Guide />} />
           <Route path="/bantuan" element={<FeedbackList />} />
           <Route path="/riwayat-transaksi" element={<TransactionHistory />} />

@@ -55,6 +55,32 @@ export const SELLING_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'sales-order',
+    title: 'Sales Order',
+    summary: 'Pesanan partai dari toko online',
+    menu: 'Sales Order',
+    sections: [
+      {
+        title: 'Membuka toko online',
+        steps: [
+          'Di menu **Cabang**, pilih jenis usaha **Supply Chain** atau **Keduanya**.',
+          'Di menu **Produk**, isi harga partai, minimal order, dan lama pengerjaannya.',
+          'Di menu **Sales Order**, tekan **Link Toko**, lalu kirim link-nya ke pelanggan.',
+        ],
+        note: 'Satu link berisi produk partai semua cabang Supply Chain. Pelanggan bisa melihat produk tanpa akun, tetapi memesan perlu akun.',
+      },
+      {
+        title: 'Menjawab pesanan',
+        steps: [
+          'Buka tab **Menunggu**, lalu pilih pesanannya.',
+          'Tekan **Terima** kalau sanggup mengerjakannya. Perkiraan siap dihitung dari hari itu.',
+          'Tekan **Tolak** kalau tidak sanggup, dan tulis alasannya. Pelanggan membaca alasan itu.',
+        ],
+        note: 'Pembayaran belum lewat Luma. Atur DP dan pelunasannya langsung dengan pelanggan.',
+      },
+    ],
+  },
+  {
     id: 'riwayat-transaksi',
     title: 'Riwayat Transaksi',
     summary: 'Cari penjualan, batalkan, lihat laporan kasir',

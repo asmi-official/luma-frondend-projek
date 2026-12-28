@@ -3,6 +3,7 @@ export const routeByLabel: Record<string, string> = {
   Dashboard: '/dashboard',
   Kasir: '/kasir',
   'Order Customer': '/order-customer',
+  'Sales Order': '/sales-order',
   'Riwayat Transaksi': '/riwayat-transaksi',
   Produk: '/product',
   Inventory: '/inventory',

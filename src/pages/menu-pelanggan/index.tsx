@@ -1,6 +1,6 @@
-import { SearchX, UtensilsCrossed } from 'lucide-react'
+import { ScanLine, SearchX, UtensilsCrossed } from 'lucide-react'
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 import { isMenuMissing, useCustomerMenu, type CustomerMenu as Menu, type MenuProduct } from '../../api/customerMenu'
 import logo from '../../assets/logo.svg'
 import EmptyState from '../../components/global/EmptyState'
@@ -12,12 +12,16 @@ import MenuProductCard from '../../components/menu-pelanggan/MenuProductCard'
 import ProductDetailSheet from '../../components/menu-pelanggan/ProductDetailSheet'
 import { groupMenu } from '../../components/menu-pelanggan/menuGroups'
 import { useMenuOrder } from '../../components/menu-pelanggan/useMenuOrder'
+import SellModeTabs from '../../components/toko/SellModeTabs'
+import { customerMenuPath, shopPath } from '../../lib/publicPaths'
 
 /** A branch's menu for its customers, opened by scanning the branch's QR code */
 export default function CustomerMenu() {
   const { branchId = '' } = useParams()
   const { data: menu, isPending, error, refetch } = useCustomerMenu(branchId)
 
+  // One QR code for everything: a branch without retail goes straight to its shop
+  if (menu?.shop_id && !menu.sells_direct) return <Navigate to={shopPath(menu.shop_id)} replace />
   if (menu) return <MenuList key={branchId} branchId={branchId} menu={menu} />
 
   return (
@@ -43,7 +47,7 @@ export default function CustomerMenu() {
 }
 
 function MenuList({ branchId, menu }: { branchId: string; menu: Menu }) {
-  const { branch, products } = menu
+  const { branch, products, shop_id } = menu
   const order = useMenuOrder(branchId, menu)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<string | null>(null)
@@ -63,17 +67,29 @@ function MenuList({ branchId, menu }: { branchId: string; menu: Menu }) {
       <MenuHeader branch={branch} />
 
       {products.length > 0 && (
-        <div className="sticky top-0 z-10 border-b border-[#eceef0] bg-[#f7f8fc]">
-          <div className="mx-auto flex w-full max-w-[960px] flex-col gap-3 px-4 py-3 sm:px-6">
+        <div className="relative mx-auto -mt-10 flex w-full max-w-[1120px] flex-col gap-3 px-4 pb-2 sm:px-6 md:flex-row md:items-center">
+          <div className="min-w-0 flex-1 rounded-xl shadow-[0_6px_18px_#4350c424]">
             <ToolbarSearch value={search} onChange={setSearch} placeholder="Cari menu..." />
-            {categories.length > 1 && (
-              <FilterChips options={categories.map((name) => ({ value: name, label: name }))} value={category} onChange={setCategory} />
-            )}
+          </div>
+          {shop_id && <SellModeTabs active="eceran" retailPath={customerMenuPath(branchId)} bulkPath={shopPath(shop_id)} />}
+        </div>
+      )}
+      {categories.length > 1 && (
+        <div className="sticky top-0 z-10 bg-[#f7f8fc]">
+          <div className="mx-auto w-full max-w-[1120px] px-4 py-2 sm:px-6">
+            <FilterChips options={categories.map((name) => ({ value: name, label: name }))} value={category} onChange={setCategory} />
           </div>
         </div>
       )}
 
-      <main className="mx-auto flex w-full max-w-[960px] flex-1 flex-col gap-6 px-4 py-5 sm:px-6">
+      {shop_id && (
+        <p className="mx-auto flex w-full max-w-[1120px] items-center gap-2 px-4 pt-1 text-[13px] text-[#4d5057] sm:px-6">
+          <ScanLine size={16} className="shrink-0 text-[#4350c4]" />
+          Bayar dan ambil di sini, tanpa akun.
+        </p>
+      )}
+
+      <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-6 px-4 pt-3 pb-5 sm:px-6">
         {groups.map((group) => (
           <section key={group.category} className="flex flex-col gap-3">
             <h2 className="text-base font-semibold text-[#20242d]">{group.category}</h2>
