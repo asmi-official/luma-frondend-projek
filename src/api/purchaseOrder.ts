@@ -19,10 +19,21 @@ export type PurchaseReceipt = {
   /** Set when these goods replace damaged ones, outside what was ordered */
   return_order_id: string | null
   photo_url: string
+  /** Of the goods that were refused */
+  reject_photo_url: string | null
   received_by: string
   recorded_by: string
   created_at: string
-  items: { purchase_order_item_id: string; quantity: number }[]
+  items: {
+    purchase_order_item_id: string
+    /** Good goods that count for the order */
+    quantity: number
+    rejected_quantity: number
+    reject_reason: string | null
+    /** More than was ordered: free and in stock, or taken back by the supplier */
+    bonus_quantity: number
+    excess_quantity: number
+  }[]
 }
 
 /** An order to a supplier. The supplier's data is as it was when the order was issued */
@@ -128,9 +139,16 @@ export const toForm = (fields: Record<string, string | File | undefined>) => {
 const sendForm = async (id: string, step: string, fields: Record<string, string | File | undefined>) =>
   (await api.post<OrderResponse>(`/purchase-orders/${id}/${step}`, toForm(fields), { timeout: UPLOAD_TIMEOUT_MS })).data.data
 
-export type ArrivalPayload = { id: string; items: { item_id: string; quantity: number }[]; received_by: string; photo: File }
+/** `quantity` is everything that arrived, the refused ones included */
+export type ArrivalPayload = {
+  id: string
+  items: { item_id: string; quantity: number; rejected?: number; reject_reason?: string; extra?: 'return' | 'bonus' }[]
+  received_by: string
+  photo: File
+  reject_photo?: File
+}
 
-/** The stock goes up by what arrived */
+/** The stock goes up by the good goods */
 export const receiveGoods = ({ id, items, ...fields }: ArrivalPayload) => sendForm(id, 'receipts', { ...fields, items: JSON.stringify(items) })
 
 /** Paid once and in full, by hand; Luma keeps the proof and records it in Pengeluaran */

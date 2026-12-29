@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import type { CustomerDelivery } from '../../api/deliveryOrder'
 import type { SalesOrderItem } from '../../api/salesOrder'
 import { deliveryNotePath } from '../../lib/publicPaths'
-import { DELIVERY_STATUS, describeDeliveryItems } from '../delivery-order/deliveryProgress'
+import { deliveryStatusOf, describeDeliveryItems } from '../delivery-order/deliveryProgress'
 import StatusPill from '../global/StatusPill'
 import { formatDay } from './orderStatus'
 
@@ -16,7 +16,7 @@ export default function CustomerDeliveries({ deliveries, items }: CustomerDelive
         <li key={delivery.id} className="flex flex-col gap-1 py-3 text-[13px] leading-[1.5] text-[#5d6979] last:pb-0">
           <span className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-semibold break-all text-[#20242d]">{delivery.do_no}</span>
-            <StatusPill tone={DELIVERY_STATUS[delivery.status].tone}>{DELIVERY_STATUS[delivery.status].label}</StatusPill>
+            <StatusPill tone={deliveryStatusOf(delivery).tone}>{deliveryStatusOf(delivery).label}</StatusPill>
           </span>
           <span className="break-words">{describeDeliveryItems(delivery, items)}</span>
           {delivery.is_replacement && <span className="font-medium text-[#4e5bd6]">Barang pengganti, tanpa tagihan</span>}

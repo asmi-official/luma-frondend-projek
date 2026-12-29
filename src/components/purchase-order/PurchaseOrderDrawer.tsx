@@ -21,6 +21,7 @@ import { GoodsPill, PaymentPill } from './OrderPills'
 import { PayPurchaseOrder } from './PayPurchaseOrder'
 import { describeGoods, restOf } from './purchaseOrderStatus'
 import { ReceiveGoods } from './ReceiveGoods'
+import { ReportToSupplier } from './ReportToSupplier'
 import { StopPurchaseOrder } from './StopPurchaseOrder'
 
 type Step = 'receive' | 'pay' | 'cancel' | 'close' | 'return'
@@ -78,11 +79,13 @@ export function PurchaseOrderDrawer({ picked, onClose }: PurchaseOrderDrawerProp
         <div className="flex flex-col gap-5 px-4 py-5 sm:px-6">
           <OrderFacts order={order} />
           <OrderGoods order={order} />
+          {order.status === 'received' && <InfoNote>Barang PO ini sudah lengkap dan tidak bisa diterima lagi. Kalau mau belanja lagi, buat PO baru supaya nomornya beda.</InfoNote>}
           {arrivals.map((receipt, i) => (
             <ArrivalCard key={receipt.id} title={`Penerimaan ${i + 1}`} receipt={receipt} items={order.items} />
           ))}
+          {isWaiting && order.receipts.length > 0 && <ReportToSupplier order={order} />}
           {order.status === 'partial' && (
-            <InfoNote title={`Menunggu ${describeGoods(missing)}`}>Kalau supplier tidak bisa mengirim sisanya, tutup PO dengan alasan. Yang dibayar hanya barang yang datang.</InfoNote>
+            <InfoNote title={`Menunggu ${describeGoods(missing)}`}>Kalau supplier tidak bisa mengirim sisanya, tutup PO dengan alasan. Yang dibayar hanya barang yang diterima.</InfoNote>
           )}
           <OrderExpenses order={order} />
           <DocumentRecord

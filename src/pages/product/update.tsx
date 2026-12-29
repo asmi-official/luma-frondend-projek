@@ -4,9 +4,11 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useBranchSelling } from '../../api/businessType'
 import { useProductDetail, useUpdateProduct } from '../../api/product'
 import DashboardLayout from '../../components/global/DashboardLayout'
+import { FormErrorMessage } from '../../components/global/FormDrawer'
 import FormPageHeader from '../../components/global/FormPageHeader'
 import ProductForm from '../../components/product/ProductForm'
 import { useActiveBranch } from '../../hooks/useActiveBranch'
+import { getApiErrorMessage } from '../../lib/apiError'
 import { EMPTY_PRODUCT, toProductForm, toProductPayload, type ProductFormValues } from './types'
 
 export default function UpdateProduct() {
@@ -53,6 +55,8 @@ export default function UpdateProduct() {
                     isDisabled={!selling}
                     onCancel={() => navigate('/product')}
                 />
+
+                <FormErrorMessage message={updateProductMutation.isError ? getApiErrorMessage(updateProductMutation.error, 'Produk gagal disimpan. Silakan coba lagi.') : null} />
 
                 {selling && (
                     <ProductForm

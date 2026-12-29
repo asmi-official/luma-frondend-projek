@@ -9,7 +9,8 @@ import { FormErrorMessage } from '../global/FormDrawer'
 import StatusPill from '../global/StatusPill'
 import StockChanges from '../global/StockChanges'
 import { formatDay } from '../toko/orderStatus'
-import { DELIVERY_STATUS, describeDeliveryItems, stockTaken, type DeliverySource } from './deliveryProgress'
+import { deliveryStatusOf, describeDeliveryItems, stockTaken, type DeliverySource } from './deliveryProgress'
+import { GoodsOutcome } from './GoodsOutcome'
 import { OriginalNote } from './OriginalNote'
 import { ReceiptCheck } from './ReceiptCheck'
 import { ShippingSteps } from './ShippingSteps'
@@ -20,7 +21,7 @@ type DeliveryCardProps = { order: DeliverySource; delivery: DeliveryOrder; onUpd
 export function DeliveryCard({ order, delivery, onUpdated }: DeliveryCardProps) {
   const { status, do_no, courier } = delivery
   const isOpen = status === 'shipping' || status === 'checking'
-  const { label, tone } = DELIVERY_STATUS[status]
+  const { label, tone } = deliveryStatusOf(delivery)
 
   return (
     <section className={`flex flex-col gap-3 rounded-xl border p-4 ${isOpen ? 'border-[#4e5bd6]' : 'border-[#ebedf1]'}`}>
@@ -36,8 +37,9 @@ export function DeliveryCard({ order, delivery, onUpdated }: DeliveryCardProps) 
           { label: 'Diselesaikan', by: delivery.received_by, at: delivery.received_at },
           { label: 'Dibatalkan', by: delivery.cancelled_by, at: delivery.cancelled_at },
         ]}
-        reason={delivery.cancel_reason}
+        reason={delivery.cancel_reason ?? delivery.shortage_reason}
       />
+      <GoodsOutcome order={order} delivery={delivery} />
       {status === 'checking' && <ReceiptCheck order={order} delivery={delivery} onUpdated={onUpdated} />}
       {status === 'received' && (
         <>
