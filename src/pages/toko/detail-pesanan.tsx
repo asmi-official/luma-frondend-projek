@@ -1,23 +1,30 @@
 import { isAxiosError } from 'axios'
-import { CircleCheck, CircleX, Clock } from 'lucide-react'
-import { useParams } from 'react-router-dom'
+import { CircleCheck, CircleX, Clock, Truck } from 'lucide-react'
+import { Link, useParams } from 'react-router-dom'
 import { useBuyerOrder } from '../../api/buyerOrder'
 import type { SalesOrder } from '../../api/salesOrder'
 import BuyerPage, { BuyerTitleBar } from '../../components/toko/BuyerPage'
 import LoadState from '../../components/toko/LoadState'
 import OrderItems from '../../components/toko/OrderItems'
-import { formatDay, readyDate } from '../../components/toko/orderStatus'
-import { BUYER_ORDERS_PATH } from '../../lib/publicPaths'
+import { formatDay, isTransferToCheck, readyDate } from '../../components/toko/orderStatus'
+import { formatRupiahWithPrefix } from '../../utils/currency'
+import { BUYER_ORDERS_PATH, salesInvoicePath } from '../../lib/publicPaths'
 
 const STATUS = {
   waiting: { title: 'Menunggu konfirmasi supplier', icon: Clock, color: 'text-[#b5650a]' },
   confirmed: { title: 'Pesanan diterima supplier', icon: CircleCheck, color: 'text-[#17734a]' },
+  paid: { title: 'Lunas, sedang dikerjakan', icon: CircleCheck, color: 'text-[#17734a]' },
+  sent: { title: 'Pesanan sudah dikirim', icon: Truck, color: 'text-[#17734a]' },
   rejected: { title: 'Pesanan ditolak supplier', icon: CircleX, color: 'text-[#d1293d]' },
+  cancelled: { title: 'Pesanan dibatalkan', icon: CircleX, color: 'text-[#d1293d]' },
 }
 
 function describe(order: SalesOrder) {
   if (order.status === 'waiting') return 'Belum ada yang perlu dibayar.'
-  if (order.status === 'rejected') return `Alasan: ${order.reject_reason}`
+  if (order.status === 'rejected' || order.status === 'cancelled') return `Alasan: ${order.reject_reason}`
+  if (order.status === 'sent') return `Dikirim ${formatDay(order.sent_at!)}.`
+  if (isTransferToCheck(order)) return 'Bukti transfer Anda sedang dicek supplier.'
+  if (order.status === 'confirmed') return order.transfer_reject_reason ? `Bukti transfer belum sesuai: ${order.transfer_reject_reason}` : 'Bayar penuh supaya pesanan mulai dikerjakan.'
   const ready = readyDate(order)
   return ready ? `Perkiraan siap ${formatDay(ready)}.` : 'Tanyakan jadwal pengerjaannya ke supplier.'
 }
@@ -54,7 +61,7 @@ function OrderDetail({ order }: { order: SalesOrder }) {
     ['Nomor PO', order.customer_po_no ?? '-'],
     ['Nama usaha', order.buyer_name],
     ['Penerima', `${order.contact_name}, ${order.contact_phone}`],
-    ['Alamat', order.address],
+    ['Alamat', order.address ?? '-'],
     ['Catatan', order.note ?? '-'],
   ]
 
@@ -67,6 +74,11 @@ function OrderDetail({ order }: { order: SalesOrder }) {
           <p className="text-[13px] leading-[1.5] break-words text-[#5d6979]">{describe(order)}</p>
         </div>
       </section>
+      {order.status === 'confirmed' && !isTransferToCheck(order) && (
+        <Link to={salesInvoicePath(order.id)} className="flex h-12 items-center justify-center rounded-xl bg-[#4e5bd6] px-4 text-sm font-semibold text-white hover:bg-[#3f4bc0]">
+          Bayar {formatRupiahWithPrefix(Number(order.total))}
+        </Link>
+      )}
       <section className={card}>
         <p className="font-semibold break-all">{order.so_no}</p>
         <p className="border-b border-[#f0f1f6] pb-3 text-xs text-[#5d6979]">{order.company?.company_name}</p>

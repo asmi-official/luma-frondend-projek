@@ -30,6 +30,10 @@ export type Cabang = {
   tax_rate: string
   /** Layanan & Penjualan, Supply Chain, or Keduanya; see useBusinessTypes */
   business_type_id: string
+  /** Where Sales Order customers can transfer to; all three or none */
+  bank_name: string | null
+  bank_account_no: string | null
+  bank_account_name: string | null
   user_id: string
   owner_id: string | null
   /** The owner's head-office company */
@@ -118,6 +122,9 @@ export type CreateCabangPayload = {
   tax_rate?: number
   /** Empty = Layanan & Penjualan */
   business_type_id?: string
+  bank_name?: string
+  bank_account_no?: string
+  bank_account_name?: string
   manager?: CabangManagerPayload | null
 }
 

@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useCreateCabang } from "../../api/cabang";
 import { toBusinessTypeOption, useBusinessTypes } from "../../api/businessType";
 import CabangForm from "../../components/cabang/CabangForm";
+import { toBankAccountPayload } from "../../components/cabang/bankAccountSection";
 import DashboardLayout from "../../components/global/DashboardLayout";
 import FormPageHeader from "../../components/global/FormPageHeader";
 import { useKaryawanRoles } from "../../components/karyawan/useKaryawanRoles";
@@ -39,7 +40,7 @@ export default function CreateCabang() {
   // The API stores the manager's role as text, so the option value is the role name
   const roleOptions = roles.map((role) => ({ label: role.value_param, value: role.value_param }));
 
-  const { businessTypes } = useBusinessTypes();
+  const { businessTypes, suppliesBulk } = useBusinessTypes();
   const businessTypeOptions = businessTypes.map(toBusinessTypeOption);
 
   // The choices arrive after the form is shown; a choice already made is kept
@@ -73,6 +74,7 @@ export default function CreateCabang() {
         close_time: values.jamTutup,
         tax_rate: parseTaxRate(values.pajak),
         business_type_id: values.businessType,
+        ...toBankAccountPayload(values),
         manager: values.managerAccess
           ? {
               username: (values.username ?? "").trim(),
@@ -113,7 +115,7 @@ export default function CreateCabang() {
 
         <CabangForm
           control={control}
-          options={{ businessTypeOptions, roleOptions, onRoleSearch: setRoleSearch, isRoleLoading }}
+          options={{ businessTypeOptions, suppliesBulk, roleOptions, onRoleSearch: setRoleSearch, isRoleLoading }}
         />
       </form>
     </DashboardLayout>

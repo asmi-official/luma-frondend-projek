@@ -1,0 +1,121 @@
+import MenuItem from '@mui/material/MenuItem'
+import TextField from '@mui/material/TextField'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { useBusinessTypes } from '../../api/businessType'
+import type { Cabang } from '../../api/cabang'
+import { createSalesOrder, SALES_ORDERS_QUERY_KEY, type SalesOrder, type SalesOrderForm } from '../../api/salesOrder'
+import { useShop, type ShopProduct } from '../../api/shop'
+import { applyFieldErrors } from '../../lib/apiError'
+import FieldLabel from '../global/FieldLabel'
+import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
+import { dialogInputSx } from '../global/inputStyles'
+import { summarizeCart } from '../toko/cart'
+import { SalesOrderItemsField } from './SalesOrderItemsField'
+
+type Field = { name: keyof SalesOrderForm; label: string; placeholder: string; maxLength: number; required?: string; hint?: string; isLong?: boolean }
+
+const CUSTOMER_FIELDS: Field[] = [
+  { name: 'customer_name', label: 'Nama Customer', placeholder: 'Nama orang atau usahanya', maxLength: 100, required: 'Nama customer wajib diisi' },
+  { name: 'customer_phone', label: 'Nomor WhatsApp', placeholder: '081234567890', maxLength: 20, required: 'Nomor WhatsApp wajib diisi', hint: 'Invoice PDF dan link bayarnya dikirim ke nomor ini.' },
+]
+const EXTRA_FIELDS: Field[] = [
+  { name: 'address', label: 'Alamat Kirim', placeholder: 'Boleh kosong', maxLength: 500, isLong: true },
+  { name: 'customer_po_no', label: 'Nomor PO Customer', placeholder: 'Boleh kosong', maxLength: 100 },
+  { name: 'note', label: 'Catatan', placeholder: 'Boleh kosong', maxLength: 500, isLong: true },
+]
+const FIELDS = [...CUSTOMER_FIELDS, ...EXTRA_FIELDS]
+const EMPTY: SalesOrderForm = { customer_name: '', customer_phone: '', address: '', customer_po_no: '', note: '' }
+
+// The box around a multi-line field already has the padding
+const longInputSx = { ...dialogInputSx, '& .MuiOutlinedInput-input': { padding: 0 } }
+
+type CreateSalesOrderProps = { branches: Cabang[]; activeBranchId: string | null; onClose: () => void; onCreated: (order: SalesOrder) => void }
+
+/** A Sales Order for a customer who ordered by phone, chat, or in person */
+export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated }: CreateSalesOrderProps) {
+  const queryClient = useQueryClient()
+  const { suppliesBulk } = useBusinessTypes()
+  const suppliers = branches.filter(({ business_type_id }) => suppliesBulk(business_type_id))
+  const [pickedId, setPickedId] = useState(activeBranchId)
+  const branch = suppliers.find(({ id }) => id === pickedId) ?? suppliers[0]
+  const [quantities, setQuantities] = useState<Record<string, number>>({})
+  const { data: shop, isPending: isShopPending } = useShop(branch ? (branch.header_id ?? branch.id) : null)
+  const products = (shop?.products ?? []).filter(({ company_id }) => company_id === branch?.id)
+  // An order belongs to one branch, so products picked before switching branches drop out
+  const { lines, total } = summarizeCart({ id: '', name: '', branches: [], products }, quantities)
+
+  const { register, handleSubmit, setError, clearErrors, formState: { errors } } = useForm<SalesOrderForm & { items?: string }>({ defaultValues: EMPTY })
+  const create = useMutation({
+    mutationFn: createSalesOrder,
+    onSuccess: onCreated,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: SALES_ORDERS_QUERY_KEY }),
+    onError: (error) => {
+      const message = applyFieldErrors(error, (name, text) => {
+        const field = FIELDS.find((known) => known.name === name)
+        if (field) setError(field.name, { message: text }, { shouldFocus: true })
+        return Boolean(field)
+      })
+      if (message) setError('root', { message })
+    },
+  })
+
+  const submit = handleSubmit((values) => {
+    if (lines.length === 0) return setError('items', { message: 'Pilih minimal 1 produk' })
+    create.mutate({ ...values, company_id: branch.id, total, items: lines.map(({ product, quantity }) => ({ product_id: product.id, quantity })) })
+  })
+
+  const changeQuantity = (product: ShopProduct, quantity: number) => {
+    clearErrors('items')
+    setQuantities((current) => ({ ...current, [product.id]: quantity }))
+  }
+
+  const renderField = ({ name, label, placeholder, maxLength, required, hint, isLong }: Field) => (
+    <div key={name} className="flex w-full flex-col gap-2">
+      <FieldLabel required={Boolean(required)} hint={hint}>{label}</FieldLabel>
+      <TextField
+        {...register(name, { required })}
+        type={name === 'customer_phone' ? 'tel' : 'text'}
+        placeholder={placeholder}
+        error={Boolean(errors[name])}
+        helperText={errors[name]?.message}
+        multiline={isLong}
+        fullWidth
+        sx={isLong ? longInputSx : dialogInputSx}
+        slotProps={{ htmlInput: { maxLength, 'aria-label': label } }}
+      />
+    </div>
+  )
+
+  return (
+    <FormDrawer
+      open
+      onClose={onClose}
+      title="Buat Sales Order"
+      width={520}
+      onSubmit={(event) => {
+        clearErrors()
+        void submit(event)
+      }}
+      submitLabel={create.isPending ? 'Membuat...' : 'Kirim Invoice'}
+      isSaving={create.isPending || !branch}
+    >
+      <FormErrorMessage message={errors.root?.message ?? null} />
+      {!branch && <p className="text-sm text-[#6a7789]">Pilih jenis usaha Supply Chain atau Keduanya di menu Cabang dulu.</p>}
+      {CUSTOMER_FIELDS.map(renderField)}
+      {suppliers.length > 1 && (
+        <div className="flex w-full flex-col gap-2">
+          <FieldLabel required>Cabang</FieldLabel>
+          <TextField select value={branch.id} onChange={(event) => setPickedId(event.target.value)} fullWidth sx={dialogInputSx} slotProps={{ htmlInput: { 'aria-label': 'Cabang' } }}>
+            {suppliers.map(({ id, company_name }) => (
+              <MenuItem key={id} value={id}>{company_name}</MenuItem>
+            ))}
+          </TextField>
+        </div>
+      )}
+      <SalesOrderItemsField products={products} isLoading={isShopPending} lines={lines} total={total} onChange={changeQuantity} error={errors.items?.message} />
+      {EXTRA_FIELDS.map(renderField)}
+    </FormDrawer>
+  )
+}

@@ -117,7 +117,7 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
             </div>
           )}
 
-          {isPending && transaction.proof?.bank && transaction.proof.va_number && (
+          {isPending && transaction.proof?.provider === 'MIDTRANS' && transaction.proof.bank && transaction.proof.va_number && (
             <VaDetails
               bank={transaction.proof.bank}
               vaNumber={transaction.proof.va_number}
