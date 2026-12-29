@@ -22,7 +22,7 @@ import { getApiErrorMessage } from '../../lib/apiError'
 import type { Transaction } from '../riwayat-transaksi/types'
 
 const EMPTY_TEXT: Record<OrderState, { title: string; description: string }> = {
-  open: { title: 'Semua pesanan sudah dikirim', description: 'Pesanan dari menu QR yang sudah dibayar pelanggan muncul di sini dengan sendirinya.' },
+  open: { title: 'Semua pesanan sudah dikirim', description: 'Pesanan QR dan SO yang sudah dibayar pelanggan muncul di sini dengan sendirinya.' },
   done: { title: 'Belum ada history', description: 'Pesanan yang sudah dikirim ke pelanggan akan tersimpan di sini.' },
 }
 
@@ -70,7 +70,7 @@ export default function CustomerOrders() {
   return (
     <DashboardLayout pageTitle="Order Customer">
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-6 sm:px-7 sm:pt-6">
-        <PageHeader title="Order Customer" description="Pesanan dari menu QR yang sudah dibayar. Tekan Sudah Dikirim setelah pesanannya sampai ke pelanggan." />
+        <PageHeader title="Order Customer" description="Pesanan QR (eceran) dan SO (partai) yang sudah dibayar. Tekan Sudah Dikirim setelah pesanannya sampai ke pelanggan." />
         <OrderTabs
           value={tab}
           openCount={open?.meta.total ?? 0}

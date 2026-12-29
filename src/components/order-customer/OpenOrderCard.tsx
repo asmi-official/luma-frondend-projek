@@ -1,11 +1,11 @@
-import { Check, Clock, MessageCircle } from 'lucide-react'
-import { orderNumber } from '../../lib/invoiceMessage'
+import { CalendarClock, Check, Clock, MessageCircle } from 'lucide-react'
 import { whatsappUrl } from '../../lib/whatsapp'
 import type { Transaction } from '../../pages/riwayat-transaksi/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import StatusPill from '../global/StatusPill'
 import { PaymentMethodChip } from '../riwayat-transaksi/TransactionParts'
-import { LATE_AFTER_MINUTES, minutesSince, waitingLabel } from './waiting'
+import { customerOrderNumber, OrderLabel } from './OrderLabel'
+import { isPastDay, LATE_AFTER_MINUTES, minutesSince, waitingLabel } from './waiting'
 
 type OpenOrderCardProps = {
   order: Transaction
@@ -18,35 +18,45 @@ type OpenOrderCardProps = {
   onDelivered: () => void
 }
 
+/** How long a retail order has waited, or the day a bulk order must be ready; red when it is late */
+function DueChip({ order, now }: { order: Transaction; now: number }) {
+  const readyBy = order.salesOrder?.readyBy
+  const waiting = minutesSince(order.date, now)
+  const isLate = readyBy ? isPastDay(readyBy, now) : waiting >= LATE_AFTER_MINUTES
+  const Icon = readyBy ? CalendarClock : Clock
+  return (
+    <span
+      className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${isLate ? 'bg-[#fdedef] text-[#a72131]' : 'bg-[#f7f8fc] text-[#4d5057]'}`}
+    >
+      <Icon size={14} />
+      {readyBy ? `Siap ${new Date(readyBy).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}` : waitingLabel(waiting)}
+    </span>
+  )
+}
+
 /** One paid order still to be made or brought; every item is written out, because the kitchen works from this card */
 export function OpenOrderCard({ order, now, showBranch, isSaving, onView, onDelivered }: OpenOrderCardProps) {
-  const waiting = minutesSince(order.date, now)
-  const isLate = waiting >= LATE_AFTER_MINUTES
-  const number = orderNumber(order.number)
+  const number = customerOrderNumber(order)
   const name = order.customer?.name ?? '-'
   const chat = whatsappUrl(order.customer?.phone, `Halo ${name}, tentang pesanan ${number} di ${order.branch}:`)
 
   return (
     <article className="flex w-full min-w-0 flex-col rounded-xl border border-[#ebedf1] bg-white leading-[1.4]">
       <button type="button" onClick={onView} aria-label={`Lihat detail pesanan ${number}`} className="flex w-full flex-1 flex-col gap-3 p-4 text-left">
-        <span className="flex w-full items-start justify-between gap-3">
-          <span className="flex min-w-0 flex-col">
-            <span className="text-xl font-bold text-[#4e5bd6]">{number}</span>
-            <span className="truncate text-sm font-semibold text-[#20242d]">{name}</span>
-            {showBranch && <span className="truncate text-xs text-[#8f99a7]">{order.branch}</span>}
-          </span>
-          <span
-            className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${isLate ? 'bg-[#fdedef] text-[#a72131]' : 'bg-[#f7f8fc] text-[#4d5057]'}`}
-          >
-            <Clock size={14} />
-            {waitingLabel(waiting)}
-          </span>
+        <span className="flex w-full items-center justify-between gap-3">
+          <OrderLabel order={order} />
+          <DueChip order={order} now={now} />
+        </span>
+        <span className="flex w-full min-w-0 flex-col">
+          <span className={`font-bold text-[#4e5bd6] ${order.salesOrder ? 'text-base' : 'text-xl'}`}>{number}</span>
+          <span className="truncate text-sm font-semibold text-[#20242d]">{name}</span>
+          {showBranch && <span className="truncate text-xs text-[#8f99a7]">{order.branch}</span>}
         </span>
 
         <span className="flex w-full flex-1 flex-col gap-1.5 border-t border-[#f0f1f5] pt-3">
           {order.lines.map((line) => (
             <span key={line.id} className="flex items-start gap-2 text-sm text-[#20242d]">
-              <span className="w-8 shrink-0 font-bold">{line.quantity}×</span>
+              <span className="min-w-8 shrink-0 font-bold">{line.quantity.toLocaleString('id-ID')}×</span>
               <span className="min-w-0 break-words">{line.name}</span>
             </span>
           ))}

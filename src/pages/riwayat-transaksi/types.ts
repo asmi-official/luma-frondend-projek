@@ -66,7 +66,9 @@ export type Transaction = {
   invoice: { sentAt: string | null; error: string | null }
   /** Paid through Midtrans Sandbox: no real money, and not counted as a sale */
   isTest: boolean
-  /** When a QR menu order was brought to the customer */
+  /** The bulk order this sale pays for; null for a QR menu order or a sale at the cashier */
+  salesOrder: { number: string; readyBy: string | null } | null
+  /** When the customer's order was brought to them */
   deliveredAt: string | null
 }
 
@@ -96,6 +98,7 @@ export type ApiTransaction = {
   invoice_sent_at: string | null
   invoice_error: string | null
   delivered_at: string | null
+  sales_order?: { so_no: string; ready_by: string | null } | null
   company_id: string
   source: { value_param: string; description: string | null } | null
   payment_method: { value_param: string } | null
@@ -127,6 +130,7 @@ export const toTransaction = (row: ApiTransaction): Transaction => ({
   customer: row.customer_phone ? { name: row.customer_name ?? '-', phone: row.customer_phone } : null,
   invoice: { sentAt: row.invoice_sent_at, error: row.invoice_error },
   isTest: row.is_test,
+  salesOrder: row.sales_order ? { number: row.sales_order.so_no, readyBy: row.sales_order.ready_by } : null,
   deliveredAt: row.delivered_at,
 })
 
