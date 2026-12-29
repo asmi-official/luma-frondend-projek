@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from '../lib/axios'
-import { saveBlob } from '../utils/saveBlob'
 import { UPLOAD_TIMEOUT_MS } from './deliveryOrder'
+import { downloadPdf } from './downloadPdf'
 
 export const PURCHASE_ORDERS_QUERY_KEY = ['purchase-orders']
 
@@ -58,6 +58,13 @@ export type PurchaseOrder = {
   issued_by: string
   /** Null while the PDF never reached the supplier's WhatsApp */
   sent_at: string | null
+  /** The supplier agreed, which makes it official. Goods can arrive without it */
+  approved_at: string | null
+  approved_by: string | null
+  /** The supplier's last wish, over once they agree */
+  change_requested_at: string | null
+  change_requested_by: string | null
+  change_request: string | null
   paid_at: string | null
   paid_by: string | null
   paid_amount: number | null
@@ -122,10 +129,7 @@ type OrderResponse = { data: PurchaseOrder }
 /** Issued at once: it is locked, and its PDF goes to the supplier's WhatsApp */
 export const createPurchaseOrder = async (payload: CreatePurchaseOrderPayload) => (await api.post<OrderResponse>('/purchase-orders', payload)).data.data
 
-export async function downloadPurchaseOrder({ id, po_no }: Pick<PurchaseOrder, 'id' | 'po_no'>) {
-  const { data } = await api.get<Blob>(`/purchase-orders/${id}/note`, { responseType: 'blob' })
-  saveBlob(data, `${po_no.replace(/\//g, '-')}.pdf`)
-}
+export const downloadPurchaseOrder = async ({ id, po_no }: Pick<PurchaseOrder, 'id' | 'po_no'>) => downloadPdf(`/purchase-orders/${id}/note`, `Purchase-Order-${po_no}`)
 
 export const resendPurchaseOrder = async (id: string) => (await api.post<OrderResponse>(`/purchase-orders/${id}/note/send`)).data.data
 

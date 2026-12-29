@@ -106,7 +106,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
         points: [
           'Invoice dan surat jalan yang sama dipegang Anda dan customer. Buka pesanannya, lalu lihat bagian **Dokumen resmi** untuk tahu siapa yang sudah memegang, mengunduh PDF, atau mengirim ulang.',
           'Begitu barang diterima, customer otomatis mendapat surat jalan berstatus **DITERIMA** di WhatsApp.',
-          'Setiap dokumen punya **QR**. Pindai dengan kamera HP untuk melihat isi aslinya di Luma. Kalau barang, jumlah, atau harganya berbeda dengan PDF yang dipegang, PDF itu sudah diubah.',
+          'Setiap dokumen resmi, termasuk **Purchase Order**, punya **QR**. Pindai dengan kamera HP untuk melihat isi aslinya di Luma. Kalau barang, jumlah, atau harganya berbeda dengan PDF yang dipegang, PDF itu sudah diubah.',
           'Dokumen yang sudah batal terlihat **batal** saat QR-nya dipindai.',
         ],
       },
@@ -163,9 +163,18 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Simpan dulu datanya di menu **Supplier**, dan isi alamat cabang di menu **Cabang**.',
           'Tekan **Buat PO**. Pilih supplier, cabang tujuan, dan tanggal dibutuhkan.',
           'Pilih bahan yang pernah dibeli, lalu isi jumlah dan harganya. Kalau belum pernah dibeli, tekan **Bahan Baru** dan isi satuan serta produk yang memakainya.',
-          'Tekan **Terbitkan dan Kirim WA**. PDF-nya dikirim ke WhatsApp penanggung jawab supplier.',
+          'Tekan **Terbitkan dan Kirim WA**. PDF dan link persetujuannya dikirim ke WhatsApp penanggung jawab supplier.',
         ],
         note: 'PO yang sudah terbit tidak bisa diubah atau dihapus. Salah isi: tekan **Batalkan PO** dan tulis alasannya, lalu buat yang baru. Yang batal tetap tersimpan.',
+      },
+      {
+        title: 'Persetujuan supplier',
+        steps: [
+          'Supplier membuka link di WhatsApp, mengecek barang dan harganya, lalu menekan **Saya Setuju** atau **Minta Diubah**. Anda mendapat notifikasi.',
+          'Setelah disetujui, PO menjadi **Resmi** dan dokumen resminya terkirim ke supplier. Anda berdua memegang dokumen yang sama.',
+          'Kalau supplier minta diubah dan Anda setuju, tekan **Batalkan PO** lalu buat yang baru.',
+        ],
+        note: 'Supplier lupa menekan setuju? Barangnya tetap bisa diterima dan dibayar. Kalau WhatsApp-nya belum masuk, tekan **Salin** di **Dokumen resmi** dan kirim link-nya sendiri.',
       },
       {
         title: 'Saat barang datang',
