@@ -5,6 +5,7 @@ import InfoNote from '../global/InfoNote'
 import MoneySummary from '../global/MoneySummary'
 import PanelButton from '../global/PanelButton'
 import { ScheduleCard } from '../payment-terms/ScheduleCard'
+import { isOverdue } from '../payment-terms/terms'
 import { isReceivedUnpaid, isTransferToCheck, isWaitingForApproval } from '../toko/orderStatus'
 
 type PaymentProgressProps = { order: SalesOrder; onChangeTerms: () => void }
@@ -18,7 +19,7 @@ export function PaymentProgress({ order, onChangeTerms }: PaymentProgressProps) 
 
   return (
     <>
-      <ScheduleCard schedule={bill.schedule} />
+      <ScheduleCard schedule={bill.schedule} isOverdue={isOverdue(order)} />
       {credit > 0 && <MoneySummary rows={[['Total pesanan', Number(order.total)], ['Dipotong return', credit]]} total={['Tagihan baru', bill.payable]} />}
       {order.change_request && isWaitingForApproval(order) && <InfoNote title="Customer minta diubah">{order.change_request}</InfoNote>}
       <Waiting order={order} />

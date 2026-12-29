@@ -1,13 +1,14 @@
 import type { PurchaseOrder, PurchaseOrderItem, PurchaseReceipt } from '../../api/purchaseOrder'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { formatQuantity } from '../../utils/quantity'
+import { isOverdue } from '../payment-terms/terms'
 import { isWaitingForSupplier } from './paymentStatus'
 import type { StatusPillTone } from '../global/StatusPill'
 
 type Pill = { label: string; tone: StatusPillTone }
 
 type Paying = Pick<PurchaseOrder, 'status' | 'paid_at' | 'payments'>
-type Owing = Paying & Pick<PurchaseOrder, 'payment_term' | 'paid' | 'remaining' | 'due_now'>
+type Owing = Paying & Pick<PurchaseOrder, 'payment_term' | 'due_date' | 'paid' | 'remaining' | 'due_now'>
 
 /** The supplier still checks the money, or says it is not there */
 const isMoneyOpen = ({ payments }: Pick<PurchaseOrder, 'payments'>) => payments.some((payment) => payment.state === 'denied' || isWaitingForSupplier(payment))
@@ -33,11 +34,12 @@ export function goodsStatusOf(order: GoodsState): Pill {
 }
 
 /** Null for a cancelled order: nothing has to be paid, and what was paid came back */
-export function paymentStatusOf({ status, paid_at, payments, payment_term, paid, remaining, due_now }: Owing): Pill | null {
+export function paymentStatusOf({ status, paid_at, payments, payment_term, due_date, paid, remaining, due_now }: Owing): Pill | null {
   if (status === 'cancelled') return null
   if (payments.some(({ state }) => state === 'denied')) return { label: 'Uang Belum Diterima', tone: 'red' }
   if (!paid_at) {
-    if (paid > 0) return { label: `Sisa ${formatRupiahWithPrefix(remaining)}`, tone: 'amber' }
+    if (isOverdue({ paid_at, due_date })) return { label: `Telat ${formatRupiahWithPrefix(remaining)}`, tone: 'red' }
+    if (paid > 0 || due_date) return { label: `Sisa ${formatRupiahWithPrefix(remaining)}`, tone: 'amber' }
     return { label: due_now < remaining ? 'DP Belum Dibayar' : payment_term === 'tempo' ? 'Tempo' : 'Belum Dibayar', tone: 'gray' }
   }
   return isMoneyOpen({ payments }) ? { label: 'Dibayar, Menunggu Dicek', tone: 'amber' } : { label: 'Lunas', tone: 'green' }

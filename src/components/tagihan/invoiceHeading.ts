@@ -3,6 +3,7 @@ import type { SalesInvoice } from '../../api/salesInvoice'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { formatShortMonthDate } from '../../utils/date'
 import { formatDay, isWaitingForRefund, readyDate } from '../toko/orderStatus'
+import { isOverdue } from '../payment-terms/terms'
 
 type Heading = { title: string; description: string; icon: LucideIcon; color: string }
 
@@ -27,7 +28,7 @@ export function headingOf(invoice: SalesInvoice): Heading {
 
 function approvalHeading({ branch, terms }: SalesInvoice): Heading {
   if (terms.change_request) {
-    const description = `"${terms.change_request}". Tunggu kabar dari ${branch.name}. Kalau jadwalnya sudah cocok, Anda tetap bisa menyetujuinya.`
+    const description = `"${terms.change_request}" sudah kami teruskan. Tunggu kabar dari ${branch.name}. Kalau jadwalnya sudah cocok, Anda tetap bisa menyetujuinya.`
     return { title: 'Permintaan Anda terkirim', description, icon: Clock, color: AMBER }
   }
   const next = terms.payment_term === 'deposit' ? 'Kalau sudah cocok, setujui lalu bayar DP.' : 'Belum ada yang perlu dibayar sekarang.'
@@ -50,8 +51,9 @@ function unpaidHeading({ transferred, due_now, terms }: SalesInvoice): Heading {
 }
 
 /** Everything was received, only the money is open */
-function debtHeading({ remaining, terms: { due_date } }: SalesInvoice): Heading {
-  return { title: `Sisa ${formatRupiahWithPrefix(remaining)}`, description: due_date ? `Jatuh tempo ${formatShortMonthDate(due_date)}.` : 'Semua barang sudah diterima.', icon: Clock, color: AMBER }
+function debtHeading({ remaining, paid_at, terms: { due_date } }: SalesInvoice): Heading {
+  const isLate = isOverdue({ paid_at, due_date })
+  return { title: `Sisa ${formatRupiahWithPrefix(remaining)}`, description: due_date ? `${isLate ? 'Sudah lewat jatuh tempo' : 'Jatuh tempo'} ${formatShortMonthDate(due_date)}.` : 'Semua barang sudah diterima.', icon: Clock, color: AMBER }
 }
 
 function workHeading(invoice: SalesInvoice): Heading {

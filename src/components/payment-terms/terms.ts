@@ -1,5 +1,6 @@
 import type { BalanceDue, Installment, PaymentTerm, PaymentTerms, PaymentTermsPayload } from '../../api/paymentTerms'
 import { formatRupiahWithPrefix } from '../../utils/currency'
+import { toIsoDate } from '../../utils/period'
 
 /** The terms while they are written */
 export type TermsDraft = {
@@ -31,6 +32,9 @@ export const percentOf = ({ deposit }: Pick<TermsDraft, 'deposit'>, total: numbe
 
 /** The goods leave before they are paid for, so the rest is a debt */
 export const isOnCredit = ({ term, balanceDue }: Pick<TermsDraft, 'term' | 'balanceDue'>) => term === 'tempo' || (term === 'deposit' && balanceDue === 'after_delivery')
+
+/** Goods were received, and the money is past its date */
+export const isOverdue = ({ paid_at, due_date }: { paid_at: string | null; due_date: string | null }) => !paid_at && due_date !== null && due_date < toIsoDate(new Date())
 
 export type TermsField = 'deposit_amount' | 'tempo_days'
 

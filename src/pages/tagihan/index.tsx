@@ -5,6 +5,7 @@ import logo from '../../assets/logo.svg'
 import DownloadPdfButton from '../../components/document/DownloadPdfButton'
 import OrderPayment from '../../components/pesanan-pelanggan/OrderPayment'
 import { ScheduleCard } from '../../components/payment-terms/ScheduleCard'
+import { isOverdue } from '../../components/payment-terms/terms'
 import { headingOf } from '../../components/tagihan/invoiceHeading'
 import InvoicePayment from '../../components/tagihan/InvoicePayment'
 import { TermsApproval } from '../../components/tagihan/TermsApproval'
@@ -61,7 +62,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
         {invoice.payment?.is_test && <p className="pt-1 text-xs font-medium text-[#b5650a]">Pembayaran tes, bukan uang asli</p>}
       </header>
 
-      {hasSchedule && <ScheduleCard schedule={invoice.schedule} />}
+      {hasSchedule && <ScheduleCard schedule={invoice.schedule} isOverdue={isOverdue({ paid_at: invoice.paid_at, due_date: terms.due_date })} />}
       {remaining > 0 && (transferred > 0 || Number(credit_amount) > 0) && <BillSummary invoice={invoice} />}
       {invoice.refund && <RefundNote refund={invoice.refund} />}
       {terms.needs_approval ? <TermsApproval invoice={invoice} /> : remaining > 0 && <PaySection invoice={invoice} />}
@@ -122,12 +123,12 @@ const RefundNote = ({ refund: { amount, refunded_at } }: { refund: NonNullable<I
 /** A payment that is already running, or a proof that is being checked, comes before choosing again */
 function PaySection({ invoice }: { invoice: Invoice }) {
   const [isChanging, setIsChanging] = useState(false)
-  const { payment, transfer, status, remaining } = invoice
+  const { payment, transfer, status } = invoice
   if (transfer && !transfer.reject_reason) return null
   if (!payment || isChanging) {
     return (
       <>
-        {status !== 'confirmed' && <InfoNote>Boleh dilunasi lebih cepat dari jadwalnya. Sisanya {formatRupiahWithPrefix(remaining)}.</InfoNote>}
+        {status !== 'confirmed' && <InfoNote>Boleh dilunasi lebih cepat dari jadwalnya.</InfoNote>}
         <InvoicePayment invoice={invoice} onStarted={() => setIsChanging(false)} />
       </>
     )

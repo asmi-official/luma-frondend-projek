@@ -4,7 +4,7 @@ import { formatRupiahWithPrefix } from '../../utils/currency'
 import { describeGoods, goodsOf, goodsStatusOf, paymentStatusOf, restOf } from './purchaseOrderStatus'
 
 const PAID = '2027-01-03T03:15:00Z'
-const FULL = { payment_term: 'full', paid: 0, remaining: 0, due_now: 0 } as const
+const FULL = { payment_term: 'full', due_date: null, paid: 0, remaining: 0, due_now: 0 } as const
 const UNANSWERED = { approved_at: null, change_requested_at: null, payments: [] }
 
 it('is finished only when the goods are in and paid', () => {
@@ -35,6 +35,8 @@ it('says which part of the money is still open', () => {
   expect(paymentStatusOf(order)?.label).toBe('DP Belum Dibayar')
   expect(paymentStatusOf({ ...order, paid: 30000, remaining: 70000, due_now: 70000 })?.label).toBe(`Sisa ${formatRupiahWithPrefix(70000)}`)
   expect(paymentStatusOf({ ...order, payment_term: 'tempo', due_now: 100000 })?.label).toBe('Tempo')
+  expect(paymentStatusOf({ ...order, payment_term: 'tempo', due_now: 100000, due_date: '2999-01-01' })?.label).toBe(`Sisa ${formatRupiahWithPrefix(100000)}`)
+  expect(paymentStatusOf({ ...order, payment_term: 'tempo', due_now: 100000, due_date: '2020-01-01' })?.label).toBe(`Telat ${formatRupiahWithPrefix(100000)}`)
 })
 
 it('counts what is left without rounding noise', () => {
