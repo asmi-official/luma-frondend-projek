@@ -3,7 +3,6 @@ import { useRef, useState } from 'react'
 import { formatFileSize, isPdfAttachment, type Attachment } from '../../utils/attachment'
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
-const MAX_SIZE_BYTES = 5 * 1024 * 1024
 
 /** File icon or a small thumbnail of the photo */
 export function AttachmentThumbnail({ attachment }: { attachment: Attachment }) {
@@ -23,10 +22,12 @@ type AttachmentUploadProps = {
   onPreview: (attachment: Attachment) => void
   /** False when the API can replace a stored file but not remove it, so a stored file offers "Ganti" only */
   canRemove?: boolean
+  /** More for a photo straight from a phone camera, when the API takes it */
+  maxSizeMb?: number
 }
 
-/** Drop zone for one attachment (invoice, receipt, screenshot, ...): a photo (JPG, PNG, WEBP) or a PDF, max 5 MB */
-export default function AttachmentUpload({ value, onChange, onPreview, canRemove = true }: AttachmentUploadProps) {
+/** Drop zone for one attachment (invoice, receipt, screenshot, ...): a photo (JPG, PNG, WEBP) or a PDF, max 5 MB unless told otherwise */
+export default function AttachmentUpload({ value, onChange, onPreview, canRemove = true, maxSizeMb = 5 }: AttachmentUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [isDragActive, setIsDragActive] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -37,8 +38,8 @@ export default function AttachmentUpload({ value, onChange, onPreview, canRemove
       setError('Format file harus JPG, PNG, WEBP, atau PDF')
       return
     }
-    if (file.size > MAX_SIZE_BYTES) {
-      setError('Ukuran file maksimal 5 MB')
+    if (file.size > maxSizeMb * 1024 * 1024) {
+      setError(`Ukuran file maksimal ${maxSizeMb} MB`)
       return
     }
     setError(null)
@@ -132,7 +133,7 @@ export default function AttachmentUpload({ value, onChange, onPreview, canRemove
           <p className="text-sm leading-[1.4] font-medium text-[#20242d]">
             <span className="text-[#4e5bd6]">Klik untuk upload</span> atau seret file ke sini
           </p>
-          <p className="text-xs leading-[1.4] text-[#8f99a7]">Foto (JPG, PNG, WEBP) atau PDF, maksimal 5 MB</p>
+          <p className="text-xs leading-[1.4] text-[#8f99a7]">Foto (JPG, PNG, WEBP) atau PDF, maksimal {maxSizeMb} MB</p>
         </button>
       )}
 

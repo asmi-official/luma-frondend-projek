@@ -15,6 +15,19 @@ export type DeliveryForm = {
   shipping_cost: number | null
 }
 
+export const newDeliveryForm = (address: string, recipient_name: string): DeliveryForm => ({
+  address,
+  recipient_name,
+  carrier: 'team',
+  sender_name: '',
+  service: null,
+  courier: '',
+  driver_phone: '',
+  vehicle_no: '',
+  shipping_paid_by: null,
+  shipping_cost: null,
+})
+
 /** What was typed for a courier service stays out of a delivery by the own team */
 export function toDeliveryPayload(form: DeliveryForm): Omit<CreateDeliveryOrderPayload, 'orderId' | 'items'> {
   const { address, recipient_name, sender_name, service, driver_phone, vehicle_no, shipping_paid_by, shipping_cost } = form

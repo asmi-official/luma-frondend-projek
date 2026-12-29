@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { acceptDeliveryReceipt, type DeliveryOrder } from '../../api/deliveryOrder'
 import type { SalesOrder } from '../../api/salesOrder'
 import { getApiErrorMessage } from '../../lib/apiError'
+import EvidencePhoto from '../global/EvidencePhoto'
 import { FormErrorMessage } from '../global/FormDrawer'
 import { ReasonDialog } from '../sales-order/ReasonDialog'
 import { formatDay } from '../toko/orderStatus'
-import { SignedNote } from './SignedNote'
+import type { DeliverySource } from './deliveryProgress'
 import { useDeliveryAction } from './useDeliveryAction'
 
-type ReceiptCheckProps = { order: SalesOrder; delivery: DeliveryOrder; onUpdated: (order: SalesOrder) => void }
+type ReceiptCheckProps = { order: DeliverySource; delivery: DeliveryOrder; onUpdated: (order: SalesOrder) => void }
 
 /** The supplier compares the customer's photo with the delivery before it counts as received */
 export function ReceiptCheck({ order, delivery, onUpdated }: ReceiptCheckProps) {
@@ -17,7 +18,7 @@ export function ReceiptCheck({ order, delivery, onUpdated }: ReceiptCheckProps) 
 
   return (
     <>
-      <SignedNote url={delivery.receipt_url!} />
+      <EvidencePhoto url={delivery.receipt_url!} title="Foto surat jalan" />
       <div className="text-[13px] leading-[1.5]">
         <p className="font-semibold text-[#20242d]">Foto dari customer, {formatDay(delivery.receipt_uploaded_at!)}</p>
         <p className="text-[#6a7789]">Cek nomor DO, jumlah barang, dan tanda tangan penerimanya.</p>

@@ -105,6 +105,8 @@ export type TransactionListQuery = ListQueryParams<'status' | 'company_id' | 'cr
 type TransactionListResponse<T> = {
   /** Paid sales only. The figures follow every filter except the status */
   total_sales: number
+  /** Money given back through Return in the same days; 0 with a filter that returns do not have */
+  total_returned: number
   count_paid: number
   count_pending: number
   count_cancelled: number

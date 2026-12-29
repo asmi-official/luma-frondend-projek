@@ -3,7 +3,7 @@ import { saveBlob } from '../utils/saveBlob'
 import type { SalesOrder } from './salesOrder'
 
 /** Phone photos over a mobile connection */
-const UPLOAD_TIMEOUT_MS = 60_000
+export const UPLOAD_TIMEOUT_MS = 60_000
 
 /** checking = the customer sent a photo of the signed note, which the supplier still has to look at */
 export type DeliveryOrderStatus = 'shipping' | 'checking' | 'received' | 'cancelled'
@@ -17,13 +17,17 @@ export type CustomerDelivery = {
   status: DeliveryOrderStatus
   /** Sent with a courier service, so the customer photographs the signed note */
   by_courier: boolean
+  /** New goods for damaged ones, outside what was ordered */
+  is_replacement: boolean
   created_at: string
   received_at: string | null
   items: { sales_order_item_id: string; quantity: number }[]
 }
 
 /** One delivery of a Sales Order; an order can be sent in parts */
-export type DeliveryOrder = Omit<CustomerDelivery, 'by_courier'> & {
+export type DeliveryOrder = Omit<CustomerDelivery, 'by_courier' | 'is_replacement'> & {
+  /** The return whose damaged goods it replaces, outside what was ordered */
+  return_order_id: string | null
   recipient_name: string
   /** The driver, or the one of the team who takes it along */
   sender_name: string | null

@@ -19,6 +19,7 @@ export default function CustomerDeliveries({ deliveries, items }: CustomerDelive
             <StatusPill tone={DELIVERY_STATUS[delivery.status].tone}>{DELIVERY_STATUS[delivery.status].label}</StatusPill>
           </span>
           <span className="break-words">{describeDeliveryItems(delivery, items)}</span>
+          {delivery.is_replacement && <span className="font-medium text-[#4e5bd6]">Barang pengganti, tanpa tagihan</span>}
           <span>{delivery.received_at ? `Diterima ${formatDay(delivery.received_at)}` : `Dikirim ${formatDay(delivery.created_at)}`}</span>
           {delivery.by_courier && delivery.status === 'shipping' && (
             <Link to={deliveryNotePath(delivery.id)} className="mt-1 flex h-11 items-center justify-center rounded-xl border border-[#4e5bd6] font-semibold text-[#4e5bd6] hover:bg-[#f7f8fc]">

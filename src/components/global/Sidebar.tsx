@@ -1,4 +1,4 @@
-import { Blocks, BookOpen, ChartPie, ClipboardList, FolderOpen, Megaphone, MessageSquareText, Truck } from 'lucide-react'
+import { Blocks, BookOpen, ChartPie, ClipboardList, FolderOpen, Megaphone, MessageSquareText, Truck, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useFlexParams, type FlexParam } from '../../api/flexParams'
@@ -40,6 +40,7 @@ const ClipboardListIcon: IconComponent = (props) => <ClipboardList strokeWidth={
 const MegaphoneIcon: IconComponent = (props) => <Megaphone strokeWidth={LUCIDE_STROKE} {...props} />
 const ChartPieIcon: IconComponent = (props) => <ChartPie strokeWidth={LUCIDE_STROKE} {...props} />
 const TruckIcon: IconComponent = (props) => <Truck strokeWidth={LUCIDE_STROKE} {...props} />
+const Undo2Icon: IconComponent = (props) => <Undo2 strokeWidth={LUCIDE_STROKE} {...props} />
 const MessageSquareTextIcon: IconComponent = (props) => <MessageSquareText strokeWidth={LUCIDE_STROKE} {...props} />
 
 const iconByLabel: Record<string, IconComponent> = {
@@ -47,6 +48,7 @@ const iconByLabel: Record<string, IconComponent> = {
   Kasir: ShoppingCartIcon,
   'Order Customer': ClipboardListIcon,
   'Sales Order': FileTextIcon,
+  Return: Undo2Icon,
   'Riwayat Transaksi': HistoryIcon,
   Produk: Package2Icon,
   Inventory: BoxIcon,
@@ -119,6 +121,7 @@ const defaultMenuTree: {
         { id: 'cashier', label: 'Kasir', to: '/kasir', icon: ShoppingCartIcon, children: [] },
         { id: 'customer-order', label: 'Order Customer', to: '/order-customer', icon: ClipboardListIcon, children: [] },
         { id: 'sales-order', label: 'Sales Order', to: '/sales-order', icon: FileTextIcon, children: [] },
+        { id: 'return', label: 'Return', to: '/return', icon: Undo2Icon, children: [] },
         { id: 'history', label: 'Riwayat Transaksi', to: '/riwayat-transaksi', icon: HistoryIcon, children: [] },
       ],
     },
@@ -190,6 +193,7 @@ const MENU_POSITION = [
   'Kasir',
   'Order Customer',
   'Sales Order',
+  'Return',
   'Riwayat Transaksi',
   'BISNIS',
   'Produk',

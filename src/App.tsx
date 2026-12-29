@@ -60,6 +60,7 @@ import BuyerRegister from "./pages/toko/daftar";
 import DeliveryNote from "./pages/surat-jalan";
 import SalesInvoice from "./pages/tagihan";
 import SalesOrders from "./pages/sales-order/list";
+import ReturnOrders from "./pages/return/list";
 import PrivacyPolicy from "./pages/legal/kebijakan-privasi";
 import TermsOfService from "./pages/legal/syarat-ketentuan";
 import DataDeletion from "./pages/legal/hapus-data";
@@ -118,6 +119,7 @@ function App() {
           <Route path="/kasir" element={<Kasir />} />
           <Route path="/order-customer" element={<CustomerOrders />} />
           <Route path="/sales-order" element={<SalesOrders />} />
+          <Route path="/return" element={<ReturnOrders />} />
           <Route path="/panduan" element={<Guide />} />
           <Route path="/bantuan" element={<FeedbackList />} />
           <Route path="/riwayat-transaksi" element={<TransactionHistory />} />

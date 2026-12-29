@@ -120,6 +120,40 @@ export const SELLING_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'return',
+    title: 'Return',
+    summary: 'Barang rusak yang diganti atau uangnya dikembalikan',
+    menu: 'Return',
+    sections: [
+      {
+        title: 'Membuat return',
+        steps: [
+          'Sepakati dulu dengan customer: barangnya diganti, atau uangnya dikembalikan.',
+          'Tekan **Buat Return**, lalu pilih DO yang barangnya rusak. Hanya DO yang sudah selesai yang muncul.',
+          'Isi jumlah yang rusak, foto barangnya, alasan, nama orang yang menyetujui di pihak customer, dan penyelesaiannya.',
+          'Tekan **Terbitkan Return**.',
+        ],
+        note: 'Return yang sudah terbit tidak bisa diubah atau dihapus. Salah isi: tekan **Batalkan Return** dan tulis alasannya, lalu buat yang baru. Yang batal tetap tersimpan.',
+      },
+      {
+        title: 'Barang pengganti',
+        steps: [
+          'Buka return-nya, lalu tekan **Buat DO Pengganti**. Jumlahnya sama dengan yang rusak.',
+          'Kirim seperti DO biasa: cetak surat jalan, minta tanda tangan, lalu unggah fotonya.',
+        ],
+        note: 'Return selesai sendiri setelah DO penggantinya diterima. DO ini tanpa tagihan dan tidak mengubah jumlah di Sales Order.',
+      },
+      {
+        title: 'Uang kembali',
+        steps: [
+          'Transfer uangnya ke customer dari rekening usaha.',
+          'Buka return-nya, periksa jumlahnya, unggah bukti transfernya, lalu tekan **Simpan, Return Selesai**.',
+        ],
+        note: 'Penjualan di Dashboard dan Riwayat Transaksi berkurang di tanggal uangnya dikembalikan. Uang untuk satu pesanan tidak bisa dikembalikan dua kali, jadi pesanan itu tidak bisa dibatalkan lagi lewat **Riwayat Transaksi**.',
+      },
+    ],
+  },
+  {
     id: 'riwayat-transaksi',
     title: 'Riwayat Transaksi',
     summary: 'Cari penjualan, batalkan, lihat laporan kasir',
