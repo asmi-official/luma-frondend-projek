@@ -1,17 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 import { Truck } from 'lucide-react'
 import { useState } from 'react'
-import { cancelReturnOrder, returnOrderDetailOptions, type ReturnOrder } from '../../api/returnOrder'
+import { cancelReturnOrder, refundReturn, returnOrderDetailOptions, type ReturnOrder } from '../../api/returnOrder'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { DeliveryCard } from '../delivery-order/DeliveryCard'
 import DocumentRecord from '../global/DocumentRecord'
 import DrawerPanel from '../global/DrawerPanel'
 import EvidencePhoto from '../global/EvidencePhoto'
+import FactList from '../global/FactList'
 import ReasonForm from '../global/ReasonForm'
 import StatusPill from '../global/StatusPill'
 import { formatDay } from '../toko/orderStatus'
 import { CreateReplacement } from './CreateReplacement'
-import { RefundForm } from './RefundForm'
+import { RefundForm, type RefundValues } from './RefundForm'
 import { activeReplacement, describeReturnItems, returnStatusOf } from './returnStatus'
 import { useReturnAction } from './useReturnAction'
 
@@ -29,7 +30,7 @@ export function ReturnDrawer({ picked, onClose }: ReturnDrawerProps) {
   const { data: order } = useQuery({ ...returnOrderDetailOptions(picked.id), initialData: picked })
   const [isSending, setIsSending] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
-  const [isRefunding, setIsRefunding] = useState(false)
+  const refund = useReturnAction(({ amount, proof }: RefundValues) => refundReturn({ id: picked.id, amount, proof }))
   const cancel = useReturnAction(cancelReturnOrder)
 
   const status = returnStatusOf(order)
@@ -52,14 +53,24 @@ export function ReturnDrawer({ picked, onClose }: ReturnDrawerProps) {
               Buat DO Pengganti
             </button>
           ) : needsRefund ? (
-            <button type="submit" form={REFUND_FORM_ID} disabled={isRefunding} className={PRIMARY_BUTTON}>
-              {isRefunding ? 'Menyimpan...' : 'Simpan, Return Selesai'}
+            <button type="submit" form={REFUND_FORM_ID} disabled={refund.isPending} className={PRIMARY_BUTTON}>
+              {refund.isPending ? 'Menyimpan...' : 'Simpan, Return Selesai'}
             </button>
           ) : null
         }
       >
         <div className="flex flex-col gap-5 px-4 py-5 sm:px-6">
-          <ReturnFacts order={order} />
+          <FactList
+            facts={[
+              ['Untuk', order.delivery_order.do_no],
+              ['Sales Order', order.sales_order.so_no],
+              ['Customer', order.sales_order.buyer_name],
+              ['Rusak', describeReturnItems(order)],
+              ['Alasan', order.reason],
+              ['Disetujui customer', order.approved_by],
+              ['Penyelesaian', order.resolution === 'replacement' ? 'Barang pengganti' : 'Uang kembali'],
+            ]}
+          />
           <EvidencePhoto url={order.photo_url} title="Foto barang rusak" />
           <DocumentRecord
             steps={[
@@ -76,7 +87,20 @@ export function ReturnDrawer({ picked, onClose }: ReturnDrawerProps) {
             </div>
           )}
           <Replacements order={order} />
-          {needsRefund && <RefundForm order={order} formId={REFUND_FORM_ID} onPendingChange={setIsRefunding} />}
+          {needsRefund && (
+            <RefundForm
+              formId={REFUND_FORM_ID}
+              lines={order.items.map(({ id, quantity, sales_order_item: { product_name, unit, price } }) => ({ id, name: product_name, unit, quantity, price: Number(price) }))}
+              amountLabel="Uang yang dikembalikan"
+              proofLabel="Bukti transfer"
+              describe={(amount) => (
+                <>
+                  Setelah disimpan, return selesai dan penjualan di laporan berkurang <b>{amount}</b>. Transfernya Anda lakukan sendiri dari rekening usaha.
+                </>
+              )}
+              send={refund}
+            />
+          )}
           {order.refund_proof_url && (
             <section className="flex flex-col gap-3 rounded-xl border border-[#ebedf1] p-4">
               <h3 className="flex justify-between gap-3 text-sm font-semibold text-[#20242d]">
@@ -117,26 +141,4 @@ function Replacements({ order }: { order: ReturnOrder }) {
     items: order.items.map(({ sales_order_item, quantity }) => ({ ...sales_order_item, quantity })),
   }
   return order.replacements.map((delivery) => <DeliveryCard key={delivery.id} order={source} delivery={delivery} onUpdated={() => undefined} />)
-}
-
-function ReturnFacts({ order }: { order: ReturnOrder }) {
-  const facts = [
-    ['Untuk', order.delivery_order.do_no],
-    ['Sales Order', order.sales_order.so_no],
-    ['Customer', order.sales_order.buyer_name],
-    ['Rusak', describeReturnItems(order)],
-    ['Alasan', order.reason],
-    ['Disetujui customer', order.approved_by],
-    ['Penyelesaian', order.resolution === 'replacement' ? 'Barang pengganti' : 'Uang kembali'],
-  ]
-  return (
-    <dl className="flex flex-col gap-3 rounded-xl border border-[#ebedf1] p-4 text-[13px] leading-[1.5]">
-      {facts.map(([label, value]) => (
-        <div key={label} className="flex justify-between gap-4">
-          <dt className="shrink-0 text-[#6a7789]">{label}</dt>
-          <dd className="min-w-0 text-right font-medium break-words text-[#20242d]">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  )
 }

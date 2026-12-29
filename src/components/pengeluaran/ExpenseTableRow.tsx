@@ -45,17 +45,24 @@ export default function ExpenseTableRow({ purchase, isAlternate, menuItems, onVi
         {purchase.supplier_name || '-'}
       </p>
 
-      <div className="flex min-w-[180px] flex-1 items-center gap-2">
-        <p className="min-w-0 truncate text-sm leading-[1.4] text-[#20242d]" title={firstItem?.item_name}>
-          {firstItem?.item_name ?? '-'}
-        </p>
-        {otherItems.length > 0 && (
-          <span
-            className="shrink-0 rounded-full bg-[#edeffb] px-2 py-0.5 text-xs leading-[1.4] font-medium whitespace-nowrap text-[#4e5bd6]"
-            title={otherItems.map((item) => item.item_name).join(', ')}
-          >
-            +{otherItems.length} lainnya
-          </span>
+      <div className="min-w-[180px] flex-1">
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 truncate text-sm leading-[1.4] text-[#20242d]" title={firstItem?.item_name}>
+            {firstItem?.item_name ?? '-'}
+          </p>
+          {otherItems.length > 0 && (
+            <span
+              className="shrink-0 rounded-full bg-[#edeffb] px-2 py-0.5 text-xs leading-[1.4] font-medium whitespace-nowrap text-[#4e5bd6]"
+              title={otherItems.map((item) => item.item_name).join(', ')}
+            >
+              +{otherItems.length} lainnya
+            </span>
+          )}
+        </div>
+        {purchase.purchase_order && (
+          <p className="truncate text-xs leading-[1.4] text-[#8066b5]" title={purchase.purchase_order.po_no}>
+            Pembelian Bahan, {purchase.purchase_order.po_no}
+          </p>
         )}
       </div>
 

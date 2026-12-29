@@ -1,0 +1,78 @@
+import { queryOptions } from '@tanstack/react-query'
+import { api } from '../lib/axios'
+import { UPLOAD_TIMEOUT_MS } from './deliveryOrder'
+import { toForm, type ArrivalPayload, type PurchaseReceipt } from './purchaseOrder'
+import type { ReturnOrder, ReturnOrderQuery, ReturnResolution } from './returnOrder'
+
+export const PURCHASE_RETURNS_QUERY_KEY = ['purchase-returns']
+
+/** Damaged goods that go back to a supplier. Open = the new goods or the money did not come yet */
+export type PurchaseReturn = Omit<ReturnOrder, 'items' | 'replacements' | 'delivery_order' | 'sales_order'> & {
+  items: {
+    id: string
+    purchase_order_item_id: string
+    quantity: number
+    /** As it was ordered */
+    purchase_order_item: { id: string; name: string; unit: string; price: number }
+  }[]
+  /** Arrivals of the new goods, the oldest first */
+  receipts: PurchaseReceipt[]
+  purchase_order: { id: string; po_no: string; supplier_name: string; supplier_contact: string }
+}
+
+type Paged<T> = { data: T[]; meta: { page: number; limit: number; total: number; total_pages: number } }
+
+export const purchaseReturnsOptions = (query: ReturnOrderQuery) =>
+  queryOptions({
+    queryKey: [...PURCHASE_RETURNS_QUERY_KEY, query],
+    queryFn: async () => (await api.get<Paged<PurchaseReturn>>('/purchase-returns', { params: query })).data,
+  })
+
+export const purchaseReturnDetailOptions = (id: string) =>
+  queryOptions({
+    queryKey: [...PURCHASE_RETURNS_QUERY_KEY, 'detail', id],
+    queryFn: async () => (await api.get<{ data: PurchaseReturn }>(`/purchase-returns/${id}`)).data.data,
+  })
+
+/** A purchase order with what can still be returned of it */
+export type ReturnableOrder = {
+  id: string
+  po_no: string
+  supplier_name: string
+  supplier_contact: string
+  /** Only then there is money to give back */
+  is_paid: boolean
+  items: { item_id: string; name: string; unit: string; rest: number }[]
+}
+
+export const returnableOrdersOptions = (query: Omit<ReturnOrderQuery, 'status'>) =>
+  queryOptions({
+    queryKey: [...PURCHASE_RETURNS_QUERY_KEY, 'orders', query],
+    queryFn: async () => (await api.get<Paged<ReturnableOrder>>('/purchase-returns/orders', { params: query })).data,
+  })
+
+export type CreatePurchaseReturnPayload = {
+  purchase_order_id: string
+  items: { item_id: string; quantity: number }[]
+  photo: File
+  reason: string
+  approved_by: string
+  resolution: ReturnResolution
+}
+
+const sendForm = async (url: string, fields: Record<string, string | File>) =>
+  (await api.post<{ data: PurchaseReturn }>(url, toForm(fields), { timeout: UPLOAD_TIMEOUT_MS })).data.data
+
+/** The stock goes down at once, because the goods leave */
+export const createPurchaseReturn = ({ items, ...fields }: CreatePurchaseReturnPayload) => sendForm('/purchase-returns', { ...fields, items: JSON.stringify(items) })
+
+/** The new goods can come in parts; the last ones finish the return */
+export const receiveReplacement = ({ id, items, ...fields }: ArrivalPayload) =>
+  sendForm(`/purchase-returns/${id}/replacement`, { ...fields, items: JSON.stringify(items) })
+
+/** Lowers Pengeluaran by what came back */
+export const receiveRefund = ({ id, amount, proof }: { id: string; amount: number; proof: File }) =>
+  sendForm(`/purchase-returns/${id}/refund`, { amount: String(amount), proof })
+
+export const cancelPurchaseReturn = async ({ id, reason }: { id: string; reason: string }) =>
+  (await api.post<{ data: PurchaseReturn }>(`/purchase-returns/${id}/cancel`, { reason })).data.data

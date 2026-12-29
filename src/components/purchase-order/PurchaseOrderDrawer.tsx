@@ -1,0 +1,123 @@
+import { useQuery } from '@tanstack/react-query'
+import { PackageCheck, Undo2, Wallet } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { purchaseOrderDetailOptions, type PurchaseOrder } from '../../api/purchaseOrder'
+import { useAccess } from '../../hooks/useAccess'
+import { canOpenMenu } from '../../lib/menuAccess'
+import DocumentRecord from '../global/DocumentRecord'
+import DrawerPanel from '../global/DrawerPanel'
+import InfoNote from '../global/InfoNote'
+import PanelButton from '../global/PanelButton'
+import { CreatePurchaseReturn } from '../purchase-return/CreatePurchaseReturn'
+import { purchaseReturnPath } from '../purchase-return/purchaseReturnStatus'
+import { formatDay } from '../toko/orderStatus'
+import { ArrivalCard } from './ArrivalCard'
+import { OrderDocument } from './OrderDocument'
+import { OrderExpenses } from './OrderExpenses'
+import { OrderFacts } from './OrderFacts'
+import { OrderGoods } from './OrderGoods'
+import { GoodsPill, PaymentPill } from './OrderPills'
+import { PayPurchaseOrder } from './PayPurchaseOrder'
+import { describeGoods, restOf } from './purchaseOrderStatus'
+import { ReceiveGoods } from './ReceiveGoods'
+import { StopPurchaseOrder } from './StopPurchaseOrder'
+
+type Step = 'receive' | 'pay' | 'cancel' | 'close' | 'return'
+
+type PurchaseOrderDrawerProps = {
+  /** As it was in the list; the latest is loaded while the drawer is open */
+  picked: PurchaseOrder
+  onClose: () => void
+}
+
+/** One order to a supplier, with the steps that are still open */
+export function PurchaseOrderDrawer({ picked, onClose }: PurchaseOrderDrawerProps) {
+  const { data: order } = useQuery({ ...purchaseOrderDetailOptions(picked.id), initialData: picked })
+  const [step, setStep] = useState<Step | null>(null)
+  const { menus } = useAccess()
+  const navigate = useNavigate()
+  const close = () => setStep(null)
+
+  const isWaiting = order.status === 'ordered' || order.status === 'partial'
+  const needsPayment = order.status !== 'cancelled' && !order.paid_at
+  const canReturn = order.receipts.length > 0 && canOpenMenu(menus, 'Return')
+  const missing = order.items.flatMap((item) => (restOf(item) > 0 ? [{ ...item, quantity: restOf(item) }] : []))
+  const arrivals = order.receipts.filter(({ return_order_id }) => !return_order_id)
+
+  return (
+    <>
+      <DrawerPanel
+        open
+        onClose={onClose}
+        title={order.po_no}
+        description={`${order.company?.company_name ?? '-'}, ${formatDay(order.created_at)}`}
+        headerExtra={
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            <GoodsPill order={order} />
+            <PaymentPill order={order} />
+          </div>
+        }
+        footer={
+          (needsPayment || isWaiting) && (
+            <>
+              {needsPayment && (
+                <PanelButton isOutlined={isWaiting} icon={<Wallet size={18} />} onClick={() => setStep('pay')}>
+                  Bayar
+                </PanelButton>
+              )}
+              {isWaiting && (
+                <PanelButton icon={<PackageCheck size={18} />} onClick={() => setStep('receive')}>
+                  Terima Barang
+                </PanelButton>
+              )}
+            </>
+          )
+        }
+      >
+        <div className="flex flex-col gap-5 px-4 py-5 sm:px-6">
+          <OrderFacts order={order} />
+          <OrderGoods order={order} />
+          {arrivals.map((receipt, i) => (
+            <ArrivalCard key={receipt.id} title={`Penerimaan ${i + 1}`} receipt={receipt} items={order.items} />
+          ))}
+          {order.status === 'partial' && (
+            <InfoNote title={`Menunggu ${describeGoods(missing)}`}>Kalau supplier tidak bisa mengirim sisanya, tutup PO dengan alasan. Yang dibayar hanya barang yang datang.</InfoNote>
+          )}
+          <OrderExpenses order={order} />
+          <DocumentRecord
+            steps={[
+              { label: 'Diterbitkan', by: order.issued_by, at: order.created_at },
+              { label: 'PDF terkirim ke WA', by: order.supplier_contact, at: order.sent_at },
+              ...order.receipts.map(({ return_order_id, recorded_by, created_at }) => ({
+                label: return_order_id ? 'Barang pengganti dicatat' : 'Barang datang dicatat',
+                by: recorded_by,
+                at: created_at,
+              })),
+              { label: 'Dibayar, dicatat', by: order.paid_by, at: order.paid_at },
+              { label: 'Sisanya ditutup', by: order.closed_by, at: order.closed_at },
+              { label: 'Dibatalkan', by: order.cancelled_by, at: order.cancelled_at },
+            ]}
+            reason={order.close_reason ?? order.cancel_reason}
+          />
+          <OrderDocument order={order}>
+            {canReturn && (
+              <PanelButton isOutlined icon={<Undo2 size={18} />} onClick={() => setStep('return')}>
+                Buat Return
+              </PanelButton>
+            )}
+          </OrderDocument>
+          {isWaiting && (
+            <button type="button" onClick={() => setStep(order.status === 'ordered' ? 'cancel' : 'close')} className="h-9 self-center px-3 text-[13px] font-semibold text-[#d1293d]">
+              {order.status === 'ordered' ? 'Batalkan PO' : 'Sisanya Tidak Dikirim'}
+            </button>
+          )}
+        </div>
+      </DrawerPanel>
+      {step === 'receive' && <ReceiveGoods order={order} onClose={close} />}
+      {step === 'pay' && <PayPurchaseOrder order={order} onClose={close} />}
+      {(step === 'cancel' || step === 'close') && <StopPurchaseOrder kind={step} order={order} onClose={close} />}
+      {step === 'return' && <CreatePurchaseReturn poNo={order.po_no} onClose={close} onCreated={({ id }) => navigate(purchaseReturnPath(id))} />}
+    </>
+  )
+}

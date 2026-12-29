@@ -1,0 +1,35 @@
+import type { PurchaseOrder, PurchaseOrderItem, PurchaseReceipt } from '../../api/purchaseOrder'
+import { formatQuantity } from '../../utils/quantity'
+import type { StatusPillTone } from '../global/StatusPill'
+
+type Pill = { label: string; tone: StatusPillTone }
+
+/** All goods are in and paid, so there is nothing left to do */
+export const isFinished = ({ status, paid_at }: Pick<PurchaseOrder, 'status' | 'paid_at'>) => status === 'received' && paid_at !== null
+
+export function goodsStatusOf(order: Pick<PurchaseOrder, 'status' | 'paid_at' | 'closed_at'>): Pill {
+  if (order.status === 'ordered') return { label: 'Dipesan', tone: 'amber' }
+  if (order.status === 'partial') return { label: 'Datang Sebagian', tone: 'purple' }
+  if (order.status === 'cancelled') return { label: 'Dibatalkan', tone: 'red' }
+  if (isFinished(order)) return { label: 'Selesai', tone: 'green' }
+  return order.closed_at ? { label: 'Sisa Ditutup', tone: 'purple' } : { label: 'Barang Lengkap', tone: 'green' }
+}
+
+/** Null for a cancelled order: nothing has to be paid, and what was paid came back */
+export function paymentStatusOf({ status, paid_at }: Pick<PurchaseOrder, 'status' | 'paid_at'>): Pill | null {
+  if (status === 'cancelled') return null
+  return paid_at ? { label: 'Lunas', tone: 'green' } : { label: 'Belum Dibayar', tone: 'gray' }
+}
+
+/** Rounded, because decimals like 0,3 are not exact in a computer */
+export const restOf = ({ quantity, received }: Pick<PurchaseOrderItem, 'quantity' | 'received'>) => Math.round((quantity - received) * 100) / 100
+
+export const describeGoods = (items: { name: string; unit: string; quantity: number }[]) =>
+  items.map(({ name, unit, quantity }) => `${name} ${formatQuantity(quantity)} ${unit}`).join(', ')
+
+/** The goods of one arrival, by the names of the order */
+export const goodsOf = (receipt: Pick<PurchaseReceipt, 'items'>, items: { id: string; name: string; unit: string }[]) =>
+  receipt.items.flatMap(({ purchase_order_item_id, quantity }) => {
+    const item = items.find(({ id }) => id === purchase_order_item_id)
+    return item ? [{ name: item.name, unit: item.unit, quantity }] : []
+  })

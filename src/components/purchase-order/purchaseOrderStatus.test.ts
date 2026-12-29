@@ -1,0 +1,28 @@
+import { expect, it } from 'vitest'
+import { describeGoods, goodsOf, goodsStatusOf, paymentStatusOf, restOf } from './purchaseOrderStatus'
+
+const PAID = '2027-01-03T03:15:00Z'
+
+it('is finished only when the goods are in and paid', () => {
+  expect(goodsStatusOf({ status: 'received', paid_at: null, closed_at: null }).label).toBe('Barang Lengkap')
+  expect(goodsStatusOf({ status: 'received', paid_at: PAID, closed_at: null }).label).toBe('Selesai')
+  expect(goodsStatusOf({ status: 'partial', paid_at: PAID, closed_at: null }).label).toBe('Datang Sebagian')
+})
+
+it('does not call an order complete when the rest never came', () => {
+  expect(goodsStatusOf({ status: 'received', paid_at: null, closed_at: PAID }).label).toBe('Sisa Ditutup')
+})
+
+it('has no payment status after it was cancelled', () => {
+  expect(paymentStatusOf({ status: 'cancelled', paid_at: null })).toBeNull()
+  expect(paymentStatusOf({ status: 'ordered', paid_at: null })?.label).toBe('Belum Dibayar')
+})
+
+it('counts what is left without rounding noise', () => {
+  expect(restOf({ quantity: 0.3, received: 0.1 })).toBe(0.2)
+})
+
+it('names the goods of an arrival as they were ordered', () => {
+  const items = [{ id: 'a', name: 'Bibit parfum', unit: 'liter' }]
+  expect(describeGoods(goodsOf({ items: [{ purchase_order_item_id: 'a', quantity: 1.5 }] }, items))).toBe('Bibit parfum 1,5 liter')
+})

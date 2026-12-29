@@ -1,35 +1,49 @@
 import type { ReactNode } from 'react'
-import type { ReturnOrder } from '../../api/returnOrder'
 import RecordCard from '../global/RecordCard'
 import ResponsiveList from '../global/ResponsiveList'
-import StatusPill from '../global/StatusPill'
+import StatusPill, { type StatusPillTone } from '../global/StatusPill'
 import { formatDay } from '../toko/orderStatus'
-import { describeResolution, describeReturnItems, returnStatusOf } from './returnStatus'
 
-const HEADERS = ['No. Return', 'Customer', 'Barang rusak', 'Penyelesaian', 'Tanggal', 'Status']
-
-const Status = ({ order }: { order: ReturnOrder }) => {
-  const { tone, label } = returnStatusOf(order)
-  return <StatusPill tone={tone}>{label}</StatusPill>
+/** One return in the list, of a customer or to a supplier */
+export type ReturnRow = {
+  id: string
+  return_no: string
+  party: string
+  /** The document the goods came with */
+  source_no: string
+  goods: string
+  resolution: string
+  created_at: string
+  branch: string
+  status: { label: string; tone: StatusPillTone }
 }
 
-type ReturnListProps = { orders: ReturnOrder[]; message: ReactNode; onView: (order: ReturnOrder) => void }
+const Status = ({ status }: Pick<ReturnRow, 'status'>) => <StatusPill tone={status.tone}>{status.label}</StatusPill>
 
-export function ReturnList({ orders, message, onView }: ReturnListProps) {
+type ReturnListProps = {
+  rows: ReturnRow[]
+  /** What the other side is called: Customer or Supplier */
+  partyLabel: string
+  message: ReactNode
+  onView: (id: string) => void
+}
+
+export function ReturnList({ rows, partyLabel, message, onView }: ReturnListProps) {
+  const headers = ['No. Return', partyLabel, 'Barang rusak', 'Penyelesaian', 'Tanggal', 'Status']
   return (
     <ResponsiveList
       message={message}
-      cards={orders.map((order) => (
+      cards={rows.map((row) => (
         <RecordCard
-          key={order.id}
-          title={order.return_no}
-          subtitle={order.sales_order.buyer_name}
-          badges={<Status order={order} />}
-          onView={() => onView(order)}
+          key={row.id}
+          title={row.return_no}
+          subtitle={row.party}
+          badges={<Status status={row.status} />}
+          onView={() => onView(row.id)}
           fields={[
-            { label: 'Barang rusak', value: describeReturnItems(order), isWide: true },
-            { label: 'Penyelesaian', value: describeResolution(order) },
-            { label: 'Tanggal', value: formatDay(order.created_at) },
+            { label: 'Barang rusak', value: row.goods, isWide: true },
+            { label: 'Penyelesaian', value: row.resolution },
+            { label: 'Tanggal', value: formatDay(row.created_at) },
           ]}
         />
       ))}
@@ -37,28 +51,28 @@ export function ReturnList({ orders, message, onView }: ReturnListProps) {
       <table className="w-full text-left text-[13px] leading-[1.4]">
         <thead className="border-b border-[#ebedf1] bg-[#fafafb] text-xs text-[#797c81]">
           <tr>
-            {HEADERS.map((header) => (
+            {headers.map((header) => (
               <th key={header} className="px-4 py-3 font-medium whitespace-nowrap">{header}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {orders.map((order) => (
-            <tr key={order.id} className="h-[60px] even:bg-[#fafafb]">
+          {rows.map((row) => (
+            <tr key={row.id} className="h-[60px] even:bg-[#fafafb]">
               <td className="px-4 whitespace-nowrap">
-                <button type="button" onClick={() => onView(order)} className="font-semibold text-[#4e5bd6] hover:underline">{order.return_no}</button>
+                <button type="button" onClick={() => onView(row.id)} className="font-semibold text-[#4e5bd6] hover:underline">{row.return_no}</button>
               </td>
               <td className="px-4 whitespace-nowrap text-[#20242d]">
-                {order.sales_order.buyer_name}
-                <span className="block text-xs text-[#6a7789]">{order.delivery_order.do_no}</span>
+                {row.party}
+                <span className="block text-xs text-[#6a7789]">{row.source_no}</span>
               </td>
-              <td className="w-full max-w-0 truncate px-4 text-[#20242d]" title={describeReturnItems(order)}>{describeReturnItems(order)}</td>
-              <td className="px-4 whitespace-nowrap text-[#20242d]">{describeResolution(order)}</td>
+              <td className="w-full max-w-0 truncate px-4 text-[#20242d]" title={row.goods}>{row.goods}</td>
+              <td className="px-4 whitespace-nowrap text-[#20242d]">{row.resolution}</td>
               <td className="px-4 whitespace-nowrap text-[#20242d]">
-                {formatDay(order.created_at)}
-                <span className="block text-xs text-[#6a7789]">{order.company?.company_name ?? '-'}</span>
+                {formatDay(row.created_at)}
+                <span className="block text-xs text-[#6a7789]">{row.branch}</span>
               </td>
-              <td className="px-4"><Status order={order} /></td>
+              <td className="px-4"><Status status={row.status} /></td>
             </tr>
           ))}
         </tbody>

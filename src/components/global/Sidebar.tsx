@@ -1,9 +1,10 @@
-import { Blocks, BookOpen, ChartPie, ClipboardList, FolderOpen, Megaphone, MessageSquareText, Truck, Undo2 } from 'lucide-react'
+import { Blocks, BookOpen, ChartPie, ClipboardList, FolderOpen, Megaphone, MessageSquareText, ShoppingBag, Truck, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useFlexParams, type FlexParam } from '../../api/flexParams'
 import logo from '../../assets/logo.svg'
 import { useAccess } from '../../hooks/useAccess'
+import { useSupplyChain } from '../../hooks/useSupplyChain'
 import { canOpenMenu, isPathInside, routeByLabel } from '../../lib/menuAccess'
 import BoxIcon from '../../icon/BoxIcon'
 import BriefcaseBusinessIcon from '../../icon/BriefcaseBusinessIcon'
@@ -39,6 +40,7 @@ const FolderOpenIcon: IconComponent = (props) => <FolderOpen strokeWidth={LUCIDE
 const ClipboardListIcon: IconComponent = (props) => <ClipboardList strokeWidth={LUCIDE_STROKE} {...props} />
 const MegaphoneIcon: IconComponent = (props) => <Megaphone strokeWidth={LUCIDE_STROKE} {...props} />
 const ChartPieIcon: IconComponent = (props) => <ChartPie strokeWidth={LUCIDE_STROKE} {...props} />
+const ShoppingBagIcon: IconComponent = (props) => <ShoppingBag strokeWidth={LUCIDE_STROKE} {...props} />
 const TruckIcon: IconComponent = (props) => <Truck strokeWidth={LUCIDE_STROKE} {...props} />
 const Undo2Icon: IconComponent = (props) => <Undo2 strokeWidth={LUCIDE_STROKE} {...props} />
 const MessageSquareTextIcon: IconComponent = (props) => <MessageSquareText strokeWidth={LUCIDE_STROKE} {...props} />
@@ -48,6 +50,7 @@ const iconByLabel: Record<string, IconComponent> = {
   Kasir: ShoppingCartIcon,
   'Order Customer': ClipboardListIcon,
   'Sales Order': FileTextIcon,
+  'Purchase Order': ShoppingBagIcon,
   Return: Undo2Icon,
   'Riwayat Transaksi': HistoryIcon,
   Produk: Package2Icon,
@@ -120,9 +123,17 @@ const defaultMenuTree: {
       items: [
         { id: 'cashier', label: 'Kasir', to: '/kasir', icon: ShoppingCartIcon, children: [] },
         { id: 'customer-order', label: 'Order Customer', to: '/order-customer', icon: ClipboardListIcon, children: [] },
-        { id: 'sales-order', label: 'Sales Order', to: '/sales-order', icon: FileTextIcon, children: [] },
-        { id: 'return', label: 'Return', to: '/return', icon: Undo2Icon, children: [] },
         { id: 'history', label: 'Riwayat Transaksi', to: '/riwayat-transaksi', icon: HistoryIcon, children: [] },
+      ],
+    },
+    {
+      id: 'supply-chain',
+      title: 'Supply Chain',
+      items: [
+        { id: 'sales-order', label: 'Sales Order', to: '/sales-order', icon: FileTextIcon, children: [] },
+        { id: 'purchase-order', label: 'Purchase Order', to: '/purchase-order', icon: ShoppingBagIcon, children: [] },
+        { id: 'return', label: 'Return', to: '/return', icon: Undo2Icon, children: [] },
+        { id: 'supplier', label: 'Supplier', to: '/data-master/supplier', icon: TruckIcon, children: [] },
       ],
     },
     {
@@ -139,7 +150,6 @@ const defaultMenuTree: {
           icon: FolderCogIcon,
           children: [
             { id: 'category', label: 'Kategori', to: '/data-master/kategori', icon: TagsIcon, children: [] },
-            { id: 'supplier', label: 'Supplier', to: '/data-master/supplier', icon: TruckIcon, children: [] },
             { id: 'role', label: 'Role Pengguna', to: '/data-master/role-pengguna', icon: UsersRoundIcon, children: [] },
             { id: 'payment', label: 'Metode Pembayaran', to: '/data-master/metode-pembayaran', icon: CreditCardIcon, children: [] },
           ],
@@ -192,15 +202,17 @@ const MENU_POSITION = [
   'TRANSAKSI',
   'Kasir',
   'Order Customer',
-  'Sales Order',
-  'Return',
   'Riwayat Transaksi',
+  'SUPPLY CHAIN',
+  'Sales Order',
+  'Purchase Order',
+  'Return',
+  'Supplier',
   'BISNIS',
   'Produk',
   'Inventory',
   'Data Master',
   'Kategori',
-  'Supplier',
   'Role Pengguna',
   'Metode Pembayaran',
   'Event Promo',
@@ -328,6 +340,9 @@ function filterByAccess(tree: typeof defaultMenuTree, menus: string[] | null): t
   }
 }
 
+// Its menus are only for branches that supply other businesses; the others would never use them
+const isSupplyChain = (group: MenuGroup) => group.title.toUpperCase() === 'SUPPLY CHAIN'
+
 // Links and dropdowns share one row style, so their icons and labels line up
 const ROW_CLASS = 'flex h-10 w-full items-center gap-3 rounded-xl px-3 transition-colors'
 
@@ -411,6 +426,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const { isLoading: isAccessLoading, isOwner, menus } = useAccess()
 
+  const hasSupplyChain = useSupplyChain()
+
   const { data } = useFlexParams({
     filter: [
       { key: 'type_param', operator: 'equal', value: 'MENU_APP_LUMA' },
@@ -421,7 +438,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const menuTree = withOwnerMenus(data?.data?.length ? buildMenuTree(data.data) : defaultMenuTree, isOwner)
   // Until the profile is loaded only the menus open to everyone are shown, so none appears and then disappears
-  const { standaloneItems, groups } = filterByAccess(menuTree, isAccessLoading ? [] : menus)
+  const { standaloneItems, groups: allowedGroups } = filterByAccess(menuTree, isAccessLoading ? [] : menus)
+  const groups = allowedGroups.filter((group) => hasSupplyChain || !isSupplyChain(group))
   const topItems = standaloneItems.filter((item) => item.label !== 'Bantuan & Feedback')
   const bottomItems = [GUIDE_MENU, ...standaloneItems.filter((item) => item.label === 'Bantuan & Feedback')]
 

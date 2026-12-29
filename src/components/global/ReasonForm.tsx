@@ -1,6 +1,6 @@
 import TextField from '@mui/material/TextField'
 import { useMutation } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { getApiErrorMessage } from '../../lib/apiError'
 import DialogActions from './DialogActions'
 import DialogPanel from './DialogPanel'
@@ -21,16 +21,20 @@ type ReasonFormProps = {
   /** The popup closes when it succeeds */
   onSend: (reason: string) => Promise<unknown>
   onClose: () => void
+  /** What else this step needs, below the reason */
+  children?: ReactNode
+  /** Something in `children` is still missing */
+  isIncomplete?: boolean
 }
 
 /** Popup for a step that is only possible with a reason */
-export default function ReasonForm({ title, subtitle, submitLabel, placeholder, hint, onSend, onClose }: ReasonFormProps) {
+export default function ReasonForm({ title, subtitle, submitLabel, placeholder, hint, onSend, onClose, children, isIncomplete = false }: ReasonFormProps) {
   const [reason, setReason] = useState('')
   const send = useMutation({ mutationFn: onSend, onSuccess: onClose })
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    if (reason.trim()) send.mutate(reason.trim())
+    if (reason.trim() && !isIncomplete) send.mutate(reason.trim())
   }
 
   return (
@@ -40,7 +44,7 @@ export default function ReasonForm({ title, subtitle, submitLabel, placeholder, 
       width={460}
       title={title}
       subtitle={subtitle}
-      footer={<DialogActions formId={FORM_ID} submitLabel={submitLabel} pendingLabel="Menyimpan..." isPending={send.isPending} isDisabled={!reason.trim()} isDanger onCancel={onClose} />}
+      footer={<DialogActions formId={FORM_ID} submitLabel={submitLabel} pendingLabel="Menyimpan..." isPending={send.isPending} isDisabled={!reason.trim() || isIncomplete} isDanger onCancel={onClose} />}
     >
       <form id={FORM_ID} onSubmit={handleSubmit} className="flex flex-col gap-4 p-4 sm:px-7 sm:py-5">
         <FormErrorMessage message={send.isError ? getApiErrorMessage(send.error, 'Gagal disimpan. Silakan coba lagi.') : null} />
@@ -60,6 +64,7 @@ export default function ReasonForm({ title, subtitle, submitLabel, placeholder, 
             slotProps={{ htmlInput: { maxLength: REASON_MAX_LENGTH, 'aria-label': 'Alasan' } }}
           />
         </div>
+        {children}
       </form>
     </DialogPanel>
   )

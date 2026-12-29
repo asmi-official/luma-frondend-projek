@@ -1,0 +1,146 @@
+import { queryOptions } from '@tanstack/react-query'
+import { api } from '../lib/axios'
+import { saveBlob } from '../utils/saveBlob'
+import { UPLOAD_TIMEOUT_MS } from './deliveryOrder'
+
+export const PURCHASE_ORDERS_QUERY_KEY = ['purchase-orders']
+
+/** How far the goods are; the payment is separate, because it can come before or after them */
+export type PurchaseOrderStatus = 'ordered' | 'partial' | 'received' | 'cancelled'
+
+/** running = goods or payment still open */
+export type PurchaseOrderStage = 'running' | 'history'
+
+export type PurchaseOrderItem = { id: string; name: string; unit: string; quantity: number; price: number; received: number }
+
+/** One arrival of goods, with the photo of the supplier's own delivery note */
+export type PurchaseReceipt = {
+  id: string
+  /** Set when these goods replace damaged ones, outside what was ordered */
+  return_order_id: string | null
+  photo_url: string
+  received_by: string
+  recorded_by: string
+  created_at: string
+  items: { purchase_order_item_id: string; quantity: number }[]
+}
+
+/** An order to a supplier. The supplier's data is as it was when the order was issued */
+export type PurchaseOrder = {
+  id: string
+  po_no: string
+  status: PurchaseOrderStatus
+  supplier_id: string
+  supplier_name: string
+  supplier_contact: string
+  supplier_phone: string
+  supplier_address: string
+  bank_name: string
+  bank_account_no: string
+  bank_account_name: string
+  delivery_address: string
+  /** YYYY-MM-DD */
+  needed_date: string
+  note: string | null
+  total: number
+  /** The names as they were at that step */
+  issued_by: string
+  /** Null while the PDF never reached the supplier's WhatsApp */
+  sent_at: string | null
+  paid_at: string | null
+  paid_by: string | null
+  paid_amount: number | null
+  received_at: string | null
+  /** Set when the supplier does not send the rest */
+  closed_at: string | null
+  closed_by: string | null
+  close_reason: string | null
+  cancelled_at: string | null
+  cancelled_by: string | null
+  cancel_reason: string | null
+  created_at: string
+  items: PurchaseOrderItem[]
+  /** The oldest first */
+  receipts: PurchaseReceipt[]
+  /** What it became in Pengeluaran: the payment, and money that came back as a negative total */
+  expenses: { id: string; purchase_number: string; purchase_date: string; total_amount: string; note: string | null; attachment_url: string | null }[]
+  company: { id: string; company_name: string } | null
+  /** What has to be paid, or was paid */
+  payable: number
+  received_value: number
+}
+
+type Paged<T> = { data: T[]; meta: { page: number; limit: number; total: number; total_pages: number } }
+
+export type PurchaseOrderQuery = { stage: PurchaseOrderStage; status?: PurchaseOrderStatus; search?: string; company_id?: string; page: number; limit: number }
+
+export const purchaseOrdersOptions = (query: PurchaseOrderQuery) =>
+  queryOptions({
+    queryKey: [...PURCHASE_ORDERS_QUERY_KEY, query],
+    queryFn: async () => (await api.get<Paged<PurchaseOrder>>('/purchase-orders', { params: query })).data,
+  })
+
+export const purchaseOrderDetailOptions = (id: string) =>
+  queryOptions({
+    queryKey: [...PURCHASE_ORDERS_QUERY_KEY, 'detail', id],
+    queryFn: async () => (await api.get<{ data: PurchaseOrder }>(`/purchase-orders/${id}`)).data.data,
+  })
+
+/** Something the branch bought before; its unit and products are already known in Inventory */
+export type Material = { name: string; unit_id: string; unit: string; last_price: number | null }
+
+export const materialsOptions = (query: { company_id: string; search?: string }) =>
+  queryOptions({
+    queryKey: [...PURCHASE_ORDERS_QUERY_KEY, 'materials', query],
+    queryFn: async () => (await api.get<{ data: Material[] }>('/purchase-orders/materials', { params: query })).data.data,
+  })
+
+/** The unit and the products are only sent for something that was never bought before */
+export type PurchaseOrderLinePayload = {
+  name: string
+  quantity: number
+  price: number
+  unit_id?: string
+  products?: { product_id: string; quantity: number; unit_id: string }[]
+}
+
+export type CreatePurchaseOrderPayload = { company_id: string; supplier_id: string; needed_date: string; note: string; items: PurchaseOrderLinePayload[] }
+
+type OrderResponse = { data: PurchaseOrder }
+
+/** Issued at once: it is locked, and its PDF goes to the supplier's WhatsApp */
+export const createPurchaseOrder = async (payload: CreatePurchaseOrderPayload) => (await api.post<OrderResponse>('/purchase-orders', payload)).data.data
+
+export async function downloadPurchaseOrder({ id, po_no }: Pick<PurchaseOrder, 'id' | 'po_no'>) {
+  const { data } = await api.get<Blob>(`/purchase-orders/${id}/note`, { responseType: 'blob' })
+  saveBlob(data, `${po_no.replace(/\//g, '-')}.pdf`)
+}
+
+export const resendPurchaseOrder = async (id: string) => (await api.post<OrderResponse>(`/purchase-orders/${id}/note/send`)).data.data
+
+/** Files travel as multipart form data; what is not filled in is left out */
+export const toForm = (fields: Record<string, string | File | undefined>) => {
+  const form = new FormData()
+  Object.entries(fields).forEach(([name, value]) => value !== undefined && form.append(name, value))
+  return form
+}
+
+const sendForm = async (id: string, step: string, fields: Record<string, string | File | undefined>) =>
+  (await api.post<OrderResponse>(`/purchase-orders/${id}/${step}`, toForm(fields), { timeout: UPLOAD_TIMEOUT_MS })).data.data
+
+export type ArrivalPayload = { id: string; items: { item_id: string; quantity: number }[]; received_by: string; photo: File }
+
+/** The stock goes up by what arrived */
+export const receiveGoods = ({ id, items, ...fields }: ArrivalPayload) => sendForm(id, 'receipts', { ...fields, items: JSON.stringify(items) })
+
+/** Paid once and in full, by hand; Luma keeps the proof and records it in Pengeluaran */
+export const payPurchaseOrder = ({ id, ...fields }: { id: string; paid_date: string; proof: File }) => sendForm(id, 'payment', fields)
+
+/** With proof that the money came back, when it was already paid */
+type StopPayload = { id: string; reason: string; proof?: File }
+
+/** Only while nothing arrived */
+export const cancelPurchaseOrder = ({ id, ...fields }: StopPayload) => sendForm(id, 'cancel', fields)
+
+/** The supplier does not send the rest, so only what arrived is paid */
+export const closePurchaseOrder = ({ id, ...fields }: StopPayload) => sendForm(id, 'close', fields)

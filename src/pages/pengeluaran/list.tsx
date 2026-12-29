@@ -23,6 +23,7 @@ import ExpenseCard from '../../components/pengeluaran/ExpenseCard'
 import ExpenseTableRow from '../../components/pengeluaran/ExpenseTableRow'
 import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { useDetailParam } from '../../hooks/useDetailParam'
 import { downloadCsv } from '../../utils/csv'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { toIsoDate } from '../../utils/period'
@@ -81,7 +82,14 @@ export default function ExpenseList() {
   const { branches, branchId } = useActiveBranch()
   const [page, setPage] = useBranchPage(branchId)
   const [isExportOpen, setIsExportOpen] = useState(false)
-  const [selectedPurchaseId, setSelectedPurchaseId] = useState<string | null>(null)
+  const [pickedPurchaseId, setPickedPurchaseId] = useState<string | null>(null)
+  // A purchase order links to its own expense
+  const [linkedId, clearLinkedId] = useDetailParam()
+  const selectedPurchaseId = pickedPurchaseId ?? linkedId
+  const setSelectedPurchaseId = (id: string | null) => {
+    setPickedPurchaseId(id)
+    if (!id && linkedId) clearLinkedId()
+  }
   // Holds a snapshot of the edited purchase, so re-renders of this page never reset the form while it is open
   const [formTarget, setFormTarget] = useState<ExpenseFormTarget | null>(null)
   const [returnToDetailAfterEdit, setReturnToDetailAfterEdit] = useState(false)

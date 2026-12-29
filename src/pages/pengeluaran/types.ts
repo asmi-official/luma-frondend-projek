@@ -9,8 +9,8 @@ export { attachmentFromUrl, isPdfAttachment } from '../../utils/attachment'
 
 export const getPurchaseTotal = (purchase: Pick<Purchase, 'total_amount'>) => Number(purchase.total_amount) || 0
 
-/** "Rp 245.000" */
-export const formatRupiahAmount = (amount: number) => `Rp ${amount.toLocaleString('id-ID')}`
+/** "Rp 245.000", and "-Rp 245.000" for money that came back */
+export const formatRupiahAmount = (amount: number) => `${amount < 0 ? '-' : ''}Rp ${Math.abs(amount).toLocaleString('id-ID')}`
 
 /** "4" for "4.00", "1,5" for "1.50" */
 export const formatQuantity = (quantity: string | number) =>
