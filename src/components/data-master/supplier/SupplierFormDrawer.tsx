@@ -8,8 +8,8 @@ import FormDrawer, { FormErrorMessage } from '../../global/FormDrawer'
 import { dialogInputSx } from '../../global/inputStyles'
 import { EMPTY_SUPPLIER, isSupplierField, savedSupplierValues, validateSupplierField } from './supplierForm'
 
-// The box of a multiline field already has the padding
-const fieldSx = { ...dialogInputSx, '& .MuiInputBase-multiline': { padding: '12px' }, '& .MuiInputBase-inputMultiline': { padding: 0 } }
+// The input of a multiline field already has the padding; its box would add it twice
+const fieldSx = { ...dialogInputSx, '& .MuiInputBase-multiline': { padding: 0 } }
 
 type FieldConfig = {
   name: keyof SupplierPayload
