@@ -89,7 +89,11 @@ export function PurchaseOrderDrawer({ picked, onClose }: PurchaseOrderDrawerProp
             steps={[
               { label: 'Diterbitkan', by: order.issued_by, at: order.created_at },
               { label: 'PDF terkirim ke WA', by: order.supplier_contact, at: order.sent_at },
-              ...order.receipts.map(({ recorded_by, created_at }) => ({ label: 'Barang datang dicatat', by: recorded_by, at: created_at })),
+              ...order.receipts.map(({ return_order_id, recorded_by, created_at }) => ({
+                label: return_order_id ? 'Barang pengganti dicatat' : 'Barang datang dicatat',
+                by: recorded_by,
+                at: created_at,
+              })),
               { label: 'Dibayar, dicatat', by: order.paid_by, at: order.paid_at },
               { label: 'Sisanya ditutup', by: order.closed_by, at: order.closed_at },
               { label: 'Dibatalkan', by: order.cancelled_by, at: order.cancelled_at },
