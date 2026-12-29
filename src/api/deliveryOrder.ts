@@ -1,5 +1,5 @@
 import { api } from '../lib/axios'
-import { saveBlob } from '../utils/saveBlob'
+import { downloadPdf } from './downloadPdf'
 import type { SalesOrder } from './salesOrder'
 
 /** Phone photos over a mobile connection */
@@ -66,6 +66,8 @@ export type DeliveryOrder = Omit<CustomerDelivery, 'by_courier' | 'is_replacemen
   cancelled_at: string | null
   /** Missing for deliveries cancelled before it was asked */
   cancel_reason: string | null
+  /** When the customer last got the PDF on WhatsApp */
+  note_sent_at: string | null
 }
 
 export type CreateDeliveryOrderPayload = {
@@ -90,8 +92,7 @@ export const createDeliveryOrder = async ({ orderId, ...body }: CreateDeliveryOr
   (await api.post<{ data: { delivery_id: string; order: SalesOrder } }>(`/sales-orders/${orderId}/deliveries`, body)).data.data
 
 export async function downloadDeliveryNote({ orderId, delivery }: { orderId: string; delivery: Pick<DeliveryOrder, 'id' | 'do_no'> }) {
-  const { data } = await api.get<Blob>(`/sales-orders/${orderId}/deliveries/${delivery.id}/note`, { responseType: 'blob' })
-  saveBlob(data, `Surat-Jalan-${delivery.do_no.replace(/\//g, '-')}.pdf`)
+  await downloadPdf(`${deliveryUrl(orderId, delivery.id)}/note`, `Surat-Jalan-${delivery.do_no}`)
 }
 
 /** Leave `items` out when everything arrived; the reason is required when something is missing */
@@ -127,5 +128,5 @@ export const markOriginalNote = async ({ orderId, id, returned }: { orderId: str
 
 /** The delivery note and its link once more, to the customer's WhatsApp */
 export const sendDeliveryNote = async ({ orderId, id }: { orderId: string; id: string }) => {
-  await api.post(`${deliveryUrl(orderId, id)}/note/send`)
+  return (await api.post<OrderResponse>(`${deliveryUrl(orderId, id)}/note/send`)).data.data
 }

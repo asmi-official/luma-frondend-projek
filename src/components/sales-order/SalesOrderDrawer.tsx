@@ -48,7 +48,7 @@ export function SalesOrderDrawer({ order, onClose, onUpdated }: SalesOrderDrawer
           {isPartlyPaid(order) && !isTransferToCheck(order) && <TransferSummary order={order} />}
           {order.refund_due && <CustomerRefund order={order} onUpdated={onUpdated} />}
           <DeliverySection order={order} onUpdated={onUpdated} />
-          {(order.status === 'paid' || order.status === 'confirmed') && !isTransferToCheck(order) && <InvoiceDelivery order={order} onUpdated={onUpdated} />}
+          {['confirmed', 'paid', 'sent'].includes(order.status) && !isTransferToCheck(order) && <InvoiceDelivery order={order} onUpdated={onUpdated} />}
           <OrderItems items={order.items} total={order.total} />
           <OrderFacts order={order} />
           <ChatBuyer order={order} />

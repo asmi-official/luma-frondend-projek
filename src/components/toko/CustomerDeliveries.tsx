@@ -26,6 +26,11 @@ export default function CustomerDeliveries({ deliveries, items }: CustomerDelive
               Barang sudah sampai? Unggah foto
             </Link>
           )}
+          {delivery.status === 'received' && (
+            <Link to={deliveryNotePath(delivery.id)} className="mt-1 flex h-11 items-center justify-center rounded-xl border border-[#4e5bd6] font-semibold text-[#4e5bd6] hover:bg-[#f7f8fc]">
+              Lihat surat jalan
+            </Link>
+          )}
         </li>
       ))}
     </ul>

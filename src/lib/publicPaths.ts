@@ -23,6 +23,9 @@ export const deliveryNotePath = (deliveryId: string) => `/surat-jalan/${delivery
 
 export const deliveryNoteUrl = (deliveryId: string) => `${window.location.origin}${deliveryNotePath(deliveryId)}`
 
+/** What the QR code on a document opens; the API prints this address, so it must not change */
+export const DOCUMENT_CHECK_PATH = '/cek/:kind/:code'
+
 export const customerMenuPath = (branchId: string) => `/menu/${branchId}`
 
 /** Uses the branch id, which never changes, so a printed QR code stays valid when the branch is renamed */

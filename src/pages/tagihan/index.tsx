@@ -1,8 +1,9 @@
 import { Ban, CircleCheck, CircleX, Clock, FileSearch, Truck } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { isInvoiceMissing, useSalesInvoice, type SalesInvoice as Invoice } from '../../api/salesInvoice'
+import { downloadBill, isInvoiceMissing, useSalesInvoice, type SalesInvoice as Invoice } from '../../api/salesInvoice'
 import logo from '../../assets/logo.svg'
+import DownloadPdfButton from '../../components/document/DownloadPdfButton'
 import OrderPayment from '../../components/pesanan-pelanggan/OrderPayment'
 import InvoicePayment from '../../components/tagihan/InvoicePayment'
 import CustomerDeliveries from '../../components/toko/CustomerDeliveries'
@@ -15,6 +16,8 @@ import { formatRupiahWithPrefix } from '../../utils/currency'
 const AMBER = 'text-[#b5650a]'
 const GREEN = 'text-[#149042]'
 const RED = 'text-[#d1293d]'
+
+const WITH_INVOICE: Invoice['status'][] = ['confirmed', 'paid', 'sent']
 
 function describe({ status, reason, transfer, branch, paid_at, items, sent_at, deliveries, transferred, remaining }: Invoice) {
   switch (status) {
@@ -105,6 +108,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
               ),
           )}
         </dl>
+        {WITH_INVOICE.includes(invoice.status) && <DownloadPdfButton label="Unduh Invoice" onDownload={() => downloadBill(invoice)} />}
       </section>
       <img src={logo} alt="Luma" className="mx-auto h-5" />
     </>
