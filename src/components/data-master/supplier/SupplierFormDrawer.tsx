@@ -8,6 +8,9 @@ import FormDrawer, { FormErrorMessage } from '../../global/FormDrawer'
 import { dialogInputSx } from '../../global/inputStyles'
 import { EMPTY_SUPPLIER, isSupplierField, savedSupplierValues, validateSupplierField } from './supplierForm'
 
+// The box of a multiline field already has the padding
+const fieldSx = { ...dialogInputSx, '& .MuiInputBase-multiline': { padding: '12px' }, '& .MuiInputBase-inputMultiline': { padding: 0 } }
+
 type FieldConfig = {
   name: keyof SupplierPayload
   label: string
@@ -84,7 +87,7 @@ export default function SupplierFormDrawer({ target, branchId, onClose, onSaved 
             placeholder={placeholder}
             error={!!fieldState.error}
             helperText={fieldState.error?.message}
-            sx={dialogInputSx}
+            sx={fieldSx}
             slotProps={{ htmlInput: { 'aria-label': label, inputMode, maxLength } }}
           />
         </div>

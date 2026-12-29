@@ -110,7 +110,7 @@ function SupplierListContent({ branchId }: { branchId: string }) {
                 setSearch(value)
                 setPage(1)
               }}
-              placeholder="Cari nama, nomor WhatsApp, atau alamat..."
+              placeholder="Cari nama, nomor WA, atau alamat..."
             />
           }
         />
