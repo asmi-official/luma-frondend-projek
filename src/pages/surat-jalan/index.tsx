@@ -1,8 +1,9 @@
 import { Ban, CircleCheck, CircleX, FileSearch, Truck } from 'lucide-react'
 import { useParams } from 'react-router-dom'
-import { isNoteMissing, useDeliveryNote, useSendSignedNote, type DeliveryNote as Note } from '../../api/deliveryNote'
+import { downloadNote, isNoteMissing, useDeliveryNote, useSendSignedNote, type DeliveryNote as Note } from '../../api/deliveryNote'
 import logo from '../../assets/logo.svg'
 import { SignedPhotoUpload } from '../../components/delivery-order/SignedPhotoUpload'
+import DownloadPdfButton from '../../components/document/DownloadPdfButton'
 import LoadState from '../../components/toko/LoadState'
 import { formatDay } from '../../components/toko/orderStatus'
 import { formatNumber } from '../../utils/currency'
@@ -88,6 +89,12 @@ function NoteDetail({ note }: { note: Note }) {
               ),
           )}
         </dl>
+        {note.status !== 'cancelled' && (
+          <>
+            <DownloadPdfButton label="Unduh Surat Jalan" onDownload={() => downloadNote(note)} />
+            <p className="text-center text-[#6a7789]">Link ini tetap bisa dibuka kapan saja.</p>
+          </>
+        )}
       </section>
 
       {courier && note.status === 'shipping' && <SendSignedNote note={note} />}
