@@ -21,7 +21,8 @@ export type CustomerDelivery = {
   is_replacement: boolean
   created_at: string
   received_at: string | null
-  items: { sales_order_item_id: string; quantity: number }[]
+  /** What arrived can be less than what was sent; null until the delivery is finished */
+  items: { sales_order_item_id: string; quantity: number; received_quantity: number | null }[]
 }
 
 type DeliveryItem = CustomerDelivery['items'][number] & {
@@ -29,6 +30,8 @@ type DeliveryItem = CustomerDelivery['items'][number] & {
   stock_before: number | null
   /** Its materials were used instead of a stock of its own */
   made_to_order: boolean
+  /** Came back in good condition, so it is in stock again */
+  returned_quantity: number | null
 }
 
 /** One delivery of a Sales Order; an order can be sent in parts */
@@ -53,6 +56,8 @@ export type DeliveryOrder = Omit<CustomerDelivery, 'by_courier' | 'is_replacemen
   receipt_uploaded_at: string | null
   /** Why the last photo of the customer was refused */
   receipt_reject_reason: string | null
+  /** Why less arrived than was sent */
+  shortage_reason: string | null
   original_returned_at: string | null
   /** The names as they were at that step */
   issued_by: string | null
@@ -90,20 +95,28 @@ export async function downloadDeliveryNote({ orderId, delivery }: { orderId: str
   await downloadPdf(`${deliveryUrl(orderId, delivery.id)}/note`, `Surat-Jalan-${delivery.do_no}`)
 }
 
-export const uploadDeliveryReceipt = async ({ orderId, id, photo }: { orderId: string; id: string; photo: File }) => {
+/** Leave `items` out when everything arrived; the reason is required when something is missing */
+export type HandoverPayload = { items?: { item_id: string; received: number; returned: number }[]; reason?: string }
+
+type ReceiptPayload = HandoverPayload & { orderId: string; id: string }
+
+export const uploadDeliveryReceipt = async ({ orderId, id, photo, items, reason }: ReceiptPayload & { photo: File }) => {
   const form = new FormData()
   form.append('photo', photo)
+  if (items) form.append('items', JSON.stringify(items))
+  if (reason) form.append('reason', reason)
   return (await api.post<OrderResponse>(`/sales-orders/${orderId}/deliveries/${id}/receipt`, form, { timeout: UPLOAD_TIMEOUT_MS })).data.data
 }
 
 /** It stays on record with its reason; an issued delivery is never changed or deleted.
- * `is_made` is only asked for products made to order: their materials come back when they were not made yet */
-export const cancelDeliveryOrder = async ({ orderId, id, ...body }: { orderId: string; id: string; reason: string; is_made?: boolean }) =>
+ * `is_made` is only asked for products made to order: their materials come back when they were not made yet.
+ * Leave `items` out when all goods came back */
+export const cancelDeliveryOrder = async ({ orderId, id, ...body }: { orderId: string; id: string; reason: string; is_made?: boolean; items?: { item_id: string; returned: number }[] }) =>
   (await api.post<OrderResponse>(`${deliveryUrl(orderId, id)}/cancel`, body)).data.data
 
 /** The photo of the customer is good, so the delivery is finished */
-export const acceptDeliveryReceipt = async ({ orderId, id }: { orderId: string; id: string }) =>
-  (await api.post<OrderResponse>(`${deliveryUrl(orderId, id)}/receipt/accept`)).data.data
+export const acceptDeliveryReceipt = async ({ orderId, id, ...body }: ReceiptPayload) =>
+  (await api.post<OrderResponse>(`${deliveryUrl(orderId, id)}/receipt/accept`, body)).data.data
 
 /** The customer hears the reason on WhatsApp and sends another photo */
 export const rejectDeliveryReceipt = async ({ id, deliveryId, reason }: { id: string; deliveryId?: string; reason: string }) =>

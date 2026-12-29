@@ -35,7 +35,8 @@ export default function BatchTableRow({
     { label: 'Lihat Detail', icon: <Eye size={16} />, onClick: onOpenDetail },
     { label: 'Belanja Lagi', icon: <ShoppingBasket size={16} />, onClick: onBuyAgain },
     { label: 'Ubah', icon: <Pencil size={16} />, onClick: onEdit },
-    { label: 'Hapus', icon: <Trash2 size={16} />, destructive: true, onClick: onDelete },
+    // What came with a purchase order goes back through Return
+    ...(batch.po_no ? [] : [{ label: 'Hapus', icon: <Trash2 size={16} />, destructive: true, onClick: onDelete }]),
   ]
 
   // Name, status and what is left come first: on a phone the rest is reached by scrolling sideways

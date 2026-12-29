@@ -33,6 +33,8 @@ export type InventoryBatch = {
   /** 1 = in use, 2 and up = waiting behind older batches of the same item and branch, null = used up */
   queue_position: number | null
   notes: string | null
+  /** The purchase order it arrived with; its name and amount are locked */
+  po_no: string | null
   items: InventoryBatchItem[]
   created_at: string
   updated_at: string

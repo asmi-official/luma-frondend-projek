@@ -21,14 +21,16 @@ type ReasonFormProps = {
   /** The popup closes when it succeeds */
   onSend: (reason: string) => Promise<unknown>
   onClose: () => void
+  /** What is asked before the reason */
+  lead?: ReactNode
   /** What else this step needs, below the reason */
   children?: ReactNode
-  /** Something in `children` is still missing */
+  /** Something in `lead` or `children` is still missing */
   isIncomplete?: boolean
 }
 
 /** Popup for a step that is only possible with a reason */
-export default function ReasonForm({ title, subtitle, submitLabel, placeholder, hint, onSend, onClose, children, isIncomplete = false }: ReasonFormProps) {
+export default function ReasonForm({ title, subtitle, submitLabel, placeholder, hint, onSend, onClose, lead, children, isIncomplete = false }: ReasonFormProps) {
   const [reason, setReason] = useState('')
   const send = useMutation({ mutationFn: onSend, onSuccess: onClose })
 
@@ -48,6 +50,7 @@ export default function ReasonForm({ title, subtitle, submitLabel, placeholder, 
     >
       <form id={FORM_ID} onSubmit={handleSubmit} className="flex flex-col gap-4 p-4 sm:px-7 sm:py-5">
         <FormErrorMessage message={send.isError ? getApiErrorMessage(send.error, 'Gagal disimpan. Silakan coba lagi.') : null} />
+        {lead}
         <div className="flex flex-col gap-2">
           <FieldLabel required hint={hint}>
             Alasan
@@ -58,7 +61,8 @@ export default function ReasonForm({ title, subtitle, submitLabel, placeholder, 
             placeholder={placeholder}
             multiline
             minRows={2}
-            autoFocus
+            // With questions above it, the focus would scroll those out of sight
+            autoFocus={!lead}
             fullWidth
             sx={dialogInputSx}
             slotProps={{ htmlInput: { maxLength: REASON_MAX_LENGTH, 'aria-label': 'Alasan' } }}

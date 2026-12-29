@@ -3,6 +3,7 @@ import type { ProductFormValues } from '../../pages/product/types'
 import RadioCards from '../global/RadioCards'
 import { FormField, RequiredMark } from './ProductFormFields'
 import ProductRecipe from './ProductRecipe'
+import StockReasonField from './StockReasonField'
 
 const OPTIONS = [
   { value: 'stock' as const, title: 'Diproduksi dulu', description: 'Stok diisi atau lewat Produksi, lalu berkurang saat terjual. Contoh: parfum, roti.' },
@@ -48,6 +49,7 @@ export default function ProductPreparation({ control, productId }: ProductPrepar
         )}
         <FormField control={control} name="unit" label="Satuan" placeholder="pcs / porsi / gelas" required rules={{ required: 'Satuan wajib diisi' }} />
       </div>
+      {!isMadeToOrder && productId && <StockReasonField control={control} productId={productId} />}
       {isMadeToOrder && <ProductRecipe productId={productId} unit={unit || 'produk'} />}
     </>
   )

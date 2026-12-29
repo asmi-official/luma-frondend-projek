@@ -74,6 +74,7 @@ export default function BatchDetailDrawer({ batch, onClose, onEdit }: BatchDetai
           <Fact label="Tanggal Masuk">
             {new Date(batch.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
           </Fact>
+          {batch.po_no && <Fact label="Dari Purchase Order">{batch.po_no}</Fact>}
         </dl>
 
         <section className="flex flex-col gap-3">

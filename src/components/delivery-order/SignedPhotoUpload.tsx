@@ -1,10 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
-import { Camera } from 'lucide-react'
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useObjectUrl } from '../../hooks/useObjectUrl'
 import { getApiErrorMessage } from '../../lib/apiError'
 import DialogActions from '../global/DialogActions'
 import DialogPanel from '../global/DialogPanel'
 import { FormErrorMessage } from '../global/FormDrawer'
+import { PhotoPickButton } from './PhotoPickButton'
 
 const FORM_ID = 'signed-delivery-note'
 
@@ -15,29 +16,15 @@ type PhotoUpload = {
   onUpload: (photo: File) => Promise<unknown>
 }
 
-type SignedPhotoUploadProps = PhotoUpload & { label: string; isPrimary?: boolean }
+type SignedPhotoUploadProps = PhotoUpload & { label: string }
 
 /** Takes or picks the photo of the signed delivery note, and shows it before it is sent */
-export function SignedPhotoUpload({ label, isPrimary = true, ...upload }: SignedPhotoUploadProps) {
+export function SignedPhotoUpload({ label, ...upload }: SignedPhotoUploadProps) {
   const [photo, setPhoto] = useState<File | null>(null)
-
-  const pickPhoto = (event: ChangeEvent<HTMLInputElement>) => {
-    setPhoto(event.target.files?.[0] ?? null)
-    // So the same photo can be picked again
-    event.target.value = ''
-  }
 
   return (
     <>
-      <label
-        className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-3 text-center text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#4e5bd6] ${
-          isPrimary ? 'bg-[#4e5bd6] text-white hover:bg-[#3f4bc0]' : 'border border-[#4e5bd6] bg-white text-[#4e5bd6] hover:bg-[#f7f8fc]'
-        }`}
-      >
-        <Camera size={18} className="shrink-0" />
-        {label}
-        <input type="file" accept="image/*" onChange={pickPhoto} className="sr-only" />
-      </label>
+      <PhotoPickButton label={label} onPick={setPhoto} />
       {photo && <ConfirmPhoto {...upload} photo={photo} onClose={() => setPhoto(null)} />}
     </>
   )
@@ -45,13 +32,7 @@ export function SignedPhotoUpload({ label, isPrimary = true, ...upload }: Signed
 
 /** A sent photo cannot be replaced, so it is looked at once more first */
 function ConfirmPhoto({ doNo, submitLabel, onUpload, photo, onClose }: PhotoUpload & { photo: File; onClose: () => void }) {
-  const [preview, setPreview] = useState<string>()
-  useEffect(() => {
-    const url = URL.createObjectURL(photo)
-    setPreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [photo])
-
+  const preview = useObjectUrl(photo)
   const upload = useMutation({ mutationFn: onUpload, onSuccess: onClose })
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()

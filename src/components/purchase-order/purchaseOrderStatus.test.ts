@@ -32,5 +32,8 @@ it('counts what is left without rounding noise', () => {
 
 it('names the goods of an arrival as they were ordered', () => {
   const items = [{ id: 'a', name: 'Bibit parfum', unit: 'liter' }]
-  expect(describeGoods(goodsOf({ items: [{ purchase_order_item_id: 'a', quantity: 1.5 }] }, items))).toBe('Bibit parfum 1,5 liter')
+  const receipt = { items: [{ purchase_order_item_id: 'a', quantity: 1.5, rejected_quantity: 0.5, reject_reason: 'bocor', bonus_quantity: 0, excess_quantity: 0 }] }
+  expect(describeGoods(goodsOf(receipt, items))).toBe('Bibit parfum 1,5 liter')
+  expect(goodsOf(receipt, items, 'rejected_quantity')).toMatchObject([{ quantity: 0.5, reason: 'bocor' }])
+  expect(goodsOf(receipt, items, 'bonus_quantity')).toEqual([])
 })

@@ -4,10 +4,12 @@ import { DeliveryFormDrawer } from '../delivery-order/DeliveryFormDrawer'
 import { missingStock } from '../delivery-order/deliveryProgress'
 import InfoNote from '../global/InfoNote'
 import StatusPill from '../global/StatusPill'
+import { pendingItems } from './returnStatus'
 
-/** The delivery of the new goods: the same amounts as the damaged ones, to where those went */
+/** The delivery of the new goods: as many as the customer still waits for, to where the damaged ones went */
 export function CreateReplacement({ order, onClose }: { order: ReturnOrder; onClose: () => void }) {
   const { id, return_no, sales_order, delivery_order } = order
+  const items = pendingItems(order)
   return (
     <DeliveryFormDrawer
       title="Buat DO Pengganti"
@@ -15,7 +17,7 @@ export function CreateReplacement({ order, onClose }: { order: ReturnOrder; onCl
       orderId={sales_order.id}
       address={delivery_order.address}
       recipient={delivery_order.recipient_name}
-      findProblem={() => (order.items.some((item) => missingStock(item, item.quantity) > 0) ? 'Stoknya belum cukup untuk barang pengganti ini.' : null)}
+      findProblem={() => (items.some((item) => missingStock(item, item.quantity) > 0) ? 'Stoknya belum cukup untuk barang pengganti ini.' : null)}
       onSend={async (shipping) => {
         const { delivery_id, return_order } = await sendReplacement({ id, ...shipping })
         onClose()
@@ -24,7 +26,7 @@ export function CreateReplacement({ order, onClose }: { order: ReturnOrder; onCl
       onClose={onClose}
     >
       <div className="flex w-full flex-col gap-3 rounded-xl border border-[#ebedf1] p-4 text-[13px] leading-[1.5]">
-        {order.items.map(({ id: itemId, quantity, stock, sales_order_item: { product_name, unit } }) => {
+        {items.map(({ id: itemId, quantity, stock, sales_order_item: { product_name, unit } }) => {
           const missing = missingStock({ stock }, quantity)
           return (
             <div key={itemId} className="flex items-center justify-between gap-3">

@@ -13,7 +13,7 @@ import StatusPill from '../global/StatusPill'
 import { formatDay } from '../toko/orderStatus'
 import { CreateReplacement } from './CreateReplacement'
 import { RefundForm, type RefundValues } from './RefundForm'
-import { activeReplacement, describeReturnItems, returnStatusOf } from './returnStatus'
+import { describeReturnItems, pendingItems, returnStatusOf } from './returnStatus'
 import { useReturnAction } from './useReturnAction'
 
 const REFUND_FORM_ID = 'return-refund'
@@ -35,8 +35,11 @@ export function ReturnDrawer({ picked, onClose }: ReturnDrawerProps) {
 
   const status = returnStatusOf(order)
   const isOpen = order.status === 'open'
+  const pending = pendingItems(order)
   const needsRefund = isOpen && order.resolution === 'refund'
-  const needsReplacement = isOpen && order.resolution === 'replacement' && !activeReplacement(order)
+  const needsReplacement = isOpen && order.resolution === 'replacement' && pending.length > 0
+  // Once new goods arrived, the return can no longer be taken back
+  const canCancel = needsRefund || (needsReplacement && order.replacements.every(({ status }) => status === 'cancelled'))
 
   return (
     <>
@@ -82,7 +85,7 @@ export function ReturnDrawer({ picked, onClose }: ReturnDrawerProps) {
           />
           {needsReplacement && (
             <div className="rounded-lg bg-[#f6f7fe] px-3 py-2.5 text-[13px] leading-[1.5] text-[#4d5057]">
-              <p className="font-semibold">Barang pengganti: {describeReturnItems(order)}</p>
+              <p className="font-semibold">Barang pengganti: {describeReturnItems({ items: pending })}</p>
               <p>Dikirim dengan DO baru tanpa tagihan. Return selesai sendiri setelah DO penggantinya diterima customer.</p>
             </div>
           )}
@@ -110,7 +113,7 @@ export function ReturnDrawer({ picked, onClose }: ReturnDrawerProps) {
               <EvidencePhoto url={order.refund_proof_url} title="Bukti transfer" />
             </section>
           )}
-          {(needsRefund || needsReplacement) && (
+          {canCancel && (
             <button type="button" onClick={() => setIsCancelling(true)} className="h-9 self-center px-3 text-[13px] font-semibold text-[#d1293d]">
               Batalkan Return
             </button>

@@ -153,6 +153,8 @@ type ProductPayload = {
   /** Left out: 0 on a new product, unchanged on an existing one */
   sell_price?: number
   stock?: number
+  /** Why the stock was corrected by hand; required when the product has materials */
+  stock_reason?: string
   made_to_order?: boolean
   /** '' clears it, left out keeps it */
   bulk_price?: number | ''
