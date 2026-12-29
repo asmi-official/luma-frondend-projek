@@ -21,40 +21,38 @@ export default function KasirProductCard({ product, promo, quantityInCart, onAdd
 
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-[#f0f1f5] bg-white">
-      <button
-        type="button"
-        onClick={onAdd}
-        disabled={!canAdd}
-        aria-label={`Tambah ${product.name}`}
-        className="relative w-full disabled:cursor-not-allowed"
-      >
-        <ProductThumbnail
-          src={product.photo_url}
-          alt={product.name}
-          className="aspect-[245/179] w-full"
-          placeholderClassName="bg-[#f7f8fc]"
-          iconSize={28}
-        />
-        {promo && (
-          <span
-            title={promo.name}
-            className="absolute top-2 left-2 rounded-full bg-[#d1293d] px-2 py-0.5 text-[11px] leading-[1.4] font-semibold text-white"
-          >
-            {promo.label}
-          </span>
-        )}
-        {reason && <span className="absolute inset-0 bg-white/70" />}
-      </button>
+      <div className="relative">
+        <button
+          type="button"
+          onClick={onAdd}
+          disabled={!canAdd}
+          aria-label={`Tambah ${product.name}`}
+          className="block w-full disabled:cursor-not-allowed"
+        >
+          <ProductThumbnail
+            src={product.photo_url}
+            alt={product.name}
+            className="aspect-[245/179] w-full"
+            placeholderClassName="bg-[#f7f8fc]"
+            iconSize={reason ? 0 : 28}
+          />
+          {promo && !reason && (
+            <span
+              title={promo.name}
+              className="absolute top-2 left-2 rounded-full bg-[#d1293d] px-2 py-0.5 text-[11px] leading-[1.4] font-semibold text-white"
+            >
+              {promo.label}
+            </span>
+          )}
+        </button>
+        {reason && <SoldOutNotice product={product} reason={reason} />}
+      </div>
 
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="truncate text-sm leading-[16.25px] font-semibold text-[#20242d]" title={product.name}>
           {product.name}
         </p>
-        {reason ? (
-          <SoldOutNotice product={product} reason={reason} />
-        ) : (
-          <p className="truncate text-xs leading-[1.4] text-[#8f99a7]">{describeStock(product)}</p>
-        )}
+        <p className="truncate text-xs leading-[1.4] text-[#8f99a7]">{describeStock(product)}</p>
         <div className="mt-auto flex items-center justify-between gap-2 pt-0.5">
           <div className="flex min-w-0 flex-col gap-0.5">
             {promo && (
