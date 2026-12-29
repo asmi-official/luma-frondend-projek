@@ -15,7 +15,7 @@ export const ORDER_STATUS: Record<SalesOrderStatus, { label: string; tone: Statu
 export const isTransferToCheck = ({ status, transfer_proof_url, transfer_reject_reason }: Pick<SalesOrder, 'status' | 'transfer_proof_url' | 'transfer_reject_reason'>) =>
   status === 'confirmed' && transfer_proof_url !== null && transfer_reject_reason === null
 
-export const orderStatusOf = (order: SalesOrder) =>
+export const orderStatusOf = (order: Parameters<typeof isTransferToCheck>[0]) =>
   isTransferToCheck(order) ? { label: 'Menunggu Dicek', tone: 'purple' as const } : ORDER_STATUS[order.status]
 
 const DAY_MS = 24 * 60 * 60 * 1000

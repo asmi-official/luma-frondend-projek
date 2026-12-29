@@ -4,6 +4,7 @@ import { api } from '../lib/axios'
 import type { VaBank } from '../pages/kasir/types'
 import type { CustomerPaymentMethod } from './customerMenu'
 import type { CustomerOrder, Ewallet } from './customerOrder'
+import type { CustomerDelivery } from './deliveryOrder'
 import type { SalesOrderStatus } from './salesOrder'
 
 /** Paying waits for Midtrans, up to 10 seconds */
@@ -29,6 +30,7 @@ export type SalesInvoice = {
   customer: { name: string; phone: string }
   branch: { id: string; name: string; address: string | null }
   items: { id: string; product_name: string; unit: string; quantity: number; price: string; lead_time_days: number | null }[]
+  deliveries: CustomerDelivery[]
   total: string
   /** What can take this amount; empty lists when the business has not connected Midtrans */
   options: { methods: CustomerPaymentMethod[]; banks: VaBank[]; ewallets: Ewallet[]; transfer: BankAccount | null }

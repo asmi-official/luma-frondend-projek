@@ -2,8 +2,9 @@ import { isAxiosError } from 'axios'
 import { CircleCheck, CircleX, Clock, Truck } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { useBuyerOrder } from '../../api/buyerOrder'
-import type { SalesOrder } from '../../api/salesOrder'
+import type { BuyerSalesOrder } from '../../api/salesOrder'
 import BuyerPage, { BuyerTitleBar } from '../../components/toko/BuyerPage'
+import CustomerDeliveries from '../../components/toko/CustomerDeliveries'
 import LoadState from '../../components/toko/LoadState'
 import OrderItems from '../../components/toko/OrderItems'
 import { formatDay, isTransferToCheck, readyDate } from '../../components/toko/orderStatus'
@@ -19,12 +20,16 @@ const STATUS = {
   cancelled: { title: 'Pesanan dibatalkan', icon: CircleX, color: 'text-[#d1293d]' },
 }
 
-function describe(order: SalesOrder) {
+/** Paid, and a part is on its way or received */
+const SHIPPING = { title: 'Lunas, sedang dikirim', icon: Truck, color: 'text-[#17734a]' }
+
+function describe(order: BuyerSalesOrder) {
   if (order.status === 'waiting') return 'Belum ada yang perlu dibayar.'
   if (order.status === 'rejected' || order.status === 'cancelled') return `Alasan: ${order.reject_reason}`
-  if (order.status === 'sent') return `Dikirim ${formatDay(order.sent_at!)}.`
+  if (order.status === 'sent') return `Selesai ${formatDay(order.sent_at!)}.`
   if (isTransferToCheck(order)) return 'Bukti transfer Anda sedang dicek supplier.'
   if (order.status === 'confirmed') return order.transfer_reject_reason ? `Bukti transfer belum sesuai: ${order.transfer_reject_reason}` : 'Bayar penuh supaya pesanan mulai dikerjakan.'
+  if (order.deliveries.length > 0) return 'Lihat pengirimannya di bawah.'
   const ready = readyDate(order)
   return ready ? `Perkiraan siap ${formatDay(ready)}.` : 'Tanyakan jadwal pengerjaannya ke supplier.'
 }
@@ -53,8 +58,8 @@ export default function BuyerOrder() {
   )
 }
 
-function OrderDetail({ order }: { order: SalesOrder }) {
-  const { title, icon: Icon, color } = STATUS[order.status]
+function OrderDetail({ order }: { order: BuyerSalesOrder }) {
+  const { title, icon: Icon, color } = order.status === 'paid' && order.deliveries.length > 0 ? SHIPPING : STATUS[order.status]
   const card = 'rounded-[18px] bg-white p-4 shadow-[0_6px_18px_#4350c412]'
   const facts = [
     ['Tanggal pesan', formatDay(order.created_at)],
@@ -78,6 +83,12 @@ function OrderDetail({ order }: { order: SalesOrder }) {
         <Link to={salesInvoicePath(order.id)} className="flex h-12 items-center justify-center rounded-xl bg-[#4e5bd6] px-4 text-sm font-semibold text-white hover:bg-[#3f4bc0]">
           Bayar {formatRupiahWithPrefix(Number(order.total))}
         </Link>
+      )}
+      {order.deliveries.length > 0 && (
+        <section className={card}>
+          <h2 className="font-semibold">Pengiriman</h2>
+          <CustomerDeliveries deliveries={order.deliveries} items={order.items} />
+        </section>
       )}
       <section className={card}>
         <p className="font-semibold break-all">{order.so_no}</p>
