@@ -1,8 +1,8 @@
-import type { SalesOrder } from '../../api/salesOrder'
+import type { SalesOrderItem } from '../../api/salesOrder'
 import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
 
 /** The products of a Sales Order with their amounts and the total; for the buyer and the supplier */
-export default function OrderItems({ items, total }: Pick<SalesOrder, 'items' | 'total'>) {
+export default function OrderItems({ items, total }: { items: Omit<SalesOrderItem, 'product_id'>[]; total: string }) {
   return (
     <div>
       <ul className="flex flex-col divide-y divide-[#f0f1f6]">

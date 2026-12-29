@@ -4,7 +4,7 @@ import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
 import RecordCard from '../global/RecordCard'
 import ResponsiveList from '../global/ResponsiveList'
 import StatusPill from '../global/StatusPill'
-import { formatDay, ORDER_STATUS, readyDate } from '../toko/orderStatus'
+import { formatDay, orderStatusOf, readyDate } from '../toko/orderStatus'
 
 const HEADERS = ['No. Sales Order', 'Pembeli', 'Produk', 'Cabang', 'Dipesan', 'Harus siap', 'Total', 'Status']
 
@@ -15,7 +15,10 @@ const readyLabel = (order: SalesOrder) => {
   return ready ? formatDay(ready) : '-'
 }
 
-const Status = ({ order }: { order: SalesOrder }) => <StatusPill tone={ORDER_STATUS[order.status].tone}>{ORDER_STATUS[order.status].label}</StatusPill>
+const Status = ({ order }: { order: SalesOrder }) => {
+  const { tone, label } = orderStatusOf(order)
+  return <StatusPill tone={tone}>{label}</StatusPill>
+}
 
 type SalesOrderListProps = { orders: SalesOrder[]; message: ReactNode; onView: (order: SalesOrder) => void }
 

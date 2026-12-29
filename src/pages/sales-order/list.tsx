@@ -9,6 +9,7 @@ import EmptyState from '../../components/global/EmptyState'
 import ListToolbar, { ToolbarSearch } from '../../components/global/ListToolbar'
 import PageHeader from '../../components/global/PageHeader'
 import Pagination from '../../components/global/Pagination'
+import { CreateSalesOrder } from '../../components/sales-order/CreateSalesOrder'
 import { SalesOrderDrawer } from '../../components/sales-order/SalesOrderDrawer'
 import { SalesOrderList } from '../../components/sales-order/SalesOrderList'
 import { SalesOrderTabs } from '../../components/sales-order/SalesOrderTabs'
@@ -34,6 +35,7 @@ export default function SalesOrders() {
   const [status, setStatus] = useState<SalesOrderStage>('waiting')
   const [search, setSearch] = useState('')
   const [isLinkOpen, setIsLinkOpen] = useState(false)
+  const [isCreating, setIsCreating] = useState(false)
   const { view: selected, setView: setSelected, isMissing, dismissMissing } = useDetailView(salesOrderDetailOptions)
   const debouncedSearch = useDebouncedValue(search.trim())
 
@@ -69,10 +71,20 @@ export default function SalesOrders() {
         <PageHeader
           title="Sales Order"
           description="Pesanan dari toko online, dari masuk sampai dikirim."
-          actionLabel="Link Toko"
-          actionIcon={<Link2 size={18} />}
-          onAction={() => setIsLinkOpen(true)}
-        />
+          actionLabel="Buat SO"
+          onAction={() => setIsCreating(true)}
+        >
+          <button
+            type="button"
+            onClick={() => setIsLinkOpen(true)}
+            aria-label="Link Toko"
+            title="Link Toko"
+            className="flex size-10 items-center justify-center gap-2 rounded-lg border border-[#4e5bd6] bg-white text-sm font-semibold text-[#4e5bd6] hover:bg-[#f7f8fc] md:w-auto md:px-4"
+          >
+            <Link2 size={18} />
+            <span className="hidden md:inline">Link Toko</span>
+          </button>
+        </PageHeader>
         {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
         <SalesOrderTabs
           value={status}
@@ -110,6 +122,19 @@ export default function SalesOrders() {
       </div>
 
       {selected && <SalesOrderDrawer key={selected.id} order={selected} onClose={() => setSelected(null)} onUpdated={setSelected} />}
+      {isCreating && (
+        <CreateSalesOrder
+          branches={branches}
+          activeBranchId={branchId}
+          onClose={() => setIsCreating(false)}
+          onCreated={(order) => {
+            setIsCreating(false)
+            setStatus('confirmed')
+            setPage(1)
+            setSelected(order)
+          }}
+        />
+      )}
       <ShopLinkDialog open={isLinkOpen} onClose={() => setIsLinkOpen(false)} branches={branches} />
     </DashboardLayout>
   )

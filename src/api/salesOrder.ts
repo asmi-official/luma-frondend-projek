@@ -7,9 +7,9 @@ export const SALES_ORDERS_QUERY_KEY = ['sales-orders']
 const REFRESH_INTERVAL_MS = 30_000
 
 /** waiting = the supplier has not answered yet; confirmed = accepted, not paid yet; paid = being made */
-export type SalesOrderStatus = 'waiting' | 'confirmed' | 'paid' | 'sent' | 'rejected'
+export type SalesOrderStatus = 'waiting' | 'confirmed' | 'paid' | 'sent' | 'rejected' | 'cancelled'
 
-/** The steps of the supplier's list; history = sent or rejected */
+/** The steps of the supplier's list; history = sent, rejected or cancelled */
 export type SalesOrderStage = 'waiting' | 'confirmed' | 'paid' | 'history'
 
 export type SalesOrderItem = {
@@ -30,7 +30,8 @@ export type SalesOrder = {
   buyer_name: string
   contact_name: string
   contact_phone: string
-  address: string
+  /** Null when the admin left it empty */
+  address: string | null
   /** The buyer's own purchase order number */
   customer_po_no: string | null
   note: string | null
@@ -39,7 +40,15 @@ export type SalesOrder = {
   paid_at: string | null
   sent_at: string | null
   rejected_at: string | null
+  /** Also why it was cancelled */
   reject_reason: string | null
+  cancelled_at: string | null
+  /** Photo or PDF of a bank transfer; refused when it has a reason */
+  transfer_proof_url: string | null
+  transfer_proof_at: string | null
+  transfer_reject_reason: string | null
+  invoice_sent_at: string | null
+  invoice_error: string | null
   company_id: string
   company: { id: string; company_name: string } | null
   items: SalesOrderItem[]
@@ -70,3 +79,27 @@ export const rejectSalesOrder = async ({ id, reason }: { id: string; reason: str
 
 /** Only a paid order can be marked as sent */
 export const sendSalesOrder = async (id: string) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/send`)).data.data
+
+/** The money is in the bank account, so the order is paid. Only possible with a proof from the customer */
+export const acceptTransfer = async (id: string) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/transfer/accept`)).data.data
+
+export const refuseTransfer = async ({ id, reason }: { id: string; reason: string }) =>
+  (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/transfer/reject`, { reason })).data.data
+
+/** Only while it is not paid yet */
+export const cancelSalesOrder = async ({ id, reason }: { id: string; reason: string }) =>
+  (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/cancel`, { reason })).data.data
+
+export const resendSalesInvoice = async (id: string) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/invoice`)).data.data
+
+export type SalesOrderForm = { customer_name: string; customer_phone: string; address: string; customer_po_no: string; note: string }
+
+export type CreateSalesOrderPayload = SalesOrderForm & {
+  company_id: string
+  items: { product_id: string; quantity: number }[]
+  /** What the admin sees; the API refuses the order when its own total differs */
+  total: number
+}
+
+/** An order the admin types in for a customer; it needs no answer, so it waits for its payment right away */
+export const createSalesOrder = async (payload: CreateSalesOrderPayload) => (await api.post<{ data: SalesOrder }>('/sales-orders', payload)).data.data
