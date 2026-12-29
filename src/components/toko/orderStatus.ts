@@ -1,4 +1,5 @@
-import type { SalesOrder, SalesOrderItem, SalesOrderStatus } from '../../api/salesOrder'
+import type { ReturnKind } from '../../api/returnOrder'
+import type { OrderReturn, SalesOrder, SalesOrderItem, SalesOrderStatus } from '../../api/salesOrder'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import type { StatusPillTone } from '../global/StatusPill'
 
@@ -16,6 +17,15 @@ export const ORDER_STATUS: Record<SalesOrderStatus, { label: string; tone: Statu
 export const isTransferToCheck = ({ status, transfer_proof_url, transfer_reject_reason }: Pick<SalesOrder, 'status' | 'transfer_proof_url' | 'transfer_reject_reason'>) =>
   status === 'confirmed' && transfer_proof_url !== null && transfer_reject_reason === null
 
+type RefundableOrder = { status: SalesOrderStatus; items: { id: string; quantity: number }[]; returns: (Pick<OrderReturn, 'status' | 'items'> & { kind?: ReturnKind })[] }
+
+/** Paid, but nothing of it will be delivered: only the money still has to go back */
+export function isWaitingForRefund({ status, items, returns }: RefundableOrder) {
+  // The customer only gets the goods that will not be delivered, so without a kind
+  const official = returns.filter((row) => (row.kind ?? 'unfulfilled') === 'unfulfilled' && (row.status === 'open' || row.status === 'done')).flatMap((row) => row.items)
+  return status === 'paid' && items.every(({ id, quantity }) => official.reduce((sum, row) => (row.sales_order_item_id === id ? sum + row.quantity : sum), 0) >= quantity)
+}
+
 type PaidOrder = Pick<SalesOrder, 'total'> & { transfers: { amount: string }[] }
 
 export const transferredOf = ({ transfers }: Pick<PaidOrder, 'transfers'>) => transfers.reduce((sum, { amount }) => sum + Number(amount), 0)
@@ -26,8 +36,9 @@ export const remainingOf = (order: PaidOrder) => Math.max(0, Math.round(Number(o
 /** A bill that was paid for a part, and waits for the rest */
 export const isPartlyPaid = (order: Pick<SalesOrder, 'status'> & Pick<PaidOrder, 'transfers'>) => order.status === 'confirmed' && order.transfers.length > 0
 
-export function orderStatusOf(order: Parameters<typeof isTransferToCheck>[0] & PaidOrder): { label: string; tone: StatusPillTone } {
+export function orderStatusOf(order: Parameters<typeof isTransferToCheck>[0] & PaidOrder & RefundableOrder): { label: string; tone: StatusPillTone } {
   if (isTransferToCheck(order)) return { label: 'Menunggu Dicek', tone: 'purple' }
+  if (isWaitingForRefund(order)) return { label: 'Menunggu Uang Kembali', tone: 'amber' }
   return isPartlyPaid(order) ? { label: `Kurang ${formatRupiahWithPrefix(remainingOf(order))}`, tone: 'amber' } : ORDER_STATUS[order.status]
 }
 

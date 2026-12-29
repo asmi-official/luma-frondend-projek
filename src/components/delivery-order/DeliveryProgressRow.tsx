@@ -11,10 +11,10 @@ import { CreateProduction } from '../production/CreateProduction'
 import { productionPath } from '../production/productionStatus'
 import { sharedShortage } from './deliveryProgress'
 
-type DeliveryProgressRowProps = { item: SalesOrder['items'][number]; shipped: number; rest: number }
+type DeliveryProgressRowProps = { item: SalesOrder['items'][number]; shipped: number; returned: number; rest: number }
 
 /** One product of a paid order: how much is on its way, and whether the rest is in stock or has to be produced */
-export function DeliveryProgressRow({ item, shipped, rest }: DeliveryProgressRowProps) {
+export function DeliveryProgressRow({ item, shipped, returned, rest }: DeliveryProgressRowProps) {
   const { product_id, product_name, unit, quantity, stock, made_to_order, outstanding, in_production } = item
   const { menus } = useAccess()
   const navigate = useNavigate()
@@ -33,6 +33,11 @@ export function DeliveryProgressRow({ item, shipped, rest }: DeliveryProgressRow
       <div className="h-1.5 overflow-hidden rounded-full bg-[#ebedf1]">
         <div className="h-full bg-[#4e5bd6]" style={{ width: `${(shipped / quantity) * 100}%` }} />
       </div>
+      {returned > 0 && (
+        <p className="text-[#6a7789]">
+          {formatNumber(returned)} {unit} tidak dikirim, uangnya dikembalikan
+        </p>
+      )}
       {rest > 0 && stock !== null && (
         <div className="flex items-center justify-between gap-3 text-[#6a7789]">
           {made_to_order ? 'Bisa dibuat' : 'Stok'} {formatNumber(stock)} {unit}

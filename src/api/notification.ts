@@ -28,6 +28,8 @@ export type NotificationType =
   | 'SALES_ORDER_PAID'
   | 'SALES_ORDER_TRANSFER'
   | 'DELIVERY_RECEIPT'
+  | 'RETURN_APPROVED'
+  | 'RETURN_CHANGE_REQUESTED'
   | 'SALES_ORDER_DOUBLE_PAID'
 
 export type AppNotification = {
@@ -42,8 +44,8 @@ export type AppNotification = {
   company_id: string | null
   company: { id: string; company_name: string } | null
   is_read: boolean
-  /** Copies to other branches: the result per branch once finished. FEEDBACK_STATUS: the report it is about */
-  details: { results?: CopyResult[]; feedback_id?: string } | null
+  /** Copies to other branches: the result per branch once finished. FEEDBACK_STATUS: the report it is about. RETURN_*: its tab */
+  details: { results?: CopyResult[]; feedback_id?: string; return_type?: 'sales' | 'purchase' } | null
   created_at: string
 }
 

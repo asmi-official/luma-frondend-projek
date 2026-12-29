@@ -1,5 +1,5 @@
 import type { CustomerDelivery, DeliveryOrder } from '../../api/deliveryOrder'
-import type { AvailableStock, SalesOrder, SalesOrderItem, SharedStock } from '../../api/salesOrder'
+import type { AvailableStock, OrderReturn, SalesOrder, SalesOrderItem, SharedStock } from '../../api/salesOrder'
 import type { StatusPillTone } from '../global/StatusPill'
 import { formatNumber } from '../../utils/currency'
 import type { StockChange } from '../global/StockChanges'
@@ -27,14 +27,24 @@ type OrderedItem = Pick<SalesOrderItem, 'id' | 'product_name' | 'unit' | 'quanti
 /** What the cards of a delivery need of its order, so a return can show them too */
 export type DeliverySource = Pick<SalesOrder, 'id' | 'so_no'> & { items: (OrderedItem & AvailableStock)[] }
 
-/** Per product how much is on its way or received and how much is left; a cancelled delivery does not count,
- * and neither does the replacement of a return */
-export function deliveryProgress<T extends OrderedItem>(items: T[], deliveries: Pick<DeliveryOrder, 'status' | 'items' | 'return_order_id'>[]) {
+type ProgressSource<T> = { items: T[]; deliveries: Pick<DeliveryOrder, 'status' | 'items' | 'return_order_id'>[]; returns: Pick<OrderReturn, 'kind' | 'status' | 'items'>[] }
+
+/** The goods that will not be delivered. They are held back from the moment the return is proposed */
+export const unfulfilledReturns = <T extends Pick<OrderReturn, 'kind' | 'status'>>(returns: T[]) => returns.filter(({ kind, status }) => kind === 'unfulfilled' && status !== 'cancelled')
+
+/** Per product how much is on a delivery note, how much goes back as money, and how much is left; a cancelled
+ * delivery does not count, and neither does the replacement of a return */
+export function deliveryProgress<T extends OrderedItem>({ items, deliveries, returns }: ProgressSource<T>) {
   const shipped = new Map<string, number>()
   for (const { status, items: sent } of deliveries.filter(({ return_order_id }) => !return_order_id)) {
     for (const item of sent) shipped.set(item.sales_order_item_id, (shipped.get(item.sales_order_item_id) ?? 0) + countedQuantity(status, item))
   }
-  return items.map((item) => ({ item, shipped: shipped.get(item.id) ?? 0, rest: item.quantity - (shipped.get(item.id) ?? 0) }))
+  const held = unfulfilledReturns(returns).flatMap((row) => row.items)
+  return items.map((item) => {
+    const returned = held.reduce((sum, { sales_order_item_id, quantity }) => (sales_order_item_id === item.id ? sum + quantity : sum), 0)
+    const sent = shipped.get(item.id) ?? 0
+    return { item, shipped: sent, returned, rest: item.quantity - sent - returned }
+  })
 }
 
 /** How many of the rest cannot be sent yet. A deleted product has no stock to check */
@@ -47,8 +57,8 @@ export function sharedShortage({ stock, outstanding, in_production }: Pick<Share
 }
 
 /** Whether a paid order still waits for a product that is short */
-export const isShortOfStock = ({ status, items, deliveries }: Pick<SalesOrder, 'status' | 'items' | 'deliveries'>) =>
-  status === 'paid' && deliveryProgress(items, deliveries).some(({ item, rest }) => rest > 0 && sharedShortage(item).short > 0)
+export const isShortOfStock = (order: Pick<SalesOrder, 'status' | 'items' | 'deliveries' | 'returns'>) =>
+  order.status === 'paid' && deliveryProgress(order).some(({ item, rest }) => rest > 0 && sharedShortage(item).short > 0)
 
 /** The stock before and after a delivery, for the products that have a stock of their own */
 export const stockTaken = ({ items: sent }: Pick<DeliveryOrder, 'items'>, items: OrderedItem[]): StockChange[] =>

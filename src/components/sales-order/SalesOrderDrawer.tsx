@@ -13,6 +13,7 @@ import { formatDay, isPartlyPaid, isTransferToCheck, readyDate } from '../toko/o
 import { CancelSalesOrder } from './CancelSalesOrder'
 import { CustomerRefund } from './CustomerRefund'
 import { InvoiceDelivery } from './InvoiceDelivery'
+import { OrderReturns } from './OrderReturns'
 import { ReasonDialog } from './ReasonDialog'
 import { SalesOrderActions, type OrderAction, type OrderRefusal } from './SalesOrderActions'
 import { SalesOrderPills } from './SalesOrderPills'
@@ -48,6 +49,7 @@ export function SalesOrderDrawer({ order, onClose, onUpdated }: SalesOrderDrawer
           {isPartlyPaid(order) && !isTransferToCheck(order) && <TransferSummary order={order} />}
           {order.refund_due && <CustomerRefund order={order} onUpdated={onUpdated} />}
           <DeliverySection order={order} onUpdated={onUpdated} />
+          <OrderReturns order={order} />
           {['confirmed', 'paid', 'sent'].includes(order.status) && !isTransferToCheck(order) && <InvoiceDelivery order={order} onUpdated={onUpdated} />}
           <OrderItems items={order.items} total={order.total} />
           <OrderFacts order={order} />

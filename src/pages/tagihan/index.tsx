@@ -7,9 +7,10 @@ import DownloadPdfButton from '../../components/document/DownloadPdfButton'
 import OrderPayment from '../../components/pesanan-pelanggan/OrderPayment'
 import InvoicePayment from '../../components/tagihan/InvoicePayment'
 import CustomerDeliveries from '../../components/toko/CustomerDeliveries'
+import CustomerReturns from '../../components/toko/CustomerReturns'
 import LoadState from '../../components/toko/LoadState'
 import OrderItems from '../../components/toko/OrderItems'
-import { formatDay, readyDate } from '../../components/toko/orderStatus'
+import { formatDay, isWaitingForRefund, readyDate } from '../../components/toko/orderStatus'
 import MoneySummary from '../../components/global/MoneySummary'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 
@@ -19,7 +20,8 @@ const RED = 'text-[#d1293d]'
 
 const WITH_INVOICE: Invoice['status'][] = ['confirmed', 'paid', 'sent']
 
-function describe({ status, reason, transfer, branch, paid_at, items, sent_at, deliveries, transferred, remaining }: Invoice) {
+function describe(invoice: Invoice) {
+  const { status, reason, transfer, branch, paid_at, items, sent_at, deliveries, transferred, remaining } = invoice
   switch (status) {
     case 'waiting':
       return { title: 'Menunggu konfirmasi', description: `${branch.name} sedang memeriksa pesanan ini. Belum perlu dibayar.`, icon: Clock, color: AMBER }
@@ -29,6 +31,7 @@ function describe({ status, reason, transfer, branch, paid_at, items, sent_at, d
       if (transferred > 0) return { title: `Kurang ${formatRupiahWithPrefix(remaining)}`, description: 'Pesanan dikerjakan setelah sisanya diterima.', icon: Clock, color: AMBER }
       return { title: 'Belum dibayar', description: 'Pesanan dikerjakan setelah dibayar penuh.', icon: Clock, color: AMBER }
     case 'paid': {
+      if (isWaitingForRefund(invoice)) return { title: 'Menunggu uang kembali', description: `Pesanan ini tidak jadi dikirim. ${branch.name} akan mentransfer uangnya ke rekening Anda.`, icon: Clock, color: AMBER }
       if (deliveries.length > 0) return { title: 'Lunas, sedang dikirim', description: 'Lihat pengirimannya di bawah.', icon: Truck, color: GREEN }
       const ready = readyDate({ paid_at, items })
       return { title: 'Lunas', description: ready ? `Sedang dikerjakan, perkiraan siap ${formatDay(ready)}.` : 'Pesanan Anda sedang dikerjakan.', icon: CircleCheck, color: GREEN }
@@ -91,6 +94,13 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
         <section className="rounded-2xl border border-[#f0f1f5] bg-white p-4 sm:p-6">
           <h2 className="text-base font-semibold text-[#20242d]">Pengiriman</h2>
           <CustomerDeliveries deliveries={invoice.deliveries} items={invoice.items} />
+        </section>
+      )}
+
+      {invoice.returns.length > 0 && (
+        <section className="rounded-2xl border border-[#f0f1f5] bg-white p-4 sm:p-6">
+          <h2 className="text-base font-semibold text-[#20242d]">Tidak jadi dikirim</h2>
+          <CustomerReturns returns={invoice.returns} items={invoice.items} />
         </section>
       )}
 

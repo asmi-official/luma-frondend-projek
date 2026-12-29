@@ -3,9 +3,9 @@ import { useSearchParams } from 'react-router-dom'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import PageHeader from '../../components/global/PageHeader'
 import SegmentedChoice from '../../components/global/SegmentedChoice'
-import { PURCHASE_TYPE, RETURN_TYPE_PARAM } from '../../components/purchase-return/purchaseReturnStatus'
 import { PurchaseReturns } from '../../components/purchase-return/PurchaseReturns'
 import { SalesReturns } from '../../components/return/SalesReturns'
+import { PURCHASE_TYPE, RETURN_TYPE_PARAM } from '../../lib/notificationLink'
 
 type ReturnType = 'penjualan' | typeof PURCHASE_TYPE
 
@@ -14,7 +14,7 @@ const TYPES: { value: ReturnType; label: string }[] = [
   { value: PURCHASE_TYPE, label: 'Pembelian (PO)' },
 ]
 
-/** Damaged goods that customers return, and those that go back to a supplier */
+/** What goes back between the business and its customers or suppliers, once both agreed */
 export default function ReturnOrders() {
   // In the address, so that a link can open a purchase return
   const [params, setParams] = useSearchParams()
@@ -25,7 +25,7 @@ export default function ReturnOrders() {
   return (
     <DashboardLayout pageTitle="Return">
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-6 sm:px-7 sm:pt-6">
-        <PageHeader title="Return" description="Barang rusak yang diganti atau uangnya dikembalikan." actionLabel="Buat Return" onAction={() => setIsCreating(true)} />
+        <PageHeader title="Return" description="Barang rusak atau tidak bisa dikirim, disetujui kedua pihak." actionLabel="Buat Return" onAction={() => setIsCreating(true)} />
         <div className="w-full sm:max-w-sm">
           <SegmentedChoice
             label="Jenis return"

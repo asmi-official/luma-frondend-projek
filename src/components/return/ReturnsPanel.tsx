@@ -16,7 +16,9 @@ import Pagination from '../global/Pagination'
 import { ReturnList, type ReturnRow } from './ReturnList'
 
 const STATUS_OPTIONS: FilterDropdownOption<ReturnOrderStatus>[] = [
-  { value: 'open', label: 'Belum Selesai' },
+  { value: 'proposed', label: 'Menunggu Persetujuan' },
+  { value: 'revising', label: 'Minta Diubah' },
+  { value: 'open', label: 'Resmi, Belum Selesai' },
   { value: 'done', label: 'Selesai' },
   { value: 'cancelled', label: 'Dibatalkan' },
 ]

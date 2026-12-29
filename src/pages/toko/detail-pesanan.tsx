@@ -5,10 +5,11 @@ import { useBuyerOrder } from '../../api/buyerOrder'
 import type { BuyerSalesOrder } from '../../api/salesOrder'
 import BuyerPage, { BuyerTitleBar } from '../../components/toko/BuyerPage'
 import CustomerDeliveries from '../../components/toko/CustomerDeliveries'
+import CustomerReturns from '../../components/toko/CustomerReturns'
 import LoadState from '../../components/toko/LoadState'
 import MoneySummary from '../../components/global/MoneySummary'
 import OrderItems from '../../components/toko/OrderItems'
-import { formatDay, isPartlyPaid, isTransferToCheck, readyDate, remainingOf, transferredOf } from '../../components/toko/orderStatus'
+import { formatDay, isPartlyPaid, isTransferToCheck, isWaitingForRefund, readyDate, remainingOf, transferredOf } from '../../components/toko/orderStatus'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { BUYER_ORDERS_PATH, salesInvoicePath } from '../../lib/publicPaths'
 
@@ -24,7 +25,16 @@ const STATUS = {
 /** Paid, and a part is on its way or received */
 const SHIPPING = { title: 'Lunas, sedang dikirim', icon: Truck, color: 'text-[#17734a]' }
 
+/** Paid, but everything goes back as money */
+const REFUNDING = { title: 'Menunggu uang kembali', icon: Clock, color: 'text-[#b5650a]' }
+
+function headingOf(order: BuyerSalesOrder) {
+  if (isWaitingForRefund(order)) return REFUNDING
+  return order.status === 'paid' && order.deliveries.length > 0 ? SHIPPING : STATUS[order.status]
+}
+
 function describe(order: BuyerSalesOrder) {
+  if (isWaitingForRefund(order)) return 'Pesanan ini tidak jadi dikirim. Supplier akan mentransfer uangnya ke rekening Anda.'
   if (order.status === 'waiting') return 'Belum ada yang perlu dibayar.'
   if (order.status === 'rejected' || order.status === 'cancelled') return `Alasan: ${order.reject_reason}`
   if (order.status === 'sent') return `Selesai ${formatDay(order.sent_at!)}.`
@@ -61,7 +71,7 @@ export default function BuyerOrder() {
 }
 
 function OrderDetail({ order }: { order: BuyerSalesOrder }) {
-  const { title, icon: Icon, color } = order.status === 'paid' && order.deliveries.length > 0 ? SHIPPING : STATUS[order.status]
+  const { title, icon: Icon, color } = headingOf(order)
   const card = 'rounded-[18px] bg-white p-4 shadow-[0_6px_18px_#4350c412]'
   const facts = [
     ['Tanggal pesan', formatDay(order.created_at)],
@@ -91,6 +101,12 @@ function OrderDetail({ order }: { order: BuyerSalesOrder }) {
         <section className={card}>
           <h2 className="font-semibold">Pengiriman</h2>
           <CustomerDeliveries deliveries={order.deliveries} items={order.items} />
+        </section>
+      )}
+      {order.returns.length > 0 && (
+        <section className={card}>
+          <h2 className="font-semibold">Tidak jadi dikirim</h2>
+          <CustomerReturns returns={order.returns} items={order.items} />
         </section>
       )}
       <section className={card}>

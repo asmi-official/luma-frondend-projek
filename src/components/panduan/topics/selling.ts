@@ -198,23 +198,40 @@ export const SELLING_TOPICS: GuideTopic[] = [
   {
     id: 'return',
     title: 'Return',
-    summary: 'Barang rusak yang diganti atau uangnya dikembalikan',
+    summary: 'Barang rusak, atau pesanan yang tidak bisa dipenuhi',
     menu: 'Return',
     sections: [
       {
-        title: 'Return dari customer',
+        title: 'Barang rusak dari customer',
         steps: [
-          'Sepakati dulu dengan customer: barangnya diganti, atau uangnya dikembalikan.',
-          'Tekan **Buat Return**, lalu pilih DO yang barangnya rusak. Hanya DO yang sudah selesai yang muncul.',
-          'Isi jumlah yang rusak, foto barangnya, alasan, nama orang yang menyetujui di pihak customer, dan penyelesaiannya.',
-          'Tekan **Terbitkan Return**.',
+          'Tekan **Buat Return**, pilih **Barang Rusak**, lalu pilih DO-nya. Hanya DO yang sudah selesai yang muncul.',
+          'Isi jumlah yang rusak, foto barangnya, alasan, dan penyelesaiannya: **Barang Pengganti** atau **Uang Kembali**.',
+          'Tekan **Kirim ke Customer**. Customer menerima usulannya di WhatsApp.',
         ],
-        note: 'Return yang sudah terbit tidak bisa diubah atau dihapus. Salah isi: tekan **Batalkan Return** dan tulis alasannya, lalu buat yang baru. Yang batal tetap tersimpan.',
+        note: 'Uang kembali boleh kurang dari harga barangnya kalau memang sepakat begitu.',
+      },
+      {
+        title: 'Pesanan lunas yang tidak bisa dipenuhi',
+        steps: [
+          'Tekan **Buat Return**, pilih **Tidak Bisa Dipenuhi**, lalu pilih Sales Order-nya. Bisa juga dari detail Sales Order atau Riwayat Transaksi.',
+          'Isi jumlah yang tidak bisa dikirim, sesuai hasil bicara dengan customer. Uangnya dihitung otomatis.',
+          'Tulis alasannya, lalu tekan **Kirim ke Customer**.',
+        ],
+        note: 'Sisa pesanan tetap Anda kirim. Kalau semuanya dikembalikan dan belum ada yang dikirim, transaksinya batal otomatis setelah bukti transfernya diunggah.',
+      },
+      {
+        title: 'Menunggu persetujuan',
+        steps: [
+          'Customer menekan **Saya Setuju** di link WhatsApp. Return menjadi resmi, dan PDF Resmi terkirim ke customer.',
+          'Kalau customer menekan **Minta Diubah**, baca permintaannya, tekan **Ubah Jumlah**, lalu kirim lagi.',
+          'Kalau customer setuju lewat chat atau telepon, tekan **Catat di sini** dan unggah buktinya.',
+        ],
+        note: 'Sebelum resmi, jangan kirim uang atau barang dulu. Setiap jumlahnya berubah, customer harus setuju lagi. Return tidak bisa dihapus. Salah isi: tekan **Batalkan Return**, lalu buat yang baru.',
       },
       {
         title: 'Barang pengganti untuk customer',
         steps: [
-          'Buka return-nya, lalu tekan **Buat DO Pengganti**. Jumlahnya sama dengan yang rusak.',
+          'Setelah resmi, buka return-nya, lalu tekan **Buat DO Pengganti**. Jumlahnya sama dengan yang rusak.',
           'Kirim seperti DO biasa: cetak surat jalan, minta tanda tangan, lalu unggah fotonya.',
         ],
         note: 'Return selesai sendiri setelah DO penggantinya diterima. DO ini tanpa tagihan dan mengurangi stok. Barang yang rusak tidak ditambahkan ke stok.',
@@ -222,18 +239,18 @@ export const SELLING_TOPICS: GuideTopic[] = [
       {
         title: 'Uang kembali ke customer',
         steps: [
-          'Transfer uangnya ke customer dari rekening usaha.',
-          'Buka return-nya, periksa jumlahnya, unggah bukti transfernya, lalu tekan **Simpan, Return Selesai**.',
+          'Setelah resmi, buka return-nya. Jumlah dan rekening tujuannya tampil di sana.',
+          'Transfer dari rekening usaha, unggah buktinya, lalu tekan **Simpan, Return Selesai**. Customer otomatis dikabari.',
         ],
-        note: 'Penjualan di Dashboard dan Riwayat Transaksi berkurang di tanggal uangnya dikembalikan. Uang untuk satu pesanan tidak bisa dikembalikan dua kali, jadi pesanan itu tidak bisa dibatalkan lagi lewat **Riwayat Transaksi**.',
+        note: 'Penjualan di Dashboard dan Riwayat Transaksi berkurang di tanggal uangnya dikembalikan.',
       },
       {
         title: 'Return ke supplier',
         steps: [
           'Pilih **Pembelian (PO)**, tekan **Buat Return**, lalu pilih PO yang barangnya rusak.',
-          'Isi jumlah, foto, alasan, nama yang menyetujui di pihak supplier, dan penyelesaiannya. Stoknya langsung berkurang.',
+          'Isi jumlah, foto, alasan, dan penyelesaiannya, lalu tekan **Kirim ke Supplier**. Stok berkurang setelah supplier setuju.',
           'Barang pengganti: tekan **Terima Pengganti** saat datang. Stoknya bertambah lagi tanpa tagihan baru.',
-          'Uang kembali: isi uang yang diterima dan unggah buktinya. **Pengeluaran** berkurang sebesar itu.',
+          'Uang kembali: unggah bukti transfer dari supplier. **Pengeluaran** berkurang sebesar itu.',
         ],
         note: 'Uang kembali hanya untuk PO yang sudah dibayar.',
       },
@@ -249,6 +266,11 @@ export const SELLING_TOPICS: GuideTopic[] = [
         title: 'Membatalkan transaksi yang sudah lunas',
         steps: ['Cari transaksinya dan buka detailnya.', 'Klik **Batalkan Transaksi** dan isi alasannya.'],
         note: 'Stok kembali otomatis. Kalau ada produk yang dibuat saat dipesan, jawab dulu **Belum dibuat** (bahannya kembali) atau **Sudah dibuat** (bahannya tetap terpakai). Uang pembeli dikembalikan sendiri olehmu, termasuk yang dibayar lewat QRIS.',
+      },
+      {
+        title: 'Mengembalikan uang Sales Order',
+        steps: ['Buka detail transaksinya, lalu tekan **Kembalikan Uang lewat Return**.'],
+        note: 'Pembayaran ganda tetap lewat **Batalkan Transaksi**, dan Sales Order-nya tetap jalan.',
       },
       {
         title: 'Laporan tutup kasir',

@@ -4,6 +4,10 @@ import { routeByLabel, SHIFT_REPORT_PATH } from './menuAccess'
 /** Address parameter with the id of the row whose detail opens, e.g. /riwayat-transaksi?detail=... */
 export const DETAIL_PARAM = 'detail'
 
+/** Opens the tab of the purchase returns in the menu Return */
+export const RETURN_TYPE_PARAM = 'jenis'
+export const PURCHASE_TYPE = 'pembelian'
+
 /** Opens the copy form with the report of a copy to other branches; its id is the id of the notification */
 export const COPY_PARAM = 'salinan'
 
@@ -22,5 +26,7 @@ export function getNotificationPath(notification: AppNotification): string | nul
   const page = notification.type === 'SHIFT_DIFFERENCE' ? SHIFT_REPORT_PATH : routeByLabel[notification.menu]
   if (!page) return null
   const [name, id] = getDetailParam(notification)
-  return id ? `${page}?${name}=${id}` : page
+  if (!id) return page
+  const tab = notification.details?.return_type === 'purchase' ? `${RETURN_TYPE_PARAM}=${PURCHASE_TYPE}&` : ''
+  return `${page}?${tab}${name}=${id}`
 }

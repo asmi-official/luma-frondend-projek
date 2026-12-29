@@ -9,13 +9,19 @@ const items = [
 const delivery = (status: DeliveryOrder['status'], rose: number, return_order_id: string | null = null, stock_before: number | null = null, received_quantity: number | null = null) => ({ status, return_order_id, items: [{ sales_order_item_id: 'rose', quantity: rose, stock_before, made_to_order: stock_before === null, received_quantity, returned_quantity: null }] })
 
 it('counts what is on the way and received, not what was cancelled or replaced', () => {
-  const progress = deliveryProgress(items, [delivery('shipping', 100), delivery('received', 200), delivery('cancelled', 50), delivery('received', 20, 'return')])
+  const progress = deliveryProgress({ items, returns: [], deliveries: [delivery('shipping', 100), delivery('received', 200), delivery('cancelled', 50), delivery('received', 20, 'return')] })
   expect(progress.map(({ shipped, rest }) => [shipped, rest])).toEqual([[300, 200], [0, 300]])
+})
+
+it('leaves out what goes back as money, unless that return was called off', () => {
+  const back = (kind: 'unfulfilled' | 'damaged', status: 'proposed' | 'cancelled') => ({ kind, status, items: [{ sales_order_item_id: 'rose', quantity: 150 }] })
+  const [rose] = deliveryProgress({ items, deliveries: [delivery('shipping', 100)], returns: [back('unfulfilled', 'proposed'), back('unfulfilled', 'cancelled'), back('damaged', 'proposed')] })
+  expect([rose.returned, rose.rest]).toEqual([150, 250])
 })
 
 it('counts only what arrived once a delivery is finished, and says so', () => {
   const short = delivery('received', 200, null, null, 190)
-  expect(deliveryProgress(items, [short])[0]).toMatchObject({ shipped: 190, rest: 310 })
+  expect(deliveryProgress({ items, returns: [], deliveries: [short] })[0]).toMatchObject({ shipped: 190, rest: 310 })
   expect([describeDeliveryItems(short, items), deliveryStatusOf(short).label, deliveryStatusOf(delivery('received', 200)).label]).toEqual(['Rose 190 dari 200 botol', 'Diterima Kurang', 'Selesai'])
 })
 
@@ -42,7 +48,7 @@ it('counts the shortage over all paid orders, and only what is not being produce
 
 it('marks a paid order that still waits for a product that is short', () => {
   const [rose] = items
-  const order = { status: 'paid' as const, items: [{ ...rose, product_id: 'p', price: '1', lead_time_days: null, stock: 80, made_to_order: false, outstanding: 110, in_production: 0 }], deliveries: [] }
+  const order = { status: 'paid' as const, items: [{ ...rose, product_id: 'p', price: '1', lead_time_days: null, stock: 80, made_to_order: false, outstanding: 110, in_production: 0 }], deliveries: [], returns: [] }
   const sent = { ...order, deliveries: [delivery('shipping', 500) as DeliveryOrder] }
   expect([isShortOfStock(order), isShortOfStock(sent), isShortOfStock({ ...order, status: 'confirmed' })]).toEqual([true, false, false])
 })

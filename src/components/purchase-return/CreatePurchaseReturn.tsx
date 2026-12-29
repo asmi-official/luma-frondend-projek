@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { createPurchaseReturn, returnableOrdersOptions, type PurchaseReturn, type ReturnableOrder } from '../../api/purchaseReturn'
 import DrawerPanel from '../global/DrawerPanel'
 import { usePurchaseAction } from '../purchase-order/usePurchaseAction'
-import { ReturnForm, type ReturnAgreement } from '../return/ReturnForm'
+import { ReturnForm, type ReturnProposal } from '../return/ReturnForm'
 import { SourcePicker, type ReturnSource } from '../return/SourcePicker'
 
 const describeOrder = ({ po_no, supplier_name, items }: ReturnableOrder): ReturnSource => ({ no: po_no, party: supplier_name, goods: items })
@@ -21,21 +21,21 @@ export function CreatePurchaseReturn({ companyId, poNo, onClose, onCreated }: Cr
   const [picked, setPicked] = useState<ReturnableOrder | null>(null)
   const linked = useQuery({ ...returnableOrdersOptions({ search: poNo, page: 1, limit: 1 }), enabled: Boolean(poNo) })
   const order = picked ?? (poNo ? linked.data?.data[0] : undefined)
-  const create = usePurchaseAction((agreement: ReturnAgreement) => createPurchaseReturn({ purchase_order_id: order!.id, ...agreement }), onCreated)
+  const create = usePurchaseAction((proposal: ReturnProposal) => createPurchaseReturn({ purchase_order_id: order!.id, ...proposal }), onCreated)
 
   if (order) {
     return (
       <ReturnForm
         title="Buat Return Pembelian"
         subtitle={`${order.po_no}, ${order.supplier_name}`}
-        items={order.items}
+        goods={order.items}
         hasDecimals
-        otherParty="supplier"
+        otherParty="Supplier"
         resolutionHints={{
           replacement: 'Stoknya bertambah lagi saat barang pengganti datang, tanpa tagihan baru.',
           refund: order.is_paid ? 'Pengeluaran berkurang saat uangnya diterima.' : 'PO ini belum dibayar, jadi belum ada uang yang bisa kembali. Pilih barang pengganti.',
         }}
-        note="Stok di Inventory langsung berkurang begitu return terbit, karena barangnya kembali ke supplier."
+        note="Supplier menerima usulannya di WhatsApp. Return baru resmi, dan stok di Inventory baru berkurang, setelah supplier setuju."
         send={create}
         onClose={onClose}
       />
@@ -57,6 +57,7 @@ export function CreatePurchaseReturn({ companyId, poNo, onClose, onCreated }: Cr
       options={returnableOrdersOptions}
       describe={describeOrder}
       noun="PO"
+      description="Pilih PO yang barangnya rusak."
       placeholder="Cari nomor PO atau supplier..."
       emptyText="Belum ada barang yang datang dari PO. Return dibuat dari PO yang barangnya sudah diterima."
       onPick={setPicked}

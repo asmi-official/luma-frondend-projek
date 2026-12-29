@@ -15,8 +15,8 @@ export function CreateReplacement({ order, onClose }: { order: ReturnOrder; onCl
       title="Buat DO Pengganti"
       subtitle={`${return_no}, ${sales_order.buyer_name}`}
       orderId={sales_order.id}
-      address={delivery_order.address}
-      recipient={delivery_order.recipient_name}
+      address={delivery_order?.address ?? ''}
+      recipient={delivery_order?.recipient_name ?? ''}
       findProblem={() => (items.some((item) => missingStock(item, item.quantity) > 0) ? 'Stoknya belum cukup untuk barang pengganti ini.' : null)}
       onSend={async (shipping) => {
         const { delivery_id, return_order } = await sendReplacement({ id, ...shipping })

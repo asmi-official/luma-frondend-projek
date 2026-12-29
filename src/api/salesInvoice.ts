@@ -6,7 +6,7 @@ import type { CustomerPaymentMethod } from './customerMenu'
 import type { CustomerOrder, Ewallet } from './customerOrder'
 import type { CustomerDelivery } from './deliveryOrder'
 import { downloadPdf } from './downloadPdf'
-import type { SalesOrderStatus } from './salesOrder'
+import type { CustomerReturn, SalesOrderStatus } from './salesOrder'
 
 /** Paying waits for Midtrans, up to 10 seconds */
 const PAY_TIMEOUT_MS = 25_000
@@ -32,6 +32,7 @@ export type SalesInvoice = {
   branch: { id: string; name: string; address: string | null }
   items: { id: string; product_name: string; unit: string; quantity: number; price: string; lead_time_days: number | null }[]
   deliveries: CustomerDelivery[]
+  returns: CustomerReturn[]
   total: string
   /** What the supplier received so far by bank transfer */
   transferred: number

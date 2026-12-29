@@ -23,6 +23,11 @@ export const deliveryNotePath = (deliveryId: string) => `/surat-jalan/${delivery
 
 export const deliveryNoteUrl = (deliveryId: string) => `${window.location.origin}${deliveryNotePath(deliveryId)}`
 
+/** Where a customer or supplier agrees to a return; the API sends this address to their WhatsApp, so it must not change */
+export const RETURN_APPROVAL_PATH = '/persetujuan/:returnId'
+
+export const returnApprovalUrl = (returnId: string) => `${window.location.origin}/persetujuan/${returnId}`
+
 /** A purchase order, where the supplier agrees to it or asks for a change; the API sends this address on WhatsApp */
 export const SUPPLIER_ORDER_PATH = '/pesanan-supplier/:orderId'
 

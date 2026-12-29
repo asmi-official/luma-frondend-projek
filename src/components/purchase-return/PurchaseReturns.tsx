@@ -1,9 +1,10 @@
 import { purchaseReturnDetailOptions, purchaseReturnsOptions, type PurchaseReturn } from '../../api/purchaseReturn'
 import type { ReturnRow } from '../return/ReturnList'
+import { describeResolution } from '../return/returnStatus'
 import { ReturnsPanel } from '../return/ReturnsPanel'
 import { CreatePurchaseReturn } from './CreatePurchaseReturn'
 import { PurchaseReturnDrawer } from './PurchaseReturnDrawer'
-import { describePurchaseResolution, describeReturned, purchaseReturnStatusOf } from './purchaseReturnStatus'
+import { describeReturned, purchaseReturnStatusOf } from './purchaseReturnStatus'
 
 const toRow = (order: PurchaseReturn): ReturnRow => ({
   id: order.id,
@@ -11,7 +12,7 @@ const toRow = (order: PurchaseReturn): ReturnRow => ({
   party: order.purchase_order.supplier_name,
   source_no: order.purchase_order.po_no,
   goods: describeReturned(order),
-  resolution: describePurchaseResolution(order),
+  resolution: describeResolution(order),
   created_at: order.created_at,
   branch: order.company?.company_name ?? '-',
   status: purchaseReturnStatusOf(order),

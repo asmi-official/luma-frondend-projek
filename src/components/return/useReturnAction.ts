@@ -1,15 +1,9 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { RETURN_ORDERS_QUERY_KEY, type ReturnOrder } from '../../api/returnOrder'
 import { SALES_ORDERS_QUERY_KEY } from '../../api/salesOrder'
 import { TRANSACTIONS_QUERY_KEY } from '../../api/transaction'
+import { useChangingMutation } from '../../hooks/useChangingMutation'
 
-/** A step of a return also changes its order's deliveries and the sales, so all of them load again */
-export function useReturnAction<T>(send: (payload: T) => Promise<ReturnOrder>, onSuccess?: (order: ReturnOrder) => void) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: send,
-    onSuccess,
-    onSettled: () =>
-      [RETURN_ORDERS_QUERY_KEY, SALES_ORDERS_QUERY_KEY, TRANSACTIONS_QUERY_KEY].forEach((queryKey) => void queryClient.invalidateQueries({ queryKey })),
-  })
-}
+/** A step of a return also changes its order's deliveries and the sales */
+export const RETURN_CHANGES = [RETURN_ORDERS_QUERY_KEY, SALES_ORDERS_QUERY_KEY, TRANSACTIONS_QUERY_KEY]
+
+export const useReturnAction = <T>(send: (payload: T) => Promise<ReturnOrder>, onSuccess?: (order: ReturnOrder) => void) => useChangingMutation(RETURN_CHANGES, send, onSuccess)

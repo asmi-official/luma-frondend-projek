@@ -30,7 +30,7 @@ const SELLABLE_OPTIONS = [
 function moneyNote({ method, total, isTest, salesOrderId }: Transaction) {
   if (isTest) return 'Ini transaksi tes, jadi tidak ada uang yang perlu dikembalikan.'
   const amount = formatRupiahWithPrefix(total)
-  if (salesOrderId) return `Kembalikan ${amount} ke pelanggan sendiri, karena uangnya tidak ditarik otomatis. Sales Order-nya ikut dibatalkan.`
+  if (salesOrderId) return `Kembalikan ${amount} ke pelanggan sendiri, karena uangnya tidak ditarik otomatis. Sales Order-nya tetap jalan, karena sudah lunas dari pembayaran lain.`
   return method === 'cash'
     ? `Ambil ${amount} dari laci dan kembalikan ke pelanggan.`
     : `Kembalikan ${amount} ke pelanggan sendiri, karena uang ${PAYMENT_METHOD_LABELS[method]} tidak ditarik otomatis dari Midtrans.`

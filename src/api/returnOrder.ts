@@ -1,12 +1,19 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from '../lib/axios'
+import { approvalApi } from './returnApproval'
 import type { AvailableStock } from './salesOrder'
 import { UPLOAD_TIMEOUT_MS, type CreateDeliveryOrderPayload, type DeliveryOrder } from './deliveryOrder'
 
 export const RETURN_ORDERS_QUERY_KEY = ['return-orders']
 
-/** open = agreed with the customer, who still waits for the new goods or the money */
-export type ReturnOrderStatus = 'open' | 'done' | 'cancelled'
+/**
+ * proposed = waits until the customer or supplier agrees; revising = they asked for a change;
+ * open = official and locked, the new goods or the money did not come yet
+ */
+export type ReturnOrderStatus = 'proposed' | 'revising' | 'open' | 'done' | 'cancelled'
+
+/** damaged = received and broken; unfulfilled = paid but can not be delivered, so without photo and delivery */
+export type ReturnKind = 'damaged' | 'unfulfilled'
 
 export type ReturnResolution = 'replacement' | 'refund'
 
@@ -18,17 +25,30 @@ type ReturnOrderItem = AvailableStock & {
   sales_order_item: { id: string; product_name: string; unit: string; price: string }
 }
 
-/** Damaged goods of one received delivery, and how the supplier makes up for them */
-export type ReturnOrder = {
+/** One step of the negotiation about the amounts */
+export type ReturnHistoryEntry = { type: 'proposed' | 'change_requested'; at: string; by: string; text: string; /** What of the order is still delivered */ rest?: string }
+
+/** What a return of a customer and one to a supplier have in common */
+export type ReturnDocument = {
   id: string
   return_no: string
+  kind: ReturnKind
   status: ReturnOrderStatus
+  /** Oldest first */
+  history: ReturnHistoryEntry[]
   resolution: ReturnResolution
   reason: string
-  photo_url: string
-  /** Who agreed on the customer's side */
-  approved_by: string
+  photo_url: string | null
+  /** Who agreed on the other side; null until it is official */
+  approved_by: string | null
+  approved_at: string | null
+  /** Only when a colleague wrote the approval down instead of the other side tapping the link */
+  approval_proof_url: string | null
+  approval_recorded_by: string | null
+  /** The money both sides agreed on */
   refund_amount: string | null
+  /** Where it goes: bank, number and name in one text */
+  refund_account: string | null
   refund_proof_url: string | null
   /** The names as they were at that step */
   issued_by: string
@@ -37,13 +57,19 @@ export type ReturnOrder = {
   cancelled_at: string | null
   cancelled_by: string | null
   cancel_reason: string | null
+  /** Last time the PDF reached their WhatsApp */
+  document_sent_at: string | null
   created_at: string
+  company: { id: string; company_name: string } | null
+}
+
+export type ReturnOrder = ReturnDocument & {
   items: ReturnOrderItem[]
   /** Deliveries of the new goods with the cancelled ones, the newest first */
   replacements: DeliveryOrder[]
-  delivery_order: { id: string; do_no: string; recipient_name: string; address: string }
+  /** Null when the goods were never delivered */
+  delivery_order: { id: string; do_no: string; recipient_name: string; address: string } | null
   sales_order: { id: string; so_no: string; buyer_name: string; contact_name: string; contact_phone: string }
-  company: { id: string; company_name: string } | null
 }
 
 type Paged<T> = { data: T[]; meta: { page: number; limit: number; total: number; total_pages: number } }
@@ -69,7 +95,7 @@ export type ReturnableDelivery = {
   received_at: string
   so_no: string
   buyer_name: string
-  items: { item_id: string; product_name: string; unit: string; rest: number }[]
+  items: { item_id: string; product_name: string; unit: string; price: string; rest: number }[]
 }
 
 export const returnableDeliveriesOptions = (query: Omit<ReturnOrderQuery, 'status'>) =>
@@ -78,25 +104,47 @@ export const returnableDeliveriesOptions = (query: Omit<ReturnOrderQuery, 'statu
     queryFn: async () => (await api.get<Paged<ReturnableDelivery>>('/return-orders/deliveries', { params: query })).data,
   })
 
+/** A paid order with what is not delivered yet */
+export type UnsentOrder = {
+  id: string
+  so_no: string
+  buyer_name: string
+  has_shipped: boolean
+  items: { item_id: string; product_name: string; unit: string; price: string; quantity: number; rest: number }[]
+}
+
+export const unsentOrdersOptions = (query: Omit<ReturnOrderQuery, 'status'> & { order_id?: string }) =>
+  queryOptions({
+    queryKey: [...RETURN_ORDERS_QUERY_KEY, 'orders', query],
+    queryFn: async () => (await api.get<Paged<UnsentOrder>>('/return-orders/orders', { params: query })).data,
+  })
+
 export type CreateReturnPayload = {
   delivery_order_id: string
   items: { item_id: string; quantity: number }[]
   photo: File
   reason: string
-  approved_by: string
   resolution: ReturnResolution
+  /** Left out = the full price of the goods */
+  refund_amount?: number
 }
 
-const sendForm = async (url: string, fields: Record<string, string | File>) => {
+const sendForm = async (url: string, fields: Record<string, string | number | File | undefined>) => {
   const form = new FormData()
-  Object.entries(fields).forEach(([name, value]) => form.append(name, value))
+  Object.entries(fields).forEach(([name, value]) => value !== undefined && form.append(name, value instanceof File ? value : String(value)))
   return (await api.post<{ data: ReturnOrder }>(url, form, { timeout: UPLOAD_TIMEOUT_MS })).data.data
 }
 
 export const createReturnOrder = ({ items, ...fields }: CreateReturnPayload) => sendForm('/return-orders', { ...fields, items: JSON.stringify(items) })
 
-/** The money is sent by hand; Luma keeps the amount with its proof, and the sales go down by it */
-export const refundReturn = ({ id, amount, proof }: { id: string; amount: number; proof: File }) => sendForm(`/return-orders/${id}/refund`, { amount: String(amount), proof })
+/** Paid goods that can not be delivered: always the money back, at the price that was paid */
+export const createUnfulfilledReturn = ({ items, ...fields }: { sales_order_id: string; items: { item_id: string; quantity: number }[]; reason: string }) =>
+  sendForm('/return-orders', { ...fields, kind: 'unfulfilled', items: JSON.stringify(items) })
+
+/** The money is sent by hand; Luma keeps the proof, and the sales go down by the agreed amount */
+export const refundReturn = ({ id, proof }: { id: string; proof: File }) => sendForm(`/return-orders/${id}/refund`, { proof })
+
+export const salesReturnApproval = approvalApi<ReturnOrder>('/return-orders', RETURN_ORDERS_QUERY_KEY)
 
 /** A delivery without a bill, always for everything that was returned */
 export const sendReplacement = async ({ id, ...shipping }: Omit<CreateDeliveryOrderPayload, 'orderId' | 'items'> & { id: string }) =>
