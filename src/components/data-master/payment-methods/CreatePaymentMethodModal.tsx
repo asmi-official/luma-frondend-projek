@@ -61,7 +61,8 @@ function PaymentMethodOptionSelect({ value, onSelect }: PaymentMethodOptionSelec
     limit: 50,
   })
 
-  const options = data?.pages.flatMap((page) => page.data) ?? []
+  // Inactive ones are recorded by Luma itself, such as a bank transfer for a Sales Order
+  const options = (data?.pages.flatMap((page) => page.data) ?? []).filter((option) => option.active)
   const filteredOptions = search.trim()
     ? options.filter((option) => option.value_param.toLowerCase().includes(search.trim().toLowerCase()))
     : options

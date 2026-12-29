@@ -40,7 +40,7 @@ export function SalesOrderDrawer({ order, onClose, onUpdated }: SalesOrderDrawer
         <div className="flex flex-col gap-5 px-4 py-5 sm:px-6">
           <FormErrorMessage message={act.isError ? getApiErrorMessage(act.error, 'Pesanan gagal disimpan. Silakan coba lagi.') : null} />
           {isTransferToCheck(order) && <TransferProof url={order.transfer_proof_url!} sentAt={order.transfer_proof_at!} total={order.total} />}
-          {order.status === 'confirmed' && !isTransferToCheck(order) && <InvoiceDelivery order={order} onUpdated={onUpdated} />}
+          {(order.status === 'paid' || order.status === 'confirmed') && !isTransferToCheck(order) && <InvoiceDelivery order={order} onUpdated={onUpdated} />}
           <OrderItems items={order.items} total={order.total} />
           <OrderFacts order={order} />
           <ChatBuyer order={order} />

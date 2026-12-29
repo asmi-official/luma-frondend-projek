@@ -57,26 +57,44 @@ export const SELLING_TOPICS: GuideTopic[] = [
   {
     id: 'sales-order',
     title: 'Sales Order',
-    summary: 'Pesanan partai dari toko online',
+    summary: 'Pesanan partai, dari masuk sampai dikirim',
     menu: 'Sales Order',
     sections: [
       {
-        title: 'Membuka toko online',
+        title: 'Menyiapkan pesanan partai',
         steps: [
-          'Di menu **Cabang**, pilih jenis usaha **Supply Chain** atau **Keduanya**.',
+          'Di menu **Cabang**, pilih jenis usaha **Supply Chain** atau **Keduanya**. Isi rekeningnya kalau pelanggan boleh membayar lewat transfer.',
           'Di menu **Produk**, isi harga partai, minimal order, dan lama pengerjaannya.',
           'Di menu **Sales Order**, tekan **Link Toko**, lalu kirim link-nya ke pelanggan.',
         ],
         note: 'Satu link berisi produk partai semua cabang Supply Chain. Pelanggan bisa melihat produk tanpa akun, tetapi memesan perlu akun.',
       },
       {
-        title: 'Menjawab pesanan',
+        title: 'Dari pesanan masuk sampai dikirim',
         steps: [
-          'Buka tab **Menunggu**, lalu pilih pesanannya.',
-          'Tekan **Terima** kalau sanggup mengerjakannya. Perkiraan siap dihitung dari hari itu.',
-          'Tekan **Tolak** kalau tidak sanggup, dan tulis alasannya. Pelanggan membaca alasan itu.',
+          'Tab **Baru**: tekan **Terima** atau **Tolak**. Setelah diterima, invoice berisi link bayar dikirim ke WhatsApp pelanggan.',
+          'Tab **Belum Dibayar**: tunggu pelanggan membayar penuh. Pembayaran lewat Midtrans lunas dengan sendirinya.',
+          'Tab **Dikerjakan**: pesanan yang sudah lunas, yang harus siap duluan ada di atas. Tekan **Sudah Dikirim** setelah barangnya dikirim.',
+          'Tab **History**: pesanan yang sudah dikirim, ditolak, atau dibatalkan.',
         ],
-        note: 'Pembayaran belum lewat Luma. Atur DP dan pelunasannya langsung dengan pelanggan.',
+        note: 'Uangnya tercatat di **Riwayat Transaksi** begitu lunas. Stok produk tidak berubah, karena barangnya dibuat sesuai pesanan.',
+      },
+      {
+        title: 'Memeriksa bukti transfer',
+        steps: [
+          'Buka pesanan berstatus **Menunggu Dicek**, lalu buka bukti yang dikirim pelanggan.',
+          'Cocokkan dengan uang yang masuk di rekening.',
+          'Tekan **Bukti Sesuai** kalau uangnya sudah masuk. Pesanan menjadi lunas dan invoice lunas dikirim ke pelanggan.',
+          'Tekan **Tidak Sesuai** kalau belum masuk, dan tulis alasannya. Pelanggan bisa mengirim bukti baru.',
+        ],
+      },
+      {
+        title: 'Membuat SO untuk pelanggan',
+        steps: [
+          'Tekan **Buat SO**, lalu isi nama, nomor WhatsApp, produk, dan jumlahnya.',
+          'Simpan. Invoice berisi link bayar dikirim ke WhatsApp pelanggan.',
+        ],
+        note: 'Pelanggan tidak perlu punya akun. Kalau WhatsApp usaha belum terhubung, salin link bayarnya dari detail pesanan.',
       },
     ],
   },

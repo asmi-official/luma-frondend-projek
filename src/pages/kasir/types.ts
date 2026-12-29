@@ -47,13 +47,14 @@ export function getProductPromos(promos: Promo[]): ProductPromos {
   return productPromos
 }
 
-export type PaymentMethod = 'cash' | 'qris' | 'va' | 'ewallet'
+export type PaymentMethod = 'cash' | 'qris' | 'va' | 'ewallet' | 'transfer'
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: 'Tunai',
   qris: 'QRIS',
   va: 'Virtual Account',
   ewallet: 'E-Wallet',
+  transfer: 'Transfer Bank',
 }
 
 /** Banks that Midtrans can make a virtual account number for */
@@ -79,18 +80,19 @@ const METHOD_BY_NAME: Record<string, PaymentMethod | undefined> = {
   EWALLET: 'ewallet',
   'E WALLET': 'ewallet',
   E_WALLET: 'ewallet',
+  'TRANSFER BANK': 'transfer',
 }
 export const toPaymentMethod = (name: string | undefined) => METHOD_BY_NAME[name?.trim().toUpperCase() ?? '']
 
-/** Virtual account and e-wallet are for orders customers place themselves, not for the cashier */
-export type KasirPaymentMethod = Exclude<PaymentMethod, 'va' | 'ewallet'>
+/** The other methods are for orders customers pay themselves, not for the cashier */
+export type KasirPaymentMethod = Extract<PaymentMethod, 'cash' | 'qris'>
 export const KASIR_METHODS: KasirPaymentMethod[] = ['cash', 'qris']
 
 /** The cashier methods switched on in the menu; a method that was never added there is off */
 export const getActiveMethods = (items: Pick<PaymentMethodItem, 'active' | 'key_payment'>[]): KasirPaymentMethod[] =>
   items.flatMap(({ active, key_payment }) => {
     const method = toPaymentMethod(key_payment?.value_param)
-    return active && method && method !== 'va' && method !== 'ewallet' ? [method] : []
+    return active && (method === 'cash' || method === 'qris') ? [method] : []
   })
 
 /** QRIS is on, but through Midtrans Sandbox */

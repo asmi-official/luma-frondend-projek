@@ -24,10 +24,10 @@ const EMPTY_TEXT: Record<SalesOrderStage, { title: string; description: string }
   waiting: { title: 'Tidak ada pesanan yang menunggu', description: 'Kirim Link Toko ke pelanggan. Pesanan mereka muncul di sini dengan sendirinya.' },
   confirmed: { title: 'Tidak ada pesanan yang belum dibayar', description: 'Pesanan yang Anda terima menunggu pembayaran pembeli di sini.' },
   paid: { title: 'Tidak ada pesanan yang dikerjakan', description: 'Pesanan yang sudah lunas muncul di sini sampai dikirim.' },
-  history: { title: 'Belum ada history', description: 'Pesanan yang sudah dikirim atau ditolak akan tersimpan di sini.' },
+  history: { title: 'Belum ada history', description: 'Pesanan yang sudah dikirim, ditolak, atau dibatalkan akan tersimpan di sini.' },
 }
 
-/** Bulk orders from the online shop, from the supplier's answer until they are sent */
+/** Bulk orders from the online shop or typed in by the admin, from the supplier's answer until they are sent */
 export default function SalesOrders() {
   const pageSize = usePageSize()
   const { branches, branchId } = useActiveBranch()
@@ -46,6 +46,8 @@ export default function SalesOrders() {
   )
   // Not the list's own total: the badge must not follow the search
   const { data: waiting } = useQuery(salesOrdersOptions({ status: 'waiting', company_id, page: 1, limit: 1 }))
+  // Only the transfer proofs: the other unpaid orders wait for the customer, not for the supplier
+  const { data: checking } = useQuery(salesOrdersOptions({ status: 'checking', company_id, page: 1, limit: 1 }))
   const { data: paid } = useQuery(salesOrdersOptions({ status: 'paid', company_id, page: 1, limit: 1 }))
 
   const orders = data?.data ?? []
@@ -70,7 +72,7 @@ export default function SalesOrders() {
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-6 sm:px-7 sm:pt-6">
         <PageHeader
           title="Sales Order"
-          description="Pesanan dari toko online, dari masuk sampai dikirim."
+          description="Pesanan partai, dari masuk sampai dikirim."
           actionLabel="Buat SO"
           onAction={() => setIsCreating(true)}
         >
@@ -88,7 +90,7 @@ export default function SalesOrders() {
         {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
         <SalesOrderTabs
           value={status}
-          counts={{ waiting: waiting?.meta.total, paid: paid?.meta.total }}
+          counts={{ waiting: waiting?.meta.total, confirmed: checking?.meta.total, paid: paid?.meta.total }}
           onChange={(next) => {
             setStatus(next)
             setPage(1)

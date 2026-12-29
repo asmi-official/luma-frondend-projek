@@ -57,7 +57,8 @@ export type SalesOrder = {
 
 export type SalesOrderList = { data: SalesOrder[]; meta: { page: number; limit: number; total: number; total_pages: number } }
 
-export type SalesOrderQuery = { status: SalesOrderStage; search?: string; company_id?: string; page: number; limit: number }
+/** checking = a transfer proof waits for the supplier; a part of confirmed */
+export type SalesOrderQuery = { status: SalesOrderStage | 'checking'; search?: string; company_id?: string; page: number; limit: number }
 
 export const salesOrdersOptions = (query: SalesOrderQuery) =>
   queryOptions({
