@@ -23,7 +23,7 @@ export type DeliveryNote = {
   driver: { name: string | null; phone: string | null; vehicle_no: string | null }
   recipient_name: string
   branch: { name: string }
-  items: { id: string; product_name: string; unit: string; quantity: number }[]
+  items: { id: string; product_name: string; unit: string; quantity: number; received_quantity: number | null }[]
 }
 
 type Response = { data: DeliveryNote }

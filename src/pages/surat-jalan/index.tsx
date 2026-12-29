@@ -69,10 +69,12 @@ function NoteDetail({ note }: { note: Note }) {
       <section className="flex flex-col gap-3 rounded-2xl border border-[#f0f1f5] bg-white p-4 text-[13px] leading-[1.5] sm:p-6">
         <h2 className="text-base font-semibold text-[#20242d]">Yang dikirim</h2>
         <ul className="flex flex-col gap-2">
-          {note.items.map(({ id, product_name, quantity, unit }) => (
+          {note.items.map(({ id, product_name, quantity, received_quantity, unit }) => (
             <li key={id} className="flex justify-between gap-4 font-medium text-[#20242d]">
               <span className="min-w-0 break-words">{product_name}</span>
               <span className="shrink-0">
+                {/* Less may have arrived than was sent */}
+                {received_quantity !== null && received_quantity < quantity && `diterima ${formatNumber(received_quantity)} dari `}
                 {formatNumber(quantity)} {unit}
               </span>
             </li>

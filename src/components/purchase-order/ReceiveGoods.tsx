@@ -16,6 +16,7 @@ export function ReceiveGoods({ order, onClose }: { order: PurchaseOrder; onClose
       subtitle={`${order.po_no}, ${order.supplier_name}`}
       submitLabel="Simpan"
       goods={goods}
+      isFlexible
       onSend={(arrival) => receiveGoods({ id: order.id, ...arrival })}
       onClose={onClose}
     />

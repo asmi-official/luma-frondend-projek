@@ -22,6 +22,8 @@ import ProductTableRow from "../../components/product/ProductTableRow";
 import ProductDetailDrawer from "../../components/product/ProductDetailDrawer";
 import ProductSalesAnalyticsDrawer from "../../components/product/ProductSalesAnalyticsDrawer";
 import ConfirmDeleteModal from "../../components/global/ConfirmDeleteModal";
+import { FormErrorMessage } from "../../components/global/FormDrawer";
+import { getApiErrorMessage } from "../../lib/apiError";
 import BranchPage from "../../components/global/BranchPage";
 import DetailMissingNotice from "../../components/global/DetailMissingNotice";
 import FilterDropdown, {
@@ -113,6 +115,11 @@ function ProductListContent({ branch }: { branch: Cabang }) {
   const handleConfirmDelete = () => {
     if (!productToDelete) return;
     deleteProductMutation.mutate(productToDelete.id, {
+      // The reason is shown above the list, where the popup would hide it
+      onError: () => {
+        setProductToDelete(null);
+        setProductToView(null);
+      },
       onSuccess: () => {
         setProductToDelete(null);
         setProductToView(null);
@@ -172,6 +179,7 @@ function ProductListContent({ branch }: { branch: Cabang }) {
         </PageHeader>
 
         {canCopy && <CopyProgressCard kind="PRODUCT" />}
+        <FormErrorMessage message={deleteProductMutation.isError ? getApiErrorMessage(deleteProductMutation.error, 'Produk gagal dihapus. Silakan coba lagi.') : null} />
         {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
 
         <ListToolbar

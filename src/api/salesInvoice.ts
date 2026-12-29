@@ -33,6 +33,12 @@ export type SalesInvoice = {
   items: { id: string; product_name: string; unit: string; quantity: number; price: string; lead_time_days: number | null }[]
   deliveries: CustomerDelivery[]
   total: string
+  /** What the supplier received so far by bank transfer */
+  transferred: number
+  /** What still has to be paid */
+  remaining: number
+  /** Transferred too much, or for an order that was called off */
+  refund: { amount: string; refunded_at: string | null } | null
   /** What can take this amount; empty lists when the business has not connected Midtrans */
   options: { methods: CustomerPaymentMethod[]; banks: VaBank[]; ewallets: Ewallet[]; transfer: BankAccount | null }
   /** The running Midtrans payment, or how the order was paid */

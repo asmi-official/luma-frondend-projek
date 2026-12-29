@@ -2,7 +2,7 @@ import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import { isAxiosError } from 'axios'
 import { useState } from 'react'
-import { Controller, FormProvider, useForm, useWatch, type Path } from 'react-hook-form'
+import { Controller, FormProvider, useForm, useWatch } from 'react-hook-form'
 import { useCreateInventoryBatch, useUpdateInventoryBatch, type InventoryBatch } from '../../api/inventoryBatch'
 import { useUnits } from '../../api/unit'
 import { branchLabel, useActiveBranch } from '../../hooks/useActiveBranch'
@@ -10,29 +10,12 @@ import { getApiErrorMessage } from '../../lib/apiError'
 import { parseQuantity, toQuantityText } from '../../utils/quantity'
 import DrawerPanel from '../global/DrawerPanel'
 import { FormField } from '../global/FormSection'
+import { toFormField, type BatchFormValues } from './batchForm'
 import { fieldSx } from './fieldStyles'
 import { MaterialUnitField } from './MaterialUnitField'
-import { validateQuantity, type ProductLine } from './materialUsage'
+import { validateQuantity } from './materialUsage'
+import SimilarOrderNotice from './SimilarOrderNotice'
 import { ProductUsageFields } from './ProductUsageFields'
-
-type BatchFormValues = {
-  companyId: string
-  name: string
-  unitId: string
-  stock: string
-  products: ProductLine[]
-}
-
-/** Backend validation field -> form field, e.g. items[0].unit_id -> products.0.unitId */
-function toFormField(field: string): Path<BatchFormValues> | null {
-  if (field === 'name' || field === 'stock') return field
-  if (field === 'unit_id') return 'unitId'
-  if (field === 'company_id') return 'companyId'
-  const match = field.match(/^items\[(\d+)\]\.(product_id|quantity|unit_id)$/)
-  if (!match) return null
-  const key = { product_id: 'productId', quantity: 'quantity', unit_id: 'unitId' }[match[2]] as keyof ProductLine
-  return `products.${Number(match[1])}.${key}`
-}
 
 /** A new purchase (optionally of an item bought before), or an existing one to correct */
 export type BatchFormTarget = { mode: 'create'; previous?: InventoryBatch } | { mode: 'edit'; batch: InventoryBatch }
@@ -46,6 +29,7 @@ type BatchFormDrawerProps = {
 /** Incoming stock: what was bought, how much, and the products that use it. Mount it only while it is open. */
 export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormDrawerProps) {
   const batch = target.mode === 'edit' ? target.batch : null
+  const lockedBy = batch?.po_no ?? null
   /** Where the item and its portions come from: the batch itself, or the previous purchase */
   const source = target.mode === 'edit' ? target.batch : target.previous
   const { isError: isUnitsError } = useUnits()
@@ -75,7 +59,7 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
     },
   })
   const { control, handleSubmit, setError, setValue, getValues } = form
-  const [companyId, stockText] = useWatch({ control, name: ['companyId', 'stock'] })
+  const [companyId, stockText, nameText] = useWatch({ control, name: ['companyId', 'stock', 'name'] })
 
   const handleCompanyChange = (nextCompanyId: string) => {
     setValue('companyId', nextCompanyId, { shouldValidate: true })
@@ -191,11 +175,13 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
             name="name"
             rules={{ validate: (value) => (value.trim() ? true : 'Nama barang wajib diisi') }}
             render={({ field, fieldState }) => (
-              <FormField label="Nama Barang" required>
-                <TextField {...field} placeholder="Contoh: Beras" error={!!fieldState.error} helperText={fieldState.error?.message} sx={fieldSx} />
+              <FormField label="Nama Barang" required helperText={lockedBy ? `Dari ${lockedBy}, jadi nama dan jumlahnya terkunci` : undefined}>
+                <TextField {...field} disabled={lockedBy !== null} placeholder="Contoh: Beras" error={!!fieldState.error} helperText={fieldState.error?.message} sx={fieldSx} />
               </FormField>
             )}
           />
+
+          {!batch && <SimilarOrderNotice from="inventory" companyId={companyId || defaultCompanyId} names={[nameText]} />}
 
           <div className="flex items-start gap-3">
             <MaterialUnitField isLocked={Boolean(batch)} />
@@ -208,6 +194,7 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
                 <FormField label="Jumlah" required className="flex-1">
                   <TextField
                     {...field}
+                    disabled={lockedBy !== null}
                     placeholder="Contoh: 100"
                     error={!!fieldState.error}
                     helperText={fieldState.error?.message}

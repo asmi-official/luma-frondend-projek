@@ -27,9 +27,11 @@ export const restOf = ({ quantity, received }: Pick<PurchaseOrderItem, 'quantity
 export const describeGoods = (items: { name: string; unit: string; quantity: number }[]) =>
   items.map(({ name, unit, quantity }) => `${name} ${formatQuantity(quantity)} ${unit}`).join(', ')
 
-/** The goods of one arrival, by the names of the order */
-export const goodsOf = (receipt: Pick<PurchaseReceipt, 'items'>, items: { id: string; name: string; unit: string }[]) =>
-  receipt.items.flatMap(({ purchase_order_item_id, quantity }) => {
-    const item = items.find(({ id }) => id === purchase_order_item_id)
-    return item ? [{ name: item.name, unit: item.unit, quantity }] : []
+type ReceiptAmount = 'quantity' | 'rejected_quantity' | 'bonus_quantity' | 'excess_quantity'
+
+/** The goods of one arrival, by the names of the order; without the ones that have none of this amount */
+export const goodsOf = (receipt: Pick<PurchaseReceipt, 'items'>, items: { id: string; name: string; unit: string }[], amount: ReceiptAmount = 'quantity') =>
+  receipt.items.flatMap((line) => {
+    const item = items.find(({ id }) => id === line.purchase_order_item_id)
+    return item && line[amount] > 0 ? [{ name: item.name, unit: item.unit, quantity: line[amount], reason: line.reject_reason }] : []
   })

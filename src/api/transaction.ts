@@ -60,8 +60,9 @@ export async function cancelPayment(id: string) {
 }
 
 /** Cancels a paid sale: the stock comes back and the sale no longer counts. The money is given back by hand.
+ * `is_sellable` false = the goods came back broken or used, so they stay out of the stock.
  * `is_made` is only asked for products made to order: their materials come back when they were not made yet */
-export async function refundTransaction({ id, ...body }: { id: string; reason: string; is_made?: boolean }) {
+export async function refundTransaction({ id, ...body }: { id: string; reason: string; is_made?: boolean; is_sellable?: boolean }) {
   const { data } = await api.post<Response<ApiTransaction>>(`/transactions/${id}/refund`, body)
   return toTransaction(data.data)
 }
