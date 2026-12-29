@@ -1,11 +1,11 @@
 import { Undo2 } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { orderNumber } from '../../lib/invoiceMessage'
 import { summarizeLines, type Transaction } from '../../pages/riwayat-transaksi/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import RecordCard from '../global/RecordCard'
 import ResponsiveList from '../global/ResponsiveList'
 import StatusPill from '../global/StatusPill'
-import { customerOrderNumber, OrderLabel } from './OrderLabel'
 
 const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
@@ -19,7 +19,7 @@ function UndoButton({ order, onUndo }: { order: Transaction; onUndo: () => void 
     <button
       type="button"
       onClick={onUndo}
-      aria-label={`Kembalikan pesanan ${customerOrderNumber(order)} ke Belum Dikirim`}
+      aria-label={`Kembalikan pesanan ${orderNumber(order.number)} ke Belum Dikirim`}
       title="Kembalikan ke Belum Dikirim"
       className="flex size-8 items-center justify-center rounded-lg border border-[#ebedf1] bg-white text-[#6a7789] hover:bg-[#f7f8fc]"
     >
@@ -40,14 +40,9 @@ export function DoneOrderList({ orders, message, onView, onUndo }: DoneOrderList
       cards={orders.map((order) => (
         <RecordCard
           key={order.id}
-          title={`${customerOrderNumber(order)} · ${order.customer?.name ?? '-'}`}
+          title={`${orderNumber(order.number)} · ${order.customer?.name ?? '-'}`}
           subtitle={summarizeLines(order.lines)}
-          badges={
-            <>
-              <OrderLabel order={order} />
-              <DoneBadge order={order} />
-            </>
-          }
+          badges={<DoneBadge order={order} />}
           menu={<UndoButton order={order} onUndo={() => onUndo(order)} />}
           onView={() => onView(order)}
           fields={[
@@ -70,13 +65,10 @@ export function DoneOrderList({ orders, message, onView, onUndo }: DoneOrderList
         <tbody>
           {orders.map((order) => (
             <tr key={order.id} className="h-[60px] even:bg-[#fafafb]">
-              <td className="px-4 whitespace-nowrap">
-                <span className="flex items-center gap-2">
-                  <OrderLabel order={order} />
-                  <button type="button" onClick={() => onView(order)} className="font-semibold text-[#4e5bd6] hover:underline">
-                    {customerOrderNumber(order)}
-                  </button>
-                </span>
+              <td className="px-4">
+                <button type="button" onClick={() => onView(order)} className="font-semibold text-[#4e5bd6] hover:underline">
+                  {orderNumber(order.number)}
+                </button>
               </td>
               <td className="px-4 whitespace-nowrap text-[#20242d]">
                 {order.customer?.name}
