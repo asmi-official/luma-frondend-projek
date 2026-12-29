@@ -8,7 +8,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useRef, useState, type ElementType, type ReactNode } from "react";
 import { Controller, useWatch, type Control, type FieldValues, type Path, type RegisterOptions } from "react-hook-form";
 import { FormField, FormSection } from "./FormSection";
-import { textFieldSx } from "./inputStyles";
+import { textFieldSx, uppercaseInputSx } from "./inputStyles";
 
 export type CustomFormOption = {
   label: string;
@@ -30,6 +30,8 @@ type InputField<TValues extends FieldValues> = BaseField<TValues> & {
   kind: "text" | "email" | "password" | "select";
   name: Path<TValues>;
   placeholder?: string;
+  /** text only: shown in capitals; the API stores them that way */
+  uppercase?: boolean;
   disabled?: boolean | ((values: TValues) => boolean);
   rules?: RegisterOptions<TValues, Path<TValues>>;
   options?: CustomFormOption[];
@@ -234,6 +236,7 @@ function FieldControl<TValues extends FieldValues>({
             helperText={fieldState.error?.message}
             sx={{
               ...inputSx,
+              ...(field.uppercase ? uppercaseInputSx : {}),
               ...(field.kind === "select" ? { "& .MuiSelect-icon": { color: "#8f99a7" } } : {}),
             }}
             slotProps={{

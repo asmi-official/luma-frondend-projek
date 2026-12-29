@@ -25,6 +25,7 @@ export const bankAccountSection = (suppliesBulk: (businessTypeId: string) => boo
       name: "bankName",
       label: "Nama Bank",
       placeholder: "Contoh: BCA",
+      uppercase: true,
       rules: { validate: requiredTogether("Nama bank") },
     },
     {
