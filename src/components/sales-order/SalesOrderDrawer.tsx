@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { SALES_ORDERS_QUERY_KEY, type SalesOrder } from '../../api/salesOrder'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { whatsappUrl } from '../../lib/whatsapp'
+import { CreateDelivery } from '../delivery-order/CreateDelivery'
+import { DeliverySection } from '../delivery-order/DeliverySection'
 import DrawerPanel from '../global/DrawerPanel'
 import { FormErrorMessage } from '../global/FormDrawer'
 import StatusPill from '../global/StatusPill'
@@ -20,6 +22,7 @@ type SalesOrderDrawerProps = { order: SalesOrder; onClose: () => void; onUpdated
 export function SalesOrderDrawer({ order, onClose, onUpdated }: SalesOrderDrawerProps) {
   const queryClient = useQueryClient()
   const [refusal, setRefusal] = useState<RefusalKind | null>(null)
+  const [isDelivering, setIsDelivering] = useState(false)
   const act = useMutation({
     mutationFn: (action: OrderAction) => action(order.id),
     onSuccess: onUpdated,
@@ -35,11 +38,12 @@ export function SalesOrderDrawer({ order, onClose, onUpdated }: SalesOrderDrawer
         title={order.so_no}
         description={`${order.company?.company_name ?? '-'}, ${formatDay(order.created_at)}`}
         headerExtra={<div className="pt-1"><StatusPill tone={status.tone}>{status.label}</StatusPill></div>}
-        footer={<SalesOrderActions order={order} isPending={act.isPending} onAct={act.mutate} onRefuse={setRefusal} />}
+        footer={<SalesOrderActions order={order} isPending={act.isPending} onAct={act.mutate} onRefuse={setRefusal} onDeliver={() => setIsDelivering(true)} />}
       >
         <div className="flex flex-col gap-5 px-4 py-5 sm:px-6">
           <FormErrorMessage message={act.isError ? getApiErrorMessage(act.error, 'Pesanan gagal disimpan. Silakan coba lagi.') : null} />
           {isTransferToCheck(order) && <TransferProof url={order.transfer_proof_url!} sentAt={order.transfer_proof_at!} total={order.total} />}
+          <DeliverySection order={order} onUpdated={onUpdated} />
           {(order.status === 'paid' || order.status === 'confirmed') && !isTransferToCheck(order) && <InvoiceDelivery order={order} onUpdated={onUpdated} />}
           <OrderItems items={order.items} total={order.total} />
           <OrderFacts order={order} />
@@ -47,6 +51,16 @@ export function SalesOrderDrawer({ order, onClose, onUpdated }: SalesOrderDrawer
         </div>
       </DrawerPanel>
       {refusal && <ReasonDialog kind={refusal} order={order} onClose={() => setRefusal(null)} onDone={onUpdated} />}
+      {isDelivering && (
+        <CreateDelivery
+          order={order}
+          onClose={() => setIsDelivering(false)}
+          onCreated={(updated) => {
+            setIsDelivering(false)
+            onUpdated(updated)
+          }}
+        />
+      )}
     </>
   )
 }
@@ -73,7 +87,7 @@ function OrderFacts({ order }: { order: SalesOrder }) {
     ['Catatan', order.note ?? '-'],
     ...(order.confirmed_at ? [['Diterima', formatDay(order.confirmed_at)]] : []),
     ...(order.paid_at ? [['Lunas', formatDay(order.paid_at)], ['Harus siap', ready ? formatDay(ready) : '-']] : []),
-    ...(order.sent_at ? [['Dikirim', formatDay(order.sent_at)]] : []),
+    ...(order.sent_at ? [['Selesai dikirim', formatDay(order.sent_at)]] : []),
     ...(order.cancelled_at ? [['Dibatalkan', formatDay(order.cancelled_at)], ['Alasan', order.reject_reason ?? '-']] : []),
     ...(order.rejected_at ? [['Ditolak', formatDay(order.rejected_at)], ['Alasan', order.reject_reason ?? '-']] : []),
   ]

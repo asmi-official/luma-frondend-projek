@@ -1,13 +1,13 @@
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import type { SalesOrder } from '../../api/salesOrder'
+import type { BuyerSalesOrder } from '../../api/salesOrder'
 import { buyerOrderPath } from '../../lib/publicPaths'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import StatusPill from '../global/StatusPill'
 import { formatDay, orderStatusOf } from './orderStatus'
 
 /** One order in the buyer's lists; opens its page */
-export default function BuyerOrderCard({ order }: { order: SalesOrder }) {
+export default function BuyerOrderCard({ order }: { order: BuyerSalesOrder }) {
   const { label, tone } = orderStatusOf(order)
   return (
     <Link to={buyerOrderPath(order.id)} className="flex flex-col gap-2 rounded-[18px] bg-white p-4 shadow-[0_6px_18px_#4350c412]">
