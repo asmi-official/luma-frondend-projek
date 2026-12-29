@@ -16,7 +16,7 @@ type UnfulfilledFormProps = { order: UnsentOrder; onClose: () => void; onCreated
 export function UnfulfilledForm({ order, onClose, onCreated }: UnfulfilledFormProps) {
   const [quantities, setQuantities] = useState<ReturnQuantities>({})
   const [reason, setReason] = useState('')
-  const [problem, setProblem] = useState<{ items?: string; reason?: string }>({})
+  const [isChecked, setIsChecked] = useState(false)
   const create = useReturnAction(createUnfulfilledReturn, onCreated)
 
   const goods = toGoods(order.items).filter(({ rest }) => rest > 0)
@@ -24,11 +24,13 @@ export function UnfulfilledForm({ order, onClose, onCreated }: UnfulfilledFormPr
   const kept = goods.map(({ item_id, rest, ...item }) => ({ ...item, quantity: rest - (quantities[item_id] ?? 0) })).filter(({ quantity }) => quantity > 0)
   const isWhole = kept.length === 0 && order.items.every(({ quantity, rest }) => rest === quantity)
 
+  const missing = { items: items.length === 0 ? 'Isi jumlah minimal untuk 1 produk' : undefined, reason: reason.trim() ? undefined : 'Alasan wajib diisi' }
+  const problem = isChecked ? missing : { items: undefined, reason: undefined }
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    const found = { items: items.length === 0 ? 'Isi jumlah minimal untuk 1 produk' : undefined, reason: reason.trim() ? undefined : 'Alasan wajib diisi' }
-    setProblem(found)
-    if (!found.items && !found.reason) create.mutate({ sales_order_id: order.id, items, reason: reason.trim() })
+    setIsChecked(true)
+    if (!missing.items && !missing.reason) create.mutate({ sales_order_id: order.id, items, reason: reason.trim() })
   }
 
   let next = 'Isi jumlah hasil kesepakatan dengan customer. Sisanya tetap Anda kirim.'

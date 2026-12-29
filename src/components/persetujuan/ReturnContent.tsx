@@ -9,7 +9,10 @@ import EvidencePhoto from '../global/EvidencePhoto'
 export function ReturnContent({ row }: { row: PublicReturn }) {
   const isCustomer = row.type === 'sales'
   const isRefund = row.resolution === 'refund'
+  // Damaged goods can be settled for less than their price, which the reader should see before agreeing
+  const price = Math.round(row.items.reduce((sum, item) => sum + item.quantity * item.price, 0))
   const facts: [string, string | null | false][] = [
+    ['Harga barangnya', isRefund && price !== row.refund_amount && formatRupiahWithPrefix(price)],
     [isCustomer ? 'Uang Anda kembali' : 'Uang yang diminta kembali', isRefund && formatRupiahWithPrefix(row.refund_amount ?? 0)],
     ['Penyelesaian', !isRefund && 'Barang pengganti tanpa tagihan'],
     ['Ditransfer ke', row.refund_account],
