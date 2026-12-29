@@ -7,6 +7,15 @@ export function niceMax(maxValue: number, steps = 4) {
   return step * steps
 }
 
+/** Round gridlines from the lowest to the highest value. They start at 0, unless a day with a refund ends below it */
+export function axisTicks(values: number[], steps = 4) {
+  const [lowest, highest] = [Math.min(...values, 0), Math.max(...values, 0)]
+  const step = niceMax(highest - lowest, steps) / steps
+  const first = Math.floor(lowest / step)
+  const count = lowest < 0 ? Math.ceil(highest / step) - first : steps
+  return Array.from({ length: count + 1 }, (_, i) => (first + i) * step)
+}
+
 /** Indexes of the x labels to draw so they never crowd, always keeping the first and last */
 export function pickLabelIndexes(count: number, maxLabels: number) {
   if (count <= maxLabels) return new Set(Array.from({ length: count }, (_, i) => i))

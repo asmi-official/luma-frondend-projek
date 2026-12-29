@@ -1,6 +1,6 @@
 import { useId, useState, type MouseEvent } from 'react'
 import { useElementWidth } from '../../../hooks/useElementWidth'
-import { niceMax, pickLabelIndexes } from './chartScale'
+import { axisTicks, pickLabelIndexes } from './chartScale'
 
 export type ChartPoint = {
   label: string
@@ -55,11 +55,11 @@ export default function AreaTrendChart({
 
   const plotWidth = Math.max(0, width - PAD.left - PAD.right)
   const plotHeight = height - PAD.top - PAD.bottom
-  const top = niceMax(Math.max(...data.map((d) => d.value), 0))
-  const ticks = [0, 1, 2, 3, 4].map((i) => (top / 4) * i)
+  const ticks = axisTicks(data.map((d) => d.value))
+  const [bottom, top] = [ticks[0], ticks.at(-1)!]
 
   const x = (i: number) => PAD.left + (data.length <= 1 ? plotWidth / 2 : (plotWidth * i) / (data.length - 1))
-  const y = (value: number) => PAD.top + plotHeight - (value / top) * plotHeight
+  const y = (value: number) => PAD.top + plotHeight - ((value - bottom) / (top - bottom)) * plotHeight
   const points = data.map((d, i) => ({ x: x(i), y: y(d.value) }))
   const line = smoothPath(points)
   const area = points.length ? `${line} L${x(data.length - 1)},${y(0)} L${x(0)},${y(0)} Z` : ''
@@ -113,7 +113,7 @@ export default function AreaTrendChart({
 
           {hovered && (
             <g pointerEvents="none">
-              <line x1={hovered.point.x} x2={hovered.point.x} y1={PAD.top} y2={y(0)} stroke="#c7cbe9" />
+              <line x1={hovered.point.x} x2={hovered.point.x} y1={PAD.top} y2={y(bottom)} stroke="#c7cbe9" />
               <circle cx={hovered.point.x} cy={hovered.point.y} r={5} fill={color} stroke="#fff" strokeWidth={2} />
             </g>
           )}

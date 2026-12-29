@@ -8,10 +8,11 @@ import { deliveryNoteUrl } from '../../lib/publicPaths'
 import CopyButton from '../global/CopyButton'
 import { FormErrorMessage } from '../global/FormDrawer'
 import { ReasonDialog } from '../sales-order/ReasonDialog'
+import type { DeliverySource } from './deliveryProgress'
 import { SignedPhotoUpload } from './SignedPhotoUpload'
 import { useDeliveryAction } from './useDeliveryAction'
 
-type ShippingStepsProps = { order: SalesOrder; delivery: DeliveryOrder; onUpdated: (order: SalesOrder) => void }
+type ShippingStepsProps = { order: DeliverySource; delivery: DeliveryOrder; onUpdated: (order: SalesOrder) => void }
 
 /** While the goods are on their way: get the photo of the signed note, or call the delivery off */
 export function ShippingSteps({ order, delivery, onUpdated }: ShippingStepsProps) {

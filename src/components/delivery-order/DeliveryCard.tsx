@@ -3,16 +3,17 @@ import { Download } from 'lucide-react'
 import { downloadDeliveryNote, type DeliveryOrder } from '../../api/deliveryOrder'
 import type { SalesOrder } from '../../api/salesOrder'
 import { formatRupiahWithPrefix } from '../../utils/currency'
+import DocumentRecord from '../global/DocumentRecord'
+import EvidencePhoto from '../global/EvidencePhoto'
 import { FormErrorMessage } from '../global/FormDrawer'
 import StatusPill from '../global/StatusPill'
 import { formatDay } from '../toko/orderStatus'
-import { DELIVERY_STATUS, describeDeliveryItems } from './deliveryProgress'
+import { DELIVERY_STATUS, describeDeliveryItems, type DeliverySource } from './deliveryProgress'
 import { OriginalNote } from './OriginalNote'
 import { ReceiptCheck } from './ReceiptCheck'
 import { ShippingSteps } from './ShippingSteps'
-import { SignedNote } from './SignedNote'
 
-type DeliveryCardProps = { order: SalesOrder; delivery: DeliveryOrder; onUpdated: (order: SalesOrder) => void }
+type DeliveryCardProps = { order: DeliverySource; delivery: DeliveryOrder; onUpdated: (order: SalesOrder) => void }
 
 /** One delivery and its next step, until the customer has signed for it */
 export function DeliveryCard({ order, delivery, onUpdated }: DeliveryCardProps) {
@@ -27,11 +28,18 @@ export function DeliveryCard({ order, delivery, onUpdated }: DeliveryCardProps) 
         <StatusPill tone={tone}>{label}</StatusPill>
       </div>
       <DeliveryFacts order={order} delivery={delivery} />
-      <DeliveryRecord delivery={delivery} />
+      <DocumentRecord
+        steps={[
+          { label: 'Diterbitkan', by: delivery.issued_by, at: delivery.created_at },
+          { label: 'Diselesaikan', by: delivery.received_by, at: delivery.received_at },
+          { label: 'Dibatalkan', by: delivery.cancelled_by, at: delivery.cancelled_at },
+        ]}
+        reason={delivery.cancel_reason}
+      />
       {status === 'checking' && <ReceiptCheck order={order} delivery={delivery} onUpdated={onUpdated} />}
       {status === 'received' && (
         <>
-          <SignedNote url={delivery.receipt_url!} />
+          <EvidencePhoto url={delivery.receipt_url!} title="Foto surat jalan" />
           <p className="text-[13px] font-medium text-[#17734a]">
             Diterima {delivery.recipient_name}, {formatDay(delivery.received_at!)}
           </p>
@@ -44,13 +52,14 @@ export function DeliveryCard({ order, delivery, onUpdated }: DeliveryCardProps) 
   )
 }
 
-function DeliveryFacts({ order, delivery }: { order: SalesOrder; delivery: DeliveryOrder }) {
+function DeliveryFacts({ order, delivery }: { order: DeliverySource; delivery: DeliveryOrder }) {
   const { created_at, sender_name, recipient_name, courier, driver_phone, vehicle_no, shipping_paid_by, shipping_cost } = delivery
   const people = [formatDay(created_at), !courier && sender_name && `dibawa ${sender_name}`, `penerima ${recipient_name}`].filter(Boolean).join(', ')
   return (
     <div className="text-[13px] leading-[1.5] break-words text-[#6a7789]">
       <p>{people}</p>
       <p>{describeDeliveryItems(delivery, order.items)}</p>
+      {delivery.return_order_id && <p className="font-medium text-[#4e5bd6]">Barang pengganti return, tanpa tagihan</p>}
       {courier && (
         <>
           <p>
@@ -60,26 +69,6 @@ function DeliveryFacts({ order, delivery }: { order: SalesOrder; delivery: Deliv
         </>
       )}
     </div>
-  )
-}
-
-const formatStep = (iso: string) => `${new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })} WIB`
-
-/** Who answers for each step of the document, and when */
-function DeliveryRecord({ delivery: { created_at, issued_by, received_at, received_by, cancelled_at, cancelled_by, cancel_reason } }: { delivery: DeliveryOrder }) {
-  const steps = [
-    issued_by && `Diterbitkan ${issued_by}, ${formatStep(created_at)}`,
-    received_by && received_at && `Diselesaikan ${received_by}, ${formatStep(received_at)}`,
-    cancelled_by && cancelled_at && `Dibatalkan ${cancelled_by}, ${formatStep(cancelled_at)}`,
-    cancel_reason && `Alasan: ${cancel_reason}`,
-  ].filter(Boolean)
-  if (steps.length === 0) return null
-  return (
-    <ul className="rounded-lg bg-[#fafafb] px-3 py-2 text-xs leading-[1.6] break-words text-[#5d6979]">
-      {steps.map((step) => (
-        <li key={step as string}>{step}</li>
-      ))}
-    </ul>
   )
 }
 

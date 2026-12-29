@@ -1,5 +1,5 @@
-import type { CustomerDelivery } from '../../api/deliveryOrder'
-import type { SalesOrderItem } from '../../api/salesOrder'
+import type { CustomerDelivery, DeliveryOrder } from '../../api/deliveryOrder'
+import type { SalesOrder, SalesOrderItem } from '../../api/salesOrder'
 import type { StatusPillTone } from '../global/StatusPill'
 import { formatNumber } from '../../utils/currency'
 
@@ -12,10 +12,14 @@ export const DELIVERY_STATUS: Record<CustomerDelivery['status'], { label: string
 
 type OrderedItem = Pick<SalesOrderItem, 'id' | 'product_name' | 'unit' | 'quantity'>
 
-/** Per product how much is on a delivery note and how much is left; a cancelled delivery does not count */
-export function deliveryProgress<T extends OrderedItem>(items: T[], deliveries: Pick<CustomerDelivery, 'status' | 'items'>[]) {
+/** What the cards of a delivery need of its order, so a return can show them too */
+export type DeliverySource = Pick<SalesOrder, 'id' | 'so_no'> & { items: OrderedItem[] }
+
+/** Per product how much is on a delivery note and how much is left; a cancelled delivery does not count,
+ * and neither does the replacement of a return */
+export function deliveryProgress<T extends OrderedItem>(items: T[], deliveries: Pick<DeliveryOrder, 'status' | 'items' | 'return_order_id'>[]) {
   const shipped = new Map<string, number>()
-  for (const { sales_order_item_id, quantity } of deliveries.filter(({ status }) => status !== 'cancelled').flatMap((delivery) => delivery.items)) {
+  for (const { sales_order_item_id, quantity } of deliveries.filter(({ status, return_order_id }) => status !== 'cancelled' && !return_order_id).flatMap((delivery) => delivery.items)) {
     shipped.set(sales_order_item_id, (shipped.get(sales_order_item_id) ?? 0) + quantity)
   }
   return items.map((item) => ({ item, shipped: shipped.get(item.id) ?? 0, rest: item.quantity - (shipped.get(item.id) ?? 0) }))
