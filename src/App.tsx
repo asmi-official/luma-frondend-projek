@@ -67,6 +67,7 @@ import SalesOrders from "./pages/sales-order/list";
 import Productions from "./pages/production/list";
 import PurchaseOrders from "./pages/purchase-order/list";
 import ReturnOrders from "./pages/return/list";
+import Debts from "./pages/hutang-piutang/list";
 import PrivacyPolicy from "./pages/legal/kebijakan-privasi";
 import TermsOfService from "./pages/legal/syarat-ketentuan";
 import DataDeletion from "./pages/legal/hapus-data";
@@ -136,6 +137,7 @@ function App() {
           <Route path="/produksi" element={<Productions />} />
           <Route path="/purchase-order" element={<PurchaseOrders />} />
           <Route path="/return" element={<ReturnOrders />} />
+          <Route path="/hutang-piutang" element={<Debts />} />
           <Route path="/panduan" element={<Guide />} />
           <Route path="/bantuan" element={<FeedbackList />} />
           <Route path="/riwayat-transaksi" element={<TransactionHistory />} />

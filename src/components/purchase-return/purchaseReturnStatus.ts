@@ -1,11 +1,11 @@
 import type { PurchaseReturn } from '../../api/purchaseReturn'
 import { routeByLabel } from '../../lib/menuAccess'
-import { DETAIL_PARAM, PURCHASE_TYPE, RETURN_TYPE_PARAM } from '../../lib/notificationLink'
+import { DETAIL_PARAM, PURCHASE_TYPE, TAB_PARAM } from '../../lib/notificationLink'
 import type { StatusPillTone } from '../global/StatusPill'
 import { PROPOSAL_STATUS } from '../return/returnStatus'
 import { describeGoods, restOf } from '../purchase-order/purchaseOrderStatus'
 
-export const purchaseReturnPath = (id: string) => `${routeByLabel.Return}?${RETURN_TYPE_PARAM}=${PURCHASE_TYPE}&${DETAIL_PARAM}=${id}`
+export const purchaseReturnPath = (id: string) => `${routeByLabel.Return}?${TAB_PARAM}=${PURCHASE_TYPE}&${DETAIL_PARAM}=${id}`
 
 /** An open return says what the supplier still owes */
 export function purchaseReturnStatusOf({ status, resolution, receipts }: Pick<PurchaseReturn, 'status' | 'resolution' | 'receipts'>): { label: string; tone: StatusPillTone } {

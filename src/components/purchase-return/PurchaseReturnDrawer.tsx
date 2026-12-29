@@ -18,7 +18,7 @@ import { RefundForm } from '../return/RefundForm'
 import { ReturnApproval } from '../return/ReturnApproval'
 import type { ReturnApprovalContext } from '../return/returnParty'
 import { RefundProof, ReturnRecord } from '../return/ReturnRecord'
-import { describeResolution } from '../return/returnStatus'
+import { cashOf, describeResolution } from '../return/returnStatus'
 import { formatDay } from '../toko/orderStatus'
 import { describeReturned, purchaseReturnStatusOf, returnedGoods } from './purchaseReturnStatus'
 
@@ -85,13 +85,13 @@ export function PurchaseReturnDrawer({ picked, onClose }: PurchaseReturnDrawerPr
             </InfoNote>
           )}
           {needsRefund && (
-            <RefundForm formId={REFUND_FORM_ID} amount={Number(order.refund_amount)} amountLabel="Uang yang diterima" account={null} proofLabel="Bukti transfer dari supplier" send={refund}>
+            <RefundForm formId={REFUND_FORM_ID} amount={cashOf(order)} amountLabel="Uang yang diterima" account={null} proofLabel="Bukti transfer dari supplier" send={refund}>
               {order.refund_account && `Supplier diminta mentransfer ke ${order.refund_account}. `}
               Setelah disimpan, return selesai dan Pengeluaran berkurang sebesar itu di tanggal hari ini.
             </RefundForm>
           )}
           <RefundProof order={order} label="Uang diterima" title="Bukti transfer dari supplier" />
-          {(isWaiting || (isOpen && order.receipts.length === 0)) && (
+          {(isWaiting || (isOpen && order.receipts.length === 0 && Number(order.offset_amount) === 0)) && (
             <button type="button" onClick={() => setStep('cancel')} className="h-9 self-center px-3 text-[13px] font-semibold text-[#d1293d]">
               Batalkan Return
             </button>

@@ -1,49 +1,23 @@
-import { Ban, CircleCheck, CircleX, Clock, FileSearch, Truck } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { downloadBill, isInvoiceMissing, useSalesInvoice, type SalesInvoice as Invoice } from '../../api/salesInvoice'
 import logo from '../../assets/logo.svg'
 import DownloadPdfButton from '../../components/document/DownloadPdfButton'
 import OrderPayment from '../../components/pesanan-pelanggan/OrderPayment'
+import { ScheduleCard } from '../../components/payment-terms/ScheduleCard'
+import { headingOf } from '../../components/tagihan/invoiceHeading'
 import InvoicePayment from '../../components/tagihan/InvoicePayment'
+import { TermsApproval } from '../../components/tagihan/TermsApproval'
 import CustomerDeliveries from '../../components/toko/CustomerDeliveries'
 import CustomerReturns from '../../components/toko/CustomerReturns'
 import LoadState from '../../components/toko/LoadState'
 import OrderItems from '../../components/toko/OrderItems'
-import { formatDay, isWaitingForRefund, readyDate } from '../../components/toko/orderStatus'
+import { formatDay } from '../../components/toko/orderStatus'
+import InfoNote from '../../components/global/InfoNote'
 import MoneySummary from '../../components/global/MoneySummary'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 
-const AMBER = 'text-[#b5650a]'
-const GREEN = 'text-[#149042]'
-const RED = 'text-[#d1293d]'
-
 const WITH_INVOICE: Invoice['status'][] = ['confirmed', 'paid', 'sent']
-
-function describe(invoice: Invoice) {
-  const { status, reason, transfer, branch, paid_at, items, sent_at, deliveries, transferred, remaining } = invoice
-  switch (status) {
-    case 'waiting':
-      return { title: 'Menunggu konfirmasi', description: `${branch.name} sedang memeriksa pesanan ini. Belum perlu dibayar.`, icon: Clock, color: AMBER }
-    case 'confirmed':
-      if (transfer?.reject_reason) return { title: 'Bukti transfer belum sesuai', description: transfer.reject_reason, icon: CircleX, color: RED }
-      if (transfer) return { title: 'Bukti sedang dicek', description: `Terkirim ${formatDay(transfer.sent_at)}. ${branch.name} akan mencocokkannya dengan uang yang masuk.`, icon: FileSearch, color: AMBER }
-      if (transferred > 0) return { title: `Kurang ${formatRupiahWithPrefix(remaining)}`, description: 'Pesanan dikerjakan setelah sisanya diterima.', icon: Clock, color: AMBER }
-      return { title: 'Belum dibayar', description: 'Pesanan dikerjakan setelah dibayar penuh.', icon: Clock, color: AMBER }
-    case 'paid': {
-      if (isWaitingForRefund(invoice)) return { title: 'Menunggu uang kembali', description: `Pesanan ini tidak jadi dikirim. ${branch.name} akan mentransfer uangnya ke rekening Anda.`, icon: Clock, color: AMBER }
-      if (deliveries.length > 0) return { title: 'Lunas, sedang dikirim', description: 'Lihat pengirimannya di bawah.', icon: Truck, color: GREEN }
-      const ready = readyDate({ paid_at, items })
-      return { title: 'Lunas', description: ready ? `Sedang dikerjakan, perkiraan siap ${formatDay(ready)}.` : 'Pesanan Anda sedang dikerjakan.', icon: CircleCheck, color: GREEN }
-    }
-    case 'sent':
-      return { title: 'Sudah dikirim', description: `Selesai ${formatDay(sent_at!)}.`, icon: Truck, color: GREEN }
-    case 'rejected':
-      return { title: 'Pesanan ditolak', description: reason ?? '', icon: CircleX, color: RED }
-    case 'cancelled':
-      return { title: 'Pesanan dibatalkan', description: reason ?? '', icon: Ban, color: RED }
-  }
-}
 
 /** The bill of a Sales Order: how to pay it, then the proof that it is paid. Opened from the link in the invoice */
 export default function SalesInvoice() {
@@ -64,11 +38,14 @@ export default function SalesInvoice() {
 }
 
 function InvoiceDetail({ invoice }: { invoice: Invoice }) {
-  const { title, description, icon: Icon, color } = describe(invoice)
+  const { title, description, icon: Icon, color } = headingOf(invoice)
+  const { terms, remaining, transferred, credit_amount } = invoice
+  const hasSchedule = terms.payment_term !== 'full' && WITH_INVOICE.includes(invoice.status)
   const facts = [
     ['No. Sales Order', invoice.so_no],
     ['Tanggal pesan', formatDay(invoice.created_at)],
-    ['Tanggal bayar', invoice.paid_at && formatDay(invoice.paid_at)],
+    ['Disetujui', terms.approved_at && `${terms.approved_by}, ${formatDay(terms.approved_at)}`],
+    [terms.payment_term === 'full' ? 'Tanggal bayar' : 'Lunas', invoice.paid_at && formatDay(invoice.paid_at)],
     ['Pemesan', `${invoice.customer.name} (${invoice.customer.phone})`],
     ['Nomor PO', invoice.customer_po_no],
     ['Alamat penjual', invoice.branch.address],
@@ -84,11 +61,10 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
         {invoice.payment?.is_test && <p className="pt-1 text-xs font-medium text-[#b5650a]">Pembayaran tes, bukan uang asli</p>}
       </header>
 
-      {invoice.status === 'confirmed' && invoice.transferred > 0 && (
-        <MoneySummary rows={[['Tagihan', Number(invoice.total)], ['Sudah diterima', invoice.transferred]]} total={['Sisa yang harus ditransfer', invoice.remaining]} />
-      )}
+      {hasSchedule && <ScheduleCard schedule={invoice.schedule} />}
+      {remaining > 0 && (transferred > 0 || Number(credit_amount) > 0) && <BillSummary invoice={invoice} />}
       {invoice.refund && <RefundNote refund={invoice.refund} />}
-      {invoice.status === 'confirmed' && <PaySection invoice={invoice} />}
+      {terms.needs_approval ? <TermsApproval invoice={invoice} /> : remaining > 0 && <PaySection invoice={invoice} />}
 
       {invoice.deliveries.length > 0 && (
         <section className="rounded-2xl border border-[#f0f1f5] bg-white p-4 sm:p-6">
@@ -125,6 +101,16 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
   )
 }
 
+function BillSummary({ invoice: { total, credit_amount, transferred, remaining } }: { invoice: Invoice }) {
+  const credit = Number(credit_amount)
+  return (
+    <MoneySummary
+      rows={[['Tagihan', Number(total)], ...(credit > 0 ? [['Dipotong return', credit] as [string, number]] : []), ...(transferred > 0 ? [['Sudah diterima', transferred] as [string, number]] : [])]}
+      total={['Sisa tagihan', remaining]}
+    />
+  )
+}
+
 /** Money that goes back to the customer, so they know when to look for it */
 const RefundNote = ({ refund: { amount, refunded_at } }: { refund: NonNullable<Invoice['refund']> }) => (
   <p className="rounded-2xl border border-[#f0f1f5] bg-white p-4 text-[13px] leading-[1.5] text-[#4d5057] sm:p-6">
@@ -136,9 +122,16 @@ const RefundNote = ({ refund: { amount, refunded_at } }: { refund: NonNullable<I
 /** A payment that is already running, or a proof that is being checked, comes before choosing again */
 function PaySection({ invoice }: { invoice: Invoice }) {
   const [isChanging, setIsChanging] = useState(false)
-  const { payment, transfer } = invoice
+  const { payment, transfer, status, remaining } = invoice
   if (transfer && !transfer.reject_reason) return null
-  if (!payment || isChanging) return <InvoicePayment invoice={invoice} onStarted={() => setIsChanging(false)} />
+  if (!payment || isChanging) {
+    return (
+      <>
+        {status !== 'confirmed' && <InfoNote>Boleh dilunasi lebih cepat dari jadwalnya. Sisanya {formatRupiahWithPrefix(remaining)}.</InfoNote>}
+        <InvoicePayment invoice={invoice} onStarted={() => setIsChanging(false)} />
+      </>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-2">

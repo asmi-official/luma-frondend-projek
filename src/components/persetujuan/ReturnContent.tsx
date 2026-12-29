@@ -13,7 +13,8 @@ export function ReturnContent({ row }: { row: PublicReturn }) {
   const price = Math.round(row.items.reduce((sum, item) => sum + item.quantity * item.price, 0))
   const facts: [string, string | null | false][] = [
     ['Harga barangnya', isRefund && price !== row.refund_amount && formatRupiahWithPrefix(price)],
-    [isCustomer ? 'Uang Anda kembali' : 'Uang yang diminta kembali', isRefund && formatRupiahWithPrefix(row.refund_amount ?? 0)],
+    [isCustomer ? 'Uang Anda kembali' : 'Uang yang diminta kembali', isRefund && (row.cash_amount > 0 || row.offset_amount === 0) && formatRupiahWithPrefix(row.cash_amount)],
+    [isCustomer ? 'Memotong tagihan Anda' : 'Memotong tagihan', row.offset_amount > 0 && formatRupiahWithPrefix(row.offset_amount)],
     ['Penyelesaian', !isRefund && 'Barang pengganti tanpa tagihan'],
     ['Ditransfer ke', row.refund_account],
     ['Tetap dikirim', row.kept_items],

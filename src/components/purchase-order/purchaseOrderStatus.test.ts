@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest'
 import type { PurchasePayment } from '../../api/purchaseOrder'
+import { formatRupiahWithPrefix } from '../../utils/currency'
 import { describeGoods, goodsOf, goodsStatusOf, paymentStatusOf, restOf } from './purchaseOrderStatus'
 
 const PAID = '2027-01-03T03:15:00Z'
+const FULL = { payment_term: 'full', paid: 0, remaining: 0, due_now: 0 } as const
 const UNANSWERED = { approved_at: null, change_requested_at: null, payments: [] }
 
 it('is finished only when the goods are in and paid', () => {
@@ -23,8 +25,16 @@ it('says what the supplier answered while nothing arrived', () => {
 })
 
 it('has no payment status after it was cancelled', () => {
-  expect(paymentStatusOf({ status: 'cancelled', paid_at: null, payments: [] })).toBeNull()
-  expect(paymentStatusOf({ status: 'ordered', paid_at: null, payments: [] })?.label).toBe('Belum Dibayar')
+  const unpaid = { ...FULL, status: 'ordered' as const, paid_at: null, payments: [], remaining: 100, due_now: 100 }
+  expect(paymentStatusOf({ ...unpaid, status: 'cancelled' })).toBeNull()
+  expect(paymentStatusOf(unpaid)?.label).toBe('Belum Dibayar')
+})
+
+it('says which part of the money is still open', () => {
+  const order = { ...FULL, status: 'ordered' as const, paid_at: null, payments: [], remaining: 100000, due_now: 30000, payment_term: 'deposit' as const }
+  expect(paymentStatusOf(order)?.label).toBe('DP Belum Dibayar')
+  expect(paymentStatusOf({ ...order, paid: 30000, remaining: 70000, due_now: 70000 })?.label).toBe(`Sisa ${formatRupiahWithPrefix(70000)}`)
+  expect(paymentStatusOf({ ...order, payment_term: 'tempo', due_now: 100000 })?.label).toBe('Tempo')
 })
 
 it('counts what is left without rounding noise', () => {
@@ -41,6 +51,7 @@ it('names the goods of an arrival as they were ordered', () => {
 
 it('is only settled once the supplier has the money', () => {
   const orderWith = (state: PurchasePayment['state'], sent_at: string | null = PAID) => ({
+    ...FULL,
     ...UNANSWERED,
     status: 'received' as const,
     paid_at: PAID,

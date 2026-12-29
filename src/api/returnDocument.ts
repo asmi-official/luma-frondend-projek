@@ -24,6 +24,9 @@ export type PublicReturn = {
   source_no: string
   items: { name: string; unit: string; quantity: number; price: number }[]
   refund_amount: number | null
+  /** Taken off the unpaid bill, and what is transferred */
+  offset_amount: number
+  cash_amount: number
   /** What of the order is still going to be delivered */
   kept_items: string | null
   /** The money goes to them, so they have to say where */

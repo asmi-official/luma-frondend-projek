@@ -6,6 +6,7 @@ import type { CustomerPaymentMethod } from './customerMenu'
 import type { CustomerOrder, Ewallet } from './customerOrder'
 import type { CustomerDelivery } from './deliveryOrder'
 import { downloadPdf } from './downloadPdf'
+import type { Bill, PaymentTerms } from './paymentTerms'
 import type { CustomerReturn, SalesOrderStatus } from './salesOrder'
 
 /** Paying waits for Midtrans, up to 10 seconds */
@@ -17,7 +18,7 @@ const POLL_INTERVAL_MS = 5_000
 export type BankAccount = { bank_name: string; account_no: string; account_name: string }
 
 /** The bill of a Sales Order, as the customer sees it */
-export type SalesInvoice = {
+export type SalesInvoice = Bill & {
   id: string
   so_no: string
   status: SalesOrderStatus
@@ -36,8 +37,20 @@ export type SalesInvoice = {
   total: string
   /** What the supplier received so far by bank transfer */
   transferred: number
-  /** What still has to be paid */
-  remaining: number
+  /** Taken off the bill by returns */
+  credit_amount: string
+  terms: PaymentTerms & {
+    deposit_refundable: boolean
+    /** Sent back when agreeing, so nobody agrees to terms that just changed */
+    key: string
+    needs_approval: boolean
+    approved_at: string | null
+    approved_by: string | null
+    change_request: string | null
+  }
+  started_at: string | null
+  /** The seller no longer asks for the money */
+  is_closed: boolean
   /** Transferred too much, or for an order that was called off */
   refund: { amount: string; refunded_at: string | null } | null
   /** What can take this amount; empty lists when the business has not connected Midtrans */
@@ -60,7 +73,7 @@ export function useSalesInvoice(id: string) {
     queryKey: invoiceKey(id),
     queryFn: async () => (await api.get<Response>(`/sales-invoices/${id}`)).data.data,
     retry: (failures, error) => !isInvoiceMissing(error) && failures < 2,
-    refetchInterval: ({ state }) => (state.data?.status === 'confirmed' && (state.data.payment || state.data.transfer) ? POLL_INTERVAL_MS : false),
+    refetchInterval: ({ state }) => (state.data && state.data.remaining > 0 && (state.data.payment || state.data.transfer) ? POLL_INTERVAL_MS : false),
   })
 }
 
@@ -69,7 +82,12 @@ export const downloadBill = async ({ id, so_no }: Pick<SalesInvoice, 'id' | 'so_
 /** Both answers are the latest invoice, so the page follows without loading it again */
 function useInvoiceAction<T>(id: string, send: (payload: T) => Promise<SalesInvoice>) {
   const queryClient = useQueryClient()
-  return useMutation({ mutationFn: send, onSuccess: (invoice) => queryClient.setQueryData(invoiceKey(id), invoice) })
+  return useMutation({
+    mutationFn: send,
+    onSuccess: (invoice) => queryClient.setQueryData(invoiceKey(id), invoice),
+    // Refused because the seller or the bank was faster: show how it stands now
+    onError: () => void queryClient.invalidateQueries({ queryKey: invoiceKey(id) }),
+  })
 }
 
 export const usePayInvoice = (id: string) =>
@@ -81,3 +99,10 @@ export const useSendTransferProof = (id: string) =>
     form.append('proof', file)
     return (await api.post<Response>(`/sales-invoices/${id}/transfer-proof`, form, { timeout: UPLOAD_TIMEOUT_MS })).data.data
   })
+
+/** The customer agrees to DP or Tempo; without money that has to come first, the work starts right away */
+export const useApproveTerms = (id: string) =>
+  useInvoiceAction(id, async (payload: { name: string; terms_key: string }) => (await api.post<Response>(`/sales-invoices/${id}/approve`, payload)).data.data)
+
+export const useRequestTermsChange = (id: string) =>
+  useInvoiceAction(id, async (change: string) => (await api.post<Response>(`/sales-invoices/${id}/change-request`, { change })).data.data)

@@ -18,6 +18,7 @@ export default function InvoicePayment({ invoice, onStarted }: { invoice: SalesI
   const [picked, setPicked] = useState<Picked>(transfer && (invoice.transfer || methods.length === 0) ? 'transfer' : null)
   const pay = usePayInvoice(invoice.id)
   const online = picked === 'transfer' ? null : picked
+  const label = invoice.due_now < invoice.remaining ? 'Bayar DP' : invoice.status === 'confirmed' ? 'Bayar' : 'Bayar Sisa'
 
   if (methods.length === 0 && !transfer) {
     return <p className="rounded-2xl bg-white p-4 text-sm leading-[1.5] text-[#6a7789]">Pembayaran online belum tersedia. Hubungi {invoice.branch.name} untuk cara membayarnya.</p>
@@ -50,7 +51,7 @@ export default function InvoicePayment({ invoice, onStarted }: { invoice: SalesI
             onClick={() => online && pay.mutate({ payment_method: online.method, bank: online.bank, ewallet: online.ewallet }, { onSuccess: onStarted })}
             className="h-12 rounded-xl bg-[#4e5bd6] px-4 text-sm font-semibold text-white hover:bg-[#3f4bc0] disabled:bg-[#c9cdf2]"
           >
-            {pay.isPending ? 'Menyiapkan...' : `Bayar ${formatRupiahWithPrefix(Number(invoice.total))}`}
+            {pay.isPending ? 'Menyiapkan...' : `${label} ${formatRupiahWithPrefix(invoice.due_now)}`}
           </button>
         </>
       )}

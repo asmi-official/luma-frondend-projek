@@ -11,10 +11,10 @@ import { SourcePicker, type ReturnSource } from './SourcePicker'
 import { UnfulfilledForm } from './UnfulfilledForm'
 import { useReturnAction } from './useReturnAction'
 
-const RESOLUTION_HINTS = {
+const resolutionHints = (remaining: number) => ({
   replacement: 'Dikirim dengan DO baru tanpa tagihan.',
-  refund: 'Uangnya Anda transfer sendiri, lalu buktinya disimpan di return ini.',
-}
+  refund: remaining > 0 ? 'Pesanan ini belum lunas, jadi nilainya memotong sisa tagihan.' : 'Uangnya Anda transfer sendiri, lalu buktinya disimpan di return ini.',
+})
 
 const KINDS: { value: ReturnKind; label: string }[] = [
   { value: 'damaged', label: 'Barang Rusak' },
@@ -74,9 +74,9 @@ export function CreateReturn({ companyId, onClose, onCreated }: CreateReturnProp
       options={unsentOrdersOptions}
       describe={describeOrder}
       noun="Sales Order"
-      description="Pilih pesanan yang sudah lunas tetapi tidak bisa dipenuhi."
+      description="Pilih pesanan yang sudah berjalan tetapi tidak bisa dipenuhi."
       placeholder="Cari nomor SO atau customer..."
-      emptyText="Tidak ada pesanan lunas yang barangnya belum dikirim."
+      emptyText="Tidak ada pesanan berjalan yang barangnya belum dikirim."
       onPick={setOrder}
     />
   )
@@ -90,7 +90,8 @@ function DamagedForm({ delivery, onClose, onCreated }: { delivery: ReturnableDel
       subtitle={`${delivery.do_no}, ${delivery.buyer_name}`}
       goods={toGoods(delivery.items)}
       otherParty="Customer"
-      resolutionHints={RESOLUTION_HINTS}
+      resolutionHints={resolutionHints(delivery.remaining)}
+      remaining={delivery.remaining}
       note="Customer menerima usulannya di WhatsApp. Return baru resmi setelah customer setuju."
       send={create}
       onClose={onClose}

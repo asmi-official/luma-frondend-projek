@@ -1,14 +1,14 @@
 import { expect, it } from 'vitest'
 import type { SalesOrderItem } from '../../api/salesOrder'
-import { isWaitingForRefund, readyDate } from './orderStatus'
+import { isWaitingForRefund, orderStatusOf, readyDate } from './orderStatus'
 
 const items = (...days: (number | null)[]) => days.map((lead_time_days, id) => ({ id: String(id), lead_time_days }) as SalesOrderItem)
 
-it('is ready with its slowest product, and unknown until paid or when a product has no lead time', () => {
-  const paid_at = '2026-12-28T10:00:00.000Z'
-  expect(readyDate({ paid_at, items: items(3, 14) })?.toISOString()).toBe('2027-01-11T10:00:00.000Z')
-  expect(readyDate({ paid_at: null, items: items(3) })).toBeNull()
-  expect(readyDate({ paid_at, items: items(3, null) })).toBeNull()
+it('is ready with its slowest product, and unknown until it starts or when a product has no lead time', () => {
+  const started_at = '2026-12-28T10:00:00.000Z'
+  expect(readyDate({ started_at, items: items(3, 14) })?.toISOString()).toBe('2027-01-11T10:00:00.000Z')
+  expect(readyDate({ started_at: null, items: items(3) })).toBeNull()
+  expect(readyDate({ started_at, items: items(3, null) })).toBeNull()
 })
 
 const ordered = [{ id: 'rose', quantity: 60 }, { id: 'oud', quantity: 10 }]
@@ -23,4 +23,23 @@ it('waits for the money only when official returns cover the whole order', () =>
 
 it('does not count damaged goods, which were delivered', () => {
   expect(isWaitingForRefund({ status: 'paid', items: ordered, returns: [{ ...back('done', 60, 10), kind: 'damaged' }] })).toBe(false)
+})
+
+const running: Parameters<typeof orderStatusOf>[0] = {
+  status: 'confirmed', payment_term: 'deposit', approved_at: null, change_request: null, paid_at: null, transfer_proof_url: null, transfer_reject_reason: null,
+  items: ordered, returns: [], bill: { remaining: 100, transferred: 0, due_now: 30 },
+}
+
+it('names where a DP or Tempo order is, up to the last payment', () => {
+  const label = (order: Partial<typeof running>) => orderStatusOf({ ...running, ...order }).label
+  const approved_at = '2026-12-29T10:00:00.000Z'
+  expect(label({})).toBe('Menunggu Disetujui')
+  expect(label({ change_request: 'DP 20%' })).toBe('Customer Minta Diubah')
+  expect(label({ approved_at })).toBe('Menunggu DP')
+  expect(label({ approved_at, transfer_proof_url: '/bukti.jpg' })).toBe('Menunggu Dicek')
+  expect(label({ approved_at, status: 'paid' })).toBe('DP Dibayar, Dikerjakan')
+  expect(label({ approved_at, status: 'paid', payment_term: 'tempo' })).toBe('Dikerjakan')
+  expect(label({ approved_at, status: 'sent' })).toBe('Barang Diterima')
+  expect(label({ approved_at, status: 'sent', transfer_proof_url: '/bukti.jpg' })).toBe('Menunggu Dicek')
+  expect(label({ approved_at, status: 'sent', paid_at: approved_at, bill: { remaining: 0, transferred: 100, due_now: 0 } })).toBe('Selesai')
 })

@@ -46,7 +46,7 @@ export function OrderReturns({ order }: { order: SalesOrder }) {
       )}
       {canReturn && (
         <button type="button" onClick={() => setIsCreating(true)} className="min-h-9 self-center px-3 text-[13px] font-semibold text-[#d1293d]">
-          Tidak Bisa Dipenuhi, Kembalikan Uang
+          {order.paid_at ? 'Tidak Bisa Dipenuhi, Kembalikan Uang' : 'Tidak Bisa Dipenuhi, Buat Return'}
         </button>
       )}
       {isCreating && <CreateOrderReturn orderId={order.id} orderNo={order.so_no} onClose={() => setIsCreating(false)} onCreated={({ id }) => navigate(returnPath(id))} />}

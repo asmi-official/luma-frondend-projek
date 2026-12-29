@@ -11,11 +11,16 @@ import DateTimeInput from '../global/DateTimeInput'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import { dialogInputSx } from '../global/inputStyles'
 import LabeledField from '../global/LabeledField'
+import InfoNote from '../global/InfoNote'
 import { fieldSx } from '../inventory/fieldStyles'
+import { PaymentTermsField } from '../payment-terms/PaymentTermsField'
+import { NEW_TERMS, termsProblem, toTermsPayload } from '../payment-terms/terms'
 import { OrderLinesField } from './OrderLinesField'
-import { linesProblem, toFormField, toLinePayload, type OrderLine, type PurchaseOrderFormValues } from './purchaseOrderForm'
+import { linesProblem, orderTotal, toFormField, toLinePayload, type OrderLine, type PurchaseOrderFormValues } from './purchaseOrderForm'
 import { SupplierField } from './SupplierField'
 import { usePurchaseAction } from './usePurchaseAction'
+
+const TERMS_WORDS = { full: 'Setelah PO terbit', deposit: 'Setelah PO terbit' }
 
 type CreatePurchaseOrderProps = { branches: Cabang[]; activeBranchId: string | null; initialLines?: OrderLine[]; onClose: () => void; onCreated: (order: PurchaseOrder) => void }
 
@@ -25,9 +30,11 @@ export function CreatePurchaseOrder({ branches, activeBranchId, initialLines = [
   const buyers = branches.filter(({ business_type_id }) => suppliesBulk(business_type_id))
   const create = usePurchaseAction(createPurchaseOrder, onCreated)
   const { control, register, handleSubmit, setValue, setError, clearErrors, watch, formState: { errors } } = useForm<PurchaseOrderFormValues>({
-    defaultValues: { company_id: activeBranchId ?? '', supplier_id: '', needed_date: '', lines: initialLines, note: '' },
+    defaultValues: { company_id: activeBranchId ?? '', supplier_id: '', needed_date: '', lines: initialLines, note: '', terms: NEW_TERMS },
   })
   const picked = watch('company_id')
+  const total = orderTotal(watch('lines'))
+  const terms = watch('terms')
   const branch = buyers.find(({ id }) => id === picked) ?? buyers[0]
 
   // Suppliers and materials belong to one branch
@@ -38,9 +45,11 @@ export function CreatePurchaseOrder({ branches, activeBranchId, initialLines = [
     clearErrors()
   }
 
-  const submit = handleSubmit(({ lines, note, ...values }) =>
+  const submit = handleSubmit(({ lines, note, terms, ...values }) => {
+    const problem = termsProblem(terms, total)
+    if (problem) return setError(problem.field, { message: problem.message })
     create.mutate(
-      { ...values, company_id: branch.id, note: note.trim(), items: lines.map(toLinePayload) },
+      { ...values, ...toTermsPayload(terms, total), company_id: branch.id, note: note.trim(), items: lines.map(toLinePayload) },
       {
         onError: (error) => {
           const message = applyFieldErrors(error, (name, text) => {
@@ -51,8 +60,8 @@ export function CreatePurchaseOrder({ branches, activeBranchId, initialLines = [
           if (message) setError('root', { message })
         },
       },
-    ),
-  )
+    )
+  })
 
   return (
     <FormDrawer
@@ -110,6 +119,17 @@ export function CreatePurchaseOrder({ branches, activeBranchId, initialLines = [
           />
         )}
       />
+      <PaymentTermsField
+        value={terms}
+        onChange={(next) => {
+          clearErrors(['deposit_amount', 'tempo_days'])
+          setValue('terms', next)
+        }}
+        total={total}
+        words={TERMS_WORDS}
+        errors={{ deposit_amount: errors.deposit_amount?.message, tempo_days: errors.tempo_days?.message }}
+      />
+      {terms.term !== 'full' && <InfoNote title="Supplier ikut menyetujui jadwalnya">Tertulis di PDF PO yang disetujui lewat link WhatsApp.</InfoNote>}
       <LabeledField label="Catatan" isOptional error={errors.note?.message}>
         <TextField {...register('note')} placeholder="Boleh kosong" multiline fullWidth sx={dialogInputSx} slotProps={{ htmlInput: { maxLength: 500, 'aria-label': 'Catatan' } }} />
       </LabeledField>

@@ -36,6 +36,17 @@ export function returnStatusOf(order: Pick<ReturnOrder, 'status' | 'resolution' 
 export const describeReturnItems = ({ items }: Pick<ReturnOrder, 'items'>) =>
   items.map(({ quantity, sales_order_item: { product_name, unit } }) => `${product_name} ${formatNumber(quantity)} ${unit}`).join(', ')
 
+type Refund = Pick<ReturnDocument, 'refund_amount' | 'offset_amount'>
+
+/** What is really transferred, after the unpaid bill was lowered */
+export const cashOf = ({ refund_amount, offset_amount }: Refund) => Number(refund_amount ?? 0) - Number(offset_amount)
+
 /** The amount stays on one line in a narrow card */
-export const describeResolution = (order: Pick<ReturnDocument, 'resolution' | 'refund_amount'>) =>
-  order.resolution === 'replacement' ? 'Barang pengganti' : `Uang kembali ${formatRupiahWithPrefix(Number(order.refund_amount)).replace(/\s/, '\u00a0')}`
+const money = (amount: number) => formatRupiahWithPrefix(amount).replace(/\s/, '\u00a0')
+
+export function describeResolution(order: Pick<ReturnDocument, 'resolution'> & Refund) {
+  if (order.resolution === 'replacement') return 'Barang pengganti'
+  const [offset, cash] = [Number(order.offset_amount), cashOf(order)]
+  if (offset === 0) return `Uang kembali ${money(cash)}`
+  return `Potong tagihan ${money(offset)}${cash > 0 ? `, uang kembali ${money(cash)}` : ''}`
+}

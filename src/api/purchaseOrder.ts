@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { UPLOAD_TIMEOUT_MS } from './deliveryOrder'
 import { downloadPdf } from './downloadPdf'
+import type { Bill, PaymentTerms, PaymentTermsPayload } from './paymentTerms'
 
 export const PURCHASE_ORDERS_QUERY_KEY = ['purchase-orders']
 
@@ -69,7 +70,7 @@ export type PurchasePayment = {
 }
 
 /** An order to a supplier. The supplier's data is as it was when the order was issued */
-export type PurchaseOrder = {
+export type PurchaseOrder = PaymentTerms & Bill & {
   id: string
   po_no: string
   status: PurchaseOrderStatus
@@ -117,8 +118,10 @@ export type PurchaseOrder = {
   /** The oldest first, the cancelled ones included */
   payments: PurchasePayment[]
   company: { id: string; company_name: string } | null
-  /** What has to be paid, or was paid */
-  payable: number
+  /** Taken off the bill by returns */
+  credit_amount: string
+  /** What the supplier got so far */
+  paid: number
   received_value: number
 }
 
@@ -156,7 +159,7 @@ export type PurchaseOrderLinePayload = {
   products?: { product_id: string; quantity: number; unit_id: string }[]
 }
 
-export type CreatePurchaseOrderPayload = { company_id: string; supplier_id: string; needed_date: string; note: string; items: PurchaseOrderLinePayload[] }
+export type CreatePurchaseOrderPayload = PaymentTermsPayload & { company_id: string; supplier_id: string; needed_date: string; note: string; items: PurchaseOrderLinePayload[] }
 
 type OrderResponse = { data: PurchaseOrder }
 
@@ -189,8 +192,8 @@ export type ArrivalPayload = {
 /** The stock goes up by the good goods */
 export const receiveGoods = ({ id, items, ...fields }: ArrivalPayload) => sendForm(id, 'receipts', { ...fields, items: JSON.stringify(items) })
 
-/** Paid once and in full, by hand; Luma keeps the proof, records it in Pengeluaran, and sends it to the supplier to check */
-export const payPurchaseOrder = ({ id, ...fields }: { id: string; paid_date: string; proof: File }) => sendForm(id, 'payment', fields)
+/** By hand, as the schedule says: in full, the deposit, or the rest. `amount` is what was on the screen, so a bill that just changed is refused. Luma keeps the proof, records it in Pengeluaran, and sends it to the supplier to check */
+export const payPurchaseOrder = ({ id, amount, ...fields }: { id: string; amount: number; paid_date: string; proof: File }) => sendForm(id, 'payment', { ...fields, amount: String(amount) })
 
 type PaymentRef = { id: string; paymentId: string }
 

@@ -10,6 +10,7 @@ import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import InfoNote from '../global/InfoNote'
 import LabeledField from '../global/LabeledField'
 import SegmentedChoice from '../global/SegmentedChoice'
+import { BillOffset } from './BillOffset'
 import { ReasonField } from './ReasonField'
 import { RefundAmountField, refundProblem } from './RefundAmountField'
 import { toReturnItems, valueOfGoods, type ReturnGoods, type ReturnQuantities } from './returnGoods'
@@ -23,9 +24,9 @@ type ReturnFormValues = {
   refund_amount: number | null
 }
 
-const RESOLUTIONS: { value: ReturnResolution; label: string }[] = [
+const resolutionsFor = (remaining: number): { value: ReturnResolution; label: string }[] => [
   { value: 'replacement', label: 'Barang Pengganti' },
-  { value: 'refund', label: 'Uang Kembali' },
+  { value: 'refund', label: remaining > 0 ? 'Potong Tagihan' : 'Uang Kembali' },
 ]
 
 /** What is proposed to the other side */
@@ -47,6 +48,8 @@ type ReturnFormProps = {
   /** Who agrees on the other side */
   otherParty: 'Customer' | 'Supplier'
   resolutionHints: Record<ReturnResolution, string>
+  /** Of the bill the goods belong to */
+  remaining: number
   /** What happens once they agree, e.g. to the stock */
   note: string
   send: Pick<UseMutationResult<unknown, Error, ReturnProposal>, 'mutate' | 'isPending'>
@@ -54,7 +57,7 @@ type ReturnFormProps = {
 }
 
 /** What was damaged and how it is made up for. Nothing is filled in, and nothing counts before the other side agrees */
-export function ReturnForm({ title, subtitle, goods, hasDecimals, otherParty, resolutionHints, note, send, onClose }: ReturnFormProps) {
+export function ReturnForm({ title, subtitle, goods, hasDecimals, otherParty, resolutionHints, remaining, note, send, onClose }: ReturnFormProps) {
   const returnable = goods.filter(({ rest }) => rest > 0)
   const [preview, setPreview] = useState<Attachment | null>(null)
   const { control, handleSubmit, setError, clearErrors, getValues, watch, formState: { errors } } = useForm<ReturnFormValues>({
@@ -122,7 +125,7 @@ export function ReturnForm({ title, subtitle, goods, hasDecimals, otherParty, re
           name="resolution"
           control={control}
           rules={{ validate: (value) => value !== null || 'Pilih barang pengganti atau uang kembali' }}
-          render={({ field }) => <SegmentedChoice label="Penyelesaian" options={RESOLUTIONS} value={field.value} onChange={field.onChange} />}
+          render={({ field }) => <SegmentedChoice label="Penyelesaian" options={resolutionsFor(remaining)} value={field.value} onChange={field.onChange} />}
         />
       </LabeledField>
       {isRefund && max > 0 && (
@@ -130,9 +133,10 @@ export function ReturnForm({ title, subtitle, goods, hasDecimals, otherParty, re
           name="refund_amount"
           control={control}
           rules={{ validate: (amount) => refundProblem(amount, max) ?? true }}
-          render={({ field }) => <RefundAmountField label="Uang yang dikembalikan" max={max} value={field.value} onChange={field.onChange} error={errors.refund_amount?.message} />}
+          render={({ field }) => <RefundAmountField label={remaining > 0 ? 'Nilai yang disepakati' : 'Uang yang dikembalikan'} max={max} value={field.value} onChange={field.onChange} error={errors.refund_amount?.message} />}
         />
       )}
+      {isRefund && <BillOffset remaining={remaining} refund={watch('refund_amount') ?? max} />}
       <InfoNote>{note}</InfoNote>
       <AttachmentPreviewModal attachment={preview} title="Foto barang rusak" onClose={() => setPreview(null)} />
     </FormDrawer>

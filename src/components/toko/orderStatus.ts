@@ -8,14 +8,27 @@ export const ORDER_STATUS: Record<SalesOrderStatus, { label: string; tone: Statu
   waiting: { label: 'Menunggu', tone: 'amber' },
   confirmed: { label: 'Belum Dibayar', tone: 'amber' },
   paid: { label: 'Lunas, Dikerjakan', tone: 'purple' },
-  sent: { label: 'Sudah Dikirim', tone: 'green' },
+  sent: { label: 'Selesai', tone: 'green' },
   rejected: { label: 'Ditolak', tone: 'red' },
   cancelled: { label: 'Dibatalkan', tone: 'red' },
 }
 
+type BillState = { status: SalesOrderStatus; bill: Pick<SalesOrder['bill'], 'remaining'> }
+
+/** Something can still be paid, also while the goods are being made or were received already */
+export const isBillOpen = ({ status, bill }: BillState) => (status === 'confirmed' || status === 'paid' || status === 'sent') && bill.remaining > 0
+
+type TermsState = Pick<SalesOrder, 'status' | 'payment_term' | 'approved_at'>
+
+/** DP and Tempo only count once the customer agreed */
+export const isWaitingForApproval = ({ status, payment_term, approved_at }: TermsState) => status === 'confirmed' && payment_term !== 'full' && !approved_at
+
+/** All goods were received, but not all of the money */
+export const isReceivedUnpaid = (order: BillState) => order.status === 'sent' && isBillOpen(order)
+
 /** A transfer proof the supplier has not answered yet */
-export const isTransferToCheck = ({ status, transfer_proof_url, transfer_reject_reason }: Pick<SalesOrder, 'status' | 'transfer_proof_url' | 'transfer_reject_reason'>) =>
-  status === 'confirmed' && transfer_proof_url !== null && transfer_reject_reason === null
+export const isTransferToCheck = (order: Pick<SalesOrder, 'transfer_proof_url' | 'transfer_reject_reason'> & BillState) =>
+  isBillOpen(order) && order.transfer_proof_url !== null && order.transfer_reject_reason === null
 
 type RefundableOrder = { status: SalesOrderStatus; items: { id: string; quantity: number }[]; returns: (Pick<OrderReturn, 'status' | 'items'> & { kind?: ReturnKind })[] }
 
@@ -26,28 +39,28 @@ export function isWaitingForRefund({ status, items, returns }: RefundableOrder) 
   return status === 'paid' && items.every(({ id, quantity }) => official.reduce((sum, row) => (row.sales_order_item_id === id ? sum + row.quantity : sum), 0) >= quantity)
 }
 
-type PaidOrder = Pick<SalesOrder, 'total'> & { transfers: { amount: string }[] }
+/** Money came in, but not enough to start the work */
+export const isPartlyPaid = ({ status, bill }: { status: SalesOrderStatus; bill: Pick<SalesOrder['bill'], 'transferred'> }) => status === 'confirmed' && bill.transferred > 0
 
-export const transferredOf = ({ transfers }: Pick<PaidOrder, 'transfers'>) => transfers.reduce((sum, { amount }) => sum + Number(amount), 0)
+type OrderState = TermsState & RefundableOrder & Pick<SalesOrder, 'transfer_proof_url' | 'transfer_reject_reason' | 'paid_at' | 'change_request'> & { bill: Pick<SalesOrder['bill'], 'remaining' | 'transferred' | 'due_now'> }
 
-/** What still has to be transferred */
-export const remainingOf = (order: PaidOrder) => Math.max(0, Math.round(Number(order.total)) - transferredOf(order))
-
-/** A bill that was paid for a part, and waits for the rest */
-export const isPartlyPaid = (order: Pick<SalesOrder, 'status'> & Pick<PaidOrder, 'transfers'>) => order.status === 'confirmed' && order.transfers.length > 0
-
-export function orderStatusOf(order: Parameters<typeof isTransferToCheck>[0] & PaidOrder & RefundableOrder): { label: string; tone: StatusPillTone } {
+export function orderStatusOf(order: OrderState): { label: string; tone: StatusPillTone } {
   if (isTransferToCheck(order)) return { label: 'Menunggu Dicek', tone: 'purple' }
-  if (isWaitingForRefund(order)) return { label: 'Menunggu Uang Kembali', tone: 'amber' }
-  return isPartlyPaid(order) ? { label: `Kurang ${formatRupiahWithPrefix(remainingOf(order))}`, tone: 'amber' } : ORDER_STATUS[order.status]
+  if (order.paid_at && isWaitingForRefund(order)) return { label: 'Menunggu Uang Kembali', tone: 'amber' }
+  if (isWaitingForApproval(order)) return order.change_request ? { label: 'Customer Minta Diubah', tone: 'red' } : { label: 'Menunggu Disetujui', tone: 'amber' }
+  if (isPartlyPaid(order)) return { label: `Kurang ${formatRupiahWithPrefix(order.bill.due_now)}`, tone: 'amber' }
+  if (order.status === 'confirmed' && order.payment_term === 'deposit') return { label: 'Menunggu DP', tone: 'amber' }
+  if (order.status === 'paid' && !order.paid_at) return { label: order.payment_term === 'deposit' ? 'DP Dibayar, Dikerjakan' : 'Dikerjakan', tone: 'purple' }
+  if (isReceivedUnpaid(order)) return { label: 'Barang Diterima', tone: 'green' }
+  return ORDER_STATUS[order.status]
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** When everything should be ready: the slowest product, counted from the day the order was paid. Null when unknown */
-export function readyDate({ paid_at, items }: { paid_at: string | null; items: Pick<SalesOrderItem, 'lead_time_days'>[] }): Date | null {
-  if (!paid_at || items.some((item) => item.lead_time_days === null)) return null
-  return new Date(new Date(paid_at).getTime() + Math.max(...items.map((item) => item.lead_time_days!)) * DAY_MS)
+/** When everything should be ready: the slowest product, counted from the day the work could begin. Null when unknown */
+export function readyDate({ started_at, items }: { started_at: string | null; items: Pick<SalesOrderItem, 'lead_time_days'>[] }): Date | null {
+  if (!started_at || items.some((item) => item.lead_time_days === null)) return null
+  return new Date(new Date(started_at).getTime() + Math.max(...items.map((item) => item.lead_time_days!)) * DAY_MS)
 }
 
 export const formatDay = (date: string | Date) => new Date(date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })

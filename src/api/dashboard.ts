@@ -54,6 +54,10 @@ export type QuietHours = { from: number; to: number; count: number; peak_hour: n
 export type DashboardData = {
   period: { from: string; to: string; unit: SeriesUnit }
   totals: { sales: Figure; profit: Figure; transactions: Figure; average_transaction: Figure }
+  /** Goods that left before they were paid, as it stands now; not in the sales yet */
+  unpaid_goods: { amount: number; orders: number }
+  /** Deposits kept in this period; not a sale */
+  forfeited_deposits: number
   series: SalesPoint[]
   hours: HourPoint[]
   top_products: ProductSales[]

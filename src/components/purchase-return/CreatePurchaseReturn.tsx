@@ -33,8 +33,9 @@ export function CreatePurchaseReturn({ companyId, poNo, onClose, onCreated }: Cr
         otherParty="Supplier"
         resolutionHints={{
           replacement: 'Stoknya bertambah lagi saat barang pengganti datang, tanpa tagihan baru.',
-          refund: order.is_paid ? 'Pengeluaran berkurang saat uangnya diterima.' : 'PO ini belum dibayar, jadi belum ada uang yang bisa kembali. Pilih barang pengganti.',
+          refund: order.remaining > 0 ? 'PO ini belum lunas, jadi nilainya memotong hutang ke supplier.' : 'Pengeluaran berkurang saat uangnya diterima.',
         }}
+        remaining={order.remaining}
         note="Supplier menerima usulannya di WhatsApp. Return baru resmi, dan stok di Inventory baru berkurang, setelah supplier setuju."
         send={create}
         onClose={onClose}

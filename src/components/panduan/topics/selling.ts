@@ -1,4 +1,5 @@
 import type { GuideTopic } from '../types'
+import { DEBTS_TOPIC } from './debts'
 
 export const SELLING_TOPICS: GuideTopic[] = [
   {
@@ -72,12 +73,23 @@ export const SELLING_TOPICS: GuideTopic[] = [
       {
         title: 'Dari pesanan masuk sampai dikirim',
         steps: [
-          'Tab **Baru**: tekan **Terima** atau **Tolak**. Setelah diterima, invoice berisi link bayar dikirim ke WhatsApp pelanggan.',
-          'Tab **Belum Dibayar**: tunggu pelanggan membayar penuh. Pembayaran lewat Midtrans lunas dengan sendirinya.',
-          'Tab **Dikerjakan**: pesanan yang sudah lunas, yang harus siap duluan ada di atas. Kirim barangnya dengan **Buat DO**.',
+          'Tab **Baru**: tekan **Terima Pesanan** atau **Tolak**. Waktu menerima, pilih cara bayarnya. Invoice berisi link bayar dikirim ke WhatsApp pelanggan.',
+          'Tab **Belum Dibayar**: tunggu pelanggan membayar, atau menyetujui DP dan Tempo-nya. Pembayaran lewat Midtrans tercatat dengan sendirinya.',
+          'Tab **Dikerjakan**: pesanan yang sudah lunas, DP-nya masuk, atau Tempo-nya disetujui. Yang harus siap duluan ada di atas. Kirim barangnya dengan **Buat DO**.',
           'Tab **History**: pesanan yang semua barangnya sudah diterima, ditolak, atau dibatalkan.',
         ],
         note: 'Uangnya tercatat di **Riwayat Transaksi** begitu lunas. Pesanan tetap bisa masuk walau stoknya belum ada; stok dicek saat **Buat DO**.',
+      },
+      {
+        title: 'Cara bayar: Lunas, DP, atau Tempo',
+        points: [
+          '**Lunas**: dibayar penuh dulu, baru dikerjakan.',
+          '**DP**: dikerjakan setelah DP masuk. Sisanya dibayar sebelum dikirim, atau setelah barang diterima.',
+          '**Tempo**: barang dikirim dulu, dibayar beberapa hari setelah semua barang diterima.',
+          'Customer menyetujui jadwalnya lewat link di WhatsApp. Kalau minta diubah, tekan **Ubah Cara Bayar** selama belum ada uang yang masuk.',
+          'Kalau barang dikirim sebelum lunas, customer perlu **Batas Hutang** dari Owner. Mengaturnya di menu **Hutang Piutang**.',
+        ],
+        note: 'Pesanan dihitung sebagai penjualan setelah lunas. Selama belum, sisanya tampil di **Hutang Piutang** dan di Dashboard sebagai barang keluar yang belum dibayar.',
       },
       {
         title: 'Mengirim barang dengan surat jalan (DO)',
@@ -163,6 +175,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Simpan dulu datanya di menu **Supplier**, dan isi alamat cabang di menu **Cabang**.',
           'Tekan **Buat PO**. Pilih supplier, cabang tujuan, dan tanggal dibutuhkan.',
           'Pilih bahan yang pernah dibeli, lalu isi jumlah dan harganya. Kalau belum pernah dibeli, tekan **Bahan Baru** dan isi satuan serta produk yang memakainya.',
+          'Pilih **Cara Bayar**: Lunas, DP, atau Tempo.',
           'Tekan **Terbitkan dan Kirim WA**. PDF dan link persetujuannya dikirim ke WhatsApp penanggung jawab supplier.',
         ],
         note: 'PO yang sudah terbit tidak bisa diubah atau dihapus. Salah isi: tekan **Batalkan PO** dan tulis alasannya, lalu buat yang baru. Yang batal tetap tersimpan.',
@@ -188,18 +201,18 @@ export const SELLING_TOPICS: GuideTopic[] = [
       {
         title: 'Membayar supplier',
         steps: [
-          'Tekan **Bayar**, lalu transfer ke rekening yang tampil dari rekening usaha.',
+          'Tekan **Bayar** (atau **Bayar DP** dan **Bayar Sisa**), lalu transfer ke rekening yang tampil dari rekening usaha.',
           'Unggah bukti transfernya, lalu tekan **Simpan Pembayaran**.',
           'Dokumen **Bukti Pembayaran** langsung dikirim ke WhatsApp supplier. Supplier mengecek rekeningnya, lalu menekan **Uang Sudah Diterima** atau **Belum Diterima**, dan Anda dikabari lewat lonceng.',
         ],
-        note: 'Dibayar penuh sekali, boleh sebelum atau sesudah barangnya datang. Pembayarannya otomatis tercatat di **Pengeluaran**. Kalau supplier tidak menjawab dalam 3 hari sejak buktinya terkirim, uangnya dianggap sudah diterima. PO pindah ke **History** setelah barangnya lengkap dan uangnya diterima.',
+        note: 'Boleh dibayar sebelum atau sesudah barangnya datang. Setiap pembayaran otomatis tercatat di **Pengeluaran** di tanggalnya, dan sisanya tampil di **Hutang Piutang**. Kalau supplier tidak menjawab dalam 3 hari sejak buktinya terkirim, uangnya dianggap sudah diterima. PO pindah ke **History** setelah barangnya lengkap dan uangnya diterima.',
       },
       {
         title: 'Supplier bilang uangnya belum diterima',
         steps: [
           'Buka PO-nya, lalu tekan **Tindak Lanjuti** di bagian bukti pembayaran.',
           'Uangnya memang sudah keluar: tekan **Kirim Bukti Lagi**, boleh dengan foto yang lebih jelas.',
-          'Transfernya gagal atau salah rekening: tekan **Batalkan Pembayaran** dan isi alasannya. PO kembali belum dibayar, dan catatannya di **Pengeluaran** ikut dibalik.',
+          'Transfernya gagal atau salah rekening: tekan **Batalkan Pembayaran** dan isi alasannya. Tagihannya terbuka lagi, dan catatannya di **Pengeluaran** ikut dibalik.',
         ],
       },
     ],
@@ -220,7 +233,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
         note: 'Uang kembali boleh kurang dari harga barangnya kalau memang sepakat begitu.',
       },
       {
-        title: 'Pesanan lunas yang tidak bisa dipenuhi',
+        title: 'Pesanan yang tidak bisa dipenuhi',
         steps: [
           'Tekan **Buat Return**, pilih **Tidak Bisa Dipenuhi**, lalu pilih Sales Order-nya. Bisa juga dari detail Sales Order atau Riwayat Transaksi.',
           'Isi jumlah yang tidak bisa dikirim, sesuai hasil bicara dengan customer. Uangnya dihitung otomatis.',
@@ -251,7 +264,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Setelah resmi, buka return-nya. Jumlah dan rekening tujuannya tampil di sana.',
           'Transfer dari rekening usaha, unggah buktinya, lalu tekan **Simpan, Return Selesai**. Customer otomatis dikabari.',
         ],
-        note: 'Penjualan di Dashboard dan Riwayat Transaksi berkurang di tanggal uangnya dikembalikan.',
+        note: 'Penjualan di Dashboard dan Riwayat Transaksi berkurang di tanggal uangnya dikembalikan. Kalau pesanannya belum lunas, nilai return memotong sisa tagihan dulu, jadi tidak ada uang yang perlu ditransfer.',
       },
       {
         title: 'Return ke supplier',
@@ -261,10 +274,11 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Barang pengganti: tekan **Terima Pengganti** saat datang. Stoknya bertambah lagi tanpa tagihan baru.',
           'Uang kembali: unggah bukti transfer dari supplier. **Pengeluaran** berkurang sebesar itu.',
         ],
-        note: 'Uang kembali hanya untuk PO yang sudah dibayar.',
+        note: 'Kalau PO-nya belum lunas, nilai return memotong hutang ke supplier dulu.',
       },
     ],
   },
+  DEBTS_TOPIC,
   {
     id: 'riwayat-transaksi',
     title: 'Riwayat Transaksi',

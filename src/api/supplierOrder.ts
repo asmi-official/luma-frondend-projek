@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { api } from '../lib/axios'
 import { downloadPdf } from './downloadPdf'
+import type { Installment, PaymentTerm } from './paymentTerms'
 import type { PurchaseOrderStatus } from './purchaseOrder'
 
 /** A purchase order as its supplier sees it, without a login */
@@ -14,6 +15,8 @@ export type SupplierOrder = {
   delivery_address: string
   note: string | null
   total: number
+  payment_term: PaymentTerm
+  schedule: Installment[]
   approved_at: string | null
   approved_by: string | null
   change_requested_at: string | null

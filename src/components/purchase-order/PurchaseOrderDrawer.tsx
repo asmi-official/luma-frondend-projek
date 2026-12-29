@@ -13,6 +13,7 @@ import { CreatePurchaseReturn } from '../purchase-return/CreatePurchaseReturn'
 import { purchaseReturnPath } from '../purchase-return/purchaseReturnStatus'
 import { formatDay } from '../toko/orderStatus'
 import { ArrivalCard } from './ArrivalCard'
+import { OrderBill } from './OrderBill'
 import { OrderDocument } from './OrderDocument'
 import { OrderExpenses } from './OrderExpenses'
 import { OrderFacts } from './OrderFacts'
@@ -65,7 +66,7 @@ export function PurchaseOrderDrawer({ picked, onClose }: PurchaseOrderDrawerProp
             <>
               {needsPayment && (
                 <PanelButton isOutlined={isWaiting} icon={<Wallet size={18} />} onClick={() => setStep('pay')}>
-                  Bayar
+                  {order.due_now < order.remaining ? 'Bayar DP' : order.paid > 0 ? 'Bayar Sisa' : 'Bayar'}
                 </PanelButton>
               )}
               {isWaiting && (
@@ -86,6 +87,7 @@ export function PurchaseOrderDrawer({ picked, onClose }: PurchaseOrderDrawerProp
           )}
           <OrderFacts order={order} />
           <OrderGoods order={order} />
+          <OrderBill order={order} />
           {order.status === 'received' && <InfoNote>Barang PO ini sudah lengkap dan tidak bisa diterima lagi. Kalau mau belanja lagi, buat PO baru supaya nomornya beda.</InfoNote>}
           {arrivals.map((receipt, i) => (
             <ArrivalCard key={receipt.id} title={`Penerimaan ${i + 1}`} receipt={receipt} items={order.items} />

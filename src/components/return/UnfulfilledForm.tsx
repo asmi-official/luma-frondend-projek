@@ -5,6 +5,7 @@ import FieldLabel from '../global/FieldLabel'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import InfoNote from '../global/InfoNote'
 import { describeGoods } from '../purchase-order/purchaseOrderStatus'
+import { BillOffset } from './BillOffset'
 import { ReasonField } from './ReasonField'
 import { toGoods, toReturnItems, valueOfGoods, type ReturnQuantities } from './returnGoods'
 import { MoneyTotal, ReturnQuantitiesField } from './ReturnQuantitiesField'
@@ -12,7 +13,7 @@ import { useReturnAction } from './useReturnAction'
 
 type UnfulfilledFormProps = { order: UnsentOrder; onClose: () => void; onCreated: (order: ReturnOrder) => void }
 
-/** Paid goods that can not be delivered: how many, and what then happens to the rest of the order */
+/** Goods that can not be delivered: how many, and what then happens to the rest of the order */
 export function UnfulfilledForm({ order, onClose, onCreated }: UnfulfilledFormProps) {
   const [quantities, setQuantities] = useState<ReturnQuantities>({})
   const [reason, setReason] = useState('')
@@ -20,6 +21,7 @@ export function UnfulfilledForm({ order, onClose, onCreated }: UnfulfilledFormPr
   const create = useReturnAction(createUnfulfilledReturn, onCreated)
 
   const goods = toGoods(order.items).filter(({ rest }) => rest > 0)
+  const value = valueOfGoods(goods, quantities)
   const items = toReturnItems(quantities)
   const kept = goods.map(({ item_id, rest, ...item }) => ({ ...item, quantity: rest - (quantities[item_id] ?? 0) })).filter(({ quantity }) => quantity > 0)
   const isWhole = kept.length === 0 && order.items.every(({ quantity, rest }) => rest === quantity)
@@ -34,7 +36,8 @@ export function UnfulfilledForm({ order, onClose, onCreated }: UnfulfilledFormPr
   }
 
   let next = 'Isi jumlah hasil kesepakatan dengan customer. Sisanya tetap Anda kirim.'
-  if (isWhole) next = 'Semua barang dikembalikan, jadi setelah customer setuju pesanan ini berhenti, dan transaksinya batal otomatis setelah uangnya kembali.'
+  if (isWhole && order.remaining > 0) next = 'Semua barang tidak jadi dikirim, jadi setelah customer setuju pesanan ini berhenti.'
+  else if (isWhole) next = 'Semua barang dikembalikan, jadi setelah customer setuju pesanan ini berhenti, dan transaksinya batal otomatis setelah uangnya kembali.'
   else if (items.length > 0) next = kept.length > 0 ? `Sisa pesanan tetap jalan: ${describeGoods(kept)}.` : 'Tidak ada lagi yang perlu dikirim setelah ini.'
 
   return (
@@ -48,7 +51,7 @@ export function UnfulfilledForm({ order, onClose, onCreated }: UnfulfilledFormPr
         <ReturnQuantitiesField goods={goods} value={quantities} onChange={setQuantities} restLabel="belum dikirim" showsMoney />
         {problem.items && <p role="alert" className="text-xs text-[#d32f2f]">{problem.items}</p>}
       </div>
-      <MoneyTotal label="Uang dikembalikan" amount={valueOfGoods(goods, quantities)} />
+      {order.remaining > 0 ? <BillOffset remaining={order.remaining} refund={value} /> : <MoneyTotal label="Uang dikembalikan" amount={value} />}
       <ReasonField value={reason} onChange={setReason} placeholder="Contoh: bahan bakunya habis" error={problem.reason} />
       <InfoNote>{next}</InfoNote>
     </FormDrawer>

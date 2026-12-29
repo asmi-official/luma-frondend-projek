@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { downloadSupplierOrder, isSupplierOrderMissing, useSupplierOrder, type SupplierOrder as Order } from '../../api/supplierOrder'
 import logo from '../../assets/logo.svg'
 import DownloadPdfButton from '../../components/document/DownloadPdfButton'
+import { ScheduleCard } from '../../components/payment-terms/ScheduleCard'
 import SupplierAnswerForm from '../../components/supplier-order/SupplierAnswerForm'
 import LoadState from '../../components/toko/LoadState'
 import { formatDay } from '../../components/toko/orderStatus'
@@ -89,6 +90,8 @@ function OrderDetail({ order }: { order: Order }) {
         {status !== 'cancelled' && <DownloadPdfButton label="Unduh PDF" onDownload={() => downloadSupplierOrder(order)} />}
         {approved_at && <p className="text-center text-[#6a7789]">Cantumkan nomor PO ini di surat jalan. Link ini tetap bisa dibuka kapan saja.</p>}
       </section>
+
+      {order.payment_term !== 'full' && status !== 'cancelled' && <ScheduleCard schedule={order.schedule.map((row) => ({ ...row, paid_at: null }))} />}
 
       {canAnswer && <SupplierAnswerForm order={order} />}
     </>
