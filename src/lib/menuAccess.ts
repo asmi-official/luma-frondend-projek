@@ -25,6 +25,7 @@ export const routeByLabel: Record<string, string> = {
   Panduan: '/panduan',
   'Bantuan & Feedback': '/bantuan',
   Kategori: '/data-master/kategori',
+  Supplier: '/data-master/supplier',
   'Role Pengguna': '/data-master/role-pengguna',
   'Metode Pembayaran': '/data-master/metode-pembayaran',
   'Event Promo': '/data-master/event-promo',

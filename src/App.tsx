@@ -22,6 +22,7 @@ import EventPromoList from "./pages/data-master/event-promo/list";
 import UpdatePromo from "./pages/data-master/event-promo/update";
 import PaymentMethodList from "./pages/data-master/payment-methods/list";
 import RoleManagementList from "./pages/data-master/role-management/list";
+import SupplierList from "./pages/data-master/supplier/list";
 import Home from "./pages/beranda";
 import Login from "./pages/login";
 import ProductList from "./pages/product/list";
@@ -132,6 +133,7 @@ function App() {
             element={<RoleManagementList />}
           />
           <Route path="/data-master/kategori" element={<CategoryList />} />
+          <Route path="/data-master/supplier" element={<SupplierList />} />
           <Route
             path="/data-master/metode-pembayaran"
             element={<PaymentMethodList />}

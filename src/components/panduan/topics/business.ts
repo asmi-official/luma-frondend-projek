@@ -45,6 +45,23 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'supplier',
+    title: 'Supplier',
+    summary: 'Kontak dan rekening tempat membeli bahan',
+    menu: 'Supplier',
+    sections: [
+      {
+        title: 'Menambah supplier',
+        steps: [
+          'Buka **Data Master → Supplier**, lalu klik **Tambah Supplier**.',
+          'Isi nama, nomor WhatsApp, dan alamatnya. Hanya nama yang wajib.',
+          'Isi nama bank, nomor rekening, dan pemiliknya kalau sudah ada, lalu simpan.',
+        ],
+        note: 'Setiap cabang punya daftar supplier sendiri. Pakai **Chat WhatsApp** di menu titik tiga untuk langsung menghubungi supplier.',
+      },
+    ],
+  },
+  {
     id: 'inventory',
     title: 'Inventory',
     summary: 'Catat bahan yang masuk dan takarannya',
