@@ -71,7 +71,7 @@ export function SalesOrderList({ orders, message, onView }: SalesOrderListProps)
               <td className="px-4 whitespace-nowrap text-[#6a7789]">{formatDay(order.created_at)}</td>
               <td className="px-4 font-semibold whitespace-nowrap text-[#20242d]">{readyLabel(order)}</td>
               <td className="px-4 font-semibold whitespace-nowrap text-[#20242d]">{formatRupiahWithPrefix(Number(order.total))}</td>
-              <td className="px-4"><Status order={order} /></td>
+              <td className="px-4 py-2"><Status order={order} /></td>
             </tr>
           ))}
         </tbody>
