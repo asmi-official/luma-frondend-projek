@@ -54,10 +54,19 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
         title: 'Menambah supplier',
         steps: [
           'Buka **Data Master → Supplier**, lalu klik **Tambah Supplier**.',
-          'Isi nama, nomor WhatsApp, dan alamatnya. Hanya nama yang wajib.',
-          'Isi nama bank, nomor rekening, dan pemiliknya kalau sudah ada, lalu simpan.',
+          'Isi nama supplier, nama penanggung jawab, nomor WhatsApp, dan alamatnya. Email boleh kosong.',
+          'Isi nama bank, nomor rekening, dan pemiliknya, lalu simpan.',
         ],
         note: 'Setiap cabang punya daftar supplier sendiri. Pakai **Chat WhatsApp** di menu titik tiga untuk langsung menghubungi supplier.',
+      },
+      {
+        title: 'Mengubah, menonaktifkan, atau menghapus',
+        steps: [
+          'Klik titik tiga di supplier yang dituju.',
+          'Pilih **Ubah** untuk memperbaiki datanya.',
+          'Pilih **Nonaktifkan** kalau sudah tidak dipakai. Datanya tetap ada dan bisa diaktifkan lagi.',
+          'Pilih **Hapus** untuk membuangnya dari daftar.',
+        ],
       },
     ],
   },

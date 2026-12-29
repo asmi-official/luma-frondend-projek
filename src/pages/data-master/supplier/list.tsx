@@ -1,12 +1,13 @@
-import { MessageCircle, Pencil, Trash2, Truck } from 'lucide-react'
+import { MessageCircle, Pencil, Power, Trash2, Truck } from 'lucide-react'
 import { useCallback, useState, type ReactNode } from 'react'
-import { suppliersOptions, useDeleteSupplier, type Supplier } from '../../../api/supplier'
+import { suppliersOptions, useDeleteSupplier, useSaveSupplier, type Supplier } from '../../../api/supplier'
 import SupplierFormDrawer, { type SupplierFormTarget } from '../../../components/data-master/supplier/SupplierFormDrawer'
 import { SupplierCard, SupplierTableHeader, SupplierTableRow } from '../../../components/data-master/supplier/SupplierTable'
 import type { ActionMenuItem } from '../../../components/global/ActionMenu'
 import BranchPage from '../../../components/global/BranchPage'
 import ConfirmDeleteModal from '../../../components/global/ConfirmDeleteModal'
 import EmptyState from '../../../components/global/EmptyState'
+import FilterDropdown from '../../../components/global/FilterDropdown'
 import ListToolbar, { ToolbarSearch } from '../../../components/global/ListToolbar'
 import PageHeader from '../../../components/global/PageHeader'
 import Pagination from '../../../components/global/Pagination'
@@ -18,6 +19,13 @@ import { usePageSize } from '../../../hooks/usePageSize'
 import { getApiErrorMessage } from '../../../lib/apiError'
 import { whatsappUrl } from '../../../lib/whatsapp'
 
+type SupplierStatus = 'active' | 'inactive'
+
+const STATUS_OPTIONS: { value: SupplierStatus; label: string }[] = [
+  { value: 'active', label: 'Aktif' },
+  { value: 'inactive', label: 'Nonaktif' },
+]
+
 export default function SupplierList() {
   return <BranchPage pageTitle="Supplier">{(branch) => <SupplierListContent branchId={branch.id} />}</BranchPage>
 }
@@ -25,6 +33,7 @@ export default function SupplierList() {
 function SupplierListContent({ branchId }: { branchId: string }) {
   const pageSize = usePageSize()
   const [search, setSearch] = useState('')
+  const [status, setStatus] = useState<SupplierStatus | null>(null)
   const [page, setPage] = useState(1)
   const [formTarget, setFormTarget] = useState<SupplierFormTarget | null>(null)
   const [supplierToDelete, setSupplierToDelete] = useState<Supplier | null>(null)
@@ -32,9 +41,17 @@ function SupplierListContent({ branchId }: { branchId: string }) {
   const closeToast = useCallback(() => setToast(null), [])
   const keyword = useDebouncedValue(search.trim())
   const deleteMutation = useDeleteSupplier()
+  const toggleMutation = useSaveSupplier()
 
   const { data, isLoading, isError, more } = usePagedQuery(
-    (page) => suppliersOptions({ company_id: branchId, search: keyword || undefined, page, limit: pageSize }),
+    (page) =>
+      suppliersOptions({
+        company_id: branchId,
+        search: keyword || undefined,
+        active: status ? status === 'active' : undefined,
+        page,
+        limit: pageSize,
+      }),
     page,
   )
   const suppliers = data?.data ?? []
@@ -43,6 +60,15 @@ function SupplierListContent({ branchId }: { branchId: string }) {
 
   const openEdit = (supplier: Supplier) => setFormTarget({ supplier })
 
+  const toggleActive = (supplier: Supplier) =>
+    toggleMutation.mutate(
+      { id: supplier.id, active: !supplier.active },
+      {
+        onSuccess: ({ data }) =>
+          setToast({ message: data.active ? 'Supplier berhasil diaktifkan' : 'Supplier berhasil dinonaktifkan', description: data.name }),
+      },
+    )
+
   const getMenuItems = (supplier: Supplier): ActionMenuItem[] => {
     const chatUrl = whatsappUrl(supplier.phone, '')
     return [
@@ -50,6 +76,7 @@ function SupplierListContent({ branchId }: { branchId: string }) {
         ? [{ label: 'Chat WhatsApp', icon: <MessageCircle size={16} />, onClick: () => void window.open(chatUrl, '_blank', 'noopener') }]
         : []),
       { label: 'Ubah', icon: <Pencil size={16} />, onClick: () => openEdit(supplier) },
+      { label: supplier.active ? 'Nonaktifkan' : 'Aktifkan', icon: <Power size={16} />, onClick: () => toggleActive(supplier) },
       { label: 'Hapus', icon: <Trash2 size={16} />, onClick: () => setSupplierToDelete(supplier), destructive: true },
     ]
   }
@@ -84,8 +111,8 @@ function SupplierListContent({ branchId }: { branchId: string }) {
     listMessage = (
       <EmptyState
         icon={<Truck size={24} />}
-        title={keyword ? 'Supplier tidak ditemukan' : 'Belum ada supplier'}
-        description={keyword ? 'Coba nama, nomor WhatsApp, atau alamat lain.' : 'Tambahkan tempat kamu membeli bahan, lengkap dengan nomor WhatsApp dan rekeningnya.'}
+        title={keyword || status ? 'Supplier tidak ditemukan' : 'Belum ada supplier'}
+        description={keyword || status ? 'Coba kata pencarian atau status lain.' : 'Tambahkan tempat kamu membeli bahan, lengkap dengan penanggung jawab dan rekeningnya.'}
       />
     )
   }
@@ -110,10 +137,23 @@ function SupplierListContent({ branchId }: { branchId: string }) {
                 setSearch(value)
                 setPage(1)
               }}
-              placeholder="Cari nama, nomor WA, atau alamat..."
+              placeholder="Cari supplier..."
             />
           }
-        />
+        >
+          <FilterDropdown
+            allLabel="Semua Status"
+            icon="circle-dot"
+            options={STATUS_OPTIONS}
+            value={status}
+            onChange={(value) => {
+              setStatus(value)
+              setPage(1)
+            }}
+          />
+        </ListToolbar>
+
+        {toggleMutation.isError && <p className="text-sm text-[#d1293d]">{getApiErrorMessage(toggleMutation.error)}</p>}
 
         <ResponsiveList
           message={listMessage}

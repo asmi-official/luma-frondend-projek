@@ -1,3 +1,4 @@
+import Switch from '@mui/material/Switch'
 import TextField from '@mui/material/TextField'
 import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -6,24 +7,26 @@ import { applyFieldErrors } from '../../../lib/apiError'
 import FieldLabel from '../../global/FieldLabel'
 import FormDrawer, { FormErrorMessage } from '../../global/FormDrawer'
 import { dialogInputSx } from '../../global/inputStyles'
-import { EMPTY_SUPPLIER, isSupplierField, savedSupplierValues, validateSupplierField } from './supplierForm'
+import { EMPTY_SUPPLIER, isSupplierField, savedSupplierValues, validateSupplierField, type SupplierTextField } from './supplierForm'
 
 // The input of a multiline field already has the padding; its box would add it twice
 const fieldSx = { ...dialogInputSx, '& .MuiInputBase-multiline': { padding: 0 } }
 
 type FieldConfig = {
-  name: keyof SupplierPayload
+  name: SupplierTextField
   label: string
   placeholder: string
-  required?: boolean
+  optional?: boolean
   multiline?: boolean
-  inputMode?: 'tel' | 'numeric'
+  inputMode?: 'tel' | 'email' | 'numeric'
   maxLength: number
 }
 
 const CONTACT_FIELDS: FieldConfig[] = [
-  { name: 'name', label: 'Nama Supplier', placeholder: 'Contoh: CV Sumber Wangi', required: true, maxLength: 150 },
+  { name: 'name', label: 'Nama Supplier', placeholder: 'Contoh: CV Sumber Wangi', maxLength: 150 },
+  { name: 'contact_name', label: 'Nama Penanggung Jawab', placeholder: 'Orang yang dihubungi untuk PO', maxLength: 150 },
   { name: 'phone', label: 'Nomor WhatsApp', placeholder: 'Contoh: 081234567890', inputMode: 'tel', maxLength: 20 },
+  { name: 'email', label: 'Email (opsional)', optional: true, placeholder: 'Contoh: sumberwangi@gmail.com', inputMode: 'email', maxLength: 255 },
   { name: 'address', label: 'Alamat', placeholder: 'Alamat toko atau gudang supplier', multiline: true, maxLength: 500 },
 ]
 
@@ -70,15 +73,15 @@ export default function SupplierFormDrawer({ target, branchId, onClose, onSaved 
     })
   }
 
-  const renderField = ({ name, label, placeholder, required, multiline, inputMode, maxLength }: FieldConfig) => (
+  const renderField = ({ name, label, placeholder, optional, multiline, inputMode, maxLength }: FieldConfig) => (
     <Controller
       key={name}
       control={control}
       name={name}
-      rules={{ validate: (_, values) => validateSupplierField(name, values) }}
+      rules={{ validate: (value) => validateSupplierField(name, value as string) }}
       render={({ field, fieldState }) => (
         <div className="flex w-full min-w-0 flex-col gap-1.5">
-          <FieldLabel required={required}>{label}</FieldLabel>
+          <FieldLabel required={!optional}>{label}</FieldLabel>
           <TextField
             {...field}
             fullWidth
@@ -109,9 +112,26 @@ export default function SupplierFormDrawer({ target, branchId, onClose, onSaved 
       {CONTACT_FIELDS.map(renderField)}
       <div className="flex w-full flex-col gap-1 border-t border-[#ebedf1] pt-5">
         <h2 className="text-sm leading-[1.4] font-semibold text-[#20242d]">Rekening Bank</h2>
-        <p className="text-xs leading-[1.4] text-[#8f99a7]">Untuk membayar supplier ini. Boleh dikosongkan dulu.</p>
+        <p className="text-xs leading-[1.4] text-[#8f99a7]">Tujuan pembayaran PO ke supplier ini.</p>
       </div>
       {BANK_FIELDS.map(renderField)}
+      <div className="flex w-full items-start gap-3 rounded-xl border border-[#ebedf1] px-4 py-3">
+        <div className="flex flex-1 flex-col gap-1">
+          <p className="text-sm leading-[1.4] font-medium text-[#20242d]">Supplier Aktif</p>
+          <p className="text-xs leading-[1.4] text-[#8f99a7]">Matikan kalau sudah tidak dipakai. Datanya tetap tersimpan.</p>
+        </div>
+        <Controller
+          control={control}
+          name="active"
+          render={({ field }) => (
+            <Switch
+              checked={field.value}
+              onChange={(event) => field.onChange(event.target.checked)}
+              slotProps={{ input: { 'aria-label': 'Supplier Aktif' } }}
+            />
+          )}
+        />
+      </div>
     </FormDrawer>
   )
 }
