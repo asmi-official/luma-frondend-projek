@@ -1,0 +1,71 @@
+import { useState, type FormEvent } from 'react'
+import { payPurchaseOrder, type PurchaseOrder } from '../../api/purchaseOrder'
+import { getApiErrorMessage } from '../../lib/apiError'
+import type { Attachment } from '../../utils/attachment'
+import { formatRupiahWithPrefix } from '../../utils/currency'
+import { formatShortMonthDate } from '../../utils/date'
+import { toIsoDate } from '../../utils/period'
+import AttachmentPreviewModal from '../global/AttachmentPreviewModal'
+import AttachmentUpload from '../global/AttachmentUpload'
+import CopyButton from '../global/CopyButton'
+import DateTimeInput from '../global/DateTimeInput'
+import FactList from '../global/FactList'
+import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
+import InfoNote from '../global/InfoNote'
+import LabeledField from '../global/LabeledField'
+import { usePurchaseAction } from './usePurchaseAction'
+
+/** Paid once and in full. The transfer is made outside Luma, so its proof is required */
+export function PayPurchaseOrder({ order, onClose }: { order: PurchaseOrder; onClose: () => void }) {
+  const today = toIsoDate(new Date())
+  const [paidDate, setPaidDate] = useState(today)
+  const [proof, setProof] = useState<Attachment | null>(null)
+  const [preview, setPreview] = useState<Attachment | null>(null)
+  const [isProofMissing, setIsProofMissing] = useState(false)
+  const pay = usePurchaseAction(payPurchaseOrder, onClose)
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault()
+    setIsProofMissing(!proof?.file)
+    if (proof?.file && paidDate) pay.mutate({ id: order.id, paid_date: paidDate, proof: proof.file })
+  }
+
+  return (
+    <FormDrawer open onClose={onClose} title="Bayar PO" width={520} onSubmit={handleSubmit} submitLabel={pay.isPending ? 'Menyimpan...' : 'Simpan, Lunas'} isSaving={pay.isPending}>
+      <FormErrorMessage message={pay.isError ? getApiErrorMessage(pay.error, 'Gagal disimpan. Silakan coba lagi.') : null} />
+      <p className="text-[13px] leading-[1.5] break-words text-[#6a7789]">
+        {order.po_no}, {order.supplier_name}
+      </p>
+      <div className="flex w-full flex-col gap-2 rounded-xl border border-[#ebedf1] p-3.5 text-[13px] leading-[1.5]">
+        <p className="text-[#6a7789]">Transfer ke rekening supplier</p>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 break-words">
+            <p className="text-[17px] font-semibold text-[#20242d]">
+              {order.bank_name} {order.bank_account_no}
+            </p>
+            <p className="text-[#6a7789]">a.n. {order.bank_account_name}</p>
+          </div>
+          <CopyButton value={order.bank_account_no} label="nomor rekening" />
+        </div>
+      </div>
+      <div className="w-full">
+        <FactList
+          facts={[
+            ...(order.closed_at ? [['Total dipesan', formatRupiahWithPrefix(order.total)] as [string, string]] : []),
+            [order.closed_at ? 'Dibayar, sesuai yang datang' : 'Total PO', formatRupiahWithPrefix(order.payable)],
+          ]}
+        />
+      </div>
+      <LabeledField label="Tanggal Bayar" error={paidDate ? undefined : 'Tanggal bayar wajib diisi'}>
+        <DateTimeInput type="date" value={paidDate} onChange={setPaidDate} max={today} placeholder="Pilih tanggal bayar" formatValue={formatShortMonthDate} />
+      </LabeledField>
+      <LabeledField label="Bukti transfer" error={isProofMissing && !proof ? 'Bukti transfer wajib diunggah' : undefined}>
+        <AttachmentUpload value={proof} onChange={setProof} onPreview={setPreview} />
+      </LabeledField>
+      <InfoNote>
+        Setelah disimpan, PO jadi <b>Lunas</b> dan otomatis tercatat di <b>Pengeluaran</b>. Transfernya Anda lakukan sendiri dari rekening usaha.
+      </InfoNote>
+      <AttachmentPreviewModal attachment={preview} title="Bukti transfer" onClose={() => setPreview(null)} />
+    </FormDrawer>
+  )
+}

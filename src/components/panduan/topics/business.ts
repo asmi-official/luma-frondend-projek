@@ -53,11 +53,11 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
       {
         title: 'Menambah supplier',
         steps: [
-          'Buka **Data Master → Supplier**, lalu klik **Tambah Supplier**.',
+          'Buka menu **Supplier** di grup Supply Chain, lalu klik **Tambah Supplier**.',
           'Isi nama supplier, nama penanggung jawab, nomor WhatsApp, dan alamatnya. Email boleh kosong.',
           'Isi nama bank, nomor rekening, dan pemiliknya, lalu simpan.',
         ],
-        note: 'Setiap cabang punya daftar supplier sendiri. Pakai **Chat WhatsApp** di menu titik tiga untuk langsung menghubungi supplier.',
+        note: 'Setiap cabang punya daftar supplier sendiri. Pakai **Chat WhatsApp** di menu titik tiga untuk langsung menghubungi supplier. Grup Supply Chain muncul kalau **Jenis Usaha** cabangnya **Supply Chain** atau **Keduanya**.',
       },
       {
         title: 'Mengubah, menonaktifkan, atau menghapus',
@@ -65,7 +65,7 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
           'Klik titik tiga di supplier yang dituju.',
           'Pilih **Ubah** untuk memperbaiki datanya.',
           'Pilih **Nonaktifkan** kalau sudah tidak dipakai. Datanya tetap ada dan bisa diaktifkan lagi.',
-          'Pilih **Hapus** untuk membuangnya dari daftar.',
+          'Pilih **Hapus** untuk membuangnya dari daftar. Supplier yang sudah punya PO hanya bisa dinonaktifkan.',
         ],
       },
     ],

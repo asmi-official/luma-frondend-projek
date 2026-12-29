@@ -120,13 +120,48 @@ export const SELLING_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'purchase-order',
+    title: 'Purchase Order',
+    summary: 'Pesan bahan ke supplier sampai masuk stok',
+    menu: 'Purchase Order',
+    sections: [
+      {
+        title: 'Membuat PO',
+        steps: [
+          'Simpan dulu datanya di menu **Supplier**, dan isi alamat cabang di menu **Cabang**.',
+          'Tekan **Buat PO**. Pilih supplier, cabang tujuan, dan tanggal dibutuhkan.',
+          'Pilih bahan yang pernah dibeli, lalu isi jumlah dan harganya. Kalau belum pernah dibeli, tekan **Bahan Baru** dan isi satuan serta produk yang memakainya.',
+          'Tekan **Terbitkan dan Kirim WA**. PDF-nya dikirim ke WhatsApp penanggung jawab supplier.',
+        ],
+        note: 'PO yang sudah terbit tidak bisa diubah atau dihapus. Salah isi: tekan **Batalkan PO** dan tulis alasannya, lalu buat yang baru. Yang batal tetap tersimpan.',
+      },
+      {
+        title: 'Saat barang datang',
+        steps: [
+          'Buka PO-nya, lalu tekan **Terima Barang**.',
+          'Hitung barangnya dan sesuaikan jumlah datang. Foto surat jalan supplier dan isi nama penerimanya.',
+          'Tekan **Simpan**. Stok di **Inventory** langsung bertambah.',
+        ],
+        note: 'Barang boleh datang bertahap. Kalau sisanya tidak akan dikirim, tekan **Sisanya Tidak Dikirim** dan tulis alasannya. Yang dibayar hanya barang yang datang.',
+      },
+      {
+        title: 'Membayar supplier',
+        steps: [
+          'Tekan **Bayar**, lalu transfer ke rekening yang tampil dari rekening usaha.',
+          'Unggah bukti transfernya, lalu tekan **Simpan, Lunas**.',
+        ],
+        note: 'Dibayar penuh sekali, boleh sebelum atau sesudah barangnya datang. Pembayarannya otomatis tercatat di **Pengeluaran**. PO pindah ke **History** setelah barangnya lengkap dan lunas.',
+      },
+    ],
+  },
+  {
     id: 'return',
     title: 'Return',
     summary: 'Barang rusak yang diganti atau uangnya dikembalikan',
     menu: 'Return',
     sections: [
       {
-        title: 'Membuat return',
+        title: 'Return dari customer',
         steps: [
           'Sepakati dulu dengan customer: barangnya diganti, atau uangnya dikembalikan.',
           'Tekan **Buat Return**, lalu pilih DO yang barangnya rusak. Hanya DO yang sudah selesai yang muncul.',
@@ -136,7 +171,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
         note: 'Return yang sudah terbit tidak bisa diubah atau dihapus. Salah isi: tekan **Batalkan Return** dan tulis alasannya, lalu buat yang baru. Yang batal tetap tersimpan.',
       },
       {
-        title: 'Barang pengganti',
+        title: 'Barang pengganti untuk customer',
         steps: [
           'Buka return-nya, lalu tekan **Buat DO Pengganti**. Jumlahnya sama dengan yang rusak.',
           'Kirim seperti DO biasa: cetak surat jalan, minta tanda tangan, lalu unggah fotonya.',
@@ -144,12 +179,22 @@ export const SELLING_TOPICS: GuideTopic[] = [
         note: 'Return selesai sendiri setelah DO penggantinya diterima. DO ini tanpa tagihan dan tidak mengubah jumlah di Sales Order.',
       },
       {
-        title: 'Uang kembali',
+        title: 'Uang kembali ke customer',
         steps: [
           'Transfer uangnya ke customer dari rekening usaha.',
           'Buka return-nya, periksa jumlahnya, unggah bukti transfernya, lalu tekan **Simpan, Return Selesai**.',
         ],
         note: 'Penjualan di Dashboard dan Riwayat Transaksi berkurang di tanggal uangnya dikembalikan. Uang untuk satu pesanan tidak bisa dikembalikan dua kali, jadi pesanan itu tidak bisa dibatalkan lagi lewat **Riwayat Transaksi**.',
+      },
+      {
+        title: 'Return ke supplier',
+        steps: [
+          'Pilih **Pembelian (PO)**, tekan **Buat Return**, lalu pilih PO yang barangnya rusak.',
+          'Isi jumlah, foto, alasan, nama yang menyetujui di pihak supplier, dan penyelesaiannya. Stoknya langsung berkurang.',
+          'Barang pengganti: tekan **Terima Pengganti** saat datang. Stoknya bertambah lagi tanpa tagihan baru.',
+          'Uang kembali: isi uang yang diterima dan unggah buktinya. **Pengeluaran** berkurang sebesar itu.',
+        ],
+        note: 'Uang kembali hanya untuk PO yang sudah dibayar.',
       },
     ],
   },

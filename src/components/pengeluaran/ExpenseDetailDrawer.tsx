@@ -1,7 +1,7 @@
 import Button from '@mui/material/Button'
 import Drawer from '@mui/material/Drawer'
 import { Ban, CircleCheck, ClockCheck, Eye, FileClock, X, type LucideIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { usePurchaseDetail, type Purchase, type PurchaseStatus } from '../../api/purchase'
 import {
   attachmentFromUrl,
@@ -13,6 +13,7 @@ import {
 } from '../../pages/pengeluaran/types'
 import AttachmentPreviewModal from '../global/AttachmentPreviewModal'
 import ExpenseStatusBadge from './ExpenseStatusBadge'
+import { PurchaseOrderLink } from './PurchaseOrderLink'
 import { AttachmentThumbnail } from '../global/AttachmentUpload'
 
 const STATUS_NOTICE: Record<
@@ -57,11 +58,11 @@ function formatDateTime(isoDateTime: string) {
   return `${day}, ${time}`
 }
 
-function InfoItem({ label, value }: { label: string; value: string }) {
+function InfoItem({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col items-start gap-1 leading-[1.4]">
       <p className="text-xs text-[#6a7789]">{label}</p>
-      <p className="max-w-full truncate text-sm font-medium text-[#20242d]" title={value}>
+      <p className="max-w-full truncate text-sm font-medium text-[#20242d]" title={typeof value === 'string' ? value : undefined}>
         {value}
       </p>
     </div>
@@ -154,6 +155,7 @@ export default function ExpenseDetailDrawer({ purchaseId, onClose, onEdit }: Exp
                   <InfoItem label="Supplier" value={purchase.supplier_name || '-'} />
                   <InfoItem label="Dicatat oleh" value={purchase.created_by} />
                 </div>
+                {purchase.purchase_order && <InfoItem label="Pembelian Bahan dari" value={<PurchaseOrderLink order={purchase.purchase_order} />} />}
               </div>
 
               <p className="w-full text-sm leading-[1.4] font-semibold text-[#20242d]">Barang yang Dibeli</p>
