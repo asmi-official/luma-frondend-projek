@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { api } from '../lib/axios'
 import type { DeliveryOrderStatus } from './deliveryOrder'
+import { downloadPdf } from './downloadPdf'
 
 /** Phone photos over a mobile connection */
 const UPLOAD_TIMEOUT_MS = 60_000
@@ -37,6 +38,8 @@ export function useDeliveryNote(id: string) {
     retry: (failures, error) => !isNoteMissing(error) && failures < 2,
   })
 }
+
+export const downloadNote = async ({ id, do_no }: Pick<DeliveryNote, 'id' | 'do_no'>) => downloadPdf(`/delivery-notes/${id}/pdf`, `Surat-Jalan-${do_no}`)
 
 export function useSendSignedNote(id: string) {
   const queryClient = useQueryClient()

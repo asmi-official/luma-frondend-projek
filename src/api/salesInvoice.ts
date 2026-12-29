@@ -5,6 +5,7 @@ import type { VaBank } from '../pages/kasir/types'
 import type { CustomerPaymentMethod } from './customerMenu'
 import type { CustomerOrder, Ewallet } from './customerOrder'
 import type { CustomerDelivery } from './deliveryOrder'
+import { downloadPdf } from './downloadPdf'
 import type { SalesOrderStatus } from './salesOrder'
 
 /** Paying waits for Midtrans, up to 10 seconds */
@@ -55,6 +56,8 @@ export function useSalesInvoice(id: string) {
     refetchInterval: ({ state }) => (state.data?.status === 'confirmed' && (state.data.payment || state.data.transfer) ? POLL_INTERVAL_MS : false),
   })
 }
+
+export const downloadBill = async ({ id, so_no }: Pick<SalesInvoice, 'id' | 'so_no'>) => downloadPdf(`/sales-invoices/${id}/pdf`, `Invoice-${so_no}`)
 
 /** Both answers are the latest invoice, so the page follows without loading it again */
 function useInvoiceAction<T>(id: string, send: (payload: T) => Promise<SalesInvoice>) {

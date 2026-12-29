@@ -1,14 +1,13 @@
-import { useMutation } from '@tanstack/react-query'
-import { Download } from 'lucide-react'
 import { downloadDeliveryNote, type DeliveryOrder } from '../../api/deliveryOrder'
 import type { SalesOrder } from '../../api/salesOrder'
 import { formatRupiahWithPrefix } from '../../utils/currency'
+import DownloadPdfButton from '../document/DownloadPdfButton'
 import DocumentRecord from '../global/DocumentRecord'
 import EvidencePhoto from '../global/EvidencePhoto'
-import { FormErrorMessage } from '../global/FormDrawer'
 import StatusPill from '../global/StatusPill'
 import StockChanges from '../global/StockChanges'
 import { formatDay } from '../toko/orderStatus'
+import { DeliveryDocument } from './DeliveryDocument'
 import { DELIVERY_STATUS, describeDeliveryItems, stockTaken, type DeliverySource } from './deliveryProgress'
 import { OriginalNote } from './OriginalNote'
 import { ReceiptCheck } from './ReceiptCheck'
@@ -47,7 +46,7 @@ export function DeliveryCard({ order, delivery, onUpdated }: DeliveryCardProps) 
           </p>
         </>
       )}
-      {status !== 'cancelled' && <NoteDownload orderId={order.id} delivery={delivery} />}
+      {status === 'received' ? <DeliveryDocument order={order} delivery={delivery} onUpdated={onUpdated} /> : status !== 'cancelled' && <NoteDownload orderId={order.id} delivery={delivery} />}
       {status === 'shipping' && <ShippingSteps order={order} delivery={delivery} onUpdated={onUpdated} />}
       {status === 'received' && courier && <OriginalNote orderId={order.id} delivery={delivery} onUpdated={onUpdated} />}
     </section>
@@ -75,19 +74,9 @@ function DeliveryFacts({ order, delivery }: { order: DeliverySource; delivery: D
 }
 
 function NoteDownload({ orderId, delivery }: { orderId: string; delivery: DeliveryOrder }) {
-  const download = useMutation({ mutationFn: downloadDeliveryNote })
   return (
     <>
-      <FormErrorMessage message={download.isError ? 'Surat jalan gagal diunduh. Silakan coba lagi.' : null} />
-      <button
-        type="button"
-        onClick={() => download.mutate({ orderId, delivery })}
-        disabled={download.isPending}
-        className="flex h-11 items-center justify-center gap-2 rounded-xl border border-[#4e5bd6] bg-white px-3 text-sm font-semibold text-[#4e5bd6] hover:bg-[#f7f8fc] disabled:opacity-60"
-      >
-        <Download size={18} />
-        {download.isPending ? 'Mengunduh...' : 'Unduh Surat Jalan'}
-      </button>
+      <DownloadPdfButton label="Unduh Surat Jalan" onDownload={() => downloadDeliveryNote({ orderId, delivery })} />
       {delivery.courier && delivery.status === 'shipping' && <p className="text-[13px] leading-[1.5] text-[#6a7789]">Cetak 2 lembar untuk dibawa driver: 1 untuk customer, 1 milik Anda.</p>}
     </>
   )

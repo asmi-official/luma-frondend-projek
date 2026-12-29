@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import type { CustomerDelivery, DeliveryOrder } from './deliveryOrder'
+import { downloadPdf } from './downloadPdf'
 
 export const SALES_ORDERS_QUERY_KEY = ['sales-orders']
 
@@ -111,6 +112,8 @@ export const cancelSalesOrder = async ({ id, reason }: { id: string; reason: str
   (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/cancel`, { reason })).data.data
 
 export const resendSalesInvoice = async (id: string) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/invoice`)).data.data
+
+export const downloadInvoice = async ({ id, so_no }: Pick<SalesOrder, 'id' | 'so_no'>) => downloadPdf(`/sales-orders/${id}/invoice`, `Invoice-${so_no}`)
 
 export type SalesOrderForm = { customer_name: string; customer_phone: string; address: string; customer_po_no: string; note: string }
 

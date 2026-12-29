@@ -102,6 +102,15 @@ export const SELLING_TOPICS: GuideTopic[] = [
         note: 'Kalau drivernya ganti, tekan **Batalkan DO** lalu buat yang baru. Ongkir yang ditanggung penjual masuk ke **Pengeluaran** saat DO selesai. Kertas aslinya boleh menyusul: tekan **Tandai Sudah Kembali** kalau sudah diterima.',
       },
       {
+        title: 'Dokumen resmi dan cek keaslian',
+        points: [
+          'Invoice dan surat jalan yang sama dipegang Anda dan customer. Buka pesanannya, lalu lihat bagian **Dokumen resmi** untuk tahu siapa yang sudah memegang, mengunduh PDF, atau mengirim ulang.',
+          'Begitu barang diterima, customer otomatis mendapat surat jalan berstatus **DITERIMA** di WhatsApp.',
+          'Setiap dokumen punya **QR**. Pindai dengan kamera HP untuk melihat isi aslinya di Luma. Kalau barang, jumlah, atau harganya berbeda dengan PDF yang dipegang, PDF itu sudah diubah.',
+          'Dokumen yang sudah batal terlihat **batal** saat QR-nya dipindai.',
+        ],
+      },
+      {
         title: 'Memeriksa bukti transfer',
         steps: [
           'Buka pesanan berstatus **Menunggu Dicek**, lalu buka bukti yang dikirim pelanggan.',

@@ -1,4 +1,4 @@
-const formatStep = (iso: string) => `${new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })} WIB`
+import { formatDateTime } from '../../utils/date'
 
 type DocumentRecordProps = {
   /** A step that did not happen, or was not kept yet at the time, has no name */
@@ -12,7 +12,7 @@ export default function DocumentRecord({ steps, reason }: DocumentRecordProps) {
   const done = steps
     .flatMap(({ label, by, at }) => (by && at ? [{ label, by, at }] : []))
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
-  const lines = [...done.map(({ label, by, at }) => `${label} ${by}, ${formatStep(at)}`), ...(reason ? [`Alasan: ${reason}`] : [])]
+  const lines = [...done.map(({ label, by, at }) => `${label} ${by}, ${formatDateTime(at)}`), ...(reason ? [`Alasan: ${reason}`] : [])]
   if (lines.length === 0) return null
   return (
     <ul className="rounded-lg bg-[#fafafb] px-3 py-2 text-xs leading-[1.6] break-words text-[#5d6979]">
