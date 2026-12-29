@@ -10,6 +10,7 @@ import type { Transaction } from '../../pages/riwayat-transaksi/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { CreateOrderReturn } from '../return/CreateReturn'
 import { describeReturnItems } from '../return/returnStatus'
+import { RefundTransaction } from './RefundTransaction'
 
 const returnPath = (id: string) => `${routeByLabel.Return}?${DETAIL_PARAM}=${id}`
 
@@ -40,7 +41,7 @@ export function TransactionReturns({ transaction }: { transaction: Transaction }
 }
 
 /** Takes the place of "Batalkan Transaksi": the customer agrees first, and the order follows by itself */
-export function RefundByReturn({ salesOrderId }: { salesOrderId: string }) {
+function RefundByReturn({ salesOrderId }: { salesOrderId: string }) {
   const { menus } = useAccess()
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
@@ -55,4 +56,11 @@ export function RefundByReturn({ salesOrderId }: { salesOrderId: string }) {
       {isOpen && <CreateOrderReturn orderId={salesOrderId} onClose={() => setIsOpen(false)} onCreated={({ id }) => navigate(returnPath(id))} />}
     </div>
   )
+}
+
+/** The money of a Sales Order goes back through Return. Only a second payment for the same order is cancelled here */
+export function GiveBack({ transaction, onRefunded }: { transaction: Transaction; onRefunded: (transaction: Transaction) => void }) {
+  const isDouble = transaction.statusNote?.startsWith('Pembayaran ganda')
+  if (transaction.salesOrderId && !isDouble) return <RefundByReturn salesOrderId={transaction.salesOrderId} />
+  return <RefundTransaction transaction={transaction} onRefunded={onRefunded} />
 }

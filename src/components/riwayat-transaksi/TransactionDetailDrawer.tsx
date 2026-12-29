@@ -14,10 +14,9 @@ import ProductThumbnail from '../global/ProductThumbnail'
 import { OrderTotals } from '../kasir/OrderTotals'
 import { CustomerCard } from './CustomerCard'
 import { PaymentProofCard } from './PaymentProofCard'
-import { RefundTransaction } from './RefundTransaction'
 import { SendReceiptForm } from './SendReceiptForm'
 import { PaymentMethodChip, TransactionStatusBadge } from './TransactionParts'
-import { RefundByReturn, TransactionReturns } from './TransactionReturns'
+import { GiveBack, TransactionReturns } from './TransactionReturns'
 import { UsedMaterials } from './UsedMaterials'
 import { VaDetails } from './VaDetails'
 import MenuLink from '../global/MenuLink'
@@ -27,13 +26,6 @@ const formatDateTime = (iso: string) =>
 
 /** A sale cancelled by a return stays in the report of the day it was paid, so that day does not change afterwards */
 const voidNote = ({ returnOrderId }: Transaction) => (returnOrderId ? ' Penjualannya dikurangi di tanggal uangnya kembali.' : ' Nominalnya tidak dihitung dalam total penjualan.')
-
-/** The money of a Sales Order goes back through Return. Only a second payment for the same order is cancelled here */
-function GiveBack({ transaction, onRefunded }: { transaction: Transaction; onRefunded: (transaction: Transaction) => void }) {
-  const isDouble = transaction.statusNote?.startsWith('Pembayaran ganda')
-  if (transaction.salesOrderId && !isDouble) return <RefundByReturn salesOrderId={transaction.salesOrderId} />
-  return <RefundTransaction transaction={transaction} onRefunded={onRefunded} />
-}
 
 type TransactionDetailDrawerProps = {
   transaction: Transaction | null
