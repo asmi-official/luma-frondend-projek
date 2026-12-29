@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { UPLOAD_TIMEOUT_MS, type CustomerDelivery, type DeliveryOrder } from './deliveryOrder'
+import type { Bill, PaymentTerms, PaymentTermsPayload } from './paymentTerms'
 import type { ReturnDocument } from './returnOrder'
 import { downloadPdf } from './downloadPdf'
 
@@ -9,7 +10,8 @@ export const SALES_ORDERS_QUERY_KEY = ['sales-orders']
 /** New orders come in from the buyers' phones, so the list looks for them by itself */
 const REFRESH_INTERVAL_MS = 30_000
 
-/** waiting = the supplier has not answered yet; confirmed = accepted, not paid yet; paid = being made or sent in parts;
+/** waiting = the supplier has not answered yet; confirmed = accepted, waits for its payment or for the customer to agree;
+ * paid = being made or sent in parts, which with DP and Tempo starts before `paid_at`;
  * sent = the customer has signed for everything */
 export type SalesOrderStatus = 'waiting' | 'confirmed' | 'paid' | 'sent' | 'rejected' | 'cancelled'
 
@@ -42,10 +44,10 @@ export type SharedStock = AvailableStock & {
 }
 
 /** Money of the customer that was seen in the bank account; together they can be less than the bill */
-export type SalesOrderTransfer = { id: string; amount: string; proof_url: string; recorded_by: string; created_at: string }
+export type SalesOrderTransfer = { id: string; amount: string; /** Null when it came through Midtrans */ proof_url: string | null; recorded_by: string; created_at: string }
 
 /** A bulk order from the online shop, for one branch of the supplier */
-export type SalesOrder = {
+export type SalesOrder = PaymentTerms & {
   id: string
   so_no: string
   status: SalesOrderStatus
@@ -59,7 +61,10 @@ export type SalesOrder = {
   note: string | null
   total: string
   confirmed_at: string | null
+  /** All the money is in, which is also when it counts as a sale */
   paid_at: string | null
+  /** The work may begin: paid in full, the deposit is in, or the customer agreed to Tempo */
+  started_at: string | null
   sent_at: string | null
   rejected_at: string | null
   /** Also why it was cancelled */
@@ -78,6 +83,31 @@ export type SalesOrder = {
   refund_proof_url: string | null
   refunded_at: string | null
   refunded_by: string | null
+  /** When false, a customer who calls it off loses the deposit */
+  deposit_refundable: boolean
+  /** The customer agreed to DP or Tempo */
+  approved_at: string | null
+  approved_by: string | null
+  /** What the customer wants different, until they agree */
+  change_request: string | null
+  change_requested_at: string | null
+  /** Taken off the bill by returns */
+  credit_amount: string
+  bill: Bill & { transferred: number }
+  /** Another bill of this customer that is overdue, so nothing can be sent yet */
+  hold: { id: string; so_no: string; due_date: string; remaining: number } | null
+  ship_override_by: string | null
+  ship_override_at: string | null
+  ship_override_reason: string | null
+  /** YYYY-MM-DD, the last reminder about the due date */
+  last_reminded_on: string | null
+  due_history: { from: string; to: string; reason: string; by: string; at: string }[]
+  /** Kept from a customer who called it off or never paid; not a sale */
+  deposit_forfeited: string | null
+  cancelled_side: CancelledSide | null
+  written_off_at: string | null
+  written_off_by: string | null
+  written_off_reason: string | null
   invoice_sent_at: string | null
   invoice_error: string | null
   company_id: string
@@ -90,16 +120,21 @@ export type SalesOrder = {
   created_at: string
 }
 
+export type CancelledSide = 'customer' | 'seller'
+
 /** A return of this order, as far as the order itself shows it */
-export type OrderReturn = Pick<ReturnDocument, 'id' | 'return_no' | 'kind' | 'status' | 'resolution' | 'refund_amount' | 'finished_at' | 'created_at'> & {
+export type OrderReturn = Pick<ReturnDocument, 'id' | 'return_no' | 'kind' | 'status' | 'resolution' | 'refund_amount' | 'offset_amount' | 'finished_at' | 'created_at'> & {
   items: { sales_order_item_id: string; quantity: number }[]
 }
 
 /** What the customer sees of goods that will not be delivered */
-export type CustomerReturn = Pick<OrderReturn, 'return_no' | 'status' | 'refund_amount' | 'items'>
+export type CustomerReturn = Pick<OrderReturn, 'return_no' | 'status' | 'refund_amount' | 'offset_amount' | 'items'>
+
+/** Only for the supplier */
+type SellerNotes = 'hold' | 'due_history' | 'last_reminded_on' | `ship_override_${string}` | `written_off_${string}`
 
 /** The same order as its buyer gets it, without the stock and without the names and photos of the deliveries */
-export type BuyerSalesOrder = Omit<SalesOrder, 'items' | 'deliveries' | 'returns' | 'transfers'> & { items: SalesOrderItem[]; deliveries: CustomerDelivery[]; returns: CustomerReturn[]; transfers: Pick<SalesOrderTransfer, 'id' | 'amount' | 'created_at'>[] }
+export type BuyerSalesOrder = Omit<SalesOrder, 'items' | 'deliveries' | 'returns' | 'transfers' | SellerNotes> & { items: SalesOrderItem[]; deliveries: CustomerDelivery[]; returns: CustomerReturn[]; transfers: Pick<SalesOrderTransfer, 'id' | 'amount' | 'created_at'>[] }
 
 export type SalesOrderList<Order = SalesOrder> = { data: Order[]; meta: { page: number; limit: number; total: number; total_pages: number } }
 
@@ -119,7 +154,25 @@ export const salesOrderDetailOptions = (id: string) =>
     queryFn: async () => (await api.get<{ data: SalesOrder }>(`/sales-orders/${id}`)).data.data,
   })
 
-export const confirmSalesOrder = async (id: string) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/confirm`)).data.data
+type TermsChange = PaymentTermsPayload & { id: string }
+
+/** The terms go to the customer with the invoice */
+export const confirmSalesOrder = async ({ id, ...terms }: TermsChange) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/confirm`, terms)).data.data
+
+/** Only while no money came in; the customer has to agree again */
+export const changePaymentTerms = async ({ id, ...terms }: TermsChange) => (await api.put<{ data: SalesOrder }>(`/sales-orders/${id}/payment-terms`, terms)).data.data
+
+/** Owner only: send it although another bill of the customer is overdue */
+export const allowShipping = async ({ id, reason }: { id: string; reason: string }) =>
+  (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/allow-shipping`, { reason })).data.data
+
+/** Owner only. The customer hears the new date */
+export const extendDueDate = async ({ id, ...payload }: { id: string; due_date: string; reason: string }) =>
+  (await api.put<{ data: SalesOrder }>(`/sales-orders/${id}/due-date`, payload)).data.data
+
+/** Owner only: the money will never come, so it never becomes a sale */
+export const writeOffBill = async ({ id, reason }: { id: string; reason: string }) =>
+  (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/write-off`, { reason })).data.data
 
 export const rejectSalesOrder = async ({ id, reason }: { id: string; reason: string }) =>
   (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/reject`, { reason })).data.data
@@ -127,8 +180,9 @@ export const rejectSalesOrder = async ({ id, reason }: { id: string; reason: str
 /** What is in the bank account. The order is paid once that covers the bill; until then the rest is billed */
 export const acceptTransfer = async ({ id, amount }: { id: string; amount: number }) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/transfer/accept`, { amount })).data.data
 
-const sendProof = async (id: string, step: string, fields: { reason?: string; proof?: File }) => {
+const sendProof = async (id: string, step: string, fields: { reason?: string; cancelled_by?: CancelledSide; proof?: File }) => {
   const form = new FormData()
+  if (fields.cancelled_by) form.append('cancelled_by', fields.cancelled_by)
   if (fields.reason) form.append('reason', fields.reason)
   if (fields.proof) form.append('proof', fields.proof)
   return (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/${step}`, form, { timeout: UPLOAD_TIMEOUT_MS })).data.data
@@ -140,16 +194,17 @@ export const refundExcess = ({ id, proof }: { id: string; proof: File }) => send
 export const refuseTransfer = async ({ id, reason }: { id: string; reason: string }) =>
   (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/transfer/reject`, { reason })).data.data
 
-/** Only while it is not paid yet; what was transferred so far has to be back at the customer */
-export const cancelSalesOrder = ({ id, ...fields }: { id: string; reason: string; proof?: File }) => sendProof(id, 'cancel', fields)
+/** Only while it is not paid in full and nothing was sent; money that came in has to be back at the customer, except a forfeited deposit */
+export const cancelSalesOrder = ({ id, ...fields }: { id: string; reason: string; cancelled_by?: CancelledSide; proof?: File }) => sendProof(id, 'cancel', fields)
 
+/** Also the reminder of an unpaid bill */
 export const resendSalesInvoice = async (id: string) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/invoice`)).data.data
 
 export const downloadInvoice = async ({ id, so_no }: Pick<SalesOrder, 'id' | 'so_no'>) => downloadPdf(`/sales-orders/${id}/invoice`, `Invoice-${so_no}`)
 
 export type SalesOrderForm = { customer_name: string; customer_phone: string; address: string; customer_po_no: string; note: string }
 
-export type CreateSalesOrderPayload = SalesOrderForm & {
+export type CreateSalesOrderPayload = SalesOrderForm & PaymentTermsPayload & {
   company_id: string
   items: { product_id: string; quantity: number }[]
   /** What the admin sees; the API refuses the order when its own total differs */

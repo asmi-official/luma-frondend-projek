@@ -1,4 +1,5 @@
 import type { PurchaseOrderLinePayload } from '../../api/purchaseOrder'
+import type { TermsDraft } from '../payment-terms/terms'
 
 /** One material of the order while it is written */
 export type OrderLine = Omit<PurchaseOrderLinePayload, 'price'> & {
@@ -16,6 +17,10 @@ export type PurchaseOrderFormValues = {
   needed_date: string
   lines: OrderLine[]
   note: string
+  terms: TermsDraft
+  /** Never filled in: only there to hold what is wrong with the terms */
+  deposit_amount?: never
+  tempo_days?: never
 }
 
 export const lineTotal = ({ quantity, price }: Pick<OrderLine, 'quantity' | 'price'>) => Math.round(quantity * (price ?? 0))
@@ -38,5 +43,5 @@ export const toLinePayload = ({ unit: _unit, price, ...line }: OrderLine): Purch
 /** Where a message of the API belongs in the form: every problem of a material is shown under the list */
 export const toFormField = (field: string) => {
   if (field.startsWith('items')) return 'lines'
-  return (['company_id', 'supplier_id', 'needed_date', 'note'] as const).find((name) => name === field) ?? null
+  return (['company_id', 'supplier_id', 'needed_date', 'note', 'deposit_amount', 'tempo_days'] as const).find((name) => name === field) ?? null
 }

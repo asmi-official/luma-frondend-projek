@@ -5,7 +5,7 @@ import PageHeader from '../../components/global/PageHeader'
 import SegmentedChoice from '../../components/global/SegmentedChoice'
 import { PurchaseReturns } from '../../components/purchase-return/PurchaseReturns'
 import { SalesReturns } from '../../components/return/SalesReturns'
-import { PURCHASE_TYPE, RETURN_TYPE_PARAM } from '../../lib/notificationLink'
+import { PURCHASE_TYPE, TAB_PARAM } from '../../lib/notificationLink'
 
 type ReturnType = 'penjualan' | typeof PURCHASE_TYPE
 
@@ -18,7 +18,7 @@ const TYPES: { value: ReturnType; label: string }[] = [
 export default function ReturnOrders() {
   // In the address, so that a link can open a purchase return
   const [params, setParams] = useSearchParams()
-  const isPurchase = params.get(RETURN_TYPE_PARAM) === PURCHASE_TYPE
+  const isPurchase = params.get(TAB_PARAM) === PURCHASE_TYPE
   const [isCreating, setIsCreating] = useState(false)
   const Returns = isPurchase ? PurchaseReturns : SalesReturns
 
@@ -31,7 +31,7 @@ export default function ReturnOrders() {
             label="Jenis return"
             options={TYPES}
             value={isPurchase ? PURCHASE_TYPE : 'penjualan'}
-            onChange={(type) => setParams(type === PURCHASE_TYPE ? { [RETURN_TYPE_PARAM]: type } : {}, { replace: true })}
+            onChange={(type) => setParams(type === PURCHASE_TYPE ? { [TAB_PARAM]: type } : {}, { replace: true })}
           />
         </div>
         <Returns isCreating={isCreating} onCloseCreate={() => setIsCreating(false)} />

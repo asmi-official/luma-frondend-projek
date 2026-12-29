@@ -36,7 +36,7 @@ export function PaymentProof({ order, payment }: { order: PurchaseOrder; payment
     <section className="flex flex-col gap-3 rounded-xl border border-[#ebedf1] p-4 text-[13px] leading-[1.5]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-[#20242d]">
-          Bukti {PAYMENT_KIND_LABEL[payment.kind].toLowerCase()} {formatRupiahWithPrefix(payment.amount)}
+          Bukti {PAYMENT_KIND_LABEL[payment.kind]} {formatRupiahWithPrefix(payment.amount)}
         </h3>
         <StatusPill tone={tone}>{label}</StatusPill>
       </div>

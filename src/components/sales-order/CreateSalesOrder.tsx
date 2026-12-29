@@ -12,7 +12,9 @@ import FieldLabel from '../global/FieldLabel'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import { dialogInputSx } from '../global/inputStyles'
 import { summarizeCart } from '../toko/cart'
+import { OrderTermsField } from './OrderTermsField'
 import { SalesOrderItemsField } from './SalesOrderItemsField'
+import { useOrderTerms } from './useOrderTerms'
 
 type Field = { name: keyof SalesOrderForm; label: string; placeholder: string; maxLength: number; required?: string; hint?: string; isLong?: boolean }
 
@@ -46,7 +48,9 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
   // An order belongs to one branch, so products picked before switching branches drop out
   const { lines, total } = summarizeCart({ id: '', name: '', branches: [], products }, quantities)
 
-  const { register, handleSubmit, setError, clearErrors, formState: { errors } } = useForm<SalesOrderForm & { items?: string }>({ defaultValues: EMPTY })
+  const { register, handleSubmit, setError, clearErrors, watch, formState: { errors } } = useForm<SalesOrderForm & { items?: string }>({ defaultValues: EMPTY })
+  const [customer_name, customer_phone] = watch(['customer_name', 'customer_phone'])
+  const terms = useOrderTerms({ total, phone: customer_phone })
   const create = useMutation({
     mutationFn: createSalesOrder,
     onSuccess: onCreated,
@@ -54,8 +58,9 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
     onError: (error) => {
       const message = applyFieldErrors(error, (name, text) => {
         const field = FIELDS.find((known) => known.name === name)
-        if (field) setError(field.name, { message: text }, { shouldFocus: true })
-        return Boolean(field)
+        if (!field) return terms.showError(name, text)
+        setError(field.name, { message: text }, { shouldFocus: true })
+        return true
       })
       if (message) setError('root', { message })
     },
@@ -63,7 +68,8 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
 
   const submit = handleSubmit((values) => {
     if (lines.length === 0) return setError('items', { message: 'Pilih minimal 1 produk' })
-    create.mutate({ ...values, company_id: branch.id, total, items: lines.map(({ product, quantity }) => ({ product_id: product.id, quantity })) })
+    const payload = terms.read()
+    if (payload) create.mutate({ ...values, ...payload, company_id: branch.id, total, items: lines.map(({ product, quantity }) => ({ product_id: product.id, quantity })) })
   })
 
   const changeQuantity = (product: ShopProduct, quantity: number) => {
@@ -99,7 +105,7 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
         void submit(event)
       }}
       submitLabel={create.isPending ? 'Membuat...' : 'Kirim Invoice'}
-      isSaving={create.isPending || !branch}
+      isSaving={create.isPending || !branch || terms.isOverLimit}
     >
       <FormErrorMessage message={errors.root?.message ?? null} />
       {!branch && <p className="text-sm text-[#6a7789]">Pilih jenis usaha Supply Chain atau Keduanya di menu Cabang dulu.</p>}
@@ -115,6 +121,7 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
         </div>
       )}
       <SalesOrderItemsField products={products} isLoading={isShopPending} lines={lines} total={total} onChange={changeQuantity} error={errors.items?.message} />
+      <OrderTermsField terms={terms} total={total} customer={{ phone: customer_phone, name: customer_name.trim() }} />
       {EXTRA_FIELDS.map(renderField)}
     </FormDrawer>
   )

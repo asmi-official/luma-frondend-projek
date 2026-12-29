@@ -9,6 +9,7 @@ import DownloadPdfButton from '../document/DownloadPdfButton'
 import CopyButton from '../global/CopyButton'
 import { FormErrorMessage } from '../global/FormDrawer'
 import PanelButton from '../global/PanelButton'
+import { isReceivedUnpaid } from '../toko/orderStatus'
 
 type InvoiceDeliveryProps = { order: SalesOrder; onUpdated: (order: SalesOrder) => void }
 
@@ -27,7 +28,9 @@ export function InvoiceDelivery({ order, onUpdated }: InvoiceDeliveryProps) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: SALES_ORDERS_QUERY_KEY }),
   })
 
-  const isPaid = order.status !== 'confirmed'
+  const isPaid = order.paid_at !== null
+  // Everything was received, so from now on the invoice is a reminder
+  const isReminder = isReceivedUnpaid(order)
   const isSent = order.invoice_sent_at !== null && !order.invoice_error
 
   return (
@@ -44,7 +47,7 @@ export function InvoiceDelivery({ order, onUpdated }: InvoiceDeliveryProps) {
       <FormErrorMessage message={resend.isError ? getApiErrorMessage(resend.error, 'Invoice gagal dikirim. Silakan coba lagi.') : null} />
       <div className="flex items-center gap-3">
         <PanelButton isOutlined icon={<Send size={18} />} onClick={() => resend.mutate(order.id)} disabled={resend.isPending}>
-          {resend.isPending ? 'Mengirim...' : isSent ? 'Kirim Ulang' : 'Kirim Invoice'}
+          {resend.isPending ? 'Mengirim...' : isReminder ? 'Ingatkan' : isSent ? 'Kirim Ulang' : 'Kirim Invoice'}
         </PanelButton>
         <CopyButton value={salesInvoiceUrl(order.id)} label={isPaid ? 'Link invoice' : 'Link bayar'} />
       </div>

@@ -15,7 +15,7 @@ import { RefundForm } from './RefundForm'
 import { ReturnApproval } from './ReturnApproval'
 import { ReturnRecord, RefundProof } from './ReturnRecord'
 import type { ReturnApprovalContext } from './returnParty'
-import { describeResolution, describeReturnItems, pendingItems, returnStatusOf } from './returnStatus'
+import { cashOf, describeResolution, describeReturnItems, pendingItems, returnStatusOf } from './returnStatus'
 import { RETURN_CHANGES, useReturnAction } from './useReturnAction'
 
 const REFUND_FORM_ID = 'return-refund'
@@ -42,7 +42,9 @@ export function ReturnDrawer({ picked, onClose }: ReturnDrawerProps) {
   const needsReplacement = isOpen && order.resolution === 'replacement' && pending.length > 0
   // Once new goods arrived, the return can no longer be taken back
   const isProposal = order.status === 'proposed' || order.status === 'revising'
-  const canCancel = isProposal || needsRefund || (needsReplacement && order.replacements.every(({ status }) => status === 'cancelled'))
+  // Nor once a bill was lowered by it
+  const isOffset = Number(order.offset_amount) > 0
+  const canCancel = isProposal || (needsRefund && !isOffset) || (needsReplacement && order.replacements.every(({ status }) => status === 'cancelled'))
 
   return (
     <>
@@ -84,7 +86,7 @@ export function ReturnDrawer({ picked, onClose }: ReturnDrawerProps) {
           )}
           <Replacements order={order} />
           {needsRefund && (
-            <RefundForm formId={REFUND_FORM_ID} amount={Number(order.refund_amount)} amountLabel="Transfer ke customer" account={order.refund_account} proofLabel="Bukti transfer" send={refund}>
+            <RefundForm formId={REFUND_FORM_ID} amount={cashOf(order)} amountLabel="Transfer ke customer" account={order.refund_account} proofLabel="Bukti transfer" send={refund}>
               Setelah disimpan, return selesai dan penjualan di laporan berkurang sebesar itu. Transfernya Anda lakukan sendiri dari rekening usaha.
               {order.kind === 'unfulfilled' && ' Kalau semua barang pesanannya dikembalikan, transaksinya batal otomatis.'}
             </RefundForm>

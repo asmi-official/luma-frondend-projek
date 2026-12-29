@@ -15,7 +15,7 @@ export default function TransferPayment({ invoice, account }: TransferPaymentPro
   const [proof, setProof] = useState<Attachment | null>(null)
   const [preview, setPreview] = useState<Attachment | null>(null)
   const send = useSendTransferProof(invoice.id)
-  const amount = invoice.remaining
+  const amount = invoice.due_now
 
   return (
     <div className="flex flex-col gap-4 px-3 pb-3 sm:px-4 sm:pb-4">

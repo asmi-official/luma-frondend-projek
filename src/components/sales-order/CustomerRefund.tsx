@@ -10,18 +10,19 @@ import { FormErrorMessage } from '../global/FormDrawer'
 import LabeledField from '../global/LabeledField'
 import MoneySummary from '../global/MoneySummary'
 import PanelButton from '../global/PanelButton'
-import { formatDay, transferredOf } from '../toko/orderStatus'
+import { formatDay } from '../toko/orderStatus'
 
 type CustomerRefundProps = { order: SalesOrder; onUpdated: (order: SalesOrder) => void }
 
 /** Money of the customer that is not for this order, until the proof is there that it went back */
 export function CustomerRefund({ order, onUpdated }: CustomerRefundProps) {
   const amount = Number(order.refund_due)
+  const forfeited = Number(order.deposit_forfeited ?? 0)
   return (
     <section className={`flex flex-col gap-4 rounded-xl border p-4 ${order.refunded_at ? 'border-[#ebedf1]' : 'border-[#4e5bd6]'}`}>
       <h3 className="text-sm font-semibold text-[#20242d]">{order.status === 'cancelled' ? 'Uang customer dikembalikan' : 'Kelebihan transfer'}</h3>
       <MoneySummary
-        rows={[['Tagihan', Number(order.total)], ['Uang yang masuk', transferredOf(order)]]}
+        rows={[['Tagihan', order.bill.payable], ['Uang yang masuk', order.bill.transferred], ...(forfeited > 0 ? [['DP hangus', forfeited] as [string, number]] : [])]}
         total={[order.refunded_at ? 'Sudah dikembalikan' : 'Harus dikembalikan', amount]}
       />
       {order.refunded_at ? (

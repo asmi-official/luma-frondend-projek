@@ -47,6 +47,8 @@ export type ReturnDocument = {
   approval_recorded_by: string | null
   /** The money both sides agreed on */
   refund_amount: string | null
+  /** The part of it that is taken off an unpaid bill, so only the rest is transferred */
+  offset_amount: string
   /** Where it goes: bank, number and name in one text */
   refund_account: string | null
   refund_proof_url: string | null
@@ -95,6 +97,8 @@ export type ReturnableDelivery = {
   received_at: string
   so_no: string
   buyer_name: string
+  /** Still to be paid; money for returned goods is taken off this first */
+  remaining: number
   items: { item_id: string; product_name: string; unit: string; price: string; rest: number }[]
 }
 
@@ -104,11 +108,12 @@ export const returnableDeliveriesOptions = (query: Omit<ReturnOrderQuery, 'statu
     queryFn: async () => (await api.get<Paged<ReturnableDelivery>>('/return-orders/deliveries', { params: query })).data,
   })
 
-/** A paid order with what is not delivered yet */
+/** A running order with what is not delivered yet */
 export type UnsentOrder = {
   id: string
   so_no: string
   buyer_name: string
+  remaining: number
   has_shipped: boolean
   items: { item_id: string; product_name: string; unit: string; price: string; quantity: number; rest: number }[]
 }

@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { downloadSupplierOrder, isSupplierOrderMissing, useSupplierOrder, type SupplierOrder as Order } from '../../api/supplierOrder'
 import logo from '../../assets/logo.svg'
 import DownloadPdfButton from '../../components/document/DownloadPdfButton'
+import { ScheduleCard } from '../../components/payment-terms/ScheduleCard'
 import SupplierAnswerForm from '../../components/supplier-order/SupplierAnswerForm'
 import LoadState from '../../components/toko/LoadState'
 import { formatDay } from '../../components/toko/orderStatus'
@@ -18,7 +19,7 @@ function describe({ status, approved_at, approved_by, change_requested_at, chang
   if (status === 'cancelled') return { title: 'Pesanan dibatalkan', description: cancel_reason ?? `Tanyakan ke ${branch.name}.`, icon: Ban, color: RED }
   if (approved_at) return { title: 'PO ini sudah resmi', description: `Disetujui ${approved_by}, ${formatDateTime(approved_at)}`, icon: CircleCheck, color: GREEN }
   if (status === 'received') return { title: 'Barang sudah diterima', description: `Selesai ${formatDay(received_at!)}. Terima kasih.`, icon: CircleCheck, color: GREEN }
-  if (change_requested_at) return { title: 'Permintaan Anda terkirim', description: `"${change_request}". Tunggu kabar dari ${branch.name}. Kalau PO ini sudah cocok, Anda tetap bisa menyetujuinya.`, icon: Clock, color: AMBER }
+  if (change_requested_at) return { title: 'Permintaan Anda terkirim', description: `"${change_request}" sudah kami teruskan. Tunggu kabar dari ${branch.name}. Kalau PO ini sudah cocok, Anda tetap bisa menyetujuinya.`, icon: Clock, color: AMBER }
   return { title: 'Sanggupi pesanan ini?', description: `Dari ${branch.name}`, icon: ClipboardList, color: AMBER }
 }
 
@@ -89,6 +90,8 @@ function OrderDetail({ order }: { order: Order }) {
         {status !== 'cancelled' && <DownloadPdfButton label="Unduh PDF" onDownload={() => downloadSupplierOrder(order)} />}
         {approved_at && <p className="text-center text-[#6a7789]">Cantumkan nomor PO ini di surat jalan. Link ini tetap bisa dibuka kapan saja.</p>}
       </section>
+
+      {order.payment_term !== 'full' && status !== 'cancelled' && <ScheduleCard schedule={order.schedule.map((row) => ({ ...row, paid_at: null }))} />}
 
       {canAnswer && <SupplierAnswerForm order={order} />}
     </>

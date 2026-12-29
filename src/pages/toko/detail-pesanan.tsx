@@ -8,8 +8,9 @@ import CustomerDeliveries from '../../components/toko/CustomerDeliveries'
 import CustomerReturns from '../../components/toko/CustomerReturns'
 import LoadState from '../../components/toko/LoadState'
 import MoneySummary from '../../components/global/MoneySummary'
+import { ScheduleCard } from '../../components/payment-terms/ScheduleCard'
 import OrderItems from '../../components/toko/OrderItems'
-import { formatDay, isPartlyPaid, isTransferToCheck, isWaitingForRefund, readyDate, remainingOf, transferredOf } from '../../components/toko/orderStatus'
+import { formatDay, isBillOpen, isPartlyPaid, isTransferToCheck, isWaitingForApproval, isWaitingForRefund, readyDate } from '../../components/toko/orderStatus'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { BUYER_ORDERS_PATH, salesInvoicePath } from '../../lib/publicPaths'
 
@@ -28,19 +29,26 @@ const SHIPPING = { title: 'Lunas, sedang dikirim', icon: Truck, color: 'text-[#1
 /** Paid, but everything goes back as money */
 const REFUNDING = { title: 'Menunggu uang kembali', icon: Clock, color: 'text-[#b5650a]' }
 
+/** DP or Tempo: nothing starts before the buyer agrees */
+const APPROVING = { title: 'Setujui cara bayarnya', icon: Clock, color: 'text-[#b5650a]' }
+
 function headingOf(order: BuyerSalesOrder) {
   if (isWaitingForRefund(order)) return REFUNDING
-  return order.status === 'paid' && order.deliveries.length > 0 ? SHIPPING : STATUS[order.status]
+  if (isWaitingForApproval(order)) return APPROVING
+  if (order.status !== 'paid') return STATUS[order.status]
+  const heading = order.deliveries.length > 0 ? SHIPPING : STATUS.paid
+  return order.paid_at ? heading : { ...heading, title: heading.title.replace('Lunas, sedang', 'Sedang') }
 }
 
 function describe(order: BuyerSalesOrder) {
   if (isWaitingForRefund(order)) return 'Pesanan ini tidak jadi dikirim. Supplier akan mentransfer uangnya ke rekening Anda.'
   if (order.status === 'waiting') return 'Belum ada yang perlu dibayar.'
   if (order.status === 'rejected' || order.status === 'cancelled') return `Alasan: ${order.reject_reason}`
-  if (order.status === 'sent') return `Selesai ${formatDay(order.sent_at!)}.`
+  if (isWaitingForApproval(order)) return 'Cek jadwal bayarnya, lalu tekan Saya Setuju supaya pesanan mulai diproses.'
   if (isTransferToCheck(order)) return 'Bukti transfer Anda sedang dicek supplier.'
-  if (order.status === 'confirmed' && !order.transfer_reject_reason && isPartlyPaid(order)) return 'Transfernya belum pas. Pesanan dikerjakan setelah sisanya diterima.'
-  if (order.status === 'confirmed') return order.transfer_reject_reason ? `Bukti transfer belum sesuai: ${order.transfer_reject_reason}` : 'Bayar penuh supaya pesanan mulai dikerjakan.'
+  if (order.status === 'sent') return `Semua barang diterima ${formatDay(order.sent_at!)}.${isBillOpen(order) ? ' Sisa tagihannya belum dibayar.' : ''}`
+  if (order.status === 'confirmed' && !order.transfer_reject_reason && isPartlyPaid(order)) return 'Transfernya belum pas. Pesanan dikerjakan setelah kekurangannya diterima.'
+  if (order.status === 'confirmed') return order.transfer_reject_reason ? `Bukti transfer belum sesuai: ${order.transfer_reject_reason}` : `Bayar ${order.payment_term === 'deposit' ? 'DP' : 'penuh'} supaya pesanan mulai dikerjakan.`
   if (order.deliveries.length > 0) return 'Lihat pengirimannya di bawah.'
   const ready = readyDate(order)
   return ready ? `Perkiraan siap ${formatDay(ready)}.` : 'Tanyakan jadwal pengerjaannya ke supplier.'
@@ -91,10 +99,11 @@ function OrderDetail({ order }: { order: BuyerSalesOrder }) {
           <p className="text-[13px] leading-[1.5] break-words text-[#5d6979]">{describe(order)}</p>
         </div>
       </section>
-      {isPartlyPaid(order) && <MoneySummary rows={[['Tagihan', Number(order.total)], ['Sudah diterima', transferredOf(order)]]} total={['Sisa yang harus ditransfer', remainingOf(order)]} />}
-      {order.status === 'confirmed' && !isTransferToCheck(order) && (
+      {order.payment_term !== 'full' && order.confirmed_at && order.status !== 'cancelled' && <ScheduleCard schedule={order.bill.schedule} />}
+      {isPartlyPaid(order) && <MoneySummary rows={[['Tagihan', order.bill.payable], ['Sudah diterima', order.bill.transferred]]} total={['Sisa tagihan', order.bill.remaining]} />}
+      {isBillOpen(order) && !isTransferToCheck(order) && (
         <Link to={salesInvoicePath(order.id)} className="flex h-12 items-center justify-center rounded-xl bg-[#4e5bd6] px-4 text-sm font-semibold text-white hover:bg-[#3f4bc0]">
-          Bayar {formatRupiahWithPrefix(remainingOf(order))}
+          {isWaitingForApproval(order) ? 'Cek dan Setujui' : `Bayar ${formatRupiahWithPrefix(order.bill.due_now)}`}
         </Link>
       )}
       {order.deliveries.length > 0 && (

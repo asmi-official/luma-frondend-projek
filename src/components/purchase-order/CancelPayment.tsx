@@ -12,7 +12,7 @@ export function CancelPayment({ order, payment, onClose }: { order: PurchaseOrde
       subtitle={`${formatRupiahWithPrefix(payment.amount)}, ${order.po_no}`}
       submitLabel="Ya, Batalkan"
       placeholder="Contoh: salah rekening, uangnya kembali"
-      hint="Pastikan uangnya memang tidak sampai ke supplier. PO kembali belum dibayar, dan Pengeluarannya dibalik hari ini."
+      hint="Pastikan uangnya memang tidak sampai ke supplier. Tagihannya terbuka lagi, dan Pengeluarannya dibalik hari ini."
       onSend={(reason) => cancel.mutateAsync({ id: order.id, paymentId: payment.id, reason })}
       onClose={onClose}
     />

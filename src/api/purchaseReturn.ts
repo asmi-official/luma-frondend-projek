@@ -41,8 +41,8 @@ export type ReturnableOrder = {
   po_no: string
   supplier_name: string
   supplier_contact: string
-  /** Only then there is money to give back */
-  is_paid: boolean
+  /** Still to be paid; money for returned goods is taken off this first */
+  remaining: number
   items: { item_id: string; name: string; unit: string; price: number; rest: number }[]
 }
 

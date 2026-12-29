@@ -27,5 +27,7 @@ it('says whose turn it is before the return is official', () => {
 })
 
 it('shows the money both sides agreed on', () => {
-  expect(describeResolution({ resolution: 'refund', refund_amount: '400000.00' })).toContain('400.000')
+  expect(describeResolution({ resolution: 'refund', refund_amount: '400000.00', offset_amount: '0.00' })).toBe('Uang kembali Rp\u00a0400.000')
+  expect(describeResolution({ resolution: 'refund', refund_amount: '400000.00', offset_amount: '400000.00' })).toBe('Potong tagihan Rp\u00a0400.000')
+  expect(describeResolution({ resolution: 'refund', refund_amount: '400000.00', offset_amount: '150000.00' })).toBe('Potong tagihan Rp\u00a0150.000, uang kembali Rp\u00a0250.000')
 })

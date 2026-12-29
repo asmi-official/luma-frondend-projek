@@ -12,8 +12,9 @@ const GREEN = 'text-[#149042]'
 const RED = 'text-[#d1293d]'
 
 /** What happens after both sides agreed, from the side of who reads this */
-function nextStep({ type, resolution, seller }: PublicReturn) {
+function nextStep({ type, resolution, seller, cash_amount }: PublicReturn) {
   if (resolution === 'replacement') return type === 'sales' ? `${seller.name} mengirim barang penggantinya.` : `${seller.name} menunggu barang penggantinya.`
+  if (cash_amount === 0) return 'Nilainya sudah dipotong dari tagihan.'
   return type === 'sales' ? `${seller.name} akan mentransfer uangnya, lalu Anda dikabari.` : `${seller.name} menunggu uangnya kembali.`
 }
 

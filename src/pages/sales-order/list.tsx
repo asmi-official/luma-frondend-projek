@@ -22,9 +22,9 @@ import { usePageSize } from '../../hooks/usePageSize'
 
 const EMPTY_TEXT: Record<SalesOrderStage, { title: string; description: string }> = {
   waiting: { title: 'Tidak ada pesanan yang menunggu', description: 'Kirim Link Toko ke pelanggan. Pesanan mereka muncul di sini dengan sendirinya.' },
-  confirmed: { title: 'Tidak ada pesanan yang belum dibayar', description: 'Pesanan yang Anda terima menunggu pembayaran pembeli di sini.' },
-  paid: { title: 'Tidak ada pesanan yang dikerjakan', description: 'Pesanan yang sudah lunas muncul di sini sampai semua barangnya diterima customer.' },
-  history: { title: 'Belum ada history', description: 'Pesanan yang sudah dikirim, ditolak, atau dibatalkan akan tersimpan di sini.' },
+  confirmed: { title: 'Tidak ada pesanan yang belum dibayar', description: 'Pesanan yang Anda terima menunggu pembayaran atau persetujuan pembeli di sini.' },
+  paid: { title: 'Tidak ada pesanan yang dikerjakan', description: 'Pesanan yang sudah lunas, DP-nya masuk, atau tempo-nya disetujui muncul di sini sampai semua barangnya diterima customer.' },
+  history: { title: 'Belum ada history', description: 'Pesanan yang selesai, ditolak, atau dibatalkan akan tersimpan di sini.' },
 }
 
 /** Bulk orders from the online shop or typed in by the admin, from the supplier's answer until they are sent */

@@ -2,6 +2,7 @@ import type { ReturnDocument } from '../../api/returnOrder'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import DocumentRecord from '../global/DocumentRecord'
 import EvidencePhoto from '../global/EvidencePhoto'
+import { cashOf } from './returnStatus'
 
 /** Who did what, on both sides */
 export function ReturnRecord({ order, otherParty }: { order: ReturnDocument; otherParty: string }) {
@@ -21,15 +22,15 @@ export function ReturnRecord({ order, otherParty }: { order: ReturnDocument; oth
 }
 
 /** The money that went back, once its proof is saved */
-export function RefundProof({ order: { refund_proof_url, refund_amount }, label, title }: { order: ReturnDocument; label: string; title: string }) {
-  if (!refund_proof_url) return null
+export function RefundProof({ order, label, title }: { order: ReturnDocument; label: string; title: string }) {
+  if (!order.refund_proof_url) return null
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-[#ebedf1] p-4">
       <h3 className="flex justify-between gap-3 text-sm font-semibold text-[#20242d]">
         <span>{label}</span>
-        <span>{formatRupiahWithPrefix(Number(refund_amount))}</span>
+        <span>{formatRupiahWithPrefix(cashOf(order))}</span>
       </h3>
-      <EvidencePhoto url={refund_proof_url} title={title} />
+      <EvidencePhoto url={order.refund_proof_url} title={title} />
     </section>
   )
 }

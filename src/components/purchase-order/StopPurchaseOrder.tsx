@@ -33,7 +33,8 @@ export function StopPurchaseOrder({ kind, order, onClose }: StopPurchaseOrderPro
   const [proof, setProof] = useState<Attachment | null>(null)
   const [preview, setPreview] = useState<Attachment | null>(null)
   const stop = usePurchaseAction(send)
-  const refund = order.paid_amount === null ? 0 : order.paid_amount - order.received_value
+  // Returns that lowered the debt also lower what the received goods cost
+  const refund = order.paid > 0 ? order.paid + (order.paid_at ? 0 : Number(order.credit_amount)) - order.received_value : 0
 
   return (
     <>
@@ -48,7 +49,7 @@ export function StopPurchaseOrder({ kind, order, onClose }: StopPurchaseOrderPro
         onClose={onClose}
       >
         {refund > 0 && (
-          <LabeledField label="Bukti uang kembali dari supplier" hint={`PO ini sudah dibayar, jadi ${formatRupiahWithPrefix(refund)} harus kembali dulu. Pengeluaran berkurang sebesar itu.`}>
+          <LabeledField label="Bukti uang kembali dari supplier" hint={`Yang dibayar lebih dari barang yang datang, jadi ${formatRupiahWithPrefix(refund)} harus kembali dulu. Pengeluaran berkurang sebesar itu.`}>
             <AttachmentUpload value={proof} onChange={setProof} onPreview={setPreview} />
           </LabeledField>
         )}

@@ -1,4 +1,4 @@
-import { Blocks, BookOpen, ChartPie, ClipboardList, Factory, FolderOpen, Megaphone, MessageSquareText, ShoppingBag, Truck, Undo2 } from 'lucide-react'
+import { Blocks, BookOpen, ChartPie, ClipboardList, Factory, FolderOpen, Megaphone, MessageSquareText, Scale, ShoppingBag, Truck, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useFlexParams, type FlexParam } from '../../api/flexParams'
@@ -42,6 +42,7 @@ const MegaphoneIcon: IconComponent = (props) => <Megaphone strokeWidth={LUCIDE_S
 const ChartPieIcon: IconComponent = (props) => <ChartPie strokeWidth={LUCIDE_STROKE} {...props} />
 const FactoryIcon: IconComponent = (props) => <Factory strokeWidth={LUCIDE_STROKE} {...props} />
 const ShoppingBagIcon: IconComponent = (props) => <ShoppingBag strokeWidth={LUCIDE_STROKE} {...props} />
+const ScaleIcon: IconComponent = (props) => <Scale strokeWidth={LUCIDE_STROKE} {...props} />
 const TruckIcon: IconComponent = (props) => <Truck strokeWidth={LUCIDE_STROKE} {...props} />
 const Undo2Icon: IconComponent = (props) => <Undo2 strokeWidth={LUCIDE_STROKE} {...props} />
 const MessageSquareTextIcon: IconComponent = (props) => <MessageSquareText strokeWidth={LUCIDE_STROKE} {...props} />
@@ -54,6 +55,7 @@ const iconByLabel: Record<string, IconComponent> = {
   Produksi: FactoryIcon,
   'Purchase Order': ShoppingBagIcon,
   Return: Undo2Icon,
+  'Hutang Piutang': ScaleIcon,
   'Riwayat Transaksi': HistoryIcon,
   Produk: Package2Icon,
   Inventory: BoxIcon,
@@ -136,6 +138,7 @@ const defaultMenuTree: {
         { id: 'production', label: 'Produksi', to: '/produksi', icon: FactoryIcon, children: [] },
         { id: 'purchase-order', label: 'Purchase Order', to: '/purchase-order', icon: ShoppingBagIcon, children: [] },
         { id: 'return', label: 'Return', to: '/return', icon: Undo2Icon, children: [] },
+        { id: 'debts', label: 'Hutang Piutang', to: '/hutang-piutang', icon: ScaleIcon, children: [] },
         { id: 'supplier', label: 'Supplier', to: '/data-master/supplier', icon: TruckIcon, children: [] },
       ],
     },
@@ -211,6 +214,7 @@ const MENU_POSITION = [
   'Produksi',
   'Purchase Order',
   'Return',
+  'Hutang Piutang',
   'Supplier',
   'BISNIS',
   'Produk',
