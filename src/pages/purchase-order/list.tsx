@@ -28,7 +28,7 @@ const STAGES: { value: PurchaseOrderStage; label: string }[] = [
 
 const STATUS_OPTIONS: Record<PurchaseOrderStage, FilterDropdownOption<PurchaseOrderStatus>[]> = {
   running: [
-    { value: 'ordered', label: 'Dipesan' },
+    { value: 'ordered', label: 'Belum Datang' },
     { value: 'partial', label: 'Datang Sebagian' },
     { value: 'received', label: 'Barang Lengkap' },
   ],

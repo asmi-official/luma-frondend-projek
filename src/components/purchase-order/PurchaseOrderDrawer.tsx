@@ -19,7 +19,7 @@ import { OrderFacts } from './OrderFacts'
 import { OrderGoods } from './OrderGoods'
 import { GoodsPill, PaymentPill } from './OrderPills'
 import { PayPurchaseOrder } from './PayPurchaseOrder'
-import { describeGoods, restOf } from './purchaseOrderStatus'
+import { describeGoods, isChangeRequested, restOf } from './purchaseOrderStatus'
 import { ReceiveGoods } from './ReceiveGoods'
 import { StopPurchaseOrder } from './StopPurchaseOrder'
 
@@ -76,6 +76,12 @@ export function PurchaseOrderDrawer({ picked, onClose }: PurchaseOrderDrawerProp
         }
       >
         <div className="flex flex-col gap-5 px-4 py-5 sm:px-6">
+          {isChangeRequested(order) && (
+            <InfoNote title={`${order.change_requested_by} minta PO ini diubah`}>
+              {order.change_request}
+              <span className="block pt-1 text-[#6a7789]">PO yang terbit tidak bisa diubah. Kalau setuju, batalkan PO ini lalu buat yang baru.</span>
+            </InfoNote>
+          )}
           <OrderFacts order={order} />
           <OrderGoods order={order} />
           {arrivals.map((receipt, i) => (
@@ -84,11 +90,13 @@ export function PurchaseOrderDrawer({ picked, onClose }: PurchaseOrderDrawerProp
           {order.status === 'partial' && (
             <InfoNote title={`Menunggu ${describeGoods(missing)}`}>Kalau supplier tidak bisa mengirim sisanya, tutup PO dengan alasan. Yang dibayar hanya barang yang datang.</InfoNote>
           )}
+          {order.status !== 'cancelled' && <OrderDocument order={order} />}
           <OrderExpenses order={order} />
           <DocumentRecord
             steps={[
               { label: 'Diterbitkan', by: order.issued_by, at: order.created_at },
-              { label: 'PDF terkirim ke WA', by: order.supplier_contact, at: order.sent_at },
+              { label: 'Minta diubah oleh supplier', by: order.change_requested_by, at: order.change_requested_at },
+              { label: 'Disetujui supplier', by: order.approved_by, at: order.approved_at },
               ...order.receipts.map(({ return_order_id, recorded_by, created_at }) => ({
                 label: return_order_id ? 'Barang pengganti dicatat' : 'Barang datang dicatat',
                 by: recorded_by,
@@ -100,13 +108,13 @@ export function PurchaseOrderDrawer({ picked, onClose }: PurchaseOrderDrawerProp
             ]}
             reason={order.close_reason ?? order.cancel_reason}
           />
-          <OrderDocument order={order}>
-            {canReturn && (
+          {canReturn && (
+            <div className="flex">
               <PanelButton isOutlined icon={<Undo2 size={18} />} onClick={() => setStep('return')}>
                 Buat Return
               </PanelButton>
-            )}
-          </OrderDocument>
+            </div>
+          )}
           {isWaiting && (
             <button type="button" onClick={() => setStep(order.status === 'ordered' ? 'cancel' : 'close')} className="h-9 self-center px-3 text-[13px] font-semibold text-[#d1293d]">
               {order.status === 'ordered' ? 'Batalkan PO' : 'Sisanya Tidak Dikirim'}

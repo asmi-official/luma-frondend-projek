@@ -7,8 +7,17 @@ type Pill = { label: string; tone: StatusPillTone }
 /** All goods are in and paid, so there is nothing left to do */
 export const isFinished = ({ status, paid_at }: Pick<PurchaseOrder, 'status' | 'paid_at'>) => status === 'received' && paid_at !== null
 
-export function goodsStatusOf(order: Pick<PurchaseOrder, 'status' | 'paid_at' | 'closed_at'>): Pill {
-  if (order.status === 'ordered') return { label: 'Dipesan', tone: 'amber' }
+/** The supplier wants something else and has not agreed since */
+export const isChangeRequested = ({ status, approved_at, change_requested_at }: Pick<PurchaseOrder, 'status' | 'approved_at' | 'change_requested_at'>) =>
+  (status === 'ordered' || status === 'partial') && !approved_at && change_requested_at !== null
+
+type GoodsState = Pick<PurchaseOrder, 'status' | 'paid_at' | 'closed_at' | 'approved_at' | 'change_requested_at'>
+
+export function goodsStatusOf(order: GoodsState): Pill {
+  if (order.status === 'ordered') {
+    if (order.approved_at) return { label: 'Resmi, Menunggu Barang', tone: 'purple' }
+    return isChangeRequested(order) ? { label: 'Supplier Minta Diubah', tone: 'red' } : { label: 'Menunggu Supplier', tone: 'amber' }
+  }
   if (order.status === 'partial') return { label: 'Datang Sebagian', tone: 'purple' }
   if (order.status === 'cancelled') return { label: 'Dibatalkan', tone: 'red' }
   if (isFinished(order)) return { label: 'Selesai', tone: 'green' }
