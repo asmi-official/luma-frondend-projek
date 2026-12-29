@@ -36,6 +36,38 @@ export type PurchaseReceipt = {
   }[]
 }
 
+export type PurchasePaymentKind = 'full' | 'deposit' | 'final'
+
+/** waiting = the supplier has not answered, denied = they say the money is not there */
+export type PurchasePaymentState = 'waiting' | 'received' | 'denied' | 'cancelled'
+
+/** One transfer to the supplier, with their answer to it */
+export type PurchasePayment = {
+  id: string
+  kind: PurchasePaymentKind
+  state: PurchasePaymentState
+  amount: number
+  /** YYYY-MM-DD */
+  paid_date: string
+  proof_url: string
+  recorded_by: string
+  created_at: string
+  /** Null while it never reached the supplier's WhatsApp */
+  sent_at: string | null
+  /** Three days after it was first sent; without an answer it then counts as received. Null once the supplier denied it */
+  auto_confirm_at: string | null
+  /** Received because nobody answered, not because the supplier said so */
+  is_auto_confirmed: boolean
+  received_at: string | null
+  received_by: string | null
+  denied_at: string | null
+  denied_by: string | null
+  denied_note: string | null
+  cancelled_at: string | null
+  cancelled_by: string | null
+  cancel_reason: string | null
+}
+
 /** An order to a supplier. The supplier's data is as it was when the order was issued */
 export type PurchaseOrder = {
   id: string
@@ -82,6 +114,8 @@ export type PurchaseOrder = {
   receipts: PurchaseReceipt[]
   /** What it became in Pengeluaran: the payment, and money that came back as a negative total */
   expenses: { id: string; purchase_number: string; purchase_date: string; total_amount: string; note: string | null; attachment_url: string | null }[]
+  /** The oldest first, the cancelled ones included */
+  payments: PurchasePayment[]
   company: { id: string; company_name: string } | null
   /** What has to be paid, or was paid */
   payable: number
@@ -155,8 +189,19 @@ export type ArrivalPayload = {
 /** The stock goes up by the good goods */
 export const receiveGoods = ({ id, items, ...fields }: ArrivalPayload) => sendForm(id, 'receipts', { ...fields, items: JSON.stringify(items) })
 
-/** Paid once and in full, by hand; Luma keeps the proof and records it in Pengeluaran */
+/** Paid once and in full, by hand; Luma keeps the proof, records it in Pengeluaran, and sends it to the supplier to check */
 export const payPurchaseOrder = ({ id, ...fields }: { id: string; paid_date: string; proof: File }) => sendForm(id, 'payment', fields)
+
+type PaymentRef = { id: string; paymentId: string }
+
+export const downloadPaymentProof = async ({ id, po_no }: Pick<PurchaseOrder, 'id' | 'po_no'>, paymentId: string) =>
+  downloadPdf(`/purchase-orders/${id}/payments/${paymentId}/document`, `Bukti-Bayar-${po_no}`)
+
+/** With a clearer proof when there is one. A supplier who said no is asked again */
+export const resendPayment = ({ id, paymentId, proof }: PaymentRef & { proof?: File }) => sendForm(id, `payments/${paymentId}/send`, { proof })
+
+export const cancelPayment = async ({ id, paymentId, reason }: PaymentRef & { reason: string }) =>
+  (await api.post<OrderResponse>(`/purchase-orders/${id}/payments/${paymentId}/cancel`, { reason })).data.data
 
 /** With proof that the money came back, when it was already paid */
 type StopPayload = { id: string; reason: string; proof?: File }

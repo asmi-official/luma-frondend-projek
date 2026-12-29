@@ -33,6 +33,8 @@ export default function DocumentCheck() {
 
 function CheckResult({ check: { title, no, state, status, issuer, facts, items, total, events } }: { check: Check }) {
   const { icon: Icon, color, description } = STATES[state]
+  // Proof of a payment has no goods
+  const compared = items.length === 0 ? 'isinya' : total ? 'barang, jumlah, dan harganya' : 'barang dan jumlahnya'
   return (
     <>
       <header className="flex flex-col items-center gap-1 rounded-2xl bg-white px-4 py-6 text-center">
@@ -46,17 +48,19 @@ function CheckResult({ check: { title, no, state, status, issuer, facts, items, 
 
       <section className="flex flex-col gap-3 rounded-2xl border border-[#f0f1f5] bg-white p-4 text-[13px] leading-[1.5] sm:p-6">
         <Rows rows={facts} />
-        <ul className="flex flex-col gap-2 border-t border-dashed border-[#e4e6ed] pt-3">
-          {items.map(({ name, quantity, unit, price }, index) => (
-            <li key={index} className="flex justify-between gap-4 font-medium text-[#20242d]">
-              <span className="min-w-0 break-words">{name}</span>
-              <span className="shrink-0 text-right">
-                {formatNumber(quantity)} {unit}
-                {price !== undefined && <span className="block font-normal text-[#6a7789]">x {formatRupiahWithPrefix(price)}</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
+        {items.length > 0 && (
+          <ul className="flex flex-col gap-2 border-t border-dashed border-[#e4e6ed] pt-3">
+            {items.map(({ name, quantity, unit, price }, index) => (
+              <li key={index} className="flex justify-between gap-4 font-medium text-[#20242d]">
+                <span className="min-w-0 break-words">{name}</span>
+                <span className="shrink-0 text-right">
+                  {formatNumber(quantity)} {unit}
+                  {price !== undefined && <span className="block font-normal text-[#6a7789]">x {formatRupiahWithPrefix(price)}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
         {total && <Rows rows={[{ label: total.label, value: formatRupiahWithPrefix(total.amount) }]} />}
         <div className="border-t border-dashed border-[#e4e6ed] pt-3">
           <Rows rows={events.map(({ label, at }) => ({ label, value: formatDateTime(at) }))} />
@@ -66,7 +70,7 @@ function CheckResult({ check: { title, no, state, status, issuer, facts, items, 
       <p className="rounded-xl bg-[#eef0fd] px-4 py-3 text-[13px] leading-[1.5] text-[#4d5057]">
         {state === 'cancelled'
           ? `PDF yang terlanjur dipegang tidak berlaku. Minta dokumen terbaru ke ${issuer}.`
-          : `Cocokkan ${total ? 'barang, jumlah, dan harganya' : 'barang dan jumlahnya'} dengan PDF yang Anda pegang. Kalau berbeda, PDF itu sudah diubah dan tidak berlaku. Statusnya bisa lebih baru di sini.`}
+          : `Cocokkan ${compared} dengan PDF yang Anda pegang. Kalau berbeda, PDF itu sudah diubah dan tidak berlaku. Statusnya bisa lebih baru di sini.`}
       </p>
     </>
   )

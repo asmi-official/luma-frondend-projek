@@ -189,9 +189,18 @@ export const SELLING_TOPICS: GuideTopic[] = [
         title: 'Membayar supplier',
         steps: [
           'Tekan **Bayar**, lalu transfer ke rekening yang tampil dari rekening usaha.',
-          'Unggah bukti transfernya, lalu tekan **Simpan, Lunas**.',
+          'Unggah bukti transfernya, lalu tekan **Simpan Pembayaran**.',
+          'Dokumen **Bukti Pembayaran** langsung dikirim ke WhatsApp supplier. Supplier mengecek rekeningnya, lalu menekan **Uang Sudah Diterima** atau **Belum Diterima**, dan Anda dikabari lewat lonceng.',
         ],
-        note: 'Dibayar penuh sekali, boleh sebelum atau sesudah barangnya datang. Pembayarannya otomatis tercatat di **Pengeluaran**. PO pindah ke **History** setelah barangnya lengkap dan lunas.',
+        note: 'Dibayar penuh sekali, boleh sebelum atau sesudah barangnya datang. Pembayarannya otomatis tercatat di **Pengeluaran**. Kalau supplier tidak menjawab dalam 3 hari sejak buktinya terkirim, uangnya dianggap sudah diterima. PO pindah ke **History** setelah barangnya lengkap dan uangnya diterima.',
+      },
+      {
+        title: 'Supplier bilang uangnya belum diterima',
+        steps: [
+          'Buka PO-nya, lalu tekan **Tindak Lanjuti** di bagian bukti pembayaran.',
+          'Uangnya memang sudah keluar: tekan **Kirim Bukti Lagi**, boleh dengan foto yang lebih jelas.',
+          'Transfernya gagal atau salah rekening: tekan **Batalkan Pembayaran** dan isi alasannya. PO kembali belum dibayar, dan catatannya di **Pengeluaran** ikut dibalik.',
+        ],
       },
     ],
   },

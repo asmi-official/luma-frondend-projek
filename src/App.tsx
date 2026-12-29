@@ -61,6 +61,7 @@ import DeliveryNote from "./pages/surat-jalan";
 import DocumentCheck from "./pages/cek";
 import ReturnApproval from "./pages/persetujuan";
 import SupplierOrder from "./pages/pesanan-supplier";
+import SupplierPayment from "./pages/bukti-bayar";
 import SalesInvoice from "./pages/tagihan";
 import SalesOrders from "./pages/sales-order/list";
 import Productions from "./pages/production/list";
@@ -87,6 +88,7 @@ import {
   RETURN_APPROVAL_PATH,
   SALES_INVOICE_PATH,
   SUPPLIER_ORDER_PATH,
+  SUPPLIER_PAYMENT_PATH,
   SHOP_PATH,
   TERMS_PATH,
 } from "./lib/publicPaths";
@@ -103,6 +105,7 @@ function App() {
       <Route path={RETURN_APPROVAL_PATH} element={<ReturnApproval />} />
       <Route path={DOCUMENT_CHECK_PATH} element={<DocumentCheck />} />
       <Route path={SUPPLIER_ORDER_PATH} element={<SupplierOrder />} />
+      <Route path={SUPPLIER_PAYMENT_PATH} element={<SupplierPayment />} />
       <Route path={SALES_INVOICE_PATH} element={<SalesInvoice />} />
       <Route path={SHOP_PATH} element={<ShopCatalogue />} />
       <Route path={CART_PATH} element={<Cart />} />

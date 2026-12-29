@@ -18,6 +18,7 @@ import { OrderExpenses } from './OrderExpenses'
 import { OrderFacts } from './OrderFacts'
 import { OrderGoods } from './OrderGoods'
 import { GoodsPill, PaymentPill } from './OrderPills'
+import { PaymentProof } from './PaymentProof'
 import { PayPurchaseOrder } from './PayPurchaseOrder'
 import { describeGoods, isChangeRequested, restOf } from './purchaseOrderStatus'
 import { ReceiveGoods } from './ReceiveGoods'
@@ -94,6 +95,9 @@ export function PurchaseOrderDrawer({ picked, onClose }: PurchaseOrderDrawerProp
             <InfoNote title={`Menunggu ${describeGoods(missing)}`}>Kalau supplier tidak bisa mengirim sisanya, tutup PO dengan alasan. Yang dibayar hanya barang yang diterima.</InfoNote>
           )}
           {order.status !== 'cancelled' && <OrderDocument order={order} />}
+          {order.payments.map((payment) => (
+            <PaymentProof key={payment.id} order={order} payment={payment} />
+          ))}
           <OrderExpenses order={order} />
           <DocumentRecord
             steps={[
@@ -105,7 +109,11 @@ export function PurchaseOrderDrawer({ picked, onClose }: PurchaseOrderDrawerProp
                 by: recorded_by,
                 at: created_at,
               })),
-              { label: 'Dibayar, dicatat', by: order.paid_by, at: order.paid_at },
+              ...order.payments.flatMap((payment) => [
+                { label: 'Dibayar, dicatat', by: payment.recorded_by, at: payment.created_at },
+                { label: payment.is_auto_confirmed ? 'Uang dikonfirmasi otomatis' : 'Uang diterima supplier', by: payment.received_by ?? 'Luma', at: payment.received_at },
+                { label: 'Pembayaran dibatalkan', by: payment.cancelled_by, at: payment.cancelled_at },
+              ]),
               { label: 'Sisanya ditutup', by: order.closed_by, at: order.closed_at },
               { label: 'Dibatalkan', by: order.cancelled_by, at: order.cancelled_at },
             ]}
