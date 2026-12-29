@@ -1,17 +1,23 @@
 import type { PurchaseOrder, PurchaseOrderItem, PurchaseReceipt } from '../../api/purchaseOrder'
 import { formatQuantity } from '../../utils/quantity'
+import { isWaitingForSupplier } from './paymentStatus'
 import type { StatusPillTone } from '../global/StatusPill'
 
 type Pill = { label: string; tone: StatusPillTone }
 
-/** All goods are in and paid, so there is nothing left to do */
-export const isFinished = ({ status, paid_at }: Pick<PurchaseOrder, 'status' | 'paid_at'>) => status === 'received' && paid_at !== null
+type Paying = Pick<PurchaseOrder, 'status' | 'paid_at' | 'payments'>
+
+/** The supplier still checks the money, or says it is not there */
+const isMoneyOpen = ({ payments }: Pick<PurchaseOrder, 'payments'>) => payments.some((payment) => payment.state === 'denied' || isWaitingForSupplier(payment))
+
+/** All goods are in, paid, and the supplier has the money, so there is nothing left to do */
+export const isFinished = (order: Paying) => order.status === 'received' && order.paid_at !== null && !isMoneyOpen(order)
 
 /** The supplier wants something else and has not agreed since */
 export const isChangeRequested = ({ status, approved_at, change_requested_at }: Pick<PurchaseOrder, 'status' | 'approved_at' | 'change_requested_at'>) =>
   (status === 'ordered' || status === 'partial') && !approved_at && change_requested_at !== null
 
-type GoodsState = Pick<PurchaseOrder, 'status' | 'paid_at' | 'closed_at' | 'approved_at' | 'change_requested_at'>
+type GoodsState = Pick<PurchaseOrder, 'status' | 'paid_at' | 'closed_at' | 'approved_at' | 'change_requested_at' | 'payments'>
 
 export function goodsStatusOf(order: GoodsState): Pill {
   if (order.status === 'ordered') {
@@ -25,9 +31,11 @@ export function goodsStatusOf(order: GoodsState): Pill {
 }
 
 /** Null for a cancelled order: nothing has to be paid, and what was paid came back */
-export function paymentStatusOf({ status, paid_at }: Pick<PurchaseOrder, 'status' | 'paid_at'>): Pill | null {
+export function paymentStatusOf({ status, paid_at, payments }: Paying): Pill | null {
   if (status === 'cancelled') return null
-  return paid_at ? { label: 'Lunas', tone: 'green' } : { label: 'Belum Dibayar', tone: 'gray' }
+  if (!paid_at) return { label: 'Belum Dibayar', tone: 'gray' }
+  if (payments.some(({ state }) => state === 'denied')) return { label: 'Uang Belum Diterima', tone: 'red' }
+  return isMoneyOpen({ payments }) ? { label: 'Dibayar, Menunggu Dicek', tone: 'amber' } : { label: 'Lunas', tone: 'green' }
 }
 
 /** Rounded, because decimals like 0,3 are not exact in a computer */

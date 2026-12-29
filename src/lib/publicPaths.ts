@@ -33,6 +33,11 @@ export const SUPPLIER_ORDER_PATH = '/pesanan-supplier/:orderId'
 
 export const supplierOrderUrl = (orderId: string) => `${window.location.origin}/pesanan-supplier/${orderId}`
 
+/** Proof of a transfer, where the supplier says whether the money arrived; the API sends this address on WhatsApp */
+export const SUPPLIER_PAYMENT_PATH = '/bukti-bayar/:paymentId'
+
+export const supplierPaymentUrl = (paymentId: string) => `${window.location.origin}/bukti-bayar/${paymentId}`
+
 /** What the QR code on a document opens; the API prints this address, so it must not change */
 export const DOCUMENT_CHECK_PATH = '/cek/:kind/:code'
 

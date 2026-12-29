@@ -31,7 +31,7 @@ export function PayPurchaseOrder({ order, onClose }: { order: PurchaseOrder; onC
   }
 
   return (
-    <FormDrawer open onClose={onClose} title="Bayar PO" width={520} onSubmit={handleSubmit} submitLabel={pay.isPending ? 'Menyimpan...' : 'Simpan, Lunas'} isSaving={pay.isPending}>
+    <FormDrawer open onClose={onClose} title="Bayar PO" width={520} onSubmit={handleSubmit} submitLabel={pay.isPending ? 'Menyimpan...' : 'Simpan Pembayaran'} isSaving={pay.isPending}>
       <FormErrorMessage message={pay.isError ? getApiErrorMessage(pay.error, 'Gagal disimpan. Silakan coba lagi.') : null} />
       <p className="text-[13px] leading-[1.5] break-words text-[#6a7789]">
         {order.po_no}, {order.supplier_name}
@@ -63,7 +63,7 @@ export function PayPurchaseOrder({ order, onClose }: { order: PurchaseOrder; onC
         <AttachmentUpload value={proof} onChange={setProof} onPreview={setPreview} />
       </LabeledField>
       <InfoNote>
-        Setelah disimpan, PO jadi <b>Lunas</b> dan otomatis tercatat di <b>Pengeluaran</b>. Transfernya Anda lakukan sendiri dari rekening usaha.
+        Transfernya Anda lakukan sendiri dari rekening usaha. Setelah disimpan, tercatat di <b>Pengeluaran</b> dan buktinya langsung dikirim ke WhatsApp supplier. PO jadi <b>Lunas</b> setelah supplier memastikan uangnya diterima, atau otomatis setelah 3 hari tanpa jawaban.
       </InfoNote>
       <AttachmentPreviewModal attachment={preview} title="Bukti transfer" onClose={() => setPreview(null)} />
     </FormDrawer>

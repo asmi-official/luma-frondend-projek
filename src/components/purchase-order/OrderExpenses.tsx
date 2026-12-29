@@ -16,7 +16,8 @@ export function OrderExpenses({ order }: { order: PurchaseOrder }) {
     return (
       <section key={id} className="flex flex-col gap-3 rounded-xl border border-[#ebedf1] p-4 text-[13px] leading-[1.5]">
         <h3 className="flex justify-between gap-3 text-sm font-semibold text-[#20242d]">
-          <span>{total < 0 ? 'Uang kembali' : 'Dibayar'}</span>
+          {/* Money that came back always has a proof; a cancelled payment never left */}
+          <span>{total >= 0 ? 'Dibayar' : attachment_url ? 'Uang kembali' : 'Pembayaran dibatalkan'}</span>
           <span>{formatRupiahWithPrefix(Math.abs(total))}</span>
         </h3>
         <div className="flex justify-between gap-3 text-[#6a7789]">
