@@ -1,5 +1,6 @@
-import { Check } from 'lucide-react'
-import { acceptTransfer, confirmSalesOrder, sendSalesOrder, type SalesOrder } from '../../api/salesOrder'
+import { Check, Truck } from 'lucide-react'
+import { acceptTransfer, confirmSalesOrder, type SalesOrder } from '../../api/salesOrder'
+import { deliveryProgress } from '../delivery-order/deliveryProgress'
 import { isTransferToCheck } from '../toko/orderStatus'
 import type { RefusalKind } from './ReasonDialog'
 
@@ -12,13 +13,13 @@ function nextStep(order: SalesOrder): Step | null {
   if (order.status === 'waiting') return { refuse: { kind: 'reject', label: 'Tolak' }, accept: { action: confirmSalesOrder, label: 'Terima Pesanan' } }
   if (isTransferToCheck(order)) return { refuse: { kind: 'transfer', label: 'Tidak Sesuai' }, accept: { action: acceptTransfer, label: 'Bukti Sesuai' } }
   if (order.status === 'confirmed') return { refuse: { kind: 'cancel', label: 'Batalkan Pesanan' } }
-  if (order.status === 'paid') return { accept: { action: sendSalesOrder, label: 'Sudah Dikirim' } }
   return null
 }
 
-type SalesOrderActionsProps = { order: SalesOrder; isPending: boolean; onAct: (action: OrderAction) => void; onRefuse: (kind: RefusalKind) => void }
+type SalesOrderActionsProps = { order: SalesOrder; isPending: boolean; onAct: (action: OrderAction) => void; onRefuse: (kind: RefusalKind) => void; onDeliver: () => void }
 
-export function SalesOrderActions({ order, isPending, onAct, onRefuse }: SalesOrderActionsProps) {
+export function SalesOrderActions({ order, isPending, onAct, onRefuse, onDeliver }: SalesOrderActionsProps) {
+  if (order.status === 'paid') return <DeliverButton order={order} onDeliver={onDeliver} />
   const step = nextStep(order)
   if (!step) return null
   const { refuse, accept } = step
@@ -37,5 +38,22 @@ export function SalesOrderActions({ order, isPending, onAct, onRefuse }: SalesOr
         </button>
       )}
     </div>
+  )
+}
+
+/** Everything can already be on its way while the signed notes are not back yet */
+function DeliverButton({ order, onDeliver }: { order: SalesOrder; onDeliver: () => void }) {
+  const progress = deliveryProgress(order.items, order.deliveries)
+  if (progress.every(({ rest }) => rest <= 0)) return null
+  const isFirst = progress.every(({ shipped }) => shipped === 0)
+  return (
+    <button
+      type="button"
+      onClick={onDeliver}
+      className={`flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#4e5bd6] px-3 text-sm font-semibold ${isFirst ? 'bg-[#4e5bd6] text-white hover:bg-[#3f4bc0]' : 'bg-white text-[#4e5bd6] hover:bg-[#f7f8fc]'}`}
+    >
+      <Truck size={18} />
+      {isFirst ? 'Buat DO' : 'Buat DO untuk Sisanya'}
+    </button>
   )
 }

@@ -1,12 +1,14 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from '../lib/axios'
+import type { CustomerDelivery, DeliveryOrder } from './deliveryOrder'
 
 export const SALES_ORDERS_QUERY_KEY = ['sales-orders']
 
 /** New orders come in from the buyers' phones, so the list looks for them by itself */
 const REFRESH_INTERVAL_MS = 30_000
 
-/** waiting = the supplier has not answered yet; confirmed = accepted, not paid yet; paid = being made */
+/** waiting = the supplier has not answered yet; confirmed = accepted, not paid yet; paid = being made or sent in parts;
+ * sent = the customer has signed for everything */
 export type SalesOrderStatus = 'waiting' | 'confirmed' | 'paid' | 'sent' | 'rejected' | 'cancelled'
 
 /** The steps of the supplier's list; history = sent, rejected or cancelled */
@@ -52,10 +54,15 @@ export type SalesOrder = {
   company_id: string
   company: { id: string; company_name: string } | null
   items: SalesOrderItem[]
+  /** The newest first */
+  deliveries: DeliveryOrder[]
   created_at: string
 }
 
-export type SalesOrderList = { data: SalesOrder[]; meta: { page: number; limit: number; total: number; total_pages: number } }
+/** The same order as its buyer gets it, without the names and photos of the deliveries */
+export type BuyerSalesOrder = Omit<SalesOrder, 'deliveries'> & { deliveries: CustomerDelivery[] }
+
+export type SalesOrderList<Order = SalesOrder> = { data: Order[]; meta: { page: number; limit: number; total: number; total_pages: number } }
 
 /** checking = a transfer proof waits for the supplier; a part of confirmed */
 export type SalesOrderQuery = { status: SalesOrderStage | 'checking'; search?: string; company_id?: string; page: number; limit: number }
@@ -77,9 +84,6 @@ export const confirmSalesOrder = async (id: string) => (await api.post<{ data: S
 
 export const rejectSalesOrder = async ({ id, reason }: { id: string; reason: string }) =>
   (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/reject`, { reason })).data.data
-
-/** Only a paid order can be marked as sent */
-export const sendSalesOrder = async (id: string) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/send`)).data.data
 
 /** The money is in the bank account, so the order is paid. Only possible with a proof from the customer */
 export const acceptTransfer = async (id: string) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/transfer/accept`)).data.data

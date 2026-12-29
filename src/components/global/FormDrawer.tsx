@@ -42,7 +42,7 @@ export default function FormDrawer({ open, onClose, title, width, onSubmit, subm
 
         <div className="flex min-h-0 w-full flex-1 flex-col items-start gap-5 overflow-y-auto p-4 sm:p-6 [&>*]:shrink-0">{children}</div>
 
-        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-4 sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">
+        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-4 sm:px-6 py-4 [&>*]:flex-auto [&>*]:whitespace-nowrap sm:[&>*]:flex-none">
           <Button
             type="button"
             variant="outlined"

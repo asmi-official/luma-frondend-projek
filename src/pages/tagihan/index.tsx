@@ -5,6 +5,7 @@ import { isInvoiceMissing, useSalesInvoice, type SalesInvoice as Invoice } from 
 import logo from '../../assets/logo.svg'
 import OrderPayment from '../../components/pesanan-pelanggan/OrderPayment'
 import InvoicePayment from '../../components/tagihan/InvoicePayment'
+import CustomerDeliveries from '../../components/toko/CustomerDeliveries'
 import LoadState from '../../components/toko/LoadState'
 import OrderItems from '../../components/toko/OrderItems'
 import { formatDay, readyDate } from '../../components/toko/orderStatus'
@@ -13,7 +14,7 @@ const AMBER = 'text-[#b5650a]'
 const GREEN = 'text-[#149042]'
 const RED = 'text-[#d1293d]'
 
-function describe({ status, reason, transfer, branch, paid_at, items, sent_at }: Invoice) {
+function describe({ status, reason, transfer, branch, paid_at, items, sent_at, deliveries }: Invoice) {
   switch (status) {
     case 'waiting':
       return { title: 'Menunggu konfirmasi', description: `${branch.name} sedang memeriksa pesanan ini. Belum perlu dibayar.`, icon: Clock, color: AMBER }
@@ -22,11 +23,12 @@ function describe({ status, reason, transfer, branch, paid_at, items, sent_at }:
       if (transfer) return { title: 'Bukti sedang dicek', description: `Terkirim ${formatDay(transfer.sent_at)}. ${branch.name} akan mencocokkannya dengan uang yang masuk.`, icon: FileSearch, color: AMBER }
       return { title: 'Belum dibayar', description: 'Pesanan dikerjakan setelah dibayar penuh.', icon: Clock, color: AMBER }
     case 'paid': {
+      if (deliveries.length > 0) return { title: 'Lunas, sedang dikirim', description: 'Lihat pengirimannya di bawah.', icon: Truck, color: GREEN }
       const ready = readyDate({ paid_at, items })
       return { title: 'Lunas', description: ready ? `Sedang dikerjakan, perkiraan siap ${formatDay(ready)}.` : 'Pesanan Anda sedang dikerjakan.', icon: CircleCheck, color: GREEN }
     }
     case 'sent':
-      return { title: 'Sudah dikirim', description: `Dikirim ${formatDay(sent_at!)}.`, icon: Truck, color: GREEN }
+      return { title: 'Sudah dikirim', description: `Selesai ${formatDay(sent_at!)}.`, icon: Truck, color: GREEN }
     case 'rejected':
       return { title: 'Pesanan ditolak', description: reason ?? '', icon: CircleX, color: RED }
     case 'cancelled':
@@ -74,6 +76,13 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
       </header>
 
       {invoice.status === 'confirmed' && <PaySection invoice={invoice} />}
+
+      {invoice.deliveries.length > 0 && (
+        <section className="rounded-2xl border border-[#f0f1f5] bg-white p-4 sm:p-6">
+          <h2 className="text-base font-semibold text-[#20242d]">Pengiriman</h2>
+          <CustomerDeliveries deliveries={invoice.deliveries} items={invoice.items} />
+        </section>
+      )}
 
       <section className="flex flex-col gap-2 rounded-2xl border border-[#f0f1f5] bg-white p-4 sm:p-6">
         <h2 className="text-base font-semibold text-[#20242d]">Rincian pesanan</h2>

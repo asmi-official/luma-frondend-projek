@@ -74,10 +74,20 @@ export const SELLING_TOPICS: GuideTopic[] = [
         steps: [
           'Tab **Baru**: tekan **Terima** atau **Tolak**. Setelah diterima, invoice berisi link bayar dikirim ke WhatsApp pelanggan.',
           'Tab **Belum Dibayar**: tunggu pelanggan membayar penuh. Pembayaran lewat Midtrans lunas dengan sendirinya.',
-          'Tab **Dikerjakan**: pesanan yang sudah lunas, yang harus siap duluan ada di atas. Tekan **Sudah Dikirim** setelah barangnya dikirim.',
-          'Tab **History**: pesanan yang sudah dikirim, ditolak, atau dibatalkan.',
+          'Tab **Dikerjakan**: pesanan yang sudah lunas, yang harus siap duluan ada di atas. Kirim barangnya dengan **Buat DO**.',
+          'Tab **History**: pesanan yang semua barangnya sudah diterima, ditolak, atau dibatalkan.',
         ],
         note: 'Uangnya tercatat di **Riwayat Transaksi** begitu lunas. Stok produk tidak berubah, karena barangnya dibuat sesuai pesanan.',
+      },
+      {
+        title: 'Mengirim barang dengan surat jalan (DO)',
+        steps: [
+          'Buka pesanan di tab **Dikerjakan**, lalu tekan **Buat DO**.',
+          'Jumlahnya sudah terisi semua. Kurangi kalau dikirim bertahap, lalu periksa alamat dan nama penerimanya.',
+          'Tekan **Buat dan Unduh PDF**. Cetak surat jalannya dan bawa bersama barangnya.',
+          'Minta penerima menandatangani, lalu foto surat jalannya lewat **Unggah Foto Tanda Tangan**. DO menjadi **Selesai**.',
+        ],
+        note: 'Setelah semua barang diterima, pesanannya pindah sendiri ke **History**. Salah isi: tekan **Batalkan DO** sebelum fotonya diunggah.',
       },
       {
         title: 'Memeriksa bukti transfer',
