@@ -31,6 +31,14 @@ export type AvailableStock = {
   made_to_order: boolean
 }
 
+/** Every paid order shares the stock, and Kasir may still sell it, so what is short is counted over all of them */
+export type SharedStock = AvailableStock & {
+  /** How many the paid orders together still have to receive */
+  outstanding: number
+  /** Being produced, not in stock yet */
+  in_production: number
+}
+
 /** A bulk order from the online shop, for one branch of the supplier */
 export type SalesOrder = {
   id: string
@@ -60,7 +68,7 @@ export type SalesOrder = {
   invoice_error: string | null
   company_id: string
   company: { id: string; company_name: string } | null
-  items: (SalesOrderItem & AvailableStock)[]
+  items: (SalesOrderItem & SharedStock)[]
   /** The newest first */
   deliveries: DeliveryOrder[]
   created_at: string

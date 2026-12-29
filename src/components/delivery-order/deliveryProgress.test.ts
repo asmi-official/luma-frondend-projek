@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { DeliveryOrder } from '../../api/deliveryOrder'
-import { deliveryProgress, describeDeliveryItems, missingStock, stockReturned, stockTaken } from './deliveryProgress'
+import { deliveryProgress, describeDeliveryItems, isShortOfStock, missingStock, sharedShortage, stockReturned, stockTaken } from './deliveryProgress'
 
 const items = [
   { id: 'rose', product_name: 'Rose', unit: 'botol', quantity: 500 },
@@ -26,4 +26,17 @@ it('shows the stock a delivery took and what comes back, only for products with 
 
 it('counts what is short, but not for a deleted product', () => {
   expect([missingStock({ stock: 320 }, 500), missingStock({ stock: 500 }, 500), missingStock({ stock: null }, 500)]).toEqual([180, 0, 0])
+})
+
+it('counts the shortage over all paid orders, and only what is not being produced yet has to be produced', () => {
+  expect(sharedShortage({ stock: 80, outstanding: 110, in_production: 20 })).toEqual({ short: 30, toProduce: 10 })
+  expect(sharedShortage({ stock: 80, outstanding: 110, in_production: 50 })).toEqual({ short: 30, toProduce: 0 })
+  expect(sharedShortage({ stock: 80, outstanding: 80, in_production: 0 })).toEqual({ short: 0, toProduce: 0 })
+})
+
+it('marks a paid order that still waits for a product that is short', () => {
+  const [rose] = items
+  const order = { status: 'paid' as const, items: [{ ...rose, product_id: 'p', price: '1', lead_time_days: null, stock: 80, made_to_order: false, outstanding: 110, in_production: 0 }], deliveries: [] }
+  const sent = { ...order, deliveries: [delivery('shipping', 500) as DeliveryOrder] }
+  expect([isShortOfStock(order), isShortOfStock(sent), isShortOfStock({ ...order, status: 'confirmed' })]).toEqual([true, false, false])
 })

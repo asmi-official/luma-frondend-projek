@@ -1,5 +1,5 @@
 import type { CustomerDelivery, DeliveryOrder } from '../../api/deliveryOrder'
-import type { AvailableStock, SalesOrder, SalesOrderItem } from '../../api/salesOrder'
+import type { AvailableStock, SalesOrder, SalesOrderItem, SharedStock } from '../../api/salesOrder'
 import type { StatusPillTone } from '../global/StatusPill'
 import { formatNumber } from '../../utils/currency'
 import type { StockChange } from '../global/StockChanges'
@@ -28,6 +28,16 @@ export function deliveryProgress<T extends OrderedItem>(items: T[], deliveries: 
 
 /** How many of the rest cannot be sent yet. A deleted product has no stock to check */
 export const missingStock = ({ stock }: Pick<AvailableStock, 'stock'>, rest: number) => (stock === null ? 0 : Math.max(0, rest - stock))
+
+/** What is short for all paid orders together, and what of it still has to be produced */
+export function sharedShortage({ stock, outstanding, in_production }: Pick<SharedStock, 'stock' | 'outstanding' | 'in_production'>) {
+  const short = missingStock({ stock }, outstanding)
+  return { short, toProduce: Math.max(0, short - in_production) }
+}
+
+/** Whether a paid order still waits for a product that is short */
+export const isShortOfStock = ({ status, items, deliveries }: Pick<SalesOrder, 'status' | 'items' | 'deliveries'>) =>
+  status === 'paid' && deliveryProgress(items, deliveries).some(({ item, rest }) => rest > 0 && sharedShortage(item).short > 0)
 
 /** The stock before and after a delivery, for the products that have a stock of their own */
 export const stockTaken = ({ items: sent }: Pick<DeliveryOrder, 'items'>, items: OrderedItem[]): StockChange[] =>

@@ -9,17 +9,18 @@ import PanelButton from '../global/PanelButton'
 import StatusPill from '../global/StatusPill'
 import { CreateProduction } from '../production/CreateProduction'
 import { productionPath } from '../production/productionStatus'
-import { missingStock } from './deliveryProgress'
+import { sharedShortage } from './deliveryProgress'
 
 type DeliveryProgressRowProps = { item: SalesOrder['items'][number]; shipped: number; rest: number }
 
 /** One product of a paid order: how much is on its way, and whether the rest is in stock or has to be produced */
 export function DeliveryProgressRow({ item, shipped, rest }: DeliveryProgressRowProps) {
-  const { product_id, product_name, unit, quantity, stock, made_to_order } = item
+  const { product_id, product_name, unit, quantity, stock, made_to_order, outstanding, in_production } = item
   const { menus } = useAccess()
   const navigate = useNavigate()
   const [isProducing, setIsProducing] = useState(false)
-  const missing = missingStock(item, rest)
+  const { short, toProduce } = sharedShortage(item)
+  const isShort = rest > 0 && short > 0
 
   return (
     <div className="flex flex-col gap-2 border-t border-[#f0f1f6] pt-3 text-[13px] leading-[1.5] first-of-type:border-t-0 first-of-type:pt-0">
@@ -35,18 +36,24 @@ export function DeliveryProgressRow({ item, shipped, rest }: DeliveryProgressRow
       {rest > 0 && stock !== null && (
         <div className="flex items-center justify-between gap-3 text-[#6a7789]">
           {made_to_order ? 'Bisa dibuat' : 'Stok'} {formatNumber(stock)} {unit}
-          <StatusPill tone={missing > 0 ? 'amber' : 'green'}>{missing > 0 ? `Kurang ${formatNumber(missing)}` : 'Siap Kirim'}</StatusPill>
+          <StatusPill tone={isShort ? 'amber' : 'green'}>{isShort ? `Kurang ${formatNumber(short)}` : 'Siap Kirim'}</StatusPill>
         </div>
       )}
-      {missing > 0 && !made_to_order && canOpenMenu(menus, 'Produksi') && (
+      {isShort && (outstanding > rest || in_production > 0) && (
+        <p className="text-[#6a7789]">
+          {outstanding > rest && `Semua pesanan lunas butuh ${formatNumber(outstanding)} ${unit}. `}
+          {in_production > 0 && `${formatNumber(in_production)} ${unit} sedang diproduksi.`}
+        </p>
+      )}
+      {isShort && toProduce > 0 && !made_to_order && canOpenMenu(menus, 'Produksi') && (
         <div className="flex">
           <PanelButton isOutlined icon={<Factory size={18} />} onClick={() => setIsProducing(true)}>
-            Buat Produksi {formatNumber(missing)} {unit}
+            Buat Produksi {formatNumber(toProduce)} {unit}
           </PanelButton>
         </div>
       )}
       {isProducing && (
-        <CreateProduction initial={{ product: { id: product_id, name: product_name, unit }, quantity: missing }} onClose={() => setIsProducing(false)} onCreated={({ id }) => navigate(productionPath(id))} />
+        <CreateProduction initial={{ product: { id: product_id, name: product_name, unit }, quantity: toProduce }} onClose={() => setIsProducing(false)} onCreated={({ id }) => navigate(productionPath(id))} />
       )}
     </div>
   )

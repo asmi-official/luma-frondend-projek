@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { SalesOrder } from '../../api/salesOrder'
 import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
+import { isShortOfStock } from '../delivery-order/deliveryProgress'
 import RecordCard from '../global/RecordCard'
 import ResponsiveList from '../global/ResponsiveList'
 import StatusPill from '../global/StatusPill'
@@ -17,7 +18,12 @@ const readyLabel = (order: SalesOrder) => {
 
 const Status = ({ order }: { order: SalesOrder }) => {
   const { tone, label } = orderStatusOf(order)
-  return <StatusPill tone={tone}>{label}</StatusPill>
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      <StatusPill tone={tone}>{label}</StatusPill>
+      {isShortOfStock(order) && <StatusPill tone="amber">Stok Kurang</StatusPill>}
+    </span>
+  )
 }
 
 type SalesOrderListProps = { orders: SalesOrder[]; message: ReactNode; onView: (order: SalesOrder) => void }
