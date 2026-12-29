@@ -7,7 +7,8 @@ export default function ProductTableHeader({ isBulk }: { isBulk: boolean }) {
       <p className="flex-1 px-4 py-2.5 text-xs font-medium text-[#797c81]">Produk</p>
       <p className={`w-[130px] ${CELL}`}>Kategori</p>
       <p className={`w-[120px] ${CELL}`}>{isBulk ? 'Harga Partai' : 'Harga'}</p>
-      <p className={`${isBulk ? 'w-[130px]' : 'w-[90px]'} ${CELL}`}>{isBulk ? 'Minimal Order' : 'Stok'}</p>
+      {isBulk && <p className={`w-[130px] ${CELL}`}>Minimal Order</p>}
+      <p className={`w-[120px] ${CELL}`}>Stok</p>
       <p className={`w-[120px] ${CELL}`}>Status</p>
       <p className={`w-[56px] text-right ${CELL}`}>Aksi</p>
     </div>

@@ -24,8 +24,16 @@ export type CustomerDelivery = {
   items: { sales_order_item_id: string; quantity: number }[]
 }
 
+type DeliveryItem = CustomerDelivery['items'][number] & {
+  /** The product's stock just before this delivery took from it; null when it did not */
+  stock_before: number | null
+  /** Its materials were used instead of a stock of its own */
+  made_to_order: boolean
+}
+
 /** One delivery of a Sales Order; an order can be sent in parts */
-export type DeliveryOrder = Omit<CustomerDelivery, 'by_courier' | 'is_replacement'> & {
+export type DeliveryOrder = Omit<CustomerDelivery, 'by_courier' | 'is_replacement' | 'items'> & {
+  items: DeliveryItem[]
   /** The return whose damaged goods it replaces, outside what was ordered */
   return_order_id: string | null
   recipient_name: string
@@ -71,6 +79,8 @@ export type CreateDeliveryOrderPayload = {
 
 type OrderResponse = { data: SalesOrder }
 
+const deliveryUrl = (orderId: string, id: string) => `/sales-orders/${orderId}/deliveries/${id}`
+
 export const createDeliveryOrder = async ({ orderId, ...body }: CreateDeliveryOrderPayload) =>
   (await api.post<{ data: { delivery_id: string; order: SalesOrder } }>(`/sales-orders/${orderId}/deliveries`, body)).data.data
 
@@ -85,11 +95,10 @@ export const uploadDeliveryReceipt = async ({ orderId, id, photo }: { orderId: s
   return (await api.post<OrderResponse>(`/sales-orders/${orderId}/deliveries/${id}/receipt`, form, { timeout: UPLOAD_TIMEOUT_MS })).data.data
 }
 
-/** It stays on record with its reason; an issued delivery is never changed or deleted */
-export const cancelDeliveryOrder = async ({ id, deliveryId, reason }: { id: string; deliveryId?: string; reason: string }) =>
-  (await api.post<OrderResponse>(`/sales-orders/${id}/deliveries/${deliveryId}/cancel`, { reason })).data.data
-
-const deliveryUrl = (orderId: string, id: string) => `/sales-orders/${orderId}/deliveries/${id}`
+/** It stays on record with its reason; an issued delivery is never changed or deleted.
+ * `is_made` is only asked for products made to order: their materials come back when they were not made yet */
+export const cancelDeliveryOrder = async ({ orderId, id, ...body }: { orderId: string; id: string; reason: string; is_made?: boolean }) =>
+  (await api.post<OrderResponse>(`${deliveryUrl(orderId, id)}/cancel`, body)).data.data
 
 /** The photo of the customer is good, so the delivery is finished */
 export const acceptDeliveryReceipt = async ({ orderId, id }: { orderId: string; id: string }) =>

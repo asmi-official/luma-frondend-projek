@@ -41,7 +41,7 @@ export type TransferProof = {
 
 export type PaymentProof = MidtransProof | TransferProof
 
-export type TransactionLine = { id: string; name: string; quantity: number; unitPrice: number }
+export type TransactionLine = { id: string; name: string; quantity: number; unitPrice: number; /** Its materials were used instead of a stock */ madeToOrder: boolean }
 
 /** One sale */
 export type Transaction = {
@@ -115,7 +115,7 @@ export type ApiTransaction = {
   payment_method: { value_param: string } | null
   company: { company_name: string } | null
   cashier: { full_name: string } | null
-  items: { id: string; product_name: string; quantity: number; normal_price: string; price: string }[]
+  items: { id: string; product_name: string; quantity: number; normal_price: string; price: string; made_to_order: boolean }[]
 }
 
 export const toTransaction = (row: ApiTransaction): Transaction => ({
@@ -127,7 +127,7 @@ export const toTransaction = (row: ApiTransaction): Transaction => ({
   cashier: row.customer_phone ? 'Dipesan pelanggan' : (row.cashier?.full_name ?? '-'),
   source: row.source?.description ?? row.source?.value_param ?? '-',
   method: toPaymentMethod(row.payment_method?.value_param) ?? 'cash',
-  lines: row.items.map((item) => ({ id: item.id, name: item.product_name, quantity: item.quantity, unitPrice: Number(item.price) })),
+  lines: row.items.map((item) => ({ id: item.id, name: item.product_name, quantity: item.quantity, unitPrice: Number(item.price), madeToOrder: item.made_to_order })),
   subtotal: Number(row.subtotal),
   discount: Number(row.discount),
   taxRate: Number(row.tax_rate),

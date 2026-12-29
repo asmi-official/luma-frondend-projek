@@ -6,6 +6,8 @@ import CloseIcon from '../../icon/CloseIcon'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import ProductThumbnail from '../global/ProductThumbnail'
 import { formatBulkPrice, formatLeadTime, formatMinOrder } from './bulkOrder'
+import { soldOutReason } from './productStock'
+import { formatNumber } from '../../utils/currency'
 
 function formatPrice(price: string) {
   return `Rp ${Number(price).toLocaleString('id-ID')}`
@@ -87,10 +89,7 @@ export default function ProductDetailDrawer({
             <div className="flex w-full flex-col items-start gap-3.5 text-xs leading-[1.4]">
               <DetailRow label="Kategori" value={product.category} />
               {selling?.direct !== false && (
-                <>
-                  <DetailRow label="Harga Jual" value={formatPrice(product.sell_price)} />
-                  <DetailRow label="Stok Tersedia" value={`${product.stock} unit`} />
-                </>
+                <DetailRow label="Harga Jual" value={formatPrice(product.sell_price)} />
               )}
               {selling?.supply && (
                 <>
@@ -99,6 +98,9 @@ export default function ProductDetailDrawer({
                   <DetailRow label="Lama Pengerjaan" value={formatLeadTime(product)} />
                 </>
               )}
+              <DetailRow label="Cara Menyiapkan" value={product.made_to_order ? 'Dibuat saat dipesan' : 'Diproduksi dulu'} />
+              <DetailRow label={product.made_to_order ? 'Bisa Dibuat' : 'Stok Tersedia'} value={`${formatNumber(product.stock)} ${product.unit}`} />
+              {product.made_to_order && product.stock <= 0 && <p className="self-end text-[#d1293d]">{soldOutReason(product)}</p>}
               <DetailRow label="Ditambahkan pada" value={formatDate(product.created_at)} />
             </div>
 

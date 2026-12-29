@@ -10,6 +10,7 @@ export type ProductFormValues = {
   cost_price: number
   sell_price: number
   stock: number
+  made_to_order: boolean
   bulk_price: number
   /** As typed; '' = not filled in */
   min_order: number | ''
@@ -28,6 +29,7 @@ export const EMPTY_PRODUCT: ProductFormValues = {
   cost_price: 0,
   sell_price: 0,
   stock: 0,
+  made_to_order: false,
   bulk_price: 0,
   min_order: '',
   lead_time_days: '',
@@ -44,7 +46,9 @@ export const toProductForm = (product: Product): ProductFormValues => ({
   unit: product.unit,
   cost_price: Number(product.cost_price),
   sell_price: Number(product.sell_price),
-  stock: product.stock,
+  // The amount that can be made is not a stock to start from
+  stock: product.made_to_order ? 0 : product.stock,
+  made_to_order: product.made_to_order,
   bulk_price: Number(product.bulk_price ?? 0),
   min_order: product.min_order ?? '',
   lead_time_days: product.lead_time_days ?? '',
@@ -53,8 +57,12 @@ export const toProductForm = (product: Product): ProductFormValues => ({
   image: null,
 })
 
+/** A stock nobody typed is left out: sales can have changed it while the form was open */
+const toStock = ({ stock, made_to_order }: ProductFormValues, saved?: Product) =>
+  !made_to_order && (!saved || saved.made_to_order || Number(stock) !== saved.stock) ? { stock } : {}
+
 /** Fields the branch does not show are left out, so what was saved there before the type changed is kept */
-export const toProductPayload = (values: ProductFormValues, { direct, supply }: Selling) => ({
+export const toProductPayload = (values: ProductFormValues, { direct, supply }: Selling, saved?: Product) => ({
   name: values.name,
   category: values.category,
   category_id: values.category_id,
@@ -63,7 +71,9 @@ export const toProductPayload = (values: ProductFormValues, { direct, supply }: 
   description: values.description,
   active: values.active,
   photo: values.image,
-  ...(direct && { sell_price: values.sell_price, stock: values.stock }),
+  made_to_order: values.made_to_order,
+  ...toStock(values, saved),
+  ...(direct && { sell_price: values.sell_price }),
   ...(supply && {
     bulk_price: values.bulk_price || ('' as const),
     min_order: values.min_order,

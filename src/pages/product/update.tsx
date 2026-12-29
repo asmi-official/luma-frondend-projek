@@ -32,7 +32,7 @@ export default function UpdateProduct() {
         if (!id || !selling) return
 
         updateProductMutation.mutate(
-            { id, ...toProductPayload(values, selling) },
+            { id, ...toProductPayload(values, selling, productDetail?.data) },
             {
                 onSuccess: () => navigate('/product'),
             },
@@ -60,6 +60,7 @@ export default function UpdateProduct() {
                         setValue={setValue}
                         branchId={branchId}
                         selling={selling}
+                        productId={id}
                         existingPhotoUrl={productDetail?.data.photo_url}
                     />
                 )}

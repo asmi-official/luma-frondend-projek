@@ -24,7 +24,7 @@ const row: ApiTransaction = {
   payment_method: { value_param: ' Qris ' },
   company: { company_name: 'Pusat' },
   cashier: { full_name: 'Rina' },
-  items: [{ id: 'i', product_name: 'Nasi', quantity: 2, normal_price: '20000.00', price: '16000.00' }],
+  items: [{ id: 'i', product_name: 'Nasi', quantity: 2, normal_price: '20000.00', price: '16000.00', made_to_order: false }],
 }
 
 describe('toTransaction', () => {

@@ -1,6 +1,9 @@
 import { sendReplacement, type ReturnOrder } from '../../api/returnOrder'
+import { formatNumber } from '../../utils/currency'
 import { DeliveryFormDrawer } from '../delivery-order/DeliveryFormDrawer'
-import { describeReturnItems } from './returnStatus'
+import { missingStock } from '../delivery-order/deliveryProgress'
+import InfoNote from '../global/InfoNote'
+import StatusPill from '../global/StatusPill'
 
 /** The delivery of the new goods: the same amounts as the damaged ones, to where those went */
 export function CreateReplacement({ order, onClose }: { order: ReturnOrder; onClose: () => void }) {
@@ -12,6 +15,7 @@ export function CreateReplacement({ order, onClose }: { order: ReturnOrder; onCl
       orderId={sales_order.id}
       address={delivery_order.address}
       recipient={delivery_order.recipient_name}
+      findProblem={() => (order.items.some((item) => missingStock(item, item.quantity) > 0) ? 'Stoknya belum cukup untuk barang pengganti ini.' : null)}
       onSend={async (shipping) => {
         const { delivery_id, return_order } = await sendReplacement({ id, ...shipping })
         onClose()
@@ -19,10 +23,22 @@ export function CreateReplacement({ order, onClose }: { order: ReturnOrder; onCl
       }}
       onClose={onClose}
     >
-      <div className="w-full rounded-lg bg-[#f6f7fe] px-3 py-2.5 text-[13px] leading-[1.5] text-[#4d5057]">
-        <p className="font-semibold">{describeReturnItems(order)}</p>
-        <p>Jumlahnya sama dengan yang rusak dan tidak ditagih ke customer.</p>
+      <div className="flex w-full flex-col gap-3 rounded-xl border border-[#ebedf1] p-4 text-[13px] leading-[1.5]">
+        {order.items.map(({ id: itemId, quantity, stock, sales_order_item: { product_name, unit } }) => {
+          const missing = missingStock({ stock }, quantity)
+          return (
+            <div key={itemId} className="flex items-center justify-between gap-3">
+              <div className="min-w-0 text-[#6a7789]">
+                <p className="font-medium break-words text-[#20242d]">{product_name}</p>
+                Pengganti {formatNumber(quantity)} {unit}
+                {stock !== null && `, stok ${formatNumber(stock)}`}
+              </div>
+              {stock !== null && <StatusPill tone={missing > 0 ? 'amber' : 'green'}>{missing > 0 ? `Kurang ${formatNumber(missing)}` : 'Siap Kirim'}</StatusPill>}
+            </div>
+          )
+        })}
       </div>
+      <InfoNote title="Stok berkurang sebanyak penggantinya">Tidak ditagih ke customer. Barang rusak yang kembali tidak ditambahkan ke stok, karena tidak bisa dijual lagi.</InfoNote>
     </DeliveryFormDrawer>
   )
 }

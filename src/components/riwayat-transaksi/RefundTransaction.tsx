@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Undo2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { CASHIER_SHIFTS_QUERY_KEY } from '../../api/cashierShift'
+import { INVENTORY_BATCHES_QUERY_KEY } from '../../api/inventoryBatch'
 import { PRODUCTS_QUERY_KEY } from '../../api/product'
 import { refundTransaction, TRANSACTIONS_QUERY_KEY } from '../../api/transaction'
 import { getApiErrorMessage } from '../../lib/apiError'
@@ -14,18 +15,21 @@ import DialogPanel from '../global/DialogPanel'
 import FieldLabel from '../global/FieldLabel'
 import { FormErrorMessage } from '../global/FormDrawer'
 import { dialogInputSx } from '../global/inputStyles'
+import MadeQuestion from '../global/MadeQuestion'
 
 const FORM_ID = 'refund-transaction'
 const REASON_MAX_LENGTH = 200
 
 /** What happens to the customer's money: Luma never sends it back by itself */
-function moneyNote({ method, total, isTest, salesOrderId }: Transaction) {
+function moneyNote({ method, total, isTest, salesOrderId, lines }: Transaction) {
   if (isTest) return 'Ini transaksi tes, jadi tidak ada uang yang perlu dikembalikan.'
   const amount = formatRupiahWithPrefix(total)
   if (salesOrderId) return `Kembalikan ${amount} ke pelanggan sendiri, karena uangnya tidak ditarik otomatis. Sales Order-nya ikut dibatalkan.`
+  // What is made to order has no stock of its own; the question below settles its materials
+  const stock = lines.some(({ madeToOrder }) => !madeToOrder) ? ' Stok produknya kembali otomatis.' : ''
   return method === 'cash'
-    ? `Ambil ${amount} dari laci dan kembalikan ke pelanggan. Stok produknya kembali otomatis.`
-    : `Kembalikan ${amount} ke pelanggan sendiri, karena uang ${PAYMENT_METHOD_LABELS[method]} tidak ditarik otomatis dari Midtrans. Stok produknya kembali otomatis.`
+    ? `Ambil ${amount} dari laci dan kembalikan ke pelanggan.${stock}`
+    : `Kembalikan ${amount} ke pelanggan sendiri, karena uang ${PAYMENT_METHOD_LABELS[method]} tidak ditarik otomatis dari Midtrans.${stock}`
 }
 
 type RefundTransactionProps = {
@@ -38,6 +42,10 @@ export function RefundTransaction({ transaction, onRefunded }: RefundTransaction
   const queryClient = useQueryClient()
   const [isOpen, setIsOpen] = useState(false)
   const [reason, setReason] = useState('')
+  // A test never used any materials
+  const madeNames = transaction.isTest ? [] : transaction.lines.filter(({ madeToOrder }) => madeToOrder).map(({ name }) => name)
+  const [isMade, setIsMade] = useState<boolean | null>(null)
+  const isComplete = reason.trim() !== '' && (madeNames.length === 0 || isMade !== null)
   const refund = useMutation({
     mutationFn: refundTransaction,
     onSuccess: (latest) => {
@@ -45,12 +53,12 @@ export function RefundTransaction({ transaction, onRefunded }: RefundTransaction
       onRefunded(latest)
     },
     onSettled: () =>
-      [TRANSACTIONS_QUERY_KEY, PRODUCTS_QUERY_KEY, CASHIER_SHIFTS_QUERY_KEY].forEach((queryKey) => void queryClient.invalidateQueries({ queryKey })),
+      [TRANSACTIONS_QUERY_KEY, PRODUCTS_QUERY_KEY, INVENTORY_BATCHES_QUERY_KEY, CASHIER_SHIFTS_QUERY_KEY].forEach((queryKey) => void queryClient.invalidateQueries({ queryKey })),
   })
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    if (reason.trim()) refund.mutate({ id: transaction.id, reason: reason.trim() })
+    if (isComplete) refund.mutate({ id: transaction.id, reason: reason.trim(), is_made: isMade ?? undefined })
   }
 
   return (
@@ -76,7 +84,7 @@ export function RefundTransaction({ transaction, onRefunded }: RefundTransaction
             submitLabel="Ya, Batalkan"
             pendingLabel="Membatalkan..."
             isPending={refund.isPending}
-            isDisabled={!reason.trim()}
+            isDisabled={!isComplete}
             isDanger
             onCancel={() => setIsOpen(false)}
           />
@@ -101,6 +109,7 @@ export function RefundTransaction({ transaction, onRefunded }: RefundTransaction
               slotProps={{ htmlInput: { maxLength: REASON_MAX_LENGTH, 'aria-label': 'Alasan pembatalan' } }}
             />
           </div>
+          {madeNames.length > 0 && <MadeQuestion names={madeNames} value={isMade} onChange={setIsMade} />}
         </form>
       </DialogPanel>
     </>

@@ -13,19 +13,19 @@ import { dialogInputSx } from '../global/inputStyles'
 import LabeledField from '../global/LabeledField'
 import { fieldSx } from '../inventory/fieldStyles'
 import { OrderLinesField } from './OrderLinesField'
-import { linesProblem, toFormField, toLinePayload, type PurchaseOrderFormValues } from './purchaseOrderForm'
+import { linesProblem, toFormField, toLinePayload, type OrderLine, type PurchaseOrderFormValues } from './purchaseOrderForm'
 import { SupplierField } from './SupplierField'
 import { usePurchaseAction } from './usePurchaseAction'
 
-type CreatePurchaseOrderProps = { branches: Cabang[]; activeBranchId: string | null; onClose: () => void; onCreated: (order: PurchaseOrder) => void }
+type CreatePurchaseOrderProps = { branches: Cabang[]; activeBranchId: string | null; initialLines?: OrderLine[]; onClose: () => void; onCreated: (order: PurchaseOrder) => void }
 
 /** An order to a supplier. It is locked once issued, so everything in it is required first */
-export function CreatePurchaseOrder({ branches, activeBranchId, onClose, onCreated }: CreatePurchaseOrderProps) {
+export function CreatePurchaseOrder({ branches, activeBranchId, initialLines = [], onClose, onCreated }: CreatePurchaseOrderProps) {
   const { suppliesBulk } = useBusinessTypes()
   const buyers = branches.filter(({ business_type_id }) => suppliesBulk(business_type_id))
   const create = usePurchaseAction(createPurchaseOrder, onCreated)
   const { control, register, handleSubmit, setValue, setError, clearErrors, watch, formState: { errors } } = useForm<PurchaseOrderFormValues>({
-    defaultValues: { company_id: activeBranchId ?? '', supplier_id: '', needed_date: '', lines: [], note: '' },
+    defaultValues: { company_id: activeBranchId ?? '', supplier_id: '', needed_date: '', lines: initialLines, note: '' },
   })
   const picked = watch('company_id')
   const branch = buyers.find(({ id }) => id === picked) ?? buyers[0]

@@ -7,7 +7,7 @@ import { getApiErrorMessage } from '../../lib/apiError'
 import { deliveryNoteUrl } from '../../lib/publicPaths'
 import CopyButton from '../global/CopyButton'
 import { FormErrorMessage } from '../global/FormDrawer'
-import { ReasonDialog } from '../sales-order/ReasonDialog'
+import { CancelDelivery } from './CancelDelivery'
 import type { DeliverySource } from './deliveryProgress'
 import { SignedPhotoUpload } from './SignedPhotoUpload'
 import { useDeliveryAction } from './useDeliveryAction'
@@ -36,7 +36,7 @@ export function ShippingSteps({ order, delivery, onUpdated }: ShippingStepsProps
       <button type="button" onClick={() => setIsCancelling(true)} className="h-9 self-center px-3 text-[13px] font-semibold text-[#d1293d]">
         Batalkan DO
       </button>
-      {isCancelling && <ReasonDialog kind="delivery" order={order} delivery={delivery} onClose={() => setIsCancelling(false)} onDone={onUpdated} />}
+      {isCancelling && <CancelDelivery order={order} delivery={delivery} onClose={() => setIsCancelling(false)} onDone={onUpdated} />}
     </>
   )
 }

@@ -2,13 +2,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { downloadDeliveryNote, type CreateDeliveryOrderPayload, type DeliveryOrder } from '../../api/deliveryOrder'
-import { RETURN_ORDERS_QUERY_KEY } from '../../api/returnOrder'
-import { SALES_ORDERS_QUERY_KEY } from '../../api/salesOrder'
 import { applyFieldErrors } from '../../lib/apiError'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import { CarrierFields } from './CarrierFields'
 import { DeliveryTextField } from './DeliveryFields'
 import { newDeliveryForm, toDeliveryPayload, type DeliveryForm } from './deliveryForm'
+import { DELIVERY_CHANGES } from './useDeliveryAction'
 
 type DeliveryFormDrawerProps = {
   title: string
@@ -37,7 +36,7 @@ export function DeliveryFormDrawer({ title, subtitle, orderId, address, recipien
       // When this fails the note is still one press away in the delivery's card
       if (delivery) downloadDeliveryNote({ orderId, delivery }).catch(() => undefined)
     },
-    onSettled: () => [SALES_ORDERS_QUERY_KEY, RETURN_ORDERS_QUERY_KEY].forEach((queryKey) => void queryClient.invalidateQueries({ queryKey })),
+    onSettled: () => DELIVERY_CHANGES.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey })),
     onError: (error) => {
       const message = applyFieldErrors(error, (name, text) => {
         if (!(name in getValues())) return false

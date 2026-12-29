@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from '../lib/axios'
+import type { AvailableStock } from './salesOrder'
 import { UPLOAD_TIMEOUT_MS, type CreateDeliveryOrderPayload, type DeliveryOrder } from './deliveryOrder'
 
 export const RETURN_ORDERS_QUERY_KEY = ['return-orders']
@@ -9,7 +10,7 @@ export type ReturnOrderStatus = 'open' | 'done' | 'cancelled'
 
 export type ReturnResolution = 'replacement' | 'refund'
 
-type ReturnOrderItem = {
+type ReturnOrderItem = AvailableStock & {
   id: string
   sales_order_item_id: string
   quantity: number

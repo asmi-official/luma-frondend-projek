@@ -12,10 +12,11 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
         steps: [
           'Buat kategorinya dulu di **Data Master → Kategori** kalau belum ada.',
           'Klik **Tambah Produk**. Isi nama, kategori, satuan, dan deskripsi.',
-          'Isi **Harga Beli (Modal)**, **Harga Jual**, dan **Stok Awal**. Harga modal dipakai untuk menghitung laba.',
+          'Isi **Harga Beli (Modal)** dan **Harga Jual**. Harga modal dipakai untuk menghitung laba.',
+          'Pilih **Cara Menyiapkan**: **Diproduksi dulu** kalau punya stok sendiri (parfum, roti), lalu isi stoknya. **Dibuat saat dipesan** kalau bahannya yang berkurang saat terjual (kopi, mie ayam).',
           'Tambahkan foto kalau ada, lalu simpan.',
         ],
-        note: 'Isiannya mengikuti **Jenis Usaha** cabang. Di cabang **Supply Chain** yang diisi **Harga Partai**, **Minimal Order**, dan **Lama Pengerjaan**, dan produknya tidak tampil di Kasir dan menu QR. Di cabang **Keduanya** semuanya bisa diisi. Isian yang sudah disimpan tidak hilang saat jenis usahanya diganti.',
+        note: 'Isiannya mengikuti **Jenis Usaha** cabang. Di cabang **Supply Chain** yang diisi **Harga Partai**, **Minimal Order**, dan **Lama Pengerjaan**, dan produknya tidak tampil di Kasir dan menu QR. Di cabang **Keduanya** semuanya bisa diisi. Isian yang sudah disimpan tidak hilang saat jenis usahanya diganti. Produk yang tidak dijual lagi cukup di-**Nonaktifkan**: tidak muncul di Kasir, menu QR, toko, dan Sales Order baru, tetapi pesanan yang sudah masuk tetap bisa dikirim.',
       },
       {
         title: 'Menyalin ke cabang lain',
@@ -85,7 +86,11 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
         ],
         note: 'Belanja barang yang sama lagi? Pakai **Belanja Lagi** di menu titik tiga.',
       },
-      { title: 'Yang perlu diketahui', points: ['Penjualan di Kasir mengurangi stok produk, belum mengurangi stok bahan di sini.'] },
+      { title: 'Yang perlu diketahui', points: [
+          'Bahan di sini berkurang saat **Produksi** dimulai, atau saat produk yang **Dibuat saat dipesan** terjual atau dikirim. Yang lama dibeli dipakai lebih dulu.',
+          'Bahan habis: produk yang dibuat saat dipesan tidak bisa dijual di Kasir dan menu QR sampai bahannya diisi.',
+          'Barang dari **Purchase Order** masuk ke sini sendiri saat diterima.',
+        ] },
     ],
   },
   {

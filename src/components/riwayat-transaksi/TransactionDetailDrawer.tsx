@@ -17,6 +17,7 @@ import { PaymentProofCard } from './PaymentProofCard'
 import { RefundTransaction } from './RefundTransaction'
 import { SendReceiptForm } from './SendReceiptForm'
 import { PaymentMethodChip, TransactionStatusBadge } from './TransactionParts'
+import { UsedMaterials } from './UsedMaterials'
 import { VaDetails } from './VaDetails'
 import MenuLink from '../global/MenuLink'
 
@@ -46,6 +47,7 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
   const isPaid = transaction?.status === 'paid'
   const isPending = transaction?.status === 'pending'
   const isVoid = transaction?.status === 'cancelled' || transaction?.status === 'refunded'
+  const canSeeMaterials = canOpenMenu(menus, 'Inventory') && transaction?.lines.some(({ madeToOrder }) => madeToOrder)
   const checkError = check.isError && check.variables === transaction?.id ? getApiErrorMessage(check.error) : null
 
   return (
@@ -189,6 +191,7 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
             </p>
           </section>
 
+          {canSeeMaterials && <UsedMaterials transactionId={transaction.id} />}
           {isPaid && !transaction.customer && (
             <SendReceiptForm key={transaction.id} transactionId={transaction.id} className="rounded-xl border border-[#ebedf1] p-4" />
           )}

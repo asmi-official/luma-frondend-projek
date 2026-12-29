@@ -1,4 +1,4 @@
-import { Blocks, BookOpen, ChartPie, ClipboardList, FolderOpen, Megaphone, MessageSquareText, ShoppingBag, Truck, Undo2 } from 'lucide-react'
+import { Blocks, BookOpen, ChartPie, ClipboardList, Factory, FolderOpen, Megaphone, MessageSquareText, ShoppingBag, Truck, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useFlexParams, type FlexParam } from '../../api/flexParams'
@@ -40,6 +40,7 @@ const FolderOpenIcon: IconComponent = (props) => <FolderOpen strokeWidth={LUCIDE
 const ClipboardListIcon: IconComponent = (props) => <ClipboardList strokeWidth={LUCIDE_STROKE} {...props} />
 const MegaphoneIcon: IconComponent = (props) => <Megaphone strokeWidth={LUCIDE_STROKE} {...props} />
 const ChartPieIcon: IconComponent = (props) => <ChartPie strokeWidth={LUCIDE_STROKE} {...props} />
+const FactoryIcon: IconComponent = (props) => <Factory strokeWidth={LUCIDE_STROKE} {...props} />
 const ShoppingBagIcon: IconComponent = (props) => <ShoppingBag strokeWidth={LUCIDE_STROKE} {...props} />
 const TruckIcon: IconComponent = (props) => <Truck strokeWidth={LUCIDE_STROKE} {...props} />
 const Undo2Icon: IconComponent = (props) => <Undo2 strokeWidth={LUCIDE_STROKE} {...props} />
@@ -50,6 +51,7 @@ const iconByLabel: Record<string, IconComponent> = {
   Kasir: ShoppingCartIcon,
   'Order Customer': ClipboardListIcon,
   'Sales Order': FileTextIcon,
+  Produksi: FactoryIcon,
   'Purchase Order': ShoppingBagIcon,
   Return: Undo2Icon,
   'Riwayat Transaksi': HistoryIcon,
@@ -131,6 +133,7 @@ const defaultMenuTree: {
       title: 'Supply Chain',
       items: [
         { id: 'sales-order', label: 'Sales Order', to: '/sales-order', icon: FileTextIcon, children: [] },
+        { id: 'production', label: 'Produksi', to: '/produksi', icon: FactoryIcon, children: [] },
         { id: 'purchase-order', label: 'Purchase Order', to: '/purchase-order', icon: ShoppingBagIcon, children: [] },
         { id: 'return', label: 'Return', to: '/return', icon: Undo2Icon, children: [] },
         { id: 'supplier', label: 'Supplier', to: '/data-master/supplier', icon: TruckIcon, children: [] },
@@ -205,6 +208,7 @@ const MENU_POSITION = [
   'Riwayat Transaksi',
   'SUPPLY CHAIN',
   'Sales Order',
+  'Produksi',
   'Purchase Order',
   'Return',
   'Supplier',

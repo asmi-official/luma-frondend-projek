@@ -7,6 +7,9 @@ export type OrderLine = Omit<PurchaseOrderLinePayload, 'price'> & {
   price: number | null
 }
 
+/** Router state that opens a new order with these materials, e.g. what a production is short of */
+export type NewPurchaseOrder = { lines: OrderLine[] }
+
 export type PurchaseOrderFormValues = {
   company_id: string
   supplier_id: string

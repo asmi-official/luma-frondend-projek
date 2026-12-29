@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { SalesOrder } from '../../api/salesOrder'
 import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
+import { isShortOfStock } from '../delivery-order/deliveryProgress'
 import RecordCard from '../global/RecordCard'
 import ResponsiveList from '../global/ResponsiveList'
 import StatusPill from '../global/StatusPill'
@@ -17,7 +18,12 @@ const readyLabel = (order: SalesOrder) => {
 
 const Status = ({ order }: { order: SalesOrder }) => {
   const { tone, label } = orderStatusOf(order)
-  return <StatusPill tone={tone}>{label}</StatusPill>
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      <StatusPill tone={tone}>{label}</StatusPill>
+      {isShortOfStock(order) && <StatusPill tone="amber">Stok Kurang</StatusPill>}
+    </span>
+  )
 }
 
 type SalesOrderListProps = { orders: SalesOrder[]; message: ReactNode; onView: (order: SalesOrder) => void }
@@ -65,7 +71,7 @@ export function SalesOrderList({ orders, message, onView }: SalesOrderListProps)
               <td className="px-4 whitespace-nowrap text-[#6a7789]">{formatDay(order.created_at)}</td>
               <td className="px-4 font-semibold whitespace-nowrap text-[#20242d]">{readyLabel(order)}</td>
               <td className="px-4 font-semibold whitespace-nowrap text-[#20242d]">{formatRupiahWithPrefix(Number(order.total))}</td>
-              <td className="px-4"><Status order={order} /></td>
+              <td className="px-4 py-2"><Status order={order} /></td>
             </tr>
           ))}
         </tbody>

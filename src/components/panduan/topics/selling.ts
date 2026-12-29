@@ -24,7 +24,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
         title: 'Kalau ada masalah',
         points: [
           'Metode bayar tidak bisa dipilih: minta Owner menyalakannya di **Metode Pembayaran**.',
-          'Tulisan **Stok habis**: tambah stoknya lewat **Ubah Produk**.',
+          'Tulisan **Stok habis** atau **Bahan baku habis**: tekan **Isi Stok**. Kalau tombolnya tidak ada, beri tahu yang mengurus stok.',
         ],
       },
     ],
@@ -77,17 +77,18 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Tab **Dikerjakan**: pesanan yang sudah lunas, yang harus siap duluan ada di atas. Kirim barangnya dengan **Buat DO**.',
           'Tab **History**: pesanan yang semua barangnya sudah diterima, ditolak, atau dibatalkan.',
         ],
-        note: 'Uangnya tercatat di **Riwayat Transaksi** begitu lunas. Stok produk tidak berubah, karena barangnya dibuat sesuai pesanan.',
+        note: 'Uangnya tercatat di **Riwayat Transaksi** begitu lunas. Pesanan tetap bisa masuk walau stoknya belum ada; stok dicek saat **Buat DO**.',
       },
       {
         title: 'Mengirim barang dengan surat jalan (DO)',
         steps: [
           'Buka pesanan di tab **Dikerjakan**, lalu tekan **Buat DO**.',
-          'Jumlahnya sudah terisi semua. Kurangi kalau dikirim bertahap, lalu periksa alamat dan nama penerimanya.',
+          'Jumlahnya terisi sebanyak stok yang ada. Yang stoknya kurang bisa dibuat dulu lewat **Buat Produksi**, atau dikirim bertahap.',
+          'Periksa alamat dan nama penerimanya.',
           'Tekan **Buat dan Unduh PDF**. Cetak surat jalannya dan bawa bersama barangnya.',
           'Minta penerima menandatangani, lalu foto surat jalannya lewat **Unggah Foto Tanda Tangan**. DO menjadi **Selesai**.',
         ],
-        note: 'Setelah semua barang diterima, pesanannya pindah sendiri ke **History**. Salah isi: tekan **Batalkan DO** sebelum fotonya diunggah dan tulis alasannya. DO yang sudah terbit tidak bisa diubah atau dihapus; yang batal tetap tersimpan.',
+        note: 'Stok produk berkurang begitu DO terbit, dan kembali kalau DO dibatalkan. Setelah semua barang diterima, pesanannya pindah sendiri ke **History**. Salah isi: tekan **Batalkan DO** sebelum fotonya diunggah dan tulis alasannya. DO yang sudah terbit tidak bisa diubah atau dihapus; yang batal tetap tersimpan.',
       },
       {
         title: 'Mengirim lewat jasa angkut (Grab, Lalamove, dan lainnya)',
@@ -116,6 +117,28 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Simpan. Invoice berisi link bayar dikirim ke WhatsApp pelanggan.',
         ],
         note: 'Pelanggan tidak perlu punya akun. Kalau WhatsApp usaha belum terhubung, salin link bayarnya dari detail pesanan.',
+      },
+    ],
+  },
+  {
+    id: 'produksi',
+    title: 'Produksi',
+    summary: 'Olah bahan menjadi stok produk',
+    menu: 'Produksi',
+    sections: [
+      {
+        title: 'Membuat produksi',
+        steps: [
+          'Pastikan bahan dan **Takaran** produknya sudah ada di **Inventory**.',
+          'Tekan **Buat Produksi**, lalu pilih produk, jumlah, dan nama yang mengerjakan. Bahannya dihitung sendiri.',
+          'Tekan **Mulai Produksi**. Stok bahan langsung berkurang.',
+        ],
+        note: 'Bahan kurang: kurangi jumlahnya, atau tekan **Buat PO untuk yang kurang**. Dari **Sales Order** juga bisa langsung **Buat Produksi** untuk barang yang stoknya kurang.',
+      },
+      {
+        title: 'Setelah barangnya jadi',
+        steps: ['Buka produksinya, lalu tekan **Produksi Selesai**.', 'Isi hasil yang jadi. Kalau kurang dari rencana, tulis catatannya.', 'Tekan **Simpan, Selesai**. Stok produk bertambah sebanyak hasil yang jadi.'],
+        note: 'Tidak jadi dikerjakan: tekan **Batalkan Produksi** dan tulis alasannya. Semua bahannya kembali ke stok. Produk yang **Dibuat saat dipesan** tidak perlu diproduksi.',
       },
     ],
   },
@@ -176,7 +199,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Buka return-nya, lalu tekan **Buat DO Pengganti**. Jumlahnya sama dengan yang rusak.',
           'Kirim seperti DO biasa: cetak surat jalan, minta tanda tangan, lalu unggah fotonya.',
         ],
-        note: 'Return selesai sendiri setelah DO penggantinya diterima. DO ini tanpa tagihan dan tidak mengubah jumlah di Sales Order.',
+        note: 'Return selesai sendiri setelah DO penggantinya diterima. DO ini tanpa tagihan dan mengurangi stok. Barang yang rusak tidak ditambahkan ke stok.',
       },
       {
         title: 'Uang kembali ke customer',
@@ -207,7 +230,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
       {
         title: 'Membatalkan transaksi yang sudah lunas',
         steps: ['Cari transaksinya dan buka detailnya.', 'Klik **Batalkan Transaksi** dan isi alasannya.'],
-        note: 'Stok kembali otomatis. Uang pembeli dikembalikan sendiri olehmu, termasuk yang dibayar lewat QRIS.',
+        note: 'Stok kembali otomatis. Kalau ada produk yang dibuat saat dipesan, jawab dulu **Belum dibuat** (bahannya kembali) atau **Sudah dibuat** (bahannya tetap terpakai). Uang pembeli dikembalikan sendiri olehmu, termasuk yang dibayar lewat QRIS.',
       },
       {
         title: 'Laporan tutup kasir',

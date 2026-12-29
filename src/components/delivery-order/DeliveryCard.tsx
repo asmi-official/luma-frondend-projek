@@ -7,8 +7,9 @@ import DocumentRecord from '../global/DocumentRecord'
 import EvidencePhoto from '../global/EvidencePhoto'
 import { FormErrorMessage } from '../global/FormDrawer'
 import StatusPill from '../global/StatusPill'
+import StockChanges from '../global/StockChanges'
 import { formatDay } from '../toko/orderStatus'
-import { DELIVERY_STATUS, describeDeliveryItems, type DeliverySource } from './deliveryProgress'
+import { DELIVERY_STATUS, describeDeliveryItems, stockTaken, type DeliverySource } from './deliveryProgress'
 import { OriginalNote } from './OriginalNote'
 import { ReceiptCheck } from './ReceiptCheck'
 import { ShippingSteps } from './ShippingSteps'
@@ -28,6 +29,7 @@ export function DeliveryCard({ order, delivery, onUpdated }: DeliveryCardProps) 
         <StatusPill tone={tone}>{label}</StatusPill>
       </div>
       <DeliveryFacts order={order} delivery={delivery} />
+      {status !== 'cancelled' && <StockChanges title="Stok berkurang" changes={stockTaken(delivery, order.items)} />}
       <DocumentRecord
         steps={[
           { label: 'Diterbitkan', by: delivery.issued_by, at: delivery.created_at },
