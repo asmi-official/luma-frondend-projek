@@ -57,7 +57,8 @@ export default function DrawerPanel({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        {/* Not flex-1: with little content the buttons sit right under it, with a lot they stay at the bottom */}
+        <div className="min-h-0 overflow-y-auto">{children}</div>
 
         {footer && <div className="flex shrink-0 items-center justify-end gap-3 border-t border-[#ebedf1] px-4 empty:hidden sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">{footer}</div>}
       </div>
