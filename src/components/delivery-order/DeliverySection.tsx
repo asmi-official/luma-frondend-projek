@@ -1,7 +1,9 @@
 import type { SalesOrder } from '../../api/salesOrder'
 import { DeliveryCard } from './DeliveryCard'
-import { deliveryProgress } from './deliveryProgress'
+import { deliveryProgress, isReceivedShort } from './deliveryProgress'
 import { DeliveryProgressRow } from './DeliveryProgressRow'
+import InfoNote from '../global/InfoNote'
+import { describeAmounts } from './handover'
 
 type DeliverySectionProps = { order: SalesOrder; onUpdated: (order: SalesOrder) => void }
 
@@ -12,6 +14,9 @@ export function DeliverySection({ order, onUpdated }: DeliverySectionProps) {
 
   const progress = deliveryProgress(order)
   const canShip = progress.some(({ rest }) => rest > 0)
+  const left = describeAmounts(order.items.map(({ id, product_name, unit }) => ({ id, name: product_name, unit })), (id) => progress.find(({ item }) => item.id === id)!.rest)
+  const hasShortage = order.status === 'paid' && order.deliveries.some((delivery) => !delivery.return_order_id && isReceivedShort(delivery))
+
   return (
     <>
       <section className="flex flex-col gap-3 rounded-xl border border-[#ebedf1] p-4">
@@ -24,6 +29,7 @@ export function DeliverySection({ order, onUpdated }: DeliverySectionProps) {
       {order.deliveries.map((delivery) => (
         <DeliveryCard key={delivery.id} order={order} delivery={delivery} onUpdated={onUpdated} />
       ))}
+      {hasShortage && left && <InfoNote title={`Sisa ${left}`}>Ada barang yang diterima kurang. Kirim sisanya dengan DO berikutnya, tanpa tagihan baru.</InfoNote>}
     </>
   )
 }

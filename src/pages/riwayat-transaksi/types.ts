@@ -69,7 +69,7 @@ export type Transaction = {
   status: TransactionStatus
   /** Why it was cancelled or refunded, or what still needs attention on a paid sale */
   statusNote: string | null
-  refund: { date: string; by: string } | null
+  refund: { date: string; by: string; /** Whether the goods went back into the stock */ isRestocked: boolean } | null
   proof: PaymentProof | null
   /** The Sales Order this is the payment of; its goods never touch the product stock */
   salesOrderId: string | null
@@ -101,6 +101,7 @@ export type ApiTransaction = {
   total: string
   cash_received: string | null
   refunded_at: string | null
+  refund_restocked: boolean | null
   refunder: { full_name: string } | null
   paid_at: string | null
   created_at: string
@@ -139,7 +140,7 @@ export const toTransaction = (row: ApiTransaction): Transaction => ({
   cashReceived: row.cash_received === null ? null : Number(row.cash_received),
   status: row.status,
   statusNote: row.status_note,
-  refund: row.refunded_at ? { date: row.refunded_at, by: row.refunder?.full_name ?? '-' } : null,
+  refund: row.refunded_at ? { date: row.refunded_at, by: row.refunder?.full_name ?? '-', isRestocked: row.refund_restocked !== false } : null,
   proof: row.payment_proof,
   salesOrderId: row.sales_order_id,
   returnOrderId: row.return_order_id,

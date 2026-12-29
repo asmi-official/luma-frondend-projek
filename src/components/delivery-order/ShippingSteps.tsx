@@ -6,30 +6,27 @@ import type { SalesOrder } from '../../api/salesOrder'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { deliveryNoteUrl } from '../../lib/publicPaths'
 import CopyButton from '../global/CopyButton'
+import { useObjectUrl } from '../../hooks/useObjectUrl'
 import { FormErrorMessage } from '../global/FormDrawer'
 import { CancelDelivery } from './CancelDelivery'
 import type { DeliverySource } from './deliveryProgress'
-import { SignedPhotoUpload } from './SignedPhotoUpload'
+import { PhotoPickButton } from './PhotoPickButton'
+import { ReceiptDialog } from './ReceiptDialog'
 import { useDeliveryAction } from './useDeliveryAction'
 
 type ShippingStepsProps = { order: DeliverySource; delivery: DeliveryOrder; onUpdated: (order: SalesOrder) => void }
 
 /** While the goods are on their way: get the photo of the signed note, or call the delivery off */
 export function ShippingSteps({ order, delivery, onUpdated }: ShippingStepsProps) {
-  const { id, do_no, courier } = delivery
+  const { courier } = delivery
   const [isCancelling, setIsCancelling] = useState(false)
-  const upload = useDeliveryAction(uploadDeliveryReceipt, onUpdated)
+  const [photo, setPhoto] = useState<File | null>(null)
 
   return (
     <>
       {courier && <CustomerLink orderId={order.id} delivery={delivery} />}
-      <SignedPhotoUpload
-        label={courier ? 'Unggah Foto dari Customer' : 'Unggah Foto Tanda Tangan'}
-        isPrimary={!courier}
-        doNo={do_no}
-        submitLabel="Ya, DO Selesai"
-        onUpload={(photo) => upload.mutateAsync({ orderId: order.id, id, photo })}
-      />
+      <PhotoPickButton label={courier ? 'Unggah Foto dari Customer' : 'Unggah Foto Tanda Tangan'} isPrimary={!courier} onPick={setPhoto} />
+      {photo && <PickedReceipt order={order} delivery={delivery} photo={photo} onUpdated={onUpdated} onClose={() => setPhoto(null)} />}
       <p className="text-[13px] leading-[1.5] text-[#6a7789]">
         {courier ? 'Pakai ini kalau customer mengirim fotonya lewat chat.' : 'DO selesai setelah foto surat jalan yang ditandatangani customer diunggah.'}
       </p>
@@ -38,6 +35,18 @@ export function ShippingSteps({ order, delivery, onUpdated }: ShippingStepsProps
       </button>
       {isCancelling && <CancelDelivery order={order} delivery={delivery} onClose={() => setIsCancelling(false)} onDone={onUpdated} />}
     </>
+  )
+}
+
+/** The team saw the photo itself, so the delivery is finished at once */
+function PickedReceipt({ order, delivery, photo, onUpdated, onClose }: ShippingStepsProps & { photo: File; onClose: () => void }) {
+  const upload = useDeliveryAction(uploadDeliveryReceipt, onUpdated)
+  const preview = useObjectUrl(photo)
+  return (
+    <ReceiptDialog order={order} delivery={delivery} onSend={(handover) => upload.mutateAsync({ orderId: order.id, id: delivery.id, photo, ...handover })} onClose={onClose}>
+      <img src={preview} alt="Foto surat jalan yang dipilih" className="max-h-60 w-full rounded-lg border border-[#ebedf1] object-contain" />
+      <p className="text-[13px] leading-[1.5] text-[#6a7789]">Pastikan nomor DO dan tanda tangan penerima terbaca jelas. Foto tidak bisa diganti setelah disimpan.</p>
+    </ReceiptDialog>
   )
 }
 

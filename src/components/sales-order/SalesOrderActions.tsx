@@ -1,22 +1,23 @@
 import { Check, Truck } from 'lucide-react'
-import { acceptTransfer, confirmSalesOrder, type SalesOrder } from '../../api/salesOrder'
+import { confirmSalesOrder, type SalesOrder } from '../../api/salesOrder'
 import { deliveryProgress } from '../delivery-order/deliveryProgress'
 import { isTransferToCheck } from '../toko/orderStatus'
-import type { RefusalKind } from './ReasonDialog'
 
 export type OrderAction = (id: string) => Promise<SalesOrder>
 
-type Step = { refuse?: { kind: RefusalKind; label: string }; accept?: { action: OrderAction; label: string } }
+/** The two ways to say no to an order; a transfer or a delivery is refused where it is shown */
+export type OrderRefusal = 'reject' | 'cancel'
 
-/** What the supplier can do now. An order is never marked as paid here without a transfer proof */
+type Step = { refuse?: { kind: OrderRefusal; label: string }; accept?: { action: OrderAction; label: string } }
+
+/** What the supplier can do now. A transfer proof is checked in its own card first */
 function nextStep(order: SalesOrder): Step | null {
   if (order.status === 'waiting') return { refuse: { kind: 'reject', label: 'Tolak' }, accept: { action: confirmSalesOrder, label: 'Terima Pesanan' } }
-  if (isTransferToCheck(order)) return { refuse: { kind: 'transfer', label: 'Tidak Sesuai' }, accept: { action: acceptTransfer, label: 'Bukti Sesuai' } }
-  if (order.status === 'confirmed') return { refuse: { kind: 'cancel', label: 'Batalkan Pesanan' } }
+  if (order.status === 'confirmed' && !isTransferToCheck(order)) return { refuse: { kind: 'cancel', label: 'Batalkan Pesanan' } }
   return null
 }
 
-type SalesOrderActionsProps = { order: SalesOrder; isPending: boolean; onAct: (action: OrderAction) => void; onRefuse: (kind: RefusalKind) => void; onDeliver: () => void }
+type SalesOrderActionsProps = { order: SalesOrder; isPending: boolean; onAct: (action: OrderAction) => void; onRefuse: (kind: OrderRefusal) => void; onDeliver: () => void }
 
 export function SalesOrderActions({ order, isPending, onAct, onRefuse, onDeliver }: SalesOrderActionsProps) {
   if (order.status === 'paid') return <DeliverButton order={order} onDeliver={onDeliver} />

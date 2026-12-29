@@ -1,9 +1,15 @@
 import type { ReturnDocument, ReturnOrder } from '../../api/returnOrder'
 import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
+import { countedQuantity } from '../delivery-order/deliveryProgress'
 import type { StatusPillTone } from '../global/StatusPill'
 
-/** The delivery of the new goods, unless it was called off */
-export const activeReplacement = ({ replacements }: Pick<ReturnOrder, 'replacements'>) => replacements.find(({ status }) => status !== 'cancelled')
+/** What still has to be sent as new goods. A replacement that arrived short leaves the rest open */
+export const pendingItems = ({ items, replacements }: Pick<ReturnOrder, 'items' | 'replacements'>) =>
+  items.flatMap((item) => {
+    const sent = replacements.flatMap(({ status, items: goods }) => goods.filter(({ sales_order_item_id }) => sales_order_item_id === item.sales_order_item_id).map((good) => countedQuantity(status, good)))
+    const quantity = item.quantity - sent.reduce((sum, amount) => sum + amount, 0)
+    return quantity > 0 ? [{ ...item, quantity }] : []
+  })
 
 /** Not official yet: whose turn it is */
 export const PROPOSAL_STATUS = {
@@ -18,12 +24,12 @@ export const PROPOSAL_STATUS = {
 } satisfies Record<string, Record<'proposed' | 'revising', { label: string; tone: StatusPillTone }>>
 
 /** An official return says what the customer still waits for */
-export function returnStatusOf(order: Pick<ReturnOrder, 'status' | 'resolution' | 'replacements'>): { label: string; tone: StatusPillTone } {
+export function returnStatusOf(order: Pick<ReturnOrder, 'status' | 'resolution' | 'items' | 'replacements'>): { label: string; tone: StatusPillTone } {
   if (order.status === 'done') return { label: 'Selesai', tone: 'green' }
   if (order.status === 'cancelled') return { label: 'Dibatalkan', tone: 'red' }
   if (order.status !== 'open') return PROPOSAL_STATUS.customer[order.status]
   if (order.resolution === 'refund') return { label: 'Resmi, Belum Dibayar', tone: 'purple' }
-  return { label: activeReplacement(order) ? 'Pengganti Dikirim' : 'Resmi, Belum Diganti', tone: 'purple' }
+  return { label: pendingItems(order).length === 0 ? 'Pengganti Dikirim' : 'Resmi, Belum Diganti', tone: 'purple' }
 }
 
 /** "Parfum Rose 20 botol, Parfum Oud 5 botol" */

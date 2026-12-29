@@ -7,8 +7,9 @@ import BuyerPage, { BuyerTitleBar } from '../../components/toko/BuyerPage'
 import CustomerDeliveries from '../../components/toko/CustomerDeliveries'
 import CustomerReturns from '../../components/toko/CustomerReturns'
 import LoadState from '../../components/toko/LoadState'
+import MoneySummary from '../../components/global/MoneySummary'
 import OrderItems from '../../components/toko/OrderItems'
-import { formatDay, isTransferToCheck, isWaitingForRefund, readyDate } from '../../components/toko/orderStatus'
+import { formatDay, isPartlyPaid, isTransferToCheck, isWaitingForRefund, readyDate, remainingOf, transferredOf } from '../../components/toko/orderStatus'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { BUYER_ORDERS_PATH, salesInvoicePath } from '../../lib/publicPaths'
 
@@ -38,6 +39,7 @@ function describe(order: BuyerSalesOrder) {
   if (order.status === 'rejected' || order.status === 'cancelled') return `Alasan: ${order.reject_reason}`
   if (order.status === 'sent') return `Selesai ${formatDay(order.sent_at!)}.`
   if (isTransferToCheck(order)) return 'Bukti transfer Anda sedang dicek supplier.'
+  if (order.status === 'confirmed' && !order.transfer_reject_reason && isPartlyPaid(order)) return 'Transfernya belum pas. Pesanan dikerjakan setelah sisanya diterima.'
   if (order.status === 'confirmed') return order.transfer_reject_reason ? `Bukti transfer belum sesuai: ${order.transfer_reject_reason}` : 'Bayar penuh supaya pesanan mulai dikerjakan.'
   if (order.deliveries.length > 0) return 'Lihat pengirimannya di bawah.'
   const ready = readyDate(order)
@@ -89,9 +91,10 @@ function OrderDetail({ order }: { order: BuyerSalesOrder }) {
           <p className="text-[13px] leading-[1.5] break-words text-[#5d6979]">{describe(order)}</p>
         </div>
       </section>
+      {isPartlyPaid(order) && <MoneySummary rows={[['Tagihan', Number(order.total)], ['Sudah diterima', transferredOf(order)]]} total={['Sisa yang harus ditransfer', remainingOf(order)]} />}
       {order.status === 'confirmed' && !isTransferToCheck(order) && (
         <Link to={salesInvoicePath(order.id)} className="flex h-12 items-center justify-center rounded-xl bg-[#4e5bd6] px-4 text-sm font-semibold text-white hover:bg-[#3f4bc0]">
-          Bayar {formatRupiahWithPrefix(Number(order.total))}
+          Bayar {formatRupiahWithPrefix(remainingOf(order))}
         </Link>
       )}
       {order.deliveries.length > 0 && (

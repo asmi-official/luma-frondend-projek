@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from '../lib/axios'
-import type { CustomerDelivery, DeliveryOrder } from './deliveryOrder'
+import { UPLOAD_TIMEOUT_MS, type CustomerDelivery, type DeliveryOrder } from './deliveryOrder'
 import type { ReturnDocument } from './returnOrder'
 import { downloadPdf } from './downloadPdf'
 
@@ -41,6 +41,9 @@ export type SharedStock = AvailableStock & {
   in_production: number
 }
 
+/** Money of the customer that was seen in the bank account; together they can be less than the bill */
+export type SalesOrderTransfer = { id: string; amount: string; proof_url: string; recorded_by: string; created_at: string }
+
 /** A bulk order from the online shop, for one branch of the supplier */
 export type SalesOrder = {
   id: string
@@ -66,6 +69,15 @@ export type SalesOrder = {
   transfer_proof_url: string | null
   transfer_proof_at: string | null
   transfer_reject_reason: string | null
+  /** The oldest first */
+  transfers: SalesOrderTransfer[]
+  /** Paid with Midtrans Sandbox, so it never touches the stock or the expenses */
+  is_test: boolean
+  /** What was transferred too much, or what was paid for an order that was called off */
+  refund_due: string | null
+  refund_proof_url: string | null
+  refunded_at: string | null
+  refunded_by: string | null
   invoice_sent_at: string | null
   invoice_error: string | null
   company_id: string
@@ -87,7 +99,7 @@ export type OrderReturn = Pick<ReturnDocument, 'id' | 'return_no' | 'kind' | 'st
 export type CustomerReturn = Pick<OrderReturn, 'return_no' | 'status' | 'refund_amount' | 'items'>
 
 /** The same order as its buyer gets it, without the stock and without the names and photos of the deliveries */
-export type BuyerSalesOrder = Omit<SalesOrder, 'items' | 'deliveries' | 'returns'> & { items: SalesOrderItem[]; deliveries: CustomerDelivery[]; returns: CustomerReturn[] }
+export type BuyerSalesOrder = Omit<SalesOrder, 'items' | 'deliveries' | 'returns' | 'transfers'> & { items: SalesOrderItem[]; deliveries: CustomerDelivery[]; returns: CustomerReturn[]; transfers: Pick<SalesOrderTransfer, 'id' | 'amount' | 'created_at'>[] }
 
 export type SalesOrderList<Order = SalesOrder> = { data: Order[]; meta: { page: number; limit: number; total: number; total_pages: number } }
 
@@ -112,15 +124,24 @@ export const confirmSalesOrder = async (id: string) => (await api.post<{ data: S
 export const rejectSalesOrder = async ({ id, reason }: { id: string; reason: string }) =>
   (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/reject`, { reason })).data.data
 
-/** The money is in the bank account, so the order is paid. Only possible with a proof from the customer */
-export const acceptTransfer = async (id: string) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/transfer/accept`)).data.data
+/** What is in the bank account. The order is paid once that covers the bill; until then the rest is billed */
+export const acceptTransfer = async ({ id, amount }: { id: string; amount: number }) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/transfer/accept`, { amount })).data.data
+
+const sendProof = async (id: string, step: string, fields: { reason?: string; proof?: File }) => {
+  const form = new FormData()
+  if (fields.reason) form.append('reason', fields.reason)
+  if (fields.proof) form.append('proof', fields.proof)
+  return (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/${step}`, form, { timeout: UPLOAD_TIMEOUT_MS })).data.data
+}
+
+/** The supplier sent back what was transferred too much */
+export const refundExcess = ({ id, proof }: { id: string; proof: File }) => sendProof(id, 'transfer/refund', { proof })
 
 export const refuseTransfer = async ({ id, reason }: { id: string; reason: string }) =>
   (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/transfer/reject`, { reason })).data.data
 
-/** Only while it is not paid yet */
-export const cancelSalesOrder = async ({ id, reason }: { id: string; reason: string }) =>
-  (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/cancel`, { reason })).data.data
+/** Only while it is not paid yet; what was transferred so far has to be back at the customer */
+export const cancelSalesOrder = ({ id, ...fields }: { id: string; reason: string; proof?: File }) => sendProof(id, 'cancel', fields)
 
 export const resendSalesInvoice = async (id: string) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/invoice`)).data.data
 

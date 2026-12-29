@@ -16,20 +16,24 @@ import FieldLabel from '../global/FieldLabel'
 import { FormErrorMessage } from '../global/FormDrawer'
 import { dialogInputSx } from '../global/inputStyles'
 import MadeQuestion from '../global/MadeQuestion'
+import RadioCards from '../global/RadioCards'
 
 const FORM_ID = 'refund-transaction'
 const REASON_MAX_LENGTH = 200
 
+const SELLABLE_OPTIONS = [
+  { value: 'yes' as const, title: 'Masih bisa dijual', description: 'Kembali ke stok.' },
+  { value: 'no' as const, title: 'Tidak bisa dijual lagi', description: 'Rusak atau sudah dipakai, jadi tidak masuk stok.' },
+]
+
 /** What happens to the customer's money: Luma never sends it back by itself */
-function moneyNote({ method, total, isTest, salesOrderId, lines }: Transaction) {
+function moneyNote({ method, total, isTest, salesOrderId }: Transaction) {
   if (isTest) return 'Ini transaksi tes, jadi tidak ada uang yang perlu dikembalikan.'
   const amount = formatRupiahWithPrefix(total)
   if (salesOrderId) return `Kembalikan ${amount} ke pelanggan sendiri, karena uangnya tidak ditarik otomatis. Sales Order-nya tetap jalan, karena sudah lunas dari pembayaran lain.`
-  // What is made to order has no stock of its own; the question below settles its materials
-  const stock = lines.some(({ madeToOrder }) => !madeToOrder) ? ' Stok produknya kembali otomatis.' : ''
   return method === 'cash'
-    ? `Ambil ${amount} dari laci dan kembalikan ke pelanggan.${stock}`
-    : `Kembalikan ${amount} ke pelanggan sendiri, karena uang ${PAYMENT_METHOD_LABELS[method]} tidak ditarik otomatis dari Midtrans.${stock}`
+    ? `Ambil ${amount} dari laci dan kembalikan ke pelanggan.`
+    : `Kembalikan ${amount} ke pelanggan sendiri, karena uang ${PAYMENT_METHOD_LABELS[method]} tidak ditarik otomatis dari Midtrans.`
 }
 
 type RefundTransactionProps = {
@@ -45,7 +49,10 @@ export function RefundTransaction({ transaction, onRefunded }: RefundTransaction
   // A test never used any materials
   const madeNames = transaction.isTest ? [] : transaction.lines.filter(({ madeToOrder }) => madeToOrder).map(({ name }) => name)
   const [isMade, setIsMade] = useState<boolean | null>(null)
-  const isComplete = reason.trim() !== '' && (madeNames.length === 0 || isMade !== null)
+  // A Sales Order takes its stock with a delivery, and what is made to order has none of its own
+  const hasStock = !transaction.isTest && !transaction.salesOrderId && transaction.lines.some(({ madeToOrder }) => !madeToOrder)
+  const [sellable, setSellable] = useState<'yes' | 'no' | null>(null)
+  const isComplete = reason.trim() !== '' && (madeNames.length === 0 || isMade !== null) && (!hasStock || sellable !== null)
   const refund = useMutation({
     mutationFn: refundTransaction,
     onSuccess: (latest) => {
@@ -58,7 +65,7 @@ export function RefundTransaction({ transaction, onRefunded }: RefundTransaction
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    if (isComplete) refund.mutate({ id: transaction.id, reason: reason.trim(), is_made: isMade ?? undefined })
+    if (isComplete) refund.mutate({ id: transaction.id, reason: reason.trim(), is_made: isMade ?? undefined, is_sellable: sellable === null ? undefined : sellable === 'yes' })
   }
 
   return (
@@ -109,6 +116,12 @@ export function RefundTransaction({ transaction, onRefunded }: RefundTransaction
               slotProps={{ htmlInput: { maxLength: REASON_MAX_LENGTH, 'aria-label': 'Alasan pembatalan' } }}
             />
           </div>
+          {hasStock && (
+            <div className="flex flex-col gap-2">
+              <FieldLabel required>Barangnya bagaimana?</FieldLabel>
+              <RadioCards options={SELLABLE_OPTIONS} value={sellable} onChange={setSellable} />
+            </div>
+          )}
           {madeNames.length > 0 && <MadeQuestion names={madeNames} value={isMade} onChange={setIsMade} />}
         </form>
       </DialogPanel>

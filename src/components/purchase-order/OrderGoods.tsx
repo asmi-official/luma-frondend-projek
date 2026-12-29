@@ -22,7 +22,7 @@ export function OrderGoods({ order }: { order: PurchaseOrder }) {
               </Small>
               {order.status !== 'cancelled' && (
                 <Small>
-                  Datang {formatQuantity(received)} dari {formatQuantity(quantity)} {unit}
+                  Diterima {formatQuantity(received)} dari {formatQuantity(quantity)} {unit}
                 </Small>
               )}
             </div>

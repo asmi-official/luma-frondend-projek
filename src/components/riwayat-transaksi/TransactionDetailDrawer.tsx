@@ -111,7 +111,7 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
                 {checkError ??
                   (isPending
                     ? 'Uangnya belum diterima Midtrans. Statusnya diperbarui otomatis setelah pelanggan membayar atau batas waktunya habis.'
-                    : `${transaction.refund ? `Dibatalkan ${transaction.refund.by}, ${formatDateTime(transaction.refund.date)}. Alasan: ` : ''}${transaction.statusNote}.${isVoid ? voidNote(transaction) : ''}`)}
+                    : `${transaction.refund ? `Dibatalkan ${transaction.refund.by}, ${formatDateTime(transaction.refund.date)}. Alasan: ` : ''}${transaction.statusNote}.${transaction.refund && !transaction.refund.isRestocked ? ' Barangnya tidak kembali ke stok.' : ''}${isVoid ? voidNote(transaction) : ''}`)}
                 {!checkError && !isPending && !isVoid && (
                   <>
                     {' '}

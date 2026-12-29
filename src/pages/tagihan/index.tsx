@@ -11,6 +11,8 @@ import CustomerReturns from '../../components/toko/CustomerReturns'
 import LoadState from '../../components/toko/LoadState'
 import OrderItems from '../../components/toko/OrderItems'
 import { formatDay, isWaitingForRefund, readyDate } from '../../components/toko/orderStatus'
+import MoneySummary from '../../components/global/MoneySummary'
+import { formatRupiahWithPrefix } from '../../utils/currency'
 
 const AMBER = 'text-[#b5650a]'
 const GREEN = 'text-[#149042]'
@@ -19,13 +21,14 @@ const RED = 'text-[#d1293d]'
 const WITH_INVOICE: Invoice['status'][] = ['confirmed', 'paid', 'sent']
 
 function describe(invoice: Invoice) {
-  const { status, reason, transfer, branch, paid_at, items, sent_at, deliveries } = invoice
+  const { status, reason, transfer, branch, paid_at, items, sent_at, deliveries, transferred, remaining } = invoice
   switch (status) {
     case 'waiting':
       return { title: 'Menunggu konfirmasi', description: `${branch.name} sedang memeriksa pesanan ini. Belum perlu dibayar.`, icon: Clock, color: AMBER }
     case 'confirmed':
       if (transfer?.reject_reason) return { title: 'Bukti transfer belum sesuai', description: transfer.reject_reason, icon: CircleX, color: RED }
       if (transfer) return { title: 'Bukti sedang dicek', description: `Terkirim ${formatDay(transfer.sent_at)}. ${branch.name} akan mencocokkannya dengan uang yang masuk.`, icon: FileSearch, color: AMBER }
+      if (transferred > 0) return { title: `Kurang ${formatRupiahWithPrefix(remaining)}`, description: 'Pesanan dikerjakan setelah sisanya diterima.', icon: Clock, color: AMBER }
       return { title: 'Belum dibayar', description: 'Pesanan dikerjakan setelah dibayar penuh.', icon: Clock, color: AMBER }
     case 'paid': {
       if (isWaitingForRefund(invoice)) return { title: 'Menunggu uang kembali', description: `Pesanan ini tidak jadi dikirim. ${branch.name} akan mentransfer uangnya ke rekening Anda.`, icon: Clock, color: AMBER }
@@ -81,6 +84,10 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
         {invoice.payment?.is_test && <p className="pt-1 text-xs font-medium text-[#b5650a]">Pembayaran tes, bukan uang asli</p>}
       </header>
 
+      {invoice.status === 'confirmed' && invoice.transferred > 0 && (
+        <MoneySummary rows={[['Tagihan', Number(invoice.total)], ['Sudah diterima', invoice.transferred]]} total={['Sisa yang harus ditransfer', invoice.remaining]} />
+      )}
+      {invoice.refund && <RefundNote refund={invoice.refund} />}
       {invoice.status === 'confirmed' && <PaySection invoice={invoice} />}
 
       {invoice.deliveries.length > 0 && (
@@ -117,6 +124,14 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
     </>
   )
 }
+
+/** Money that goes back to the customer, so they know when to look for it */
+const RefundNote = ({ refund: { amount, refunded_at } }: { refund: NonNullable<Invoice['refund']> }) => (
+  <p className="rounded-2xl border border-[#f0f1f5] bg-white p-4 text-[13px] leading-[1.5] text-[#4d5057] sm:p-6">
+    <b className="font-semibold text-[#20242d]">{formatRupiahWithPrefix(Number(amount))}</b>{' '}
+    {refunded_at ? `sudah dikembalikan ke rekening Anda, ${formatDay(refunded_at)}.` : 'kelebihan transfer Anda akan dikembalikan penjual.'}
+  </p>
+)
 
 /** A payment that is already running, or a proof that is being checked, comes before choosing again */
 function PaySection({ invoice }: { invoice: Invoice }) {

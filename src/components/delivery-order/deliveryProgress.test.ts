@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest'
 import type { DeliveryOrder } from '../../api/deliveryOrder'
-import { deliveryProgress, describeDeliveryItems, isShortOfStock, missingStock, sharedShortage, stockReturned, stockTaken } from './deliveryProgress'
+import { deliveryProgress, deliveryStatusOf, describeDeliveryItems, isShortOfStock, missingStock, sharedShortage, stockReturned, stockTaken } from './deliveryProgress'
 
 const items = [
   { id: 'rose', product_name: 'Rose', unit: 'botol', quantity: 500 },
   { id: 'oud', product_name: 'Oud', unit: 'botol', quantity: 300 },
 ]
-const delivery = (status: DeliveryOrder['status'], rose: number, return_order_id: string | null = null, stock_before: number | null = null) => ({ status, return_order_id, items: [{ sales_order_item_id: 'rose', quantity: rose, stock_before, made_to_order: stock_before === null }] })
+const delivery = (status: DeliveryOrder['status'], rose: number, return_order_id: string | null = null, stock_before: number | null = null, received_quantity: number | null = null) => ({ status, return_order_id, items: [{ sales_order_item_id: 'rose', quantity: rose, stock_before, made_to_order: stock_before === null, received_quantity, returned_quantity: null }] })
 
 it('counts what is on the way and received, not what was cancelled or replaced', () => {
   const progress = deliveryProgress({ items, returns: [], deliveries: [delivery('shipping', 100), delivery('received', 200), delivery('cancelled', 50), delivery('received', 20, 'return')] })
@@ -19,6 +19,12 @@ it('leaves out what goes back as money, unless that return was called off', () =
   expect([rose.returned, rose.rest]).toEqual([150, 250])
 })
 
+it('counts only what arrived once a delivery is finished, and says so', () => {
+  const short = delivery('received', 200, null, null, 190)
+  expect(deliveryProgress({ items, returns: [], deliveries: [short] })[0]).toMatchObject({ shipped: 190, rest: 310 })
+  expect([describeDeliveryItems(short, items), deliveryStatusOf(short).label, deliveryStatusOf(delivery('received', 200)).label]).toEqual(['Rose 190 dari 200 botol', 'Diterima Kurang', 'Selesai'])
+})
+
 it('names only the products that are in the delivery', () => {
   expect(describeDeliveryItems(delivery('shipping', 1000), items)).toBe('Rose 1.000 botol')
 })
@@ -26,8 +32,8 @@ it('names only the products that are in the delivery', () => {
 it('shows the stock a delivery took and what comes back, only for products with a stock of their own', () => {
   const stocked = items.map((item) => ({ ...item, stock: 20, made_to_order: false }))
   expect(stockTaken(delivery('shipping', 100, null, 150), items)).toEqual([{ name: 'Rose', from: 150, to: 50 }])
-  expect(stockReturned(delivery('shipping', 100, null, 150), stocked)).toEqual([{ name: 'Rose', from: 20, to: 120 }])
-  expect([stockTaken(delivery('shipping', 100), items), stockReturned(delivery('shipping', 100), stocked)]).toEqual([[], []])
+  expect(stockReturned(delivery('shipping', 100, null, 150), stocked, { rose: 60 })).toEqual([{ name: 'Rose', from: 20, to: 80 }])
+  expect([stockTaken(delivery('shipping', 100), items), stockReturned(delivery('shipping', 100), stocked, { rose: 100 })]).toEqual([[], []])
 })
 
 it('counts what is short, but not for a deleted product', () => {

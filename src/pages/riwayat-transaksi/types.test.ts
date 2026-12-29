@@ -13,6 +13,7 @@ const row: ApiTransaction = {
   total: '35200.00',
   cash_received: null,
   refunded_at: null,
+  refund_restocked: null,
   refunder: null,
   paid_at: '2026-12-24T03:15:00.000Z',
   created_at: '2026-12-24T03:14:00.000Z',

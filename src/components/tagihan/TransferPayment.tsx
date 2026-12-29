@@ -15,7 +15,7 @@ export default function TransferPayment({ invoice, account }: TransferPaymentPro
   const [proof, setProof] = useState<Attachment | null>(null)
   const [preview, setPreview] = useState<Attachment | null>(null)
   const send = useSendTransferProof(invoice.id)
-  const amount = Number(invoice.total)
+  const amount = invoice.remaining
 
   return (
     <div className="flex flex-col gap-4 px-3 pb-3 sm:px-4 sm:pb-4">
@@ -38,7 +38,7 @@ export default function TransferPayment({ invoice, account }: TransferPaymentPro
         onClick={() => proof?.file && send.mutate(proof.file)}
         className="h-12 rounded-xl bg-[#4e5bd6] px-4 text-sm font-semibold text-white hover:bg-[#3f4bc0] disabled:bg-[#c9cdf2]"
       >
-        {send.isPending ? 'Mengirim...' : 'Kirim Bukti'}
+        {send.isPending ? 'Mengirim...' : invoice.transferred > 0 ? 'Kirim Bukti Transfer Sisa' : 'Kirim Bukti'}
       </button>
       <AttachmentPreviewModal attachment={preview} title="Bukti transfer" onClose={() => setPreview(null)} />
     </div>

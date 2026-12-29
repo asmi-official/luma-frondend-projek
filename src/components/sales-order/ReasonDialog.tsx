@@ -1,11 +1,10 @@
 import { rejectDeliveryReceipt, type DeliveryOrder } from '../../api/deliveryOrder'
-import { cancelSalesOrder, refuseTransfer, rejectSalesOrder, type SalesOrder } from '../../api/salesOrder'
+import { refuseTransfer, rejectSalesOrder, type SalesOrder } from '../../api/salesOrder'
 import { useDeliveryAction } from '../delivery-order/useDeliveryAction'
 import ReasonForm from '../global/ReasonForm'
 
 const KINDS = {
   reject: { title: 'Tolak Pesanan?', submit: 'Ya, Tolak', placeholder: 'Contoh: jadwal produksi bulan ini sudah penuh', send: rejectSalesOrder },
-  cancel: { title: 'Batalkan Pesanan?', submit: 'Ya, Batalkan', placeholder: 'Contoh: customer tidak jadi memesan', send: cancelSalesOrder },
   transfer: { title: 'Bukti Tidak Sesuai?', submit: 'Minta Bukti Baru', placeholder: 'Contoh: uangnya belum masuk ke rekening kami', send: refuseTransfer },
   receipt: { title: 'Foto Tidak Sesuai?', submit: 'Minta Foto Baru', placeholder: 'Contoh: tanda tangan penerima belum ada', send: rejectDeliveryReceipt },
 }

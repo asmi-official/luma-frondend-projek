@@ -8,28 +8,30 @@ import { CreateDelivery } from '../delivery-order/CreateDelivery'
 import { DeliverySection } from '../delivery-order/DeliverySection'
 import DrawerPanel from '../global/DrawerPanel'
 import { FormErrorMessage } from '../global/FormDrawer'
-import StatusPill from '../global/StatusPill'
 import OrderItems from '../toko/OrderItems'
-import { formatDay, isTransferToCheck, orderStatusOf, readyDate } from '../toko/orderStatus'
+import { formatDay, isPartlyPaid, isTransferToCheck, readyDate } from '../toko/orderStatus'
+import { CancelSalesOrder } from './CancelSalesOrder'
+import { CustomerRefund } from './CustomerRefund'
 import { InvoiceDelivery } from './InvoiceDelivery'
 import { OrderReturns } from './OrderReturns'
-import { ReasonDialog, type RefusalKind } from './ReasonDialog'
-import { SalesOrderActions, type OrderAction } from './SalesOrderActions'
-import { TransferProof } from './TransferProof'
+import { ReasonDialog } from './ReasonDialog'
+import { SalesOrderActions, type OrderAction, type OrderRefusal } from './SalesOrderActions'
+import { SalesOrderPills } from './SalesOrderPills'
+import { TransferCheck } from './TransferCheck'
+import { TransferSummary } from './TransferSummary'
 
 type SalesOrderDrawerProps = { order: SalesOrder; onClose: () => void; onUpdated: (order: SalesOrder) => void }
 
 /** One Sales Order for the supplier, with the one step it waits for at the bottom */
 export function SalesOrderDrawer({ order, onClose, onUpdated }: SalesOrderDrawerProps) {
   const queryClient = useQueryClient()
-  const [refusal, setRefusal] = useState<RefusalKind | null>(null)
+  const [refusal, setRefusal] = useState<OrderRefusal | null>(null)
   const [isDelivering, setIsDelivering] = useState(false)
   const act = useMutation({
     mutationFn: (action: OrderAction) => action(order.id),
     onSuccess: onUpdated,
     onSettled: () => queryClient.invalidateQueries({ queryKey: SALES_ORDERS_QUERY_KEY }),
   })
-  const status = orderStatusOf(order)
 
   return (
     <>
@@ -38,12 +40,14 @@ export function SalesOrderDrawer({ order, onClose, onUpdated }: SalesOrderDrawer
         onClose={onClose}
         title={order.so_no}
         description={`${order.company?.company_name ?? '-'}, ${formatDay(order.created_at)}`}
-        headerExtra={<div className="pt-1"><StatusPill tone={status.tone}>{status.label}</StatusPill></div>}
+        headerExtra={<div className="pt-1"><SalesOrderPills order={order} /></div>}
         footer={<SalesOrderActions order={order} isPending={act.isPending} onAct={act.mutate} onRefuse={setRefusal} onDeliver={() => setIsDelivering(true)} />}
       >
         <div className="flex flex-col gap-5 px-4 py-5 sm:px-6">
           <FormErrorMessage message={act.isError ? getApiErrorMessage(act.error, 'Pesanan gagal disimpan. Silakan coba lagi.') : null} />
-          {isTransferToCheck(order) && <TransferProof url={order.transfer_proof_url!} sentAt={order.transfer_proof_at!} total={order.total} />}
+          {isTransferToCheck(order) && <TransferCheck order={order} onUpdated={onUpdated} />}
+          {isPartlyPaid(order) && !isTransferToCheck(order) && <TransferSummary order={order} />}
+          {order.refund_due && <CustomerRefund order={order} onUpdated={onUpdated} />}
           <DeliverySection order={order} onUpdated={onUpdated} />
           <OrderReturns order={order} />
           {['confirmed', 'paid', 'sent'].includes(order.status) && !isTransferToCheck(order) && <InvoiceDelivery order={order} onUpdated={onUpdated} />}
@@ -52,7 +56,8 @@ export function SalesOrderDrawer({ order, onClose, onUpdated }: SalesOrderDrawer
           <ChatBuyer order={order} />
         </div>
       </DrawerPanel>
-      {refusal && <ReasonDialog kind={refusal} order={order} onClose={() => setRefusal(null)} onDone={onUpdated} />}
+      {refusal === 'cancel' && <CancelSalesOrder order={order} onClose={() => setRefusal(null)} onDone={onUpdated} />}
+      {refusal === 'reject' && <ReasonDialog kind="reject" order={order} onClose={() => setRefusal(null)} onDone={onUpdated} />}
       {isDelivering && (
         <CreateDelivery
           order={order}

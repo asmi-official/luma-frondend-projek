@@ -10,6 +10,7 @@ it('sends the stock only when it was changed', () => {
   expect(payload(undefined, { stock: 0 })).toHaveProperty('stock', 0)
   expect(payload(saved({}), { name: 'Kopi' })).not.toHaveProperty('stock')
   expect(payload(saved({}), { stock: 9 })).toHaveProperty('stock', 9)
+  expect(payload(saved({}), { stock: 5, stock_reason: ' pecah ' })).toMatchObject({ stock: 5, stock_reason: 'pecah' })
 })
 
 it('never takes the amount that can be made for a stock', () => {

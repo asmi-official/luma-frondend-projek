@@ -15,7 +15,7 @@ import { RefundForm } from './RefundForm'
 import { ReturnApproval } from './ReturnApproval'
 import { ReturnRecord, RefundProof } from './ReturnRecord'
 import type { ReturnApprovalContext } from './returnParty'
-import { activeReplacement, describeResolution, describeReturnItems, returnStatusOf } from './returnStatus'
+import { describeResolution, describeReturnItems, pendingItems, returnStatusOf } from './returnStatus'
 import { RETURN_CHANGES, useReturnAction } from './useReturnAction'
 
 const REFUND_FORM_ID = 'return-refund'
@@ -37,9 +37,12 @@ export function ReturnDrawer({ picked, onClose }: ReturnDrawerProps) {
 
   const status = returnStatusOf(order)
   const isOpen = order.status === 'open'
-  const canCancel = order.status === 'proposed' || order.status === 'revising' || (isOpen && !activeReplacement(order))
+  const pending = pendingItems(order)
   const needsRefund = isOpen && order.resolution === 'refund'
-  const needsReplacement = isOpen && order.resolution === 'replacement' && !activeReplacement(order)
+  const needsReplacement = isOpen && order.resolution === 'replacement' && pending.length > 0
+  // Once new goods arrived, the return can no longer be taken back
+  const isProposal = order.status === 'proposed' || order.status === 'revising'
+  const canCancel = isProposal || needsRefund || (needsReplacement && order.replacements.every(({ status }) => status === 'cancelled'))
 
   return (
     <>
@@ -77,7 +80,7 @@ export function ReturnDrawer({ picked, onClose }: ReturnDrawerProps) {
           <ReturnApproval order={order} context={approvalOf(order)} />
           <ReturnRecord order={order} otherParty="customer" />
           {needsReplacement && (
-            <InfoNote title={`Barang pengganti: ${describeReturnItems(order)}`}>Dikirim dengan DO baru tanpa tagihan. Return selesai sendiri setelah DO penggantinya diterima customer.</InfoNote>
+            <InfoNote title={`Barang pengganti: ${describeReturnItems({ items: pending })}`}>Dikirim dengan DO baru tanpa tagihan. Return selesai sendiri setelah DO penggantinya diterima customer.</InfoNote>
           )}
           <Replacements order={order} />
           {needsRefund && (
