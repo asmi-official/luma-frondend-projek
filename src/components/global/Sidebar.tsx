@@ -1,4 +1,4 @@
-import { Blocks, BookOpen, ChartPie, ClipboardList, FolderOpen, Megaphone, MessageSquareText } from 'lucide-react'
+import { Blocks, BookOpen, ChartPie, ClipboardList, FolderOpen, Megaphone, MessageSquareText, Truck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useFlexParams, type FlexParam } from '../../api/flexParams'
@@ -39,6 +39,7 @@ const FolderOpenIcon: IconComponent = (props) => <FolderOpen strokeWidth={LUCIDE
 const ClipboardListIcon: IconComponent = (props) => <ClipboardList strokeWidth={LUCIDE_STROKE} {...props} />
 const MegaphoneIcon: IconComponent = (props) => <Megaphone strokeWidth={LUCIDE_STROKE} {...props} />
 const ChartPieIcon: IconComponent = (props) => <ChartPie strokeWidth={LUCIDE_STROKE} {...props} />
+const TruckIcon: IconComponent = (props) => <Truck strokeWidth={LUCIDE_STROKE} {...props} />
 const MessageSquareTextIcon: IconComponent = (props) => <MessageSquareText strokeWidth={LUCIDE_STROKE} {...props} />
 
 const iconByLabel: Record<string, IconComponent> = {
@@ -67,6 +68,7 @@ const iconByLabel: Record<string, IconComponent> = {
   Cabang: Building2Icon,
   'Bantuan & Feedback': MessageCircleQuestionIcon,
   Kategori: TagsIcon,
+  Supplier: TruckIcon,
   'Role Pengguna': UsersRoundIcon,
   'Metode Pembayaran': CreditCardIcon,
   'Event Promo': PercentIcon,
@@ -134,6 +136,7 @@ const defaultMenuTree: {
           icon: FolderCogIcon,
           children: [
             { id: 'category', label: 'Kategori', to: '/data-master/kategori', icon: TagsIcon, children: [] },
+            { id: 'supplier', label: 'Supplier', to: '/data-master/supplier', icon: TruckIcon, children: [] },
             { id: 'role', label: 'Role Pengguna', to: '/data-master/role-pengguna', icon: UsersRoundIcon, children: [] },
             { id: 'payment', label: 'Metode Pembayaran', to: '/data-master/metode-pembayaran', icon: CreditCardIcon, children: [] },
           ],
@@ -193,6 +196,7 @@ const MENU_POSITION = [
   'Inventory',
   'Data Master',
   'Kategori',
+  'Supplier',
   'Role Pengguna',
   'Metode Pembayaran',
   'Event Promo',
