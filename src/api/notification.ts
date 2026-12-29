@@ -27,6 +27,7 @@ export type NotificationType =
   | 'SALES_ORDER_NEW'
   | 'SALES_ORDER_PAID'
   | 'SALES_ORDER_TRANSFER'
+  | 'DELIVERY_RECEIPT'
   | 'SALES_ORDER_DOUBLE_PAID'
 
 export type AppNotification = {

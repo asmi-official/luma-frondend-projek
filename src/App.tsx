@@ -57,6 +57,7 @@ import BuyerOrder from "./pages/toko/detail-pesanan";
 import BuyerAccount from "./pages/toko/akun";
 import BuyerLogin from "./pages/toko/masuk";
 import BuyerRegister from "./pages/toko/daftar";
+import DeliveryNote from "./pages/surat-jalan";
 import SalesInvoice from "./pages/tagihan";
 import SalesOrders from "./pages/sales-order/list";
 import PrivacyPolicy from "./pages/legal/kebijakan-privasi";
@@ -75,6 +76,7 @@ import {
   CUSTOMER_ORDER_PATH,
   DATA_DELETION_PATH,
   PRIVACY_PATH,
+  DELIVERY_NOTE_PATH,
   SALES_INVOICE_PATH,
   SHOP_PATH,
   TERMS_PATH,
@@ -88,6 +90,7 @@ function App() {
       <Route path={API_DOCS_PATH} element={<ApiDocs />} />
       <Route path={CUSTOMER_MENU_PATH} element={<CustomerMenu />} />
       <Route path={CUSTOMER_ORDER_PATH} element={<CustomerOrder />} />
+      <Route path={DELIVERY_NOTE_PATH} element={<DeliveryNote />} />
       <Route path={SALES_INVOICE_PATH} element={<SalesInvoice />} />
       <Route path={SHOP_PATH} element={<ShopCatalogue />} />
       <Route path={CART_PATH} element={<Cart />} />

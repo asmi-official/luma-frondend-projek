@@ -28,6 +28,7 @@ const STYLES: Record<NotificationType, { icon: LucideIcon; color: string }> = {
   CONTENT_FAILED: { icon: CircleAlert, color: RED },
   SALES_ORDER_NEW: { icon: ClipboardList, color: PURPLE },
   SALES_ORDER_PAID: { icon: CircleCheck, color: GREEN },
+  DELIVERY_RECEIPT: { icon: ReceiptText, color: AMBER },
   SALES_ORDER_TRANSFER: { icon: ReceiptText, color: AMBER },
   SALES_ORDER_DOUBLE_PAID: { icon: CircleAlert, color: RED },
   FEEDBACK_STATUS: { icon: MessageSquareText, color: PURPLE },

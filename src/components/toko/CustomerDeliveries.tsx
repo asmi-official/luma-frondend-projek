@@ -1,5 +1,7 @@
+import { Link } from 'react-router-dom'
 import type { CustomerDelivery } from '../../api/deliveryOrder'
 import type { SalesOrderItem } from '../../api/salesOrder'
+import { deliveryNotePath } from '../../lib/publicPaths'
 import { DELIVERY_STATUS, describeDeliveryItems } from '../delivery-order/deliveryProgress'
 import StatusPill from '../global/StatusPill'
 import { formatDay } from './orderStatus'
@@ -18,6 +20,11 @@ export default function CustomerDeliveries({ deliveries, items }: CustomerDelive
           </span>
           <span className="break-words">{describeDeliveryItems(delivery, items)}</span>
           <span>{delivery.received_at ? `Diterima ${formatDay(delivery.received_at)}` : `Dikirim ${formatDay(delivery.created_at)}`}</span>
+          {delivery.by_courier && delivery.status === 'shipping' && (
+            <Link to={deliveryNotePath(delivery.id)} className="mt-1 flex h-11 items-center justify-center rounded-xl border border-[#4e5bd6] font-semibold text-[#4e5bd6] hover:bg-[#f7f8fc]">
+              Barang sudah sampai? Unggah foto
+            </Link>
+          )}
         </li>
       ))}
     </ul>
