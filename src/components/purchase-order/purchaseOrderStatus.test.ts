@@ -2,15 +2,23 @@ import { expect, it } from 'vitest'
 import { describeGoods, goodsOf, goodsStatusOf, paymentStatusOf, restOf } from './purchaseOrderStatus'
 
 const PAID = '2027-01-03T03:15:00Z'
+const UNANSWERED = { approved_at: null, change_requested_at: null }
 
 it('is finished only when the goods are in and paid', () => {
-  expect(goodsStatusOf({ status: 'received', paid_at: null, closed_at: null }).label).toBe('Barang Lengkap')
-  expect(goodsStatusOf({ status: 'received', paid_at: PAID, closed_at: null }).label).toBe('Selesai')
-  expect(goodsStatusOf({ status: 'partial', paid_at: PAID, closed_at: null }).label).toBe('Datang Sebagian')
+  expect(goodsStatusOf({ ...UNANSWERED, status: 'received', paid_at: null, closed_at: null }).label).toBe('Barang Lengkap')
+  expect(goodsStatusOf({ ...UNANSWERED, status: 'received', paid_at: PAID, closed_at: null }).label).toBe('Selesai')
+  expect(goodsStatusOf({ ...UNANSWERED, status: 'partial', paid_at: PAID, closed_at: null }).label).toBe('Datang Sebagian')
 })
 
 it('does not call an order complete when the rest never came', () => {
-  expect(goodsStatusOf({ status: 'received', paid_at: null, closed_at: PAID }).label).toBe('Sisa Ditutup')
+  expect(goodsStatusOf({ ...UNANSWERED, status: 'received', paid_at: null, closed_at: PAID }).label).toBe('Sisa Ditutup')
+})
+
+it('says what the supplier answered while nothing arrived', () => {
+  const ordered = { status: 'ordered', paid_at: null, closed_at: null } as const
+  expect(goodsStatusOf({ ...ordered, ...UNANSWERED }).label).toBe('Menunggu Supplier')
+  expect(goodsStatusOf({ ...ordered, approved_at: null, change_requested_at: PAID }).label).toBe('Supplier Minta Diubah')
+  expect(goodsStatusOf({ ...ordered, approved_at: PAID, change_requested_at: PAID }).label).toBe('Resmi, Menunggu Barang')
 })
 
 it('has no payment status after it was cancelled', () => {

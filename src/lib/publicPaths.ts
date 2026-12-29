@@ -28,6 +28,11 @@ export const RETURN_APPROVAL_PATH = '/persetujuan/:returnId'
 
 export const returnApprovalUrl = (returnId: string) => `${window.location.origin}/persetujuan/${returnId}`
 
+/** A purchase order, where the supplier agrees to it or asks for a change; the API sends this address on WhatsApp */
+export const SUPPLIER_ORDER_PATH = '/pesanan-supplier/:orderId'
+
+export const supplierOrderUrl = (orderId: string) => `${window.location.origin}/pesanan-supplier/${orderId}`
+
 /** What the QR code on a document opens; the API prints this address, so it must not change */
 export const DOCUMENT_CHECK_PATH = '/cek/:kind/:code'
 

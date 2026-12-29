@@ -1,0 +1,56 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
+import { api } from '../lib/axios'
+import { downloadPdf } from './downloadPdf'
+import type { PurchaseOrderStatus } from './purchaseOrder'
+
+/** A purchase order as its supplier sees it, without a login */
+export type SupplierOrder = {
+  id: string
+  po_no: string
+  status: PurchaseOrderStatus
+  /** YYYY-MM-DD */
+  needed_date: string
+  delivery_address: string
+  note: string | null
+  total: number
+  approved_at: string | null
+  approved_by: string | null
+  change_requested_at: string | null
+  change_request: string | null
+  received_at: string | null
+  cancel_reason: string | null
+  branch: { name: string }
+  supplier: { name: string; contact: string }
+  bank: { name: string; account_no: string; account_name: string }
+  items: { id: string; name: string; unit: string; quantity: number; price: number }[]
+}
+
+type Response = { data: SupplierOrder }
+const orderKey = (id: string) => ['supplier-order', id]
+
+export const isSupplierOrderMissing = (error: unknown) => isAxiosError(error) && error.response?.status === 404
+
+export function useSupplierOrder(id: string) {
+  return useQuery({
+    queryKey: orderKey(id),
+    queryFn: async () => (await api.get<Response>(`/supplier-orders/${id}`)).data.data,
+    retry: (failures, error) => !isSupplierOrderMissing(error) && failures < 2,
+  })
+}
+
+export const downloadSupplierOrder = async ({ id, po_no }: Pick<SupplierOrder, 'id' | 'po_no'>) => downloadPdf(`/supplier-orders/${id}/pdf`, `Purchase-Order-${po_no}`)
+
+/** `change` is what has to be different; without it the supplier agrees */
+export type SupplierAnswer = { name: string; change?: string }
+
+export function useAnswerSupplierOrder(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ name, change }: SupplierAnswer) =>
+      (await api.post<Response>(`/supplier-orders/${id}/${change === undefined ? 'approve' : 'change-request'}`, { name, change })).data.data,
+    onSuccess: (order) => queryClient.setQueryData(orderKey(id), order),
+    // The buyer may have cancelled it in the meantime
+    onError: () => queryClient.invalidateQueries({ queryKey: orderKey(id) }),
+  })
+}
