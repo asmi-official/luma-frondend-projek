@@ -4,11 +4,11 @@ import type { SalesOrder } from '../../api/salesOrder'
 import { buyerOrderPath } from '../../lib/publicPaths'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import StatusPill from '../global/StatusPill'
-import { formatDay, ORDER_STATUS } from './orderStatus'
+import { formatDay, orderStatusOf } from './orderStatus'
 
 /** One order in the buyer's lists; opens its page */
 export default function BuyerOrderCard({ order }: { order: SalesOrder }) {
-  const { label, tone } = ORDER_STATUS[order.status]
+  const { label, tone } = orderStatusOf(order)
   return (
     <Link to={buyerOrderPath(order.id)} className="flex flex-col gap-2 rounded-[18px] bg-white p-4 shadow-[0_6px_18px_#4350c412]">
       <span className="flex items-start justify-between gap-3">

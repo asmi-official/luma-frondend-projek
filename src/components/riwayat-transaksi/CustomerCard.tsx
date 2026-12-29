@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck, MessageCircle, ReceiptText } from 'lucide-react'
 import { invoiceMessage, orderNumber } from '../../lib/invoiceMessage'
-import { customerOrderPath } from '../../lib/publicPaths'
+import { customerOrderPath, salesInvoicePath } from '../../lib/publicPaths'
 import { whatsappUrl } from '../../lib/whatsapp'
 import { TRANSACTION_STATUS_LABELS, type Transaction } from '../../pages/riwayat-transaksi/types'
 
@@ -10,9 +10,9 @@ const ACTION_CLASS =
 
 type CustomerCardProps = { transaction: Transaction; customer: { name: string; phone: string } }
 
-/** Who placed the order from the QR menu, and whether the receipt reached them */
+/** Who placed the order from the QR menu or a Sales Order, and whether the receipt reached them */
 export function CustomerCard({ transaction, customer }: CustomerCardProps) {
-  const { id, number, branch, status, lines, total, invoice } = transaction
+  const { id, number, branch, status, lines, total, invoice, salesOrderId } = transaction
   const chat = whatsappUrl(
     customer.phone,
     invoiceMessage(`Halo ${customer.name}, terima kasih sudah memesan di ${branch}.`, {
@@ -48,7 +48,7 @@ export function CustomerCard({ transaction, customer }: CustomerCardProps) {
       )}
       <div className="flex gap-2">
         <a
-          href={customerOrderPath(id)}
+          href={salesOrderId ? salesInvoicePath(salesOrderId) : customerOrderPath(id)}
           target="_blank"
           rel="noreferrer"
           className={`${ACTION_CLASS} border border-[#4e5bd6] text-[#4e5bd6] hover:bg-[#f7f8fc]`}

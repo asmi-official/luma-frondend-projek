@@ -12,7 +12,7 @@ export const TRANSACTION_STATUS_LABELS: Record<TransactionStatus, string> = {
 }
 
 /** What Midtrans said about the payment */
-export type PaymentProof = {
+export type MidtransProof = {
   provider: 'MIDTRANS'
   transaction_id: string | null
   reference_id: string | null
@@ -29,6 +29,17 @@ export type PaymentProof = {
   /** WIB, "YYYY-MM-DD HH:mm:ss" */
   settlement_time: string | null
 }
+
+/** A bank transfer the supplier approved: the account it went to, and the customer's photo or PDF */
+export type TransferProof = {
+  provider: 'TRANSFER'
+  bank: string
+  account_no: string
+  proof_url: string
+  gross_amount: string | null
+}
+
+export type PaymentProof = MidtransProof | TransferProof
 
 export type TransactionLine = { id: string; name: string; quantity: number; unitPrice: number }
 
@@ -60,7 +71,9 @@ export type Transaction = {
   statusNote: string | null
   refund: { date: string; by: string } | null
   proof: PaymentProof | null
-  /** Who ordered from the QR menu; null for a sale at the cashier */
+  /** The Sales Order this is the payment of; its goods never touch the product stock */
+  salesOrderId: string | null
+  /** Who ordered from the QR menu or a Sales Order; null for a sale at the cashier */
   customer: { name: string; phone: string } | null
   /** The PDF receipt Luma sends by itself; both null when the business has no WhatsApp linked */
   invoice: { sentAt: string | null; error: string | null }
@@ -71,7 +84,7 @@ export type Transaction = {
 }
 
 /** Name of each method in the API (flex param PAYMENT_METHODS) */
-export const METHOD_NAMES: Record<PaymentMethod, string> = { cash: 'TUNAI', qris: 'QRIS', va: 'VA', ewallet: 'E-WALLET' }
+export const METHOD_NAMES: Record<PaymentMethod, string> = { cash: 'TUNAI', qris: 'QRIS', va: 'VA', ewallet: 'E-WALLET', transfer: 'Transfer Bank' }
 
 /** A sale as the API sends it; DECIMAL columns are strings */
 export type ApiTransaction = {
@@ -91,6 +104,7 @@ export type ApiTransaction = {
   created_at: string
   payment_proof: PaymentProof | null
   is_test: boolean
+  sales_order_id: string | null
   customer_name: string | null
   customer_phone: string | null
   invoice_sent_at: string | null
@@ -124,6 +138,7 @@ export const toTransaction = (row: ApiTransaction): Transaction => ({
   statusNote: row.status_note,
   refund: row.refunded_at ? { date: row.refunded_at, by: row.refunder?.full_name ?? '-' } : null,
   proof: row.payment_proof,
+  salesOrderId: row.sales_order_id,
   customer: row.customer_phone ? { name: row.customer_name ?? '-', phone: row.customer_phone } : null,
   invoice: { sentAt: row.invoice_sent_at, error: row.invoice_error },
   isTest: row.is_test,

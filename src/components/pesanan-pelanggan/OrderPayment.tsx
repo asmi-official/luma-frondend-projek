@@ -7,7 +7,7 @@ const secondsUntil = (time: string) => Math.max(0, Math.round((new Date(time).ge
 const twoDigits = (value: number) => String(value).padStart(2, '0')
 
 /** How to pay an order that is still waiting: the QR, the account number or the e-wallet app */
-export default function OrderPayment({ order }: { order: CustomerOrder }) {
+export default function OrderPayment({ order }: { order: Pick<CustomerOrder, 'payment' | 'is_test'> }) {
   const { bank, va_number, biller_code, qr_url, pay_url, expires_at } = order.payment
   const isOvo = !qr_url && !pay_url && !va_number
 

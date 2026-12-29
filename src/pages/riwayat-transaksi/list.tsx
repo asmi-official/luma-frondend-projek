@@ -149,7 +149,7 @@ export default function TransactionHistory() {
             String(item.tax),
             String(item.total),
             `${TRANSACTION_STATUS_LABELS[item.status]}${item.isTest ? ' (tes)' : ''}`,
-            item.proof?.transaction_id ?? '',
+            item.proof?.provider === 'MIDTRANS' ? (item.proof.transaction_id ?? '') : '',
           ]
         }),
       ],

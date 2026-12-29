@@ -25,6 +25,9 @@ export type NotificationType =
   | 'CONTENT_FAILED'
   | 'FEEDBACK_STATUS'
   | 'SALES_ORDER_NEW'
+  | 'SALES_ORDER_PAID'
+  | 'SALES_ORDER_TRANSFER'
+  | 'SALES_ORDER_DOUBLE_PAID'
 
 export type AppNotification = {
   id: string

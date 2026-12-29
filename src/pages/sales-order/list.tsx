@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { FileText, Link2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { salesOrderDetailOptions, salesOrdersOptions, type SalesOrderStatus } from '../../api/salesOrder'
+import { salesOrderDetailOptions, salesOrdersOptions, type SalesOrderStage } from '../../api/salesOrder'
 import BranchFilter from '../../components/global/BranchFilter'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import DetailMissingNotice from '../../components/global/DetailMissingNotice'
@@ -9,6 +9,7 @@ import EmptyState from '../../components/global/EmptyState'
 import ListToolbar, { ToolbarSearch } from '../../components/global/ListToolbar'
 import PageHeader from '../../components/global/PageHeader'
 import Pagination from '../../components/global/Pagination'
+import { CreateSalesOrder } from '../../components/sales-order/CreateSalesOrder'
 import { SalesOrderDrawer } from '../../components/sales-order/SalesOrderDrawer'
 import { SalesOrderList } from '../../components/sales-order/SalesOrderList'
 import { SalesOrderTabs } from '../../components/sales-order/SalesOrderTabs'
@@ -19,20 +20,22 @@ import { useDetailView } from '../../hooks/useDetailParam'
 import { usePagedQuery } from '../../hooks/usePagedQuery'
 import { usePageSize } from '../../hooks/usePageSize'
 
-const EMPTY_TEXT: Record<SalesOrderStatus, { title: string; description: string }> = {
-  waiting: { title: 'Tidak ada pesanan yang menunggu', description: 'Kirim Link Toko ke pelanggan. Pesanan partai mereka muncul di sini dengan sendirinya.' },
-  confirmed: { title: 'Belum ada pesanan yang diterima', description: 'Pesanan yang Anda terima akan tersimpan di sini.' },
-  rejected: { title: 'Tidak ada pesanan yang ditolak', description: 'Pesanan yang Anda tolak akan tersimpan di sini bersama alasannya.' },
+const EMPTY_TEXT: Record<SalesOrderStage, { title: string; description: string }> = {
+  waiting: { title: 'Tidak ada pesanan yang menunggu', description: 'Kirim Link Toko ke pelanggan. Pesanan mereka muncul di sini dengan sendirinya.' },
+  confirmed: { title: 'Tidak ada pesanan yang belum dibayar', description: 'Pesanan yang Anda terima menunggu pembayaran pembeli di sini.' },
+  paid: { title: 'Tidak ada pesanan yang dikerjakan', description: 'Pesanan yang sudah lunas muncul di sini sampai dikirim.' },
+  history: { title: 'Belum ada history', description: 'Pesanan yang sudah dikirim, ditolak, atau dibatalkan akan tersimpan di sini.' },
 }
 
-/** Bulk orders from the online shop, for the supplier to accept or reject */
+/** Bulk orders from the online shop or typed in by the admin, from the supplier's answer until they are sent */
 export default function SalesOrders() {
   const pageSize = usePageSize()
   const { branches, branchId } = useActiveBranch()
   const [page, setPage] = useBranchPage(branchId)
-  const [status, setStatus] = useState<SalesOrderStatus>('waiting')
+  const [status, setStatus] = useState<SalesOrderStage>('waiting')
   const [search, setSearch] = useState('')
   const [isLinkOpen, setIsLinkOpen] = useState(false)
+  const [isCreating, setIsCreating] = useState(false)
   const { view: selected, setView: setSelected, isMissing, dismissMissing } = useDetailView(salesOrderDetailOptions)
   const debouncedSearch = useDebouncedValue(search.trim())
 
@@ -43,6 +46,9 @@ export default function SalesOrders() {
   )
   // Not the list's own total: the badge must not follow the search
   const { data: waiting } = useQuery(salesOrdersOptions({ status: 'waiting', company_id, page: 1, limit: 1 }))
+  // Only the transfer proofs: the other unpaid orders wait for the customer, not for the supplier
+  const { data: checking } = useQuery(salesOrdersOptions({ status: 'checking', company_id, page: 1, limit: 1 }))
+  const { data: paid } = useQuery(salesOrdersOptions({ status: 'paid', company_id, page: 1, limit: 1 }))
 
   const orders = data?.data ?? []
   const currentPage = data?.meta.page ?? page
@@ -66,15 +72,25 @@ export default function SalesOrders() {
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-6 sm:px-7 sm:pt-6">
         <PageHeader
           title="Sales Order"
-          description="Pesanan partai dari toko online. Terima atau tolak supaya pembeli tahu kelanjutannya."
-          actionLabel="Link Toko"
-          actionIcon={<Link2 size={18} />}
-          onAction={() => setIsLinkOpen(true)}
-        />
+          description="Pesanan partai, dari masuk sampai dikirim."
+          actionLabel="Buat SO"
+          onAction={() => setIsCreating(true)}
+        >
+          <button
+            type="button"
+            onClick={() => setIsLinkOpen(true)}
+            aria-label="Link Toko"
+            title="Link Toko"
+            className="flex size-10 items-center justify-center gap-2 rounded-lg border border-[#4e5bd6] bg-white text-sm font-semibold text-[#4e5bd6] hover:bg-[#f7f8fc] md:w-auto md:px-4"
+          >
+            <Link2 size={18} />
+            <span className="hidden md:inline">Link Toko</span>
+          </button>
+        </PageHeader>
         {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
         <SalesOrderTabs
           value={status}
-          waitingCount={waiting?.meta.total ?? 0}
+          counts={{ waiting: waiting?.meta.total, confirmed: checking?.meta.total, paid: paid?.meta.total }}
           onChange={(next) => {
             setStatus(next)
             setPage(1)
@@ -108,6 +124,19 @@ export default function SalesOrders() {
       </div>
 
       {selected && <SalesOrderDrawer key={selected.id} order={selected} onClose={() => setSelected(null)} onUpdated={setSelected} />}
+      {isCreating && (
+        <CreateSalesOrder
+          branches={branches}
+          activeBranchId={branchId}
+          onClose={() => setIsCreating(false)}
+          onCreated={(order) => {
+            setIsCreating(false)
+            setStatus('confirmed')
+            setPage(1)
+            setSelected(order)
+          }}
+        />
+      )}
       <ShopLinkDialog open={isLinkOpen} onClose={() => setIsLinkOpen(false)} branches={branches} />
     </DashboardLayout>
   )

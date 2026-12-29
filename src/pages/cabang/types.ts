@@ -10,6 +10,10 @@ export type CabangFormValues = {
   pajak: string;
   /** Id of the chosen business type (flex params) */
   businessType: string;
+  /** Account that Sales Order customers can transfer to; all three empty = no bank transfer */
+  bankName: string;
+  bankAccountNo: string;
+  bankAccountName: string;
   /** Branch manager account (branches only; the head office is managed by the owner) */
   managerAccess: boolean;
   username: string;
@@ -30,6 +34,9 @@ export const CABANG_SERVER_FIELD_MAP: Record<string, keyof CabangFormValues> = {
   close_time: "jamTutup",
   tax_rate: "pajak",
   business_type_id: "businessType",
+  bank_name: "bankName",
+  bank_account_no: "bankAccountNo",
+  bank_account_name: "bankAccountName",
   "manager.username": "username",
   "manager.full_name": "namaPengguna",
   "manager.email": "email",
@@ -46,6 +53,9 @@ export const EMPTY_CABANG_FORM_VALUES: CabangFormValues = {
   jamTutup: "",
   pajak: "",
   businessType: "",
+  bankName: "",
+  bankAccountNo: "",
+  bankAccountName: "",
   managerAccess: false,
   username: "",
   namaPengguna: "",

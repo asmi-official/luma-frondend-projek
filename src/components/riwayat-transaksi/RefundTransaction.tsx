@@ -19,9 +19,10 @@ const FORM_ID = 'refund-transaction'
 const REASON_MAX_LENGTH = 200
 
 /** What happens to the customer's money: Luma never sends it back by itself */
-function moneyNote({ method, total, isTest }: Transaction) {
+function moneyNote({ method, total, isTest, salesOrderId }: Transaction) {
   if (isTest) return 'Ini transaksi tes, jadi tidak ada uang yang perlu dikembalikan.'
   const amount = formatRupiahWithPrefix(total)
+  if (salesOrderId) return `Kembalikan ${amount} ke pelanggan sendiri, karena uangnya tidak ditarik otomatis. Sales Order-nya ikut dibatalkan.`
   return method === 'cash'
     ? `Ambil ${amount} dari laci dan kembalikan ke pelanggan. Stok produknya kembali otomatis.`
     : `Kembalikan ${amount} ke pelanggan sendiri, karena uang ${PAYMENT_METHOD_LABELS[method]} tidak ditarik otomatis dari Midtrans. Stok produknya kembali otomatis.`

@@ -131,7 +131,7 @@ function SavedDetailsForm({ onSubmit }: { onSubmit: (details: BuyerDetails) => P
 
   const last = orders?.data[0]
   const defaults = last
-    ? { buyer_name: last.buyer_name, contact_name: last.contact_name, contact_phone: last.contact_phone, address: last.address }
+    ? { buyer_name: last.buyer_name, contact_name: last.contact_name, contact_phone: last.contact_phone, address: last.address ?? undefined }
     : { contact_name: profile?.data.full_name ?? '', contact_phone: profile?.data.phone ?? '' }
   return <BuyerDetailsForm id={FORM_ID} defaults={defaults} onSubmit={onSubmit} />
 }

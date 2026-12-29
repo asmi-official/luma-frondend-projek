@@ -5,6 +5,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useCabangDetail, useUpdateCabang } from "../../api/cabang";
 import { toBusinessTypeOption, useBusinessTypes } from "../../api/businessType";
 import CabangForm from "../../components/cabang/CabangForm";
+import { toBankAccountPayload } from "../../components/cabang/bankAccountSection";
 import DashboardLayout from "../../components/global/DashboardLayout";
 import FormPageHeader from "../../components/global/FormPageHeader";
 import { useKaryawanRoles } from "../../components/karyawan/useKaryawanRoles";
@@ -54,6 +55,9 @@ export default function UpdateCabang() {
       jamTutup: branch.close_time?.slice(0, 5) ?? "",
       pajak: formatTaxRateInput(branch.tax_rate),
       businessType: branch.business_type_id,
+      bankName: branch.bank_name ?? "",
+      bankAccountNo: branch.bank_account_no ?? "",
+      bankAccountName: branch.bank_account_name ?? "",
       managerAccess: Boolean(branch.manager),
       username: branch.manager?.username ?? "",
       namaPengguna: branch.manager?.full_name ?? "",
@@ -79,7 +83,7 @@ export default function UpdateCabang() {
     roleOptions.unshift({ label: currentManagerRole, value: currentManagerRole });
   }
 
-  const { businessTypes } = useBusinessTypes();
+  const { businessTypes, suppliesBulk } = useBusinessTypes();
   const businessTypeOptions = businessTypes.map(toBusinessTypeOption);
 
   const handleMutationError = (error: unknown) => {
@@ -116,6 +120,7 @@ export default function UpdateCabang() {
         close_time: values.jamTutup,
         tax_rate: parseTaxRate(values.pajak),
         business_type_id: values.businessType,
+        ...toBankAccountPayload(values),
         ...(sendManager && {
           manager: {
             username: text(values.username),
@@ -164,6 +169,7 @@ export default function UpdateCabang() {
             isHeadOffice,
             hasExistingManager,
             businessTypeOptions,
+            suppliesBulk,
             roleOptions,
             onRoleSearch: setRoleSearch,
             isRoleLoading,

@@ -15,18 +15,26 @@ const DESCRIPTIONS: Record<CustomerPaymentMethod, string> = {
 
 type PaymentChoiceProps = {
   methods: CustomerPaymentMethod[]
-  value: PaymentSelection
+  /** Null while something outside this list is picked */
+  value: PaymentSelection | null
   onChange: (value: PaymentSelection) => void
+  /** Only these banks and e-wallets, when the others cannot take the amount; all of them by default */
+  banks?: VaBank[]
+  ewallets?: Ewallet[]
 }
 
+/** Keeps the order of the labels */
+const pickLabels = <T extends string>(labels: Record<T, string>, allowed: T[] | undefined) =>
+  allowed ? (Object.fromEntries(Object.entries(labels).filter(([key]) => allowed.includes(key as T))) as Record<T, string>) : labels
+
 /** The payment methods the business switched on, and the bank or e-wallet under the picked one */
-export default function PaymentChoice({ methods, value, onChange }: PaymentChoiceProps) {
+export default function PaymentChoice({ methods, value, onChange, banks, ewallets }: PaymentChoiceProps) {
   return (
     <div role="radiogroup" aria-label="Metode pembayaran" className="flex flex-col gap-2">
       {methods.map((method) => {
         const key = toPaymentMethod(method)!
         const Icon = PAYMENT_METHOD_ICONS[key]
-        const isPicked = value.method === method
+        const isPicked = value?.method === method
         return (
           <div key={method} className={`rounded-xl border ${isPicked ? 'border-[#4e5bd6] bg-[#f6f7fe]' : 'border-[#e9e9ea] bg-white'}`}>
             <button type="button" role="radio" aria-checked={isPicked} onClick={() => onChange({ method })} className="flex w-full items-center gap-3 px-4 py-3 text-left">
@@ -37,10 +45,10 @@ export default function PaymentChoice({ methods, value, onChange }: PaymentChoic
               </span>
             </button>
             {isPicked && method === 'VA' && (
-              <ProviderButtons label="Bank" options={VA_BANK_LABELS} value={value.bank} onChange={(bank) => onChange({ method, bank })} />
+              <ProviderButtons label="Bank" options={pickLabels(VA_BANK_LABELS, banks)} value={value?.bank} onChange={(bank) => onChange({ method, bank })} />
             )}
             {isPicked && method === 'E-WALLET' && (
-              <ProviderButtons label="E-wallet" options={EWALLET_LABELS} value={value.ewallet} onChange={(ewallet) => onChange({ method, ewallet })} />
+              <ProviderButtons label="E-wallet" options={pickLabels(EWALLET_LABELS, ewallets)} value={value?.ewallet} onChange={(ewallet) => onChange({ method, ewallet })} />
             )}
           </div>
         )

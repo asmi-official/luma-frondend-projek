@@ -9,6 +9,13 @@ export const CUSTOMER_ORDER_PATH = '/pesanan/:orderId'
 
 export const customerOrderPath = (orderId: string) => `/pesanan/${orderId}`
 
+/** The bill of a Sales Order, open to anyone with the link because the customer may have no account */
+export const SALES_INVOICE_PATH = '/tagihan/:orderId'
+
+export const salesInvoicePath = (orderId: string) => `/tagihan/${orderId}`
+
+export const salesInvoiceUrl = (orderId: string) => `${window.location.origin}${salesInvoicePath(orderId)}`
+
 export const customerMenuPath = (branchId: string) => `/menu/${branchId}`
 
 /** Uses the branch id, which never changes, so a printed QR code stays valid when the branch is renamed */

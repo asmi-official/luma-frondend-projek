@@ -79,6 +79,7 @@ export type CustomFormSection<TValues extends FieldValues> = {
   description?: string;
   columns?: 1 | 2;
   divider?: boolean;
+  visible?: (values: TValues) => boolean;
   fields: Array<CustomFormField<TValues>>;
 };
 
@@ -276,7 +277,7 @@ export default function CustomForm<TValues extends FieldValues>({ control, secti
 
   return (
     <FormSection className={className} contentClassName="flex flex-col gap-5">
-      {sections.map((section) => (
+      {sections.filter(({ visible }) => !visible || visible(values)).map((section) => (
         <div key={section.id} className={section.divider ? "mt-1 border-t border-[#edf0f3] pt-5" : ""}>
           <h2 className="text-[15px] font-semibold text-[#20242d]">{section.title}</h2>
           {section.description && <p className="mt-1 text-xs leading-[1.4] text-[#8f99a7]">{section.description}</p>}

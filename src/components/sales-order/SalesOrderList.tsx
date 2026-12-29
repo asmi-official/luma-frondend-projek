@@ -4,13 +4,21 @@ import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
 import RecordCard from '../global/RecordCard'
 import ResponsiveList from '../global/ResponsiveList'
 import StatusPill from '../global/StatusPill'
-import { formatDay, ORDER_STATUS } from '../toko/orderStatus'
+import { formatDay, orderStatusOf, readyDate } from '../toko/orderStatus'
 
-const HEADERS = ['No. Sales Order', 'Pembeli', 'Produk', 'Cabang', 'Dipesan', 'Total', 'Status']
+const HEADERS = ['No. Sales Order', 'Pembeli', 'Produk', 'Cabang', 'Dipesan', 'Harus siap', 'Total', 'Status']
 
 const summarizeItems = (order: SalesOrder) => order.items.map(({ product_name, quantity, unit }) => `${product_name} ${formatNumber(quantity)} ${unit}`).join(', ')
 
-const Status = ({ order }: { order: SalesOrder }) => <StatusPill tone={ORDER_STATUS[order.status].tone}>{ORDER_STATUS[order.status].label}</StatusPill>
+const readyLabel = (order: SalesOrder) => {
+  const ready = readyDate(order)
+  return ready ? formatDay(ready) : '-'
+}
+
+const Status = ({ order }: { order: SalesOrder }) => {
+  const { tone, label } = orderStatusOf(order)
+  return <StatusPill tone={tone}>{label}</StatusPill>
+}
 
 type SalesOrderListProps = { orders: SalesOrder[]; message: ReactNode; onView: (order: SalesOrder) => void }
 
@@ -26,7 +34,7 @@ export function SalesOrderList({ orders, message, onView }: SalesOrderListProps)
           badges={<Status order={order} />}
           onView={() => onView(order)}
           fields={[
-            { label: 'Dipesan', value: formatDay(order.created_at) },
+            order.status === 'paid' ? { label: 'Harus siap', value: readyLabel(order) } : { label: 'Dipesan', value: formatDay(order.created_at) },
             { label: 'Total', value: formatRupiahWithPrefix(Number(order.total)) },
             { label: 'Produk', value: summarizeItems(order) },
             { label: 'Cabang', value: order.company?.company_name ?? '-' },
@@ -55,6 +63,7 @@ export function SalesOrderList({ orders, message, onView }: SalesOrderListProps)
               <td className="w-full max-w-0 truncate px-4 text-[#20242d]" title={summarizeItems(order)}>{summarizeItems(order)}</td>
               <td className="px-4 whitespace-nowrap text-[#6a7789]">{order.company?.company_name ?? '-'}</td>
               <td className="px-4 whitespace-nowrap text-[#6a7789]">{formatDay(order.created_at)}</td>
+              <td className="px-4 font-semibold whitespace-nowrap text-[#20242d]">{readyLabel(order)}</td>
               <td className="px-4 font-semibold whitespace-nowrap text-[#20242d]">{formatRupiahWithPrefix(Number(order.total))}</td>
               <td className="px-4"><Status order={order} /></td>
             </tr>
