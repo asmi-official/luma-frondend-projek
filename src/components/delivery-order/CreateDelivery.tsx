@@ -11,7 +11,7 @@ type CreateDeliveryProps = { order: SalesOrder; onClose: () => void; onCreated: 
 
 /** The next delivery of an order: everything that is left and in stock, unless the team sends it in parts */
 export function CreateDelivery({ order, onClose, onCreated }: CreateDeliveryProps) {
-  const open = deliveryProgress(order.items, order.deliveries).filter(({ rest }) => rest > 0)
+  const open = deliveryProgress(order).filter(({ rest }) => rest > 0)
   const [quantities, setQuantities] = useState<Record<string, number>>(() => Object.fromEntries(open.map(({ item, rest }) => [item.id, Math.min(rest, item.stock ?? rest)])))
   const left = open.flatMap(({ item, rest }) => (rest > quantities[item.id] ? [`${formatNumber(rest - quantities[item.id])} ${item.unit} ${item.product_name}`] : []))
   const hasShort = open.some(({ item }) => missingStock(item, quantities[item.id]) > 0)

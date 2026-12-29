@@ -23,6 +23,11 @@ export const deliveryNotePath = (deliveryId: string) => `/surat-jalan/${delivery
 
 export const deliveryNoteUrl = (deliveryId: string) => `${window.location.origin}${deliveryNotePath(deliveryId)}`
 
+/** Where a customer or supplier agrees to a return; the API sends this address to their WhatsApp, so it must not change */
+export const RETURN_APPROVAL_PATH = '/persetujuan/:returnId'
+
+export const returnApprovalUrl = (returnId: string) => `${window.location.origin}/persetujuan/${returnId}`
+
 /** What the QR code on a document opens; the API prints this address, so it must not change */
 export const DOCUMENT_CHECK_PATH = '/cek/:kind/:code'
 

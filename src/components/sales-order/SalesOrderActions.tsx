@@ -43,7 +43,7 @@ export function SalesOrderActions({ order, isPending, onAct, onRefuse, onDeliver
 
 /** Everything can already be on its way while the signed notes are not back yet */
 function DeliverButton({ order, onDeliver }: { order: SalesOrder; onDeliver: () => void }) {
-  const progress = deliveryProgress(order.items, order.deliveries)
+  const progress = deliveryProgress(order)
   if (progress.every(({ rest }) => rest <= 0)) return null
   const isFirst = progress.every(({ shipped }) => shipped === 0)
   return (

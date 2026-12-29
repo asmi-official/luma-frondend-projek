@@ -9,7 +9,7 @@ const toRow = (order: ReturnOrder): ReturnRow => ({
   id: order.id,
   return_no: order.return_no,
   party: order.sales_order.buyer_name,
-  source_no: order.delivery_order.do_no,
+  source_no: order.delivery_order?.do_no ?? order.sales_order.so_no,
   goods: describeReturnItems(order),
   resolution: describeResolution(order),
   created_at: order.created_at,
@@ -17,7 +17,7 @@ const toRow = (order: ReturnOrder): ReturnRow => ({
   status: returnStatusOf(order),
 })
 
-/** Damaged goods that customers return */
+/** Damaged goods and orders that can not be fulfilled, of customers */
 export function SalesReturns({ isCreating, onCloseCreate }: { isCreating: boolean; onCloseCreate: () => void }) {
   return (
     <ReturnsPanel
@@ -26,7 +26,7 @@ export function SalesReturns({ isCreating, onCloseCreate }: { isCreating: boolea
       toRow={toRow}
       partyLabel="Customer"
       searchPlaceholder="Cari nomor return, DO, SO, atau customer..."
-      emptyText="Kalau ada barang rusak dari DO yang sudah diterima customer, tekan Buat Return."
+      emptyText="Kalau ada barang yang rusak atau tidak bisa dikirim ke customer, tekan Buat Return."
       renderDetail={(order, onClose) => <ReturnDrawer key={order.id} picked={order} onClose={onClose} />}
       renderCreate={
         isCreating

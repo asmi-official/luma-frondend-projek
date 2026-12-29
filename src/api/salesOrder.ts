@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import type { CustomerDelivery, DeliveryOrder } from './deliveryOrder'
+import type { ReturnDocument } from './returnOrder'
 import { downloadPdf } from './downloadPdf'
 
 export const SALES_ORDERS_QUERY_KEY = ['sales-orders']
@@ -72,11 +73,21 @@ export type SalesOrder = {
   items: (SalesOrderItem & SharedStock)[]
   /** The newest first */
   deliveries: DeliveryOrder[]
+  /** The newest first, the cancelled ones too */
+  returns: OrderReturn[]
   created_at: string
 }
 
+/** A return of this order, as far as the order itself shows it */
+export type OrderReturn = Pick<ReturnDocument, 'id' | 'return_no' | 'kind' | 'status' | 'resolution' | 'refund_amount' | 'finished_at' | 'created_at'> & {
+  items: { sales_order_item_id: string; quantity: number }[]
+}
+
+/** What the customer sees of goods that will not be delivered */
+export type CustomerReturn = Pick<OrderReturn, 'return_no' | 'status' | 'refund_amount' | 'items'>
+
 /** The same order as its buyer gets it, without the stock and without the names and photos of the deliveries */
-export type BuyerSalesOrder = Omit<SalesOrder, 'items' | 'deliveries'> & { items: SalesOrderItem[]; deliveries: CustomerDelivery[] }
+export type BuyerSalesOrder = Omit<SalesOrder, 'items' | 'deliveries' | 'returns'> & { items: SalesOrderItem[]; deliveries: CustomerDelivery[]; returns: CustomerReturn[] }
 
 export type SalesOrderList<Order = SalesOrder> = { data: Order[]; meta: { page: number; limit: number; total: number; total_pages: number } }
 

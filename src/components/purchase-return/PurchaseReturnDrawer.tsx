@@ -1,10 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { PackageCheck } from 'lucide-react'
 import { useState } from 'react'
-import { cancelPurchaseReturn, purchaseReturnDetailOptions, receiveRefund, receiveReplacement, type PurchaseReturn } from '../../api/purchaseReturn'
-import { formatRupiahWithPrefix } from '../../utils/currency'
+import { cancelPurchaseReturn, purchaseReturnApproval, purchaseReturnDetailOptions, receiveRefund, receiveReplacement, type PurchaseReturn } from '../../api/purchaseReturn'
 import { formatQuantity } from '../../utils/quantity'
-import DocumentRecord from '../global/DocumentRecord'
 import DrawerPanel from '../global/DrawerPanel'
 import EvidencePhoto from '../global/EvidencePhoto'
 import FactList from '../global/FactList'
@@ -15,8 +13,12 @@ import StatusPill from '../global/StatusPill'
 import { ArrivalCard } from '../purchase-order/ArrivalCard'
 import { ArrivalForm } from '../purchase-order/ArrivalForm'
 import { describeGoods } from '../purchase-order/purchaseOrderStatus'
-import { usePurchaseAction } from '../purchase-order/usePurchaseAction'
-import { RefundForm, type RefundValues } from '../return/RefundForm'
+import { PURCHASE_CHANGES, usePurchaseAction } from '../purchase-order/usePurchaseAction'
+import { RefundForm } from '../return/RefundForm'
+import { ReturnApproval } from '../return/ReturnApproval'
+import type { ReturnApprovalContext } from '../return/returnParty'
+import { RefundProof, ReturnRecord } from '../return/ReturnRecord'
+import { describeResolution } from '../return/returnStatus'
 import { formatDay } from '../toko/orderStatus'
 import { describeReturned, purchaseReturnStatusOf, returnedGoods } from './purchaseReturnStatus'
 
@@ -32,13 +34,14 @@ type PurchaseReturnDrawerProps = {
 export function PurchaseReturnDrawer({ picked, onClose }: PurchaseReturnDrawerProps) {
   const { data: order } = useQuery({ ...purchaseReturnDetailOptions(picked.id), initialData: picked })
   const [step, setStep] = useState<'replacement' | 'cancel' | null>(null)
-  const refund = usePurchaseAction(({ amount, proof }: RefundValues) => receiveRefund({ id: picked.id, amount, proof }))
+  const refund = usePurchaseAction((proof: File) => receiveRefund({ id: picked.id, proof }))
   const cancel = usePurchaseAction(cancelPurchaseReturn)
 
   const status = purchaseReturnStatusOf(order)
   const goods = returnedGoods(order)
   const missing = goods.filter(({ rest }) => rest > 0)
   const isOpen = order.status === 'open'
+  const isWaiting = order.status === 'proposed' || order.status === 'revising'
   const needsRefund = isOpen && order.resolution === 'refund'
   const needsReplacement = isOpen && order.resolution === 'replacement'
 
@@ -67,51 +70,28 @@ export function PurchaseReturnDrawer({ picked, onClose }: PurchaseReturnDrawerPr
               ['Supplier', order.purchase_order.supplier_name],
               ['Rusak', describeReturned(order)],
               ['Alasan', order.reason],
-              ['Disetujui supplier', order.approved_by],
-              ['Penyelesaian', order.resolution === 'replacement' ? 'Barang pengganti' : 'Uang kembali'],
+              ['Penyelesaian', describeResolution(order)],
             ]}
           />
-          <EvidencePhoto url={order.photo_url} title="Foto barang rusak" />
+          {order.photo_url && <EvidencePhoto url={order.photo_url} title="Foto barang rusak" />}
+          <ReturnApproval order={order} context={approvalOf(order)} />
           {order.receipts.map((receipt, i) => (
             <ArrivalCard key={receipt.id} title={`Pengganti ${i + 1}`} receipt={receipt} items={goods} />
           ))}
-          <DocumentRecord
-            steps={[
-              { label: 'Diterbitkan', by: order.issued_by, at: order.created_at },
-              { label: 'Diselesaikan', by: order.finished_by, at: order.finished_at },
-              { label: 'Dibatalkan', by: order.cancelled_by, at: order.cancelled_at },
-            ]}
-            reason={order.cancel_reason}
-          />
+          <ReturnRecord order={order} otherParty="supplier" />
           {needsReplacement && (
             <InfoNote title={`Menunggu ${describeGoods(missing.map((item) => ({ ...item, quantity: item.rest })))}`}>
               Saat datang, stok bertambah lagi tanpa tagihan baru, lalu return selesai.
             </InfoNote>
           )}
           {needsRefund && (
-            <RefundForm
-              formId={REFUND_FORM_ID}
-              lines={goods}
-              amountLabel="Uang yang diterima"
-              proofLabel="Bukti transfer dari supplier"
-              describe={(amount) => (
-                <>
-                  Setelah disimpan, return selesai dan Pengeluaran berkurang <b>{amount}</b> di tanggal hari ini.
-                </>
-              )}
-              send={refund}
-            />
+            <RefundForm formId={REFUND_FORM_ID} amount={Number(order.refund_amount)} amountLabel="Uang yang diterima" account={null} proofLabel="Bukti transfer dari supplier" send={refund}>
+              {order.refund_account && `Supplier diminta mentransfer ke ${order.refund_account}. `}
+              Setelah disimpan, return selesai dan Pengeluaran berkurang sebesar itu di tanggal hari ini.
+            </RefundForm>
           )}
-          {order.refund_proof_url && (
-            <section className="flex flex-col gap-3 rounded-xl border border-[#ebedf1] p-4">
-              <h3 className="flex justify-between gap-3 text-sm font-semibold text-[#20242d]">
-                <span>Uang diterima</span>
-                <span>{formatRupiahWithPrefix(Number(order.refund_amount))}</span>
-              </h3>
-              <EvidencePhoto url={order.refund_proof_url} title="Bukti transfer dari supplier" />
-            </section>
-          )}
-          {isOpen && order.receipts.length === 0 && (
+          <RefundProof order={order} label="Uang diterima" title="Bukti transfer dari supplier" />
+          {(isWaiting || (isOpen && order.receipts.length === 0)) && (
             <button type="button" onClick={() => setStep('cancel')} className="h-9 self-center px-3 text-[13px] font-semibold text-[#d1293d]">
               Batalkan Return
             </button>
@@ -134,7 +114,7 @@ export function PurchaseReturnDrawer({ picked, onClose }: PurchaseReturnDrawerPr
           subtitle={order.return_no}
           submitLabel="Ya, Batalkan"
           placeholder="Contoh: jumlahnya salah isi"
-          hint="Tersimpan bersama return ini dan tidak bisa dihapus. Barangnya masuk stok lagi."
+          hint={isWaiting ? 'Supplier ikut diberi tahu alasannya.' : 'Supplier ikut diberi tahu alasannya. Barangnya masuk stok lagi.'}
           onSend={(reason) => cancel.mutateAsync({ id: order.id, reason })}
           onClose={() => setStep(null)}
         />
@@ -142,3 +122,11 @@ export function PurchaseReturnDrawer({ picked, onClose }: PurchaseReturnDrawerPr
     </>
   )
 }
+
+const approvalOf = ({ purchase_order: { supplier_name, supplier_contact, supplier_phone } }: PurchaseReturn): ReturnApprovalContext<PurchaseReturn> => ({
+  api: purchaseReturnApproval,
+  party: { role: 'Supplier', name: supplier_name, contact: supplier_contact, phone: supplier_phone },
+  restLabel: () => 'diterima',
+  hasDecimals: true,
+  changes: PURCHASE_CHANGES,
+})

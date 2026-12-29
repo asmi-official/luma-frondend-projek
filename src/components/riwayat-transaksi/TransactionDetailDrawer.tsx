@@ -17,12 +17,23 @@ import { PaymentProofCard } from './PaymentProofCard'
 import { RefundTransaction } from './RefundTransaction'
 import { SendReceiptForm } from './SendReceiptForm'
 import { PaymentMethodChip, TransactionStatusBadge } from './TransactionParts'
+import { RefundByReturn, TransactionReturns } from './TransactionReturns'
 import { UsedMaterials } from './UsedMaterials'
 import { VaDetails } from './VaDetails'
 import MenuLink from '../global/MenuLink'
 
 const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+
+/** A sale cancelled by a return stays in the report of the day it was paid, so that day does not change afterwards */
+const voidNote = ({ returnOrderId }: Transaction) => (returnOrderId ? ' Penjualannya dikurangi di tanggal uangnya kembali.' : ' Nominalnya tidak dihitung dalam total penjualan.')
+
+/** The money of a Sales Order goes back through Return. Only a second payment for the same order is cancelled here */
+function GiveBack({ transaction, onRefunded }: { transaction: Transaction; onRefunded: (transaction: Transaction) => void }) {
+  const isDouble = transaction.statusNote?.startsWith('Pembayaran ganda')
+  if (transaction.salesOrderId && !isDouble) return <RefundByReturn salesOrderId={transaction.salesOrderId} />
+  return <RefundTransaction transaction={transaction} onRefunded={onRefunded} />
+}
 
 type TransactionDetailDrawerProps = {
   transaction: Transaction | null
@@ -108,7 +119,7 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
                 {checkError ??
                   (isPending
                     ? 'Uangnya belum diterima Midtrans. Statusnya diperbarui otomatis setelah pelanggan membayar atau batas waktunya habis.'
-                    : `${transaction.refund ? `Dibatalkan ${transaction.refund.by}, ${formatDateTime(transaction.refund.date)}. Alasan: ` : ''}${transaction.statusNote}.${isVoid ? ' Nominalnya tidak dihitung dalam total penjualan.' : ''}`)}
+                    : `${transaction.refund ? `Dibatalkan ${transaction.refund.by}, ${formatDateTime(transaction.refund.date)}. Alasan: ` : ''}${transaction.statusNote}.${isVoid ? voidNote(transaction) : ''}`)}
                 {!checkError && !isPending && !isVoid && (
                   <>
                     {' '}
@@ -196,7 +207,8 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
             <SendReceiptForm key={transaction.id} transactionId={transaction.id} className="rounded-xl border border-[#ebedf1] p-4" />
           )}
           {isPaid && transaction.proof && <PaymentProofCard proof={transaction.proof} />}
-          {isPaid && canOpenMenu(menus, 'Riwayat Transaksi') && <RefundTransaction key={transaction.id} transaction={transaction} onRefunded={onUpdated} />}
+          {transaction.salesOrderId && !isPending && <TransactionReturns transaction={transaction} />}
+          {isPaid && canOpenMenu(menus, 'Riwayat Transaksi') && <GiveBack key={transaction.id} transaction={transaction} onRefunded={onUpdated} />}
         </div>
       )}
     </DrawerPanel>

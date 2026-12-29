@@ -1,25 +1,26 @@
-import TextField from '@mui/material/TextField'
 import type { UseMutationResult } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import type { ReturnResolution } from '../../api/returnOrder'
 import { applyFieldErrors } from '../../lib/apiError'
 import type { Attachment } from '../../utils/attachment'
-import { QuantityField } from '../delivery-order/QuantityField'
 import AttachmentPreviewModal from '../global/AttachmentPreviewModal'
 import AttachmentUpload from '../global/AttachmentUpload'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
-import { dialogInputSx } from '../global/inputStyles'
 import InfoNote from '../global/InfoNote'
 import LabeledField from '../global/LabeledField'
 import SegmentedChoice from '../global/SegmentedChoice'
+import { ReasonField } from './ReasonField'
+import { RefundAmountField, refundProblem } from './RefundAmountField'
+import { toReturnItems, valueOfGoods, type ReturnGoods, type ReturnQuantities } from './returnGoods'
+import { ReturnQuantitiesField } from './ReturnQuantitiesField'
 
 type ReturnFormValues = {
-  items: Record<string, number>
+  items: ReturnQuantities
   photo: Attachment | null
   reason: string
-  approved_by: string
   resolution: ReturnResolution | null
+  refund_amount: number | null
 }
 
 const RESOLUTIONS: { value: ReturnResolution; label: string }[] = [
@@ -27,49 +28,45 @@ const RESOLUTIONS: { value: ReturnResolution; label: string }[] = [
   { value: 'refund', label: 'Uang Kembali' },
 ]
 
-/** What both sides agreed on */
-export type ReturnAgreement = {
+/** What is proposed to the other side */
+export type ReturnProposal = {
   items: { item_id: string; quantity: number }[]
   photo: File
   reason: string
-  approved_by: string
   resolution: ReturnResolution
+  refund_amount?: number
 }
 
 type ReturnFormProps = {
   title: string
   /** The document the goods came with */
   subtitle: string
-  items: { item_id: string; name: string; unit: string; rest: number }[]
+  goods: ReturnGoods[]
   /** Amounts like 2,5 liter */
   hasDecimals?: boolean
-  /** Who agrees on the other side, e.g. "customer" */
-  otherParty: string
+  /** Who agrees on the other side */
+  otherParty: 'Customer' | 'Supplier'
   resolutionHints: Record<ReturnResolution, string>
-  /** What issuing it does besides, e.g. to the stock */
-  note?: string
-  send: Pick<UseMutationResult<unknown, Error, ReturnAgreement>, 'mutate' | 'isPending'>
+  /** What happens once they agree, e.g. to the stock */
+  note: string
+  send: Pick<UseMutationResult<unknown, Error, ReturnProposal>, 'mutate' | 'isPending'>
   onClose: () => void
 }
 
-/** What was damaged and what both sides agreed on. Nothing is filled in for them, and all of it is required */
-export function ReturnForm({ title, subtitle, items, hasDecimals, otherParty, resolutionHints, note, send, onClose }: ReturnFormProps) {
-  const returnable = items.filter(({ rest }) => rest > 0)
+/** What was damaged and how it is made up for. Nothing is filled in, and nothing counts before the other side agrees */
+export function ReturnForm({ title, subtitle, goods, hasDecimals, otherParty, resolutionHints, note, send, onClose }: ReturnFormProps) {
+  const returnable = goods.filter(({ rest }) => rest > 0)
   const [preview, setPreview] = useState<Attachment | null>(null)
-  const { control, register, handleSubmit, setError, clearErrors, getValues, watch, formState: { errors } } = useForm<ReturnFormValues>({
-    defaultValues: { items: {}, photo: null, reason: '', approved_by: '', resolution: null },
+  const { control, handleSubmit, setError, clearErrors, getValues, watch, formState: { errors } } = useForm<ReturnFormValues>({
+    defaultValues: { items: {}, photo: null, reason: '', resolution: null, refund_amount: null },
   })
   const resolution = watch('resolution')
+  const isRefund = resolution === 'refund'
+  const max = valueOfGoods(goods, watch('items'))
 
-  const submit = handleSubmit(({ items, photo, reason, approved_by, resolution }) =>
+  const submit = handleSubmit(({ items, photo, reason, resolution, refund_amount }) =>
     send.mutate(
-      {
-        items: Object.entries(items).flatMap(([item_id, quantity]) => (quantity > 0 ? [{ item_id, quantity }] : [])),
-        photo: photo!.file!,
-        reason: reason.trim(),
-        approved_by: approved_by.trim(),
-        resolution: resolution!,
-      },
+      { items: toReturnItems(items), photo: photo!.file!, reason: reason.trim(), resolution: resolution!, refund_amount: resolution === 'refund' ? (refund_amount ?? undefined) : undefined },
       {
         onError: (error) => {
           const message = applyFieldErrors(error, (name, text) => {
@@ -93,25 +90,17 @@ export function ReturnForm({ title, subtitle, items, hasDecimals, otherParty, re
         clearErrors()
         void submit(event)
       }}
-      submitLabel={send.isPending ? 'Menerbitkan...' : 'Terbitkan Return'}
+      submitLabel={send.isPending ? 'Mengirim...' : `Kirim ke ${otherParty}`}
       isSaving={send.isPending}
     >
       <FormErrorMessage message={errors.root?.message ?? null} />
-      <p className="text-[13px] leading-[1.5] break-words text-[#6a7789]">
-        {subtitle}
-      </p>
+      <p className="text-[13px] leading-[1.5] break-words text-[#6a7789]">{subtitle}</p>
       <LabeledField label="Jumlah yang rusak" error={errors.items?.message as string | undefined}>
         <Controller
           name="items"
           control={control}
           rules={{ validate: (items) => Object.values(items).some((quantity) => quantity > 0) || 'Isi jumlah yang rusak minimal untuk 1 barang' }}
-          render={({ field }) => (
-            <div className="flex flex-col gap-4">
-              {returnable.map(({ item_id, name, unit, rest }) => (
-                <QuantityField key={item_id} name={name} hasDecimals={hasDecimals} unit={unit} rest={rest} restLabel="dari" value={field.value[item_id] ?? 0} onChange={(quantity) => field.onChange({ ...field.value, [item_id]: quantity })} />
-              ))}
-            </div>
-          )}
+          render={({ field }) => <ReturnQuantitiesField goods={returnable} value={field.value} onChange={field.onChange} restLabel="diterima" hasDecimals={hasDecimals} showsMoney={isRefund} />}
         />
       </LabeledField>
       <LabeledField label="Foto barang rusak" error={errors.photo?.message}>
@@ -122,26 +111,12 @@ export function ReturnForm({ title, subtitle, items, hasDecimals, otherParty, re
           render={({ field }) => <AttachmentUpload value={field.value} onChange={field.onChange} onPreview={setPreview} maxSizeMb={10} />}
         />
       </LabeledField>
-      <LabeledField label="Alasan" error={errors.reason?.message}>
-        <TextField
-          {...register('reason', { validate: (value) => Boolean(value.trim()) || 'Alasan wajib diisi' })}
-          placeholder="Contoh: botol retak saat diterima"
-          error={Boolean(errors.reason)}
-          fullWidth
-          sx={dialogInputSx}
-          slotProps={{ htmlInput: { maxLength: 200, 'aria-label': 'Alasan' } }}
-        />
-      </LabeledField>
-      <LabeledField label={`Disetujui ${otherParty} (nama)`} error={errors.approved_by?.message}>
-        <TextField
-          {...register('approved_by', { validate: (value) => Boolean(value.trim()) || 'Nama yang menyetujui wajib diisi' })}
-          placeholder={`Nama orangnya di pihak ${otherParty}`}
-          error={Boolean(errors.approved_by)}
-          fullWidth
-          sx={dialogInputSx}
-          slotProps={{ htmlInput: { maxLength: 100, 'aria-label': `Disetujui ${otherParty}` } }}
-        />
-      </LabeledField>
+      <Controller
+        name="reason"
+        control={control}
+        rules={{ validate: (value) => Boolean(value.trim()) || 'Alasan wajib diisi' }}
+        render={({ field }) => <ReasonField value={field.value} onChange={field.onChange} placeholder="Contoh: botol retak saat diterima" error={errors.reason?.message} />}
+      />
       <LabeledField label="Penyelesaian" error={errors.resolution?.message} hint={resolution ? resolutionHints[resolution] : undefined}>
         <Controller
           name="resolution"
@@ -150,8 +125,15 @@ export function ReturnForm({ title, subtitle, items, hasDecimals, otherParty, re
           render={({ field }) => <SegmentedChoice label="Penyelesaian" options={RESOLUTIONS} value={field.value} onChange={field.onChange} />}
         />
       </LabeledField>
-      {note && <InfoNote>{note}</InfoNote>}
-      <p className="text-[13px] leading-[1.5] text-[#6a7789]">Setelah terbit, return tidak bisa diubah. Kalau salah, batalkan dengan alasan.</p>
+      {isRefund && max > 0 && (
+        <Controller
+          name="refund_amount"
+          control={control}
+          rules={{ validate: (amount) => refundProblem(amount, max) ?? true }}
+          render={({ field }) => <RefundAmountField label="Uang yang dikembalikan" max={max} value={field.value} onChange={field.onChange} error={errors.refund_amount?.message} />}
+        />
+      )}
+      <InfoNote>{note}</InfoNote>
       <AttachmentPreviewModal attachment={preview} title="Foto barang rusak" onClose={() => setPreview(null)} />
     </FormDrawer>
   )

@@ -18,6 +18,7 @@ const row: ApiTransaction = {
   created_at: '2026-12-24T03:14:00.000Z',
   payment_proof: null,
   sales_order_id: null,
+  return_order_id: null,
   is_test: false, customer_name: null, customer_phone: null, invoice_sent_at: null, invoice_error: null, delivered_at: null,
   company_id: 'b',
   source: { value_param: 'LUMA', description: 'Kasir LUMA' },

@@ -12,6 +12,7 @@ import StatusPill from '../global/StatusPill'
 import OrderItems from '../toko/OrderItems'
 import { formatDay, isTransferToCheck, orderStatusOf, readyDate } from '../toko/orderStatus'
 import { InvoiceDelivery } from './InvoiceDelivery'
+import { OrderReturns } from './OrderReturns'
 import { ReasonDialog, type RefusalKind } from './ReasonDialog'
 import { SalesOrderActions, type OrderAction } from './SalesOrderActions'
 import { TransferProof } from './TransferProof'
@@ -44,6 +45,7 @@ export function SalesOrderDrawer({ order, onClose, onUpdated }: SalesOrderDrawer
           <FormErrorMessage message={act.isError ? getApiErrorMessage(act.error, 'Pesanan gagal disimpan. Silakan coba lagi.') : null} />
           {isTransferToCheck(order) && <TransferProof url={order.transfer_proof_url!} sentAt={order.transfer_proof_at!} total={order.total} />}
           <DeliverySection order={order} onUpdated={onUpdated} />
+          <OrderReturns order={order} />
           {['confirmed', 'paid', 'sent'].includes(order.status) && !isTransferToCheck(order) && <InvoiceDelivery order={order} onUpdated={onUpdated} />}
           <OrderItems items={order.items} total={order.total} />
           <OrderFacts order={order} />

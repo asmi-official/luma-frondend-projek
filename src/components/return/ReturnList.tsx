@@ -29,7 +29,7 @@ type ReturnListProps = {
 }
 
 export function ReturnList({ rows, partyLabel, message, onView }: ReturnListProps) {
-  const headers = ['No. Return', partyLabel, 'Barang rusak', 'Penyelesaian', 'Tanggal', 'Status']
+  const headers = ['No. Return', partyLabel, 'Barang', 'Penyelesaian', 'Tanggal', 'Status']
   return (
     <ResponsiveList
       message={message}
@@ -41,7 +41,7 @@ export function ReturnList({ rows, partyLabel, message, onView }: ReturnListProp
           badges={<Status status={row.status} />}
           onView={() => onView(row.id)}
           fields={[
-            { label: 'Barang rusak', value: row.goods, isWide: true },
+            { label: 'Barang', value: row.goods, isWide: true },
             { label: 'Penyelesaian', value: row.resolution },
             { label: 'Tanggal', value: formatDay(row.created_at) },
           ]}

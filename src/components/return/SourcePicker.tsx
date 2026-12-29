@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQuery, type QueryKey, type UseQueryOptions } from '@tanstack/react-query'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { formatQuantity } from '../../utils/quantity'
@@ -20,14 +20,18 @@ type SourcePickerProps<T, K extends QueryKey> = {
   describe: (source: T) => ReturnSource
   /** What the document is called: DO or PO */
   noun: string
+  /** Which documents are listed, e.g. "Pilih DO yang barangnya rusak." */
+  description: string
+  /** Above the search, e.g. the kind of return */
+  header?: ReactNode
   placeholder: string
   emptyText: string
   onPick: (source: T) => void
   onClose: () => void
 }
 
-/** A return always starts from the document the damaged goods came with */
-export function SourcePicker<T extends { id: string }, K extends QueryKey>({ companyId, options, describe, noun, placeholder, emptyText, onPick, onClose }: SourcePickerProps<T, K>) {
+/** A return always starts from the document its goods belong to */
+export function SourcePicker<T extends { id: string }, K extends QueryKey>({ companyId, options, describe, noun, description, header, placeholder, emptyText, onPick, onClose }: SourcePickerProps<T, K>) {
   const [search, setSearch] = useState('')
   const keyword = useDebouncedValue(search.trim())
   const { data, isLoading, isError } = useQuery(options({ search: keyword || undefined, company_id: companyId, page: 1, limit: LIMIT }))
@@ -39,8 +43,9 @@ export function SourcePicker<T extends { id: string }, K extends QueryKey>({ com
   else if (sources.length === 0) message = keyword ? `Tidak ada ${noun} yang cocok` : emptyText
 
   return (
-    <DrawerPanel open onClose={onClose} title="Buat Return" description={`Pilih ${noun} yang barangnya rusak.`} width={520}>
+    <DrawerPanel open onClose={onClose} title="Buat Return" description={description} width={520}>
       <div className="flex flex-col gap-4 px-4 py-5 sm:px-6">
+        {header}
         <ToolbarSearch value={search} onChange={setSearch} placeholder={placeholder} />
         {message && <p className="py-10 text-center text-sm leading-[1.5] text-[#6a7789]">{message}</p>}
         <ul className="flex flex-col gap-3">

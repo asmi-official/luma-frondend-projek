@@ -73,6 +73,8 @@ export type Transaction = {
   proof: PaymentProof | null
   /** The Sales Order this is the payment of; its goods never touch the product stock */
   salesOrderId: string | null
+  /** The return that cancelled it; the sale is taken off on the day the money went back */
+  returnOrderId: string | null
   /** Who ordered from the QR menu or a Sales Order; null for a sale at the cashier */
   customer: { name: string; phone: string } | null
   /** The PDF receipt Luma sends by itself; both null when the business has no WhatsApp linked */
@@ -105,6 +107,7 @@ export type ApiTransaction = {
   payment_proof: PaymentProof | null
   is_test: boolean
   sales_order_id: string | null
+  return_order_id: string | null
   customer_name: string | null
   customer_phone: string | null
   invoice_sent_at: string | null
@@ -139,6 +142,7 @@ export const toTransaction = (row: ApiTransaction): Transaction => ({
   refund: row.refunded_at ? { date: row.refunded_at, by: row.refunder?.full_name ?? '-' } : null,
   proof: row.payment_proof,
   salesOrderId: row.sales_order_id,
+  returnOrderId: row.return_order_id,
   customer: row.customer_phone ? { name: row.customer_name ?? '-', phone: row.customer_phone } : null,
   invoice: { sentAt: row.invoice_sent_at, error: row.invoice_error },
   isTest: row.is_test,

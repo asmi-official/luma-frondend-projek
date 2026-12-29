@@ -15,7 +15,7 @@ export function DeliverySection({ order, onUpdated }: DeliverySectionProps) {
       <section className="flex flex-col gap-3 rounded-xl border border-[#ebedf1] p-4">
         <h3 className="text-sm font-semibold text-[#20242d]">Pengiriman</h3>
         {order.deliveries.length === 0 && <p className="text-[13px] leading-[1.5] text-[#6a7789]">Belum ada surat jalan. Buat DO kalau barangnya sudah siap dikirim.</p>}
-        {deliveryProgress(order.items, order.deliveries).map((progress) => (
+        {deliveryProgress(order).map((progress) => (
           <DeliveryProgressRow key={progress.item.id} {...progress} />
         ))}
       </section>

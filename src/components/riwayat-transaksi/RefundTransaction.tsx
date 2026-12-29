@@ -24,7 +24,7 @@ const REASON_MAX_LENGTH = 200
 function moneyNote({ method, total, isTest, salesOrderId, lines }: Transaction) {
   if (isTest) return 'Ini transaksi tes, jadi tidak ada uang yang perlu dikembalikan.'
   const amount = formatRupiahWithPrefix(total)
-  if (salesOrderId) return `Kembalikan ${amount} ke pelanggan sendiri, karena uangnya tidak ditarik otomatis. Sales Order-nya ikut dibatalkan.`
+  if (salesOrderId) return `Kembalikan ${amount} ke pelanggan sendiri, karena uangnya tidak ditarik otomatis. Sales Order-nya tetap jalan, karena sudah lunas dari pembayaran lain.`
   // What is made to order has no stock of its own; the question below settles its materials
   const stock = lines.some(({ madeToOrder }) => !madeToOrder) ? ' Stok produknya kembali otomatis.' : ''
   return method === 'cash'
