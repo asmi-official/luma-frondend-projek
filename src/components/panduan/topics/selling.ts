@@ -87,7 +87,18 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Tekan **Buat dan Unduh PDF**. Cetak surat jalannya dan bawa bersama barangnya.',
           'Minta penerima menandatangani, lalu foto surat jalannya lewat **Unggah Foto Tanda Tangan**. DO menjadi **Selesai**.',
         ],
-        note: 'Setelah semua barang diterima, pesanannya pindah sendiri ke **History**. Salah isi: tekan **Batalkan DO** sebelum fotonya diunggah.',
+        note: 'Setelah semua barang diterima, pesanannya pindah sendiri ke **History**. Salah isi: tekan **Batalkan DO** sebelum fotonya diunggah dan tulis alasannya. DO yang sudah terbit tidak bisa diubah atau dihapus; yang batal tetap tersimpan.',
+      },
+      {
+        title: 'Mengirim lewat jasa angkut (Grab, Lalamove, dan lainnya)',
+        steps: [
+          'Pesan dulu drivernya di aplikasi jasa angkut, dan sepakati dengan customer siapa yang menanggung ongkir.',
+          'Tekan **Buat DO**, pilih **Jasa Angkut**, lalu isi nama driver, HP, plat nomor, dan penanggung ongkirnya. Semuanya wajib sebelum DO terbit.',
+          'Cetak surat jalan **2 lembar** dan titipkan ke driver: 1 untuk customer, 1 untuk Anda. Link-nya juga dikirim ke WhatsApp customer.',
+          'Setelah barang sampai, customer menandatangani surat jalan dan mengunggah fotonya lewat link. Anda mendapat notifikasi.',
+          'Buka pesanannya, cek fotonya, lalu tekan **Foto Sesuai**. Kalau belum jelas, tekan **Tidak Sesuai** dan tulis alasannya.',
+        ],
+        note: 'Kalau drivernya ganti, tekan **Batalkan DO** lalu buat yang baru. Ongkir yang ditanggung penjual masuk ke **Pengeluaran** saat DO selesai. Kertas aslinya boleh menyusul: tekan **Tandai Sudah Kembali** kalau sudah diterima.',
       },
       {
         title: 'Memeriksa bukti transfer',

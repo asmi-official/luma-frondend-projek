@@ -2,7 +2,8 @@ type SegmentedChoiceProps<T extends string> = {
   /** What is being chosen, for screen readers */
   label: string
   options: { value: T; label: string }[]
-  value: T
+  /** Null while nothing is picked */
+  value: T | null
   onChange: (value: T) => void
 }
 

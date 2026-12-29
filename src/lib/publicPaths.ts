@@ -16,6 +16,13 @@ export const salesInvoicePath = (orderId: string) => `/tagihan/${orderId}`
 
 export const salesInvoiceUrl = (orderId: string) => `${window.location.origin}${salesInvoicePath(orderId)}`
 
+/** A delivery note, where the customer sends the photo of the signed paper */
+export const DELIVERY_NOTE_PATH = '/surat-jalan/:deliveryId'
+
+export const deliveryNotePath = (deliveryId: string) => `/surat-jalan/${deliveryId}`
+
+export const deliveryNoteUrl = (deliveryId: string) => `${window.location.origin}${deliveryNotePath(deliveryId)}`
+
 export const customerMenuPath = (branchId: string) => `/menu/${branchId}`
 
 /** Uses the branch id, which never changes, so a printed QR code stays valid when the branch is renamed */

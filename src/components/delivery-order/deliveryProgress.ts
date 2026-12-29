@@ -5,6 +5,7 @@ import { formatNumber } from '../../utils/currency'
 
 export const DELIVERY_STATUS: Record<CustomerDelivery['status'], { label: string; tone: StatusPillTone }> = {
   shipping: { label: 'Dalam Pengiriman', tone: 'amber' },
+  checking: { label: 'Menunggu Dicek', tone: 'purple' },
   received: { label: 'Selesai', tone: 'green' },
   cancelled: { label: 'Dibatalkan', tone: 'red' },
 }
