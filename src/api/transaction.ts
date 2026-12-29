@@ -59,9 +59,10 @@ export async function cancelPayment(id: string) {
   return toTransaction(data.data)
 }
 
-/** Cancels a paid sale: the stock comes back and the sale no longer counts. The money is given back by hand. */
-export async function refundTransaction({ id, reason }: { id: string; reason: string }) {
-  const { data } = await api.post<Response<ApiTransaction>>(`/transactions/${id}/refund`, { reason })
+/** Cancels a paid sale: the stock comes back and the sale no longer counts. The money is given back by hand.
+ * `is_made` is only asked for products made to order: their materials come back when they were not made yet */
+export async function refundTransaction({ id, ...body }: { id: string; reason: string; is_made?: boolean }) {
+  const { data } = await api.post<Response<ApiTransaction>>(`/transactions/${id}/refund`, body)
   return toTransaction(data.data)
 }
 
@@ -72,6 +73,15 @@ export const sendReceipt = ({ id, phone }: { id: string; phone: string }) =>
 /** One sale for its detail drawer; refreshed together with the lists */
 export const transactionDetailOptions = (id: string) =>
   queryOptions({ queryKey: [...TRANSACTIONS_QUERY_KEY, 'detail', id], queryFn: () => getTransaction(id) })
+
+export type UsedMaterial = { name: string; unit: string; quantity: number; /** Left in Inventory now */ remaining: number }
+
+/** What the products made to order of one sale took from Inventory; only for who may open that menu */
+export const usedMaterialsOptions = (id: string) =>
+  queryOptions({
+    queryKey: [...TRANSACTIONS_QUERY_KEY, 'materials', id],
+    queryFn: async () => (await api.get<Response<UsedMaterial[]>>(`/transactions/${id}/materials`)).data.data,
+  })
 
 /** The sale as Luma has it, without asking Midtrans */
 export const savedTransactionOptions = (id: string) =>

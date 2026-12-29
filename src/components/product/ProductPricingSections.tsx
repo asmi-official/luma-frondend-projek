@@ -2,6 +2,7 @@ import { useWatch, type Control } from 'react-hook-form'
 import type { Selling } from '../../api/businessType'
 import type { ProductFormValues } from '../../pages/product/types'
 import { CurrencyField, FormField, SectionCard } from './ProductFormFields'
+import ProductPreparation from './ProductPreparation'
 
 const ROW = 'flex flex-col items-start gap-4 sm:flex-row sm:gap-3.5'
 
@@ -18,19 +19,6 @@ function CostField({ control }: SectionProps) {
         required: 'Harga beli wajib diisi',
         min: { value: 1, message: 'Harga beli wajib diisi' },
       }}
-    />
-  )
-}
-
-function UnitField({ control }: SectionProps) {
-  return (
-    <FormField
-      control={control}
-      name="unit"
-      label="Satuan"
-      placeholder="pcs / porsi / gelas"
-      required
-      rules={{ required: 'Satuan wajib diisi' }}
     />
   )
 }
@@ -88,7 +76,12 @@ function LeadTimeField({ control, required }: SectionProps & { required: boolean
   )
 }
 
-function DirectSection({ control }: SectionProps) {
+type StockSectionProps = SectionProps & {
+  /** Left out while the product is new */
+  productId?: string
+}
+
+function DirectSection({ control, productId }: StockSectionProps) {
   return (
     <SectionCard title="Harga & Stok">
       <div className={ROW}>
@@ -104,46 +97,36 @@ function DirectSection({ control }: SectionProps) {
           }}
         />
       </div>
-      <div className="flex items-start gap-3.5">
-        <FormField
-          control={control}
-          name="stock"
-          label="Stok Awal"
-          placeholder="0"
-          type="number"
-          required
-          rules={{
-            required: 'Stok awal wajib diisi',
-            min: { value: 0, message: 'Stok awal tidak boleh negatif' },
-          }}
-        />
-        <UnitField control={control} />
-      </div>
+      <ProductPreparation control={control} productId={productId} />
     </SectionCard>
   )
 }
 
 /** Prices and amounts, following what the branch does: sells directly, supplies other businesses, or both */
-export default function ProductPricingSections({ control, selling }: SectionProps & { selling: Selling }) {
+export default function ProductPricingSections({ control, selling, productId }: StockSectionProps & { selling: Selling }) {
   if (!selling.direct) {
     return (
-      <SectionCard title="Harga & Minimal Order">
-        <div className={ROW}>
-          <CostField control={control} />
-          <BulkPriceField control={control} required />
-        </div>
-        <div className="flex items-start gap-3.5">
-          <MinOrderField control={control} required />
-          <UnitField control={control} />
-        </div>
-        <LeadTimeField control={control} required />
-      </SectionCard>
+      <>
+        <SectionCard title="Harga & Minimal Order">
+          <div className={ROW}>
+            <CostField control={control} />
+            <BulkPriceField control={control} required />
+          </div>
+          <div className={ROW}>
+            <MinOrderField control={control} required />
+            <LeadTimeField control={control} required />
+          </div>
+        </SectionCard>
+        <SectionCard title="Stok">
+          <ProductPreparation control={control} productId={productId} />
+        </SectionCard>
+      </>
     )
   }
 
   return (
     <>
-      <DirectSection control={control} />
+      <DirectSection control={control} productId={productId} />
       {selling.supply && (
         // Optional here, so a product that is only sold directly can still be saved
         <SectionCard title="Pesanan Supply Chain">

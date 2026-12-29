@@ -1,0 +1,53 @@
+import { Factory } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import type { SalesOrder } from '../../api/salesOrder'
+import { useAccess } from '../../hooks/useAccess'
+import { canOpenMenu } from '../../lib/menuAccess'
+import { formatNumber } from '../../utils/currency'
+import PanelButton from '../global/PanelButton'
+import StatusPill from '../global/StatusPill'
+import { CreateProduction } from '../production/CreateProduction'
+import { productionPath } from '../production/productionStatus'
+import { missingStock } from './deliveryProgress'
+
+type DeliveryProgressRowProps = { item: SalesOrder['items'][number]; shipped: number; rest: number }
+
+/** One product of a paid order: how much is on its way, and whether the rest is in stock or has to be produced */
+export function DeliveryProgressRow({ item, shipped, rest }: DeliveryProgressRowProps) {
+  const { product_id, product_name, unit, quantity, stock, made_to_order } = item
+  const { menus } = useAccess()
+  const navigate = useNavigate()
+  const [isProducing, setIsProducing] = useState(false)
+  const missing = missingStock(item, rest)
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-[#f0f1f6] pt-3 text-[13px] leading-[1.5] first-of-type:border-t-0 first-of-type:pt-0">
+      <div className="flex justify-between gap-3">
+        <span className="min-w-0 font-medium break-words text-[#20242d]">{product_name}</span>
+        <span className="shrink-0 text-[#6a7789]">
+          {formatNumber(shipped)} dari {formatNumber(quantity)} {unit}
+        </span>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-[#ebedf1]">
+        <div className="h-full bg-[#4e5bd6]" style={{ width: `${(shipped / quantity) * 100}%` }} />
+      </div>
+      {rest > 0 && stock !== null && (
+        <div className="flex items-center justify-between gap-3 text-[#6a7789]">
+          {made_to_order ? 'Bisa dibuat' : 'Stok'} {formatNumber(stock)} {unit}
+          <StatusPill tone={missing > 0 ? 'amber' : 'green'}>{missing > 0 ? `Kurang ${formatNumber(missing)}` : 'Siap Kirim'}</StatusPill>
+        </div>
+      )}
+      {missing > 0 && !made_to_order && canOpenMenu(menus, 'Produksi') && (
+        <div className="flex">
+          <PanelButton isOutlined icon={<Factory size={18} />} onClick={() => setIsProducing(true)}>
+            Buat Produksi {formatNumber(missing)} {unit}
+          </PanelButton>
+        </div>
+      )}
+      {isProducing && (
+        <CreateProduction initial={{ product: { id: product_id, name: product_name, unit }, quantity: missing }} onClose={() => setIsProducing(false)} onCreated={({ id }) => navigate(productionPath(id))} />
+      )}
+    </div>
+  )
+}

@@ -1,5 +1,6 @@
 import { ShoppingBag } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { purchaseOrderDetailOptions, purchaseOrdersOptions, type PurchaseOrderStage, type PurchaseOrderStatus } from '../../api/purchaseOrder'
 import BranchFilter from '../../components/global/BranchFilter'
 import DashboardLayout from '../../components/global/DashboardLayout'
@@ -13,6 +14,7 @@ import SegmentedChoice from '../../components/global/SegmentedChoice'
 import { CreatePurchaseOrder } from '../../components/purchase-order/CreatePurchaseOrder'
 import { PurchaseOrderDrawer } from '../../components/purchase-order/PurchaseOrderDrawer'
 import { PurchaseOrderList } from '../../components/purchase-order/PurchaseOrderList'
+import type { NewPurchaseOrder } from '../../components/purchase-order/purchaseOrderForm'
 import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { useDetailView } from '../../hooks/useDetailParam'
@@ -49,7 +51,9 @@ export default function PurchaseOrders() {
   const [stage, setStage] = useState<PurchaseOrderStage>('running')
   const [status, setStatus] = useState<PurchaseOrderStatus | null>(null)
   const [search, setSearch] = useState('')
-  const [isCreating, setIsCreating] = useState(false)
+  const navigate = useNavigate()
+  const { state } = useLocation() as { state: NewPurchaseOrder | null }
+  const [isCreating, setIsCreating] = useState(Boolean(state?.lines))
   const { view: selected, setView: setSelected, isMissing, dismissMissing } = useDetailView(purchaseOrderDetailOptions)
   const debouncedSearch = useDebouncedValue(search.trim())
 
@@ -60,6 +64,12 @@ export default function PurchaseOrders() {
   const orders = data?.data ?? []
   const currentPage = data?.meta.page ?? page
   const rangeStart = orders.length === 0 ? 0 : (currentPage - 1) * pageSize + 1
+
+  const closeForm = () => {
+    setIsCreating(false)
+    // Else reloading the page opens the form again
+    if (state) navigate('.', { replace: true, state: null })
+  }
 
   const changeStage = (next: PurchaseOrderStage) => {
     setStage(next)
@@ -131,9 +141,10 @@ export default function PurchaseOrders() {
         <CreatePurchaseOrder
           branches={branches}
           activeBranchId={branchId}
-          onClose={() => setIsCreating(false)}
+          initialLines={state?.lines}
+          onClose={closeForm}
           onCreated={(order) => {
-            setIsCreating(false)
+            closeForm()
             changeStage('running')
             setSelected(order)
           }}

@@ -14,6 +14,8 @@ type ProductFormProps = {
   branchId: string | null
   /** What the branch does decides which prices are asked */
   selling: Selling
+  /** Left out while the product is new */
+  productId?: string
   existingPhotoUrl?: string | null
 }
 
@@ -23,7 +25,7 @@ const statusHint = ({ direct, supply }: Selling) => {
   return 'Produk akan langsung tersedia untuk dijual di Kasir setelah disimpan.'
 }
 
-export default function ProductForm({ control, setValue, branchId, selling, existingPhotoUrl }: ProductFormProps) {
+export default function ProductForm({ control, setValue, branchId, selling, productId, existingPhotoUrl }: ProductFormProps) {
   return (
     <div className="flex w-full flex-col items-start gap-5 xl:flex-row">
       <div className="flex w-full min-w-0 flex-col gap-5 xl:flex-1">
@@ -60,7 +62,7 @@ export default function ProductForm({ control, setValue, branchId, selling, exis
           />
         </SectionCard>
 
-        <ProductPricingSections control={control} selling={selling} />
+        <ProductPricingSections control={control} selling={selling} productId={productId} />
       </div>
 
       <div className="flex w-full flex-col gap-5 md:flex-row xl:w-[340px] xl:shrink-0 xl:flex-col">

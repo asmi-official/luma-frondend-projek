@@ -138,7 +138,7 @@ function Replacements({ order }: { order: ReturnOrder }) {
   const source = {
     id: order.sales_order.id,
     so_no: order.sales_order.so_no,
-    items: order.items.map(({ sales_order_item, quantity }) => ({ ...sales_order_item, quantity })),
+    items: order.items.map(({ sales_order_item, quantity, stock, made_to_order }) => ({ ...sales_order_item, quantity, stock, made_to_order })),
   }
   return order.replacements.map((delivery) => <DeliveryCard key={delivery.id} order={source} delivery={delivery} onUpdated={() => undefined} />)
 }

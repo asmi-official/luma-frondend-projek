@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest'
 import type { DeliveryOrder } from '../../api/deliveryOrder'
-import { deliveryProgress, describeDeliveryItems } from './deliveryProgress'
+import { deliveryProgress, describeDeliveryItems, missingStock, stockReturned, stockTaken } from './deliveryProgress'
 
 const items = [
   { id: 'rose', product_name: 'Rose', unit: 'botol', quantity: 500 },
   { id: 'oud', product_name: 'Oud', unit: 'botol', quantity: 300 },
 ]
-const delivery = (status: DeliveryOrder['status'], rose: number, return_order_id: string | null = null) => ({ status, return_order_id, items: [{ sales_order_item_id: 'rose', quantity: rose }] })
+const delivery = (status: DeliveryOrder['status'], rose: number, return_order_id: string | null = null, stock_before: number | null = null) => ({ status, return_order_id, items: [{ sales_order_item_id: 'rose', quantity: rose, stock_before, made_to_order: stock_before === null }] })
 
 it('counts what is on the way and received, not what was cancelled or replaced', () => {
   const progress = deliveryProgress(items, [delivery('shipping', 100), delivery('received', 200), delivery('cancelled', 50), delivery('received', 20, 'return')])
@@ -15,4 +15,15 @@ it('counts what is on the way and received, not what was cancelled or replaced',
 
 it('names only the products that are in the delivery', () => {
   expect(describeDeliveryItems(delivery('shipping', 1000), items)).toBe('Rose 1.000 botol')
+})
+
+it('shows the stock a delivery took and what comes back, only for products with a stock of their own', () => {
+  const stocked = items.map((item) => ({ ...item, stock: 20, made_to_order: false }))
+  expect(stockTaken(delivery('shipping', 100, null, 150), items)).toEqual([{ name: 'Rose', from: 150, to: 50 }])
+  expect(stockReturned(delivery('shipping', 100, null, 150), stocked)).toEqual([{ name: 'Rose', from: 20, to: 120 }])
+  expect([stockTaken(delivery('shipping', 100), items), stockReturned(delivery('shipping', 100), stocked)]).toEqual([[], []])
+})
+
+it('counts what is short, but not for a deleted product', () => {
+  expect([missingStock({ stock: 320 }, 500), missingStock({ stock: 500 }, 500), missingStock({ stock: null }, 500)]).toEqual([180, 0, 0])
 })

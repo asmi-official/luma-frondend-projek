@@ -132,7 +132,6 @@ function ProductListContent({ branch }: { branch: Cabang }) {
         unit: product.unit,
         cost_price: Number(product.cost_price),
         sell_price: Number(product.sell_price),
-        stock: product.stock,
         description: product.description ?? undefined,
         active: !product.active,
       },
@@ -244,7 +243,7 @@ function ProductListContent({ branch }: { branch: Cabang }) {
             />
           ))}
         >
-          <div className="flex min-w-[760px] flex-col items-start">
+          <div className="flex min-w-[790px] flex-col items-start">
           <ProductTableHeader isBulk={isBulk} />
 
           {products.map((product, index) => (

@@ -1,6 +1,7 @@
 type RadioCardsProps<T extends string> = {
   options: { value: T; title: string; description: string }[]
-  value: T
+  /** Null while nothing is picked */
+  value: T | null
   onChange: (value: T) => void
 }
 

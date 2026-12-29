@@ -14,7 +14,12 @@ export type Product = {
   unit: string
   cost_price: string
   sell_price: string
+  /** For a product made to order: how many its materials are enough for now */
   stock: number
+  /** Its materials are used when it is sold, and it has no stock of its own */
+  made_to_order: boolean
+  /** Materials that are used up; only sent for a product made to order */
+  missing_materials?: string[]
   /** Price per unit for orders of other businesses, decimal as text; null = not filled in, like the two below */
   bulk_price: string | null
   min_order: number | null
@@ -51,6 +56,7 @@ export type ProductColumn =
   | 'cost_price'
   | 'sell_price'
   | 'stock'
+  | 'made_to_order'
   | 'description'
   | 'active'
   | 'created_at'
@@ -147,6 +153,7 @@ type ProductPayload = {
   /** Left out: 0 on a new product, unchanged on an existing one */
   sell_price?: number
   stock?: number
+  made_to_order?: boolean
   /** '' clears it, left out keeps it */
   bulk_price?: number | ''
   min_order?: number | ''
@@ -257,6 +264,15 @@ export function useProductDetail(id: string | undefined) {
     enabled: !!id,
   })
 }
+
+/** The materials of one product, with what is left of them */
+export type ProductRecipe = { max: number; materials: { name: string; unit: string; needed: number; stock: number }[] }
+
+export const productRecipeOptions = (id: string) =>
+  queryOptions({
+    queryKey: [...PRODUCTS_QUERY_KEY, 'materials', id],
+    queryFn: async () => (await api.get<{ data: ProductRecipe }>(`/products/${id}/materials`)).data.data,
+  })
 
 export type DeleteProductResponse = {
   status: string

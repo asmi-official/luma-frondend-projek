@@ -5,10 +5,11 @@ import ProductThumbnail from '../global/ProductThumbnail'
 import StatusBadge from '../data-master/category/StatusBadge'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { formatBulkPrice, formatMinOrder } from './bulkOrder'
+import { describeStock, isLowStock } from './productStock'
 
 type ProductCardProps = {
   product: Product
-  /** The branch only sells in bulk: its bulk price and minimal order take the place of price and stock */
+  /** The branch only sells in bulk: its bulk price and minimal order are shown instead of the retail price */
   isBulk: boolean
   menuItems: ActionMenuItem[]
   onView: () => void
@@ -30,10 +31,9 @@ export default function ProductCard({ product, isBulk, menuItems, onView }: Prod
           <span className="truncate text-xs text-[#8f99a7]">{product.category}</span>
           <span className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-[#20242d]">
             {isBulk ? `Partai ${formatBulkPrice(product)}` : formatRupiahWithPrefix(Number(product.sell_price))}
-            <span className={`text-xs font-medium ${!isBulk && product.stock <= 10 ? 'text-[#d1293d]' : 'text-[#6a7789]'}`}>
-              {isBulk ? `Minimal ${formatMinOrder(product)}` : `Stok ${product.stock}`}
-            </span>
+            <span className={`text-xs font-medium ${isLowStock(product) ? 'text-[#d1293d]' : 'text-[#6a7789]'}`}>{describeStock(product)}</span>
           </span>
+          {isBulk && <span className="text-xs text-[#6a7789]">Minimal {formatMinOrder(product)}</span>}
         </span>
       </button>
 

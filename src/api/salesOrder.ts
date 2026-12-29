@@ -24,6 +24,13 @@ export type SalesOrderItem = {
   lead_time_days: number | null
 }
 
+/** What can be sent now. Only the supplier sees it */
+export type AvailableStock = {
+  /** For a product made to order: how many its materials are enough for. Null when the product was deleted */
+  stock: number | null
+  made_to_order: boolean
+}
+
 /** A bulk order from the online shop, for one branch of the supplier */
 export type SalesOrder = {
   id: string
@@ -53,14 +60,14 @@ export type SalesOrder = {
   invoice_error: string | null
   company_id: string
   company: { id: string; company_name: string } | null
-  items: SalesOrderItem[]
+  items: (SalesOrderItem & AvailableStock)[]
   /** The newest first */
   deliveries: DeliveryOrder[]
   created_at: string
 }
 
-/** The same order as its buyer gets it, without the names and photos of the deliveries */
-export type BuyerSalesOrder = Omit<SalesOrder, 'deliveries'> & { deliveries: CustomerDelivery[] }
+/** The same order as its buyer gets it, without the stock and without the names and photos of the deliveries */
+export type BuyerSalesOrder = Omit<SalesOrder, 'items' | 'deliveries'> & { items: SalesOrderItem[]; deliveries: CustomerDelivery[] }
 
 export type SalesOrderList<Order = SalesOrder> = { data: Order[]; meta: { page: number; limit: number; total: number; total_pages: number } }
 

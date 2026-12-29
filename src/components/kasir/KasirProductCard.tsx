@@ -3,6 +3,8 @@ import type { Product } from '../../api/product'
 import { getNormalPrice, getUnitPrice, type ProductPromo } from '../../pages/kasir/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import ProductThumbnail from '../global/ProductThumbnail'
+import { describeStock, soldOutReason } from '../product/productStock'
+import SoldOutNotice from './SoldOutNotice'
 
 type KasirProductCardProps = {
   product: Product
@@ -13,9 +15,9 @@ type KasirProductCardProps = {
 }
 
 export default function KasirProductCard({ product, promo, quantityInCart, onAdd }: KasirProductCardProps) {
-  const isOutOfStock = product.stock <= 0
+  const reason = soldOutReason(product)
   // Stock is the limit: once the order holds all of it, the product cannot be added again
-  const canAdd = !isOutOfStock && quantityInCart < product.stock
+  const canAdd = reason === null && quantityInCart < product.stock
 
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-[#f0f1f5] bg-white">
@@ -41,21 +43,19 @@ export default function KasirProductCard({ product, promo, quantityInCart, onAdd
             {promo.label}
           </span>
         )}
-        {isOutOfStock && (
-          <span className="absolute inset-0 flex items-center justify-center bg-white/70 text-xs font-semibold text-[#d1293d]">
-            Stok habis
-          </span>
-        )}
+        {reason && <span className="absolute inset-0 bg-white/70" />}
       </button>
 
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="truncate text-sm leading-[16.25px] font-semibold text-[#20242d]" title={product.name}>
           {product.name}
         </p>
-        <p className="truncate text-xs leading-[13.75px] text-[#8f99a7]" title={product.description ?? undefined}>
-          {product.description || product.category}
-        </p>
-        <div className="flex items-center justify-between gap-2 pt-0.5">
+        {reason ? (
+          <SoldOutNotice product={product} reason={reason} />
+        ) : (
+          <p className="truncate text-xs leading-[1.4] text-[#8f99a7]">{describeStock(product)}</p>
+        )}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-0.5">
           <div className="flex min-w-0 flex-col gap-0.5">
             {promo && (
               <p className="truncate text-[11px] leading-[14px] text-[#8f99a7] line-through">
@@ -71,7 +71,7 @@ export default function KasirProductCard({ product, promo, quantityInCart, onAdd
             onClick={onAdd}
             disabled={!canAdd}
             aria-label={`Tambah ${product.name}`}
-            title={canAdd ? 'Tambah ke pesanan' : 'Stok tidak mencukupi'}
+            title={canAdd ? 'Tambah ke pesanan' : (reason ?? `Tinggal ${product.stock}, sudah semua di pesanan`)}
             className="relative flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#4e5bd6] text-[#fdfeff] hover:bg-[#3f4bc0] disabled:bg-[#c7cbe9]"
           >
             <Plus size={18} />
