@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { downloadPdf } from './downloadPdf'
 import type { SalesOrder } from './salesOrder'
@@ -130,3 +131,18 @@ export const markOriginalNote = async ({ orderId, id, returned }: { orderId: str
 export const sendDeliveryNote = async ({ orderId, id }: { orderId: string; id: string }) => {
   return (await api.post<OrderResponse>(`${deliveryUrl(orderId, id)}/note/send`)).data.data
 }
+
+/** running = on the way or waiting for its photo to be checked */
+export type DeliveryStage = 'running' | 'received' | 'cancelled'
+
+/** A delivery in the list of all orders, with what it needs of its order */
+export type DeliveryRow = DeliveryOrder & { sales_order: Pick<SalesOrder, 'id' | 'so_no' | 'buyer_name' | 'company'> & { items: Pick<SalesOrder['items'][number], 'id' | 'product_name' | 'unit' | 'quantity'>[] } }
+
+export type DeliveryListQuery = { status: DeliveryStage | 'checking'; search?: string; company_id?: string; page: number; limit: number }
+
+export const deliveriesOptions = (query: DeliveryListQuery) =>
+  queryOptions({
+    queryKey: ['sales-orders', 'deliveries', query],
+    queryFn: async () => (await api.get<{ data: DeliveryRow[]; meta: { page: number; limit: number; total: number; total_pages: number } }>('/delivery-orders', { params: query })).data,
+    refetchInterval: 30_000,
+  })

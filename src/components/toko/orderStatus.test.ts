@@ -11,7 +11,7 @@ it('is ready with its slowest product, and unknown until it starts or when a pro
   expect(readyDate({ started_at, items: items(3, null) })).toBeNull()
 })
 
-const ordered = [{ id: 'rose', quantity: 60 }, { id: 'oud', quantity: 10 }]
+const ordered = [{ id: 'rose', product_name: 'Rose', unit: 'pcs', quantity: 60 }, { id: 'oud', product_name: 'Oud', unit: 'pcs', quantity: 10 }]
 const back = (status: 'proposed' | 'open' | 'done', rose: number, oud: number) => ({ status, items: [{ sales_order_item_id: 'rose', quantity: rose }, { sales_order_item_id: 'oud', quantity: oud }] })
 
 it('waits for the money only when official returns cover the whole order', () => {
@@ -27,7 +27,7 @@ it('does not count damaged goods, which were delivered', () => {
 
 const running: Parameters<typeof orderStatusOf>[0] = {
   status: 'confirmed', payment_term: 'deposit', approved_at: null, change_request: null, paid_at: null, transfer_proof_url: null, transfer_reject_reason: null,
-  items: ordered, returns: [], bill: { remaining: 100, transferred: 0, due_now: 30 },
+  items: ordered, returns: [], deliveries: [], bill: { remaining: 100, transferred: 0, due_now: 30 },
 }
 
 it('names where a DP or Tempo order is, up to the last payment', () => {
@@ -42,4 +42,19 @@ it('names where a DP or Tempo order is, up to the last payment', () => {
   expect(label({ approved_at, status: 'sent' })).toBe('Barang Diterima')
   expect(label({ approved_at, status: 'sent', transfer_proof_url: '/bukti.jpg' })).toBe('Menunggu Dicek')
   expect(label({ approved_at, status: 'sent', paid_at: approved_at, bill: { remaining: 0, transferred: 100, due_now: 0 } })).toBe('Selesai')
+})
+
+it('follows the goods once something was sent', () => {
+  const sent = (status: 'shipping' | 'received' | 'cancelled', rose: number, oud: number, received = rose, return_order_id: string | null = null) => ({
+    status, return_order_id,
+    items: [{ sales_order_item_id: 'rose', quantity: rose, received_quantity: status === 'received' ? received : null }, { sales_order_item_id: 'oud', quantity: oud, received_quantity: null }],
+  })
+  const label = (deliveries: ReturnType<typeof sent>[], order: Partial<typeof running> = {}) => orderStatusOf({ ...running, status: 'paid', paid_at: '2026-12-29T10:00:00.000Z', payment_term: 'full', ...order, deliveries }).label
+  expect(label([sent('shipping', 30, 0)])).toBe('Dikirim Sebagian')
+  expect(label([sent('received', 30, 0), sent('shipping', 30, 10)])).toBe('Dalam Pengiriman')
+  expect(label([sent('received', 60, 10, 50)])).toBe('Dikirim Sebagian')
+  expect(label([sent('cancelled', 60, 10)])).toBe('Lunas, Dikerjakan')
+  expect(label([sent('shipping', 60, 10, 60, 'return')])).toBe('Lunas, Dikerjakan')
+  expect(label([sent('shipping', 60, 10)], { paid_at: null, payment_term: 'tempo' })).toBe('Dalam Pengiriman')
+  expect(label([sent('received', 40, 10)], { returns: [back('proposed', 20, 0)] })).toBe('Menunggu Return')
 })

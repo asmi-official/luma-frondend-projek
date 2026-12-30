@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { SalesOrder } from '../../api/salesOrder'
 import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
+import { shippedAmount } from '../delivery-order/shippingState'
 import RecordCard from '../global/RecordCard'
 import ResponsiveList from '../global/ResponsiveList'
 import { formatDay, readyDate } from '../toko/orderStatus'
@@ -30,6 +31,7 @@ export function SalesOrderList({ orders, message, onView }: SalesOrderListProps)
           onView={() => onView(order)}
           fields={[
             order.status === 'paid' ? { label: 'Harus siap', value: readyLabel(order) } : { label: 'Dipesan', value: formatDay(order.created_at) },
+            ...(order.status === 'paid' && shippedAmount(order) ? [{ label: 'Dikirim', value: shippedAmount(order) }] : []),
             { label: 'Total', value: formatRupiahWithPrefix(Number(order.total)) },
             { label: 'Produk', value: summarizeItems(order) },
             { label: 'Cabang', value: order.company?.company_name ?? '-' },
@@ -60,7 +62,10 @@ export function SalesOrderList({ orders, message, onView }: SalesOrderListProps)
               <td className="px-4 whitespace-nowrap text-[#6a7789]">{formatDay(order.created_at)}</td>
               <td className="px-4 font-semibold whitespace-nowrap text-[#20242d]">{readyLabel(order)}</td>
               <td className="px-4 font-semibold whitespace-nowrap text-[#20242d]">{formatRupiahWithPrefix(Number(order.total))}</td>
-              <td className="px-4 py-2"><SalesOrderPills order={order} /></td>
+              <td className="px-4 py-2">
+                <SalesOrderPills order={order} />
+                {order.status === 'paid' && shippedAmount(order) && <span className="mt-1 block text-xs whitespace-nowrap text-[#6a7789]">Dikirim {shippedAmount(order)}</span>}
+              </td>
             </tr>
           ))}
         </tbody>

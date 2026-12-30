@@ -7,7 +7,7 @@ import { DeliveryFormDrawer } from './DeliveryFormDrawer'
 import { deliveryProgress, missingStock } from './deliveryProgress'
 import { QuantityField } from './QuantityField'
 
-type CreateDeliveryProps = { order: SalesOrder; onClose: () => void; onCreated: (order: SalesOrder) => void }
+type CreateDeliveryProps = { order: SalesOrder; onClose: () => void; onCreated: (deliveryId: string) => void }
 
 /** The next delivery of an order: everything that is left and in stock, unless the team sends it in parts */
 export function CreateDelivery({ order, onClose, onCreated }: CreateDeliveryProps) {
@@ -31,7 +31,7 @@ export function CreateDelivery({ order, onClose, onCreated }: CreateDeliveryProp
       }}
       onSend={async (shipping) => {
         const { delivery_id, order: updated } = await createDeliveryOrder({ ...shipping, orderId: order.id, items })
-        onCreated(updated)
+        onCreated(delivery_id)
         return updated.deliveries.find(({ id }) => id === delivery_id)
       }}
       onClose={onClose}

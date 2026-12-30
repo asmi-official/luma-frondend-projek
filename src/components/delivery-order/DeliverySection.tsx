@@ -1,14 +1,14 @@
 import type { SalesOrder } from '../../api/salesOrder'
-import { DeliveryCard } from './DeliveryCard'
 import { deliveryProgress, isReceivedShort } from './deliveryProgress'
 import { DeliveryProgressRow } from './DeliveryProgressRow'
+import { DeliverySummaryCard } from './DeliverySummaryCard'
 import InfoNote from '../global/InfoNote'
 import { describeAmounts } from './handover'
 
-type DeliverySectionProps = { order: SalesOrder; onUpdated: (order: SalesOrder) => void }
+type DeliverySectionProps = { order: SalesOrder; onOpenDelivery: (id: string) => void }
 
-/** How much of a paid order is on its way or received, then each delivery with its next step */
-export function DeliverySection({ order, onUpdated }: DeliverySectionProps) {
+/** How much of a paid order is on its way or received, then each delivery, which is handled in DO & POD */
+export function DeliverySection({ order, onOpenDelivery }: DeliverySectionProps) {
   // Orders closed before deliveries existed have none
   if (order.status !== 'paid' && order.deliveries.length === 0) return null
 
@@ -27,7 +27,7 @@ export function DeliverySection({ order, onUpdated }: DeliverySectionProps) {
         ))}
       </section>
       {order.deliveries.map((delivery) => (
-        <DeliveryCard key={delivery.id} order={order} delivery={delivery} onUpdated={onUpdated} />
+        <DeliverySummaryCard key={delivery.id} order={order} delivery={delivery} onOpen={() => onOpenDelivery(delivery.id)} />
       ))}
       {hasShortage && left && <InfoNote title={`Sisa ${left}`}>Ada barang yang diterima kurang. Kirim sisanya dengan DO berikutnya, tanpa tagihan baru.</InfoNote>}
     </>

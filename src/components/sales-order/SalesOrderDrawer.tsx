@@ -21,10 +21,10 @@ import { ShippingHold } from './ShippingHold'
 import { TransferCheck } from './TransferCheck'
 import { TransferSummary } from './TransferSummary'
 
-type SalesOrderDrawerProps = { order: SalesOrder; onClose: () => void; onUpdated: (order: SalesOrder) => void }
+type SalesOrderDrawerProps = { order: SalesOrder; onClose: () => void; onUpdated: (order: SalesOrder) => void; onOpenDelivery: (id: string) => void }
 
 /** One Sales Order for the supplier, with the one step it waits for at the bottom */
-export function SalesOrderDrawer({ order, onClose, onUpdated }: SalesOrderDrawerProps) {
+export function SalesOrderDrawer({ order, onClose, onUpdated, onOpenDelivery }: SalesOrderDrawerProps) {
   const [step, setStep] = useState<OrderStep | 'terms' | null>(null)
   const close = () => setStep(null)
 
@@ -44,7 +44,7 @@ export function SalesOrderDrawer({ order, onClose, onUpdated }: SalesOrderDrawer
           {order.refund_due && <CustomerRefund order={order} onUpdated={onUpdated} />}
           <ShippingHold order={order} onUpdated={onUpdated} />
           <PaymentProgress order={order} onChangeTerms={() => setStep('terms')} />
-          <DeliverySection order={order} onUpdated={onUpdated} />
+          <DeliverySection order={order} onOpenDelivery={onOpenDelivery} />
           <OrderReturns order={order} />
           {['confirmed', 'paid', 'sent'].includes(order.status) && !isTransferToCheck(order) && <InvoiceDelivery order={order} onUpdated={onUpdated} />}
           <OrderItems items={order.items} total={order.total} />
@@ -64,10 +64,7 @@ export function SalesOrderDrawer({ order, onClose, onUpdated }: SalesOrderDrawer
         <CreateDelivery
           order={order}
           onClose={close}
-          onCreated={(updated) => {
-            close()
-            onUpdated(updated)
-          }}
+          onCreated={onOpenDelivery}
         />
       )}
     </>

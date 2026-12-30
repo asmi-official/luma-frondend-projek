@@ -1,6 +1,7 @@
 import type { ReturnKind } from '../../api/returnOrder'
 import type { OrderReturn, SalesOrder, SalesOrderItem, SalesOrderStatus } from '../../api/salesOrder'
 import { formatRupiahWithPrefix } from '../../utils/currency'
+import { shippingStateOf, type ShippingSource } from '../delivery-order/shippingState'
 import type { StatusPillTone } from '../global/StatusPill'
 
 /** The same order as seen by the buyer and by the supplier */
@@ -42,7 +43,7 @@ export function isWaitingForRefund({ status, items, returns }: RefundableOrder) 
 /** Money came in, but not enough to start the work */
 export const isPartlyPaid = ({ status, bill }: { status: SalesOrderStatus; bill: Pick<SalesOrder['bill'], 'transferred'> }) => status === 'confirmed' && bill.transferred > 0
 
-type OrderState = TermsState & RefundableOrder & Pick<SalesOrder, 'transfer_proof_url' | 'transfer_reject_reason' | 'paid_at' | 'change_request'> & { bill: Pick<SalesOrder['bill'], 'remaining' | 'transferred' | 'due_now'> }
+type OrderState = TermsState & RefundableOrder & ShippingSource & Pick<SalesOrder, 'transfer_proof_url' | 'transfer_reject_reason' | 'paid_at' | 'change_request'> & { bill: Pick<SalesOrder['bill'], 'remaining' | 'transferred' | 'due_now'> }
 
 export function orderStatusOf(order: OrderState): { label: string; tone: StatusPillTone } {
   if (isTransferToCheck(order)) return { label: 'Menunggu Dicek', tone: 'purple' }
@@ -50,6 +51,8 @@ export function orderStatusOf(order: OrderState): { label: string; tone: StatusP
   if (isWaitingForApproval(order)) return order.change_request ? { label: 'Customer Minta Diubah', tone: 'red' } : { label: 'Menunggu Disetujui', tone: 'amber' }
   if (isPartlyPaid(order)) return { label: `Kurang ${formatRupiahWithPrefix(order.bill.due_now)}`, tone: 'amber' }
   if (order.status === 'confirmed' && order.payment_term === 'deposit') return { label: 'Menunggu DP', tone: 'amber' }
+  const shipping = order.status === 'paid' ? shippingStateOf(order) : null
+  if (shipping) return shipping
   if (order.status === 'paid' && !order.paid_at) return { label: order.payment_term === 'deposit' ? 'DP Dibayar, Dikerjakan' : 'Dikerjakan', tone: 'purple' }
   if (isReceivedUnpaid(order)) return { label: 'Barang Diterima', tone: 'green' }
   return ORDER_STATUS[order.status]

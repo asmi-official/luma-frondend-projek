@@ -1,71 +1,41 @@
 import { useQuery } from '@tanstack/react-query'
-import { FileText, Link2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { salesOrderDetailOptions, salesOrdersOptions, type SalesOrderStage } from '../../api/salesOrder'
+import { Link2 } from 'lucide-react'
+import { useState } from 'react'
+import { deliveriesOptions } from '../../api/deliveryOrder'
+import { salesOrderDetailOptions, salesOrdersOptions } from '../../api/salesOrder'
+import { DeliveriesPanel } from '../../components/delivery-order/DeliveriesPanel'
+import { DeliveryDrawer, type OpenDelivery } from '../../components/delivery-order/DeliveryDrawer'
 import BranchFilter from '../../components/global/BranchFilter'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import DetailMissingNotice from '../../components/global/DetailMissingNotice'
-import EmptyState from '../../components/global/EmptyState'
-import ListToolbar, { ToolbarSearch } from '../../components/global/ListToolbar'
 import PageHeader from '../../components/global/PageHeader'
-import Pagination from '../../components/global/Pagination'
 import { CreateSalesOrder } from '../../components/sales-order/CreateSalesOrder'
 import { SalesOrderDrawer } from '../../components/sales-order/SalesOrderDrawer'
-import { SalesOrderList } from '../../components/sales-order/SalesOrderList'
-import { SalesOrderTabs } from '../../components/sales-order/SalesOrderTabs'
+import { SalesOrdersPanel } from '../../components/sales-order/SalesOrdersPanel'
+import { SalesOrderTabs, type SalesOrderTab } from '../../components/sales-order/SalesOrderTabs'
 import { ShopLinkDialog } from '../../components/sales-order/ShopLinkDialog'
-import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
-import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { useActiveBranch } from '../../hooks/useActiveBranch'
 import { useDetailView } from '../../hooks/useDetailParam'
-import { usePagedQuery } from '../../hooks/usePagedQuery'
-import { usePageSize } from '../../hooks/usePageSize'
 
-const EMPTY_TEXT: Record<SalesOrderStage, { title: string; description: string }> = {
-  waiting: { title: 'Tidak ada pesanan yang menunggu', description: 'Kirim Link Toko ke pelanggan. Pesanan mereka muncul di sini dengan sendirinya.' },
-  confirmed: { title: 'Tidak ada pesanan yang belum dibayar', description: 'Pesanan yang Anda terima menunggu pembayaran atau persetujuan pembeli di sini.' },
-  paid: { title: 'Tidak ada pesanan yang dikerjakan', description: 'Pesanan yang sudah lunas, DP-nya masuk, atau tempo-nya disetujui muncul di sini sampai semua barangnya diterima customer.' },
-  history: { title: 'Belum ada history', description: 'Pesanan yang selesai, ditolak, atau dibatalkan akan tersimpan di sini.' },
-}
-
-/** Bulk orders from the online shop or typed in by the admin, from the supplier's answer until they are sent */
+/** Bulk orders from the online shop or typed in by the admin, from the supplier's answer until the customer has the goods */
 export default function SalesOrders() {
-  const pageSize = usePageSize()
   const { branches, branchId } = useActiveBranch()
-  const [page, setPage] = useBranchPage(branchId)
-  const [status, setStatus] = useState<SalesOrderStage>('waiting')
-  const [search, setSearch] = useState('')
+  const [tab, setTab] = useState<SalesOrderTab>('waiting')
   const [isLinkOpen, setIsLinkOpen] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
+  const [openDelivery, setOpenDelivery] = useState<OpenDelivery | null>(null)
   const { view: selected, setView: setSelected, isMissing, dismissMissing } = useDetailView(salesOrderDetailOptions)
-  const debouncedSearch = useDebouncedValue(search.trim())
 
-  const company_id = branchId ?? undefined
-  const { data, isLoading, isError, more } = usePagedQuery(
-    (page) => salesOrdersOptions({ status, search: debouncedSearch || undefined, company_id, page, limit: pageSize }),
-    page,
-  )
   // Not the list's own total: the badge must not follow the search
-  const { data: waiting } = useQuery(salesOrdersOptions({ status: 'waiting', company_id, page: 1, limit: 1 }))
+  const count = { company_id: branchId ?? undefined, page: 1, limit: 1 }
+  const { data: waiting } = useQuery(salesOrdersOptions({ status: 'waiting', ...count }))
   // Only the transfer proofs: the other unpaid orders wait for the customer, not for the supplier
-  const { data: checking } = useQuery(salesOrdersOptions({ status: 'checking', company_id, page: 1, limit: 1 }))
-  const { data: paid } = useQuery(salesOrdersOptions({ status: 'paid', company_id, page: 1, limit: 1 }))
+  const { data: checking } = useQuery(salesOrdersOptions({ status: 'checking', ...count }))
+  const { data: paid } = useQuery(salesOrdersOptions({ status: 'paid', ...count }))
+  // Photos the customers sent, which the supplier still has to look at
+  const { data: proofs } = useQuery(deliveriesOptions({ status: 'checking', ...count }))
 
-  const orders = data?.data ?? []
-  const currentPage = data?.meta.page ?? page
-  const rangeStart = orders.length === 0 ? 0 : (currentPage - 1) * pageSize + 1
-
-  let message: ReactNode = null
-  if (isLoading) {
-    message = <p className="py-14 text-center text-sm text-[#6a7789]">Memuat pesanan...</p>
-  } else if (isError) {
-    message = <p className="py-14 text-center text-sm text-[#d1293d]">Pesanan gagal dimuat. Silakan coba lagi.</p>
-  } else if (orders.length === 0) {
-    message = debouncedSearch ? (
-      <p className="py-14 text-center text-sm text-[#6a7789]">Tidak ada pesanan yang cocok</p>
-    ) : (
-      <EmptyState icon={<FileText size={24} />} {...EMPTY_TEXT[status]} />
-    )
-  }
+  const branchFilter = branches.length > 1 && <BranchFilter />
 
   return (
     <DashboardLayout pageTitle="Sales Order">
@@ -89,41 +59,40 @@ export default function SalesOrders() {
         </PageHeader>
         {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
         <SalesOrderTabs
-          value={status}
-          counts={{ waiting: waiting?.meta.total, confirmed: checking?.meta.total, paid: paid?.meta.total }}
-          onChange={(next) => {
-            setStatus(next)
-            setPage(1)
-          }}
+          value={tab}
+          counts={{ waiting: waiting?.meta.total, confirmed: checking?.meta.total, paid: paid?.meta.total, deliveries: proofs?.meta.total }}
+          onChange={setTab}
         />
-        <ListToolbar
-          search={
-            <ToolbarSearch
-              value={search}
-              onChange={(value) => {
-                setSearch(value)
-                setPage(1)
-              }}
-              placeholder="Cari nomor, pembeli, atau nomor PO..."
-            />
-          }
-        >
-          {branches.length > 1 && <BranchFilter />}
-        </ListToolbar>
-        <SalesOrderList orders={orders} message={message} onView={setSelected} />
-        <Pagination
-          page={currentPage}
-          totalPages={Math.max(1, data?.meta.total_pages ?? 1)}
-          onChange={setPage}
-          rangeStart={rangeStart}
-          rangeEnd={rangeStart === 0 ? 0 : rangeStart + orders.length - 1}
-          totalItems={data?.meta.total ?? 0}
-          itemLabel="pesanan"
-          more={more}
-        />
+        {tab === 'deliveries' ? (
+          <DeliveriesPanel branchId={branchId} branchFilter={branchFilter} onView={({ id, sales_order }) => setOpenDelivery({ orderId: sales_order.id, deliveryId: id })} />
+        ) : (
+          <SalesOrdersPanel key={tab} stage={tab} branchId={branchId} branchFilter={branchFilter} onView={setSelected} />
+        )}
       </div>
 
-      {selected && <SalesOrderDrawer key={selected.id} order={selected} onClose={() => setSelected(null)} onUpdated={setSelected} />}
+      {selected && (
+        <SalesOrderDrawer
+          key={selected.id}
+          order={selected}
+          onClose={() => setSelected(null)}
+          onUpdated={setSelected}
+          onOpenDelivery={(deliveryId) => {
+            setSelected(null)
+            setTab('deliveries')
+            setOpenDelivery({ orderId: selected.id, deliveryId })
+          }}
+        />
+      )}
+      {openDelivery && (
+        <DeliveryDrawer
+          {...openDelivery}
+          onClose={() => setOpenDelivery(null)}
+          onOpenOrder={(order) => {
+            setOpenDelivery(null)
+            setSelected(order)
+          }}
+        />
+      )}
       {isCreating && (
         <CreateSalesOrder
           branches={branches}
@@ -131,8 +100,7 @@ export default function SalesOrders() {
           onClose={() => setIsCreating(false)}
           onCreated={(order) => {
             setIsCreating(false)
-            setStatus('confirmed')
-            setPage(1)
+            setTab('confirmed')
             setSelected(order)
           }}
         />
