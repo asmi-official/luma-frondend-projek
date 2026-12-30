@@ -73,7 +73,7 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
   },
   {
     id: 'inventory',
-    title: 'Inventory',
+    title: 'Inventory & GR',
     summary: 'Catat bahan yang masuk dan takarannya',
     menu: 'Inventory',
     sections: [

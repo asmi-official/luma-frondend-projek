@@ -4,6 +4,9 @@ import PageHeader from '../../components/global/PageHeader'
 import { SuccessToast } from '../../components/global/SuccessToast'
 import BatchFormDrawer, { type BatchFormTarget } from '../../components/inventory/BatchFormDrawer'
 import BatchList from '../../components/inventory/BatchList'
+import { menuTitle } from '../../lib/menuAccess'
+
+const TITLE = menuTitle('Inventory')
 
 export default function InventoryList() {
   const [batchTarget, setBatchTarget] = useState<BatchFormTarget | null>(null)
@@ -11,12 +14,12 @@ export default function InventoryList() {
   const closeToast = useCallback(() => setToast(null), [])
 
   return (
-    <DashboardLayout pageTitle="Inventory">
+    <DashboardLayout pageTitle={TITLE}>
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-4 sm:px-7 sm:pt-6">
         {toast && <SuccessToast message={toast.title} description={toast.description} onClose={closeToast} />}
 
         <PageHeader
-          title="Inventory"
+          title={TITLE}
           description="Catat belanjaan dan produk yang memakainya di setiap cabang."
           actionLabel="Tambah Stok Masuk"
           onAction={() => setBatchTarget({ mode: 'create' })}

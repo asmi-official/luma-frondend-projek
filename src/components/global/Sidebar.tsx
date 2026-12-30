@@ -5,7 +5,7 @@ import { useFlexParams, type FlexParam } from '../../api/flexParams'
 import logo from '../../assets/logo.svg'
 import { useAccess } from '../../hooks/useAccess'
 import { useSupplyChain } from '../../hooks/useSupplyChain'
-import { canOpenMenu, isPathInside, routeByLabel } from '../../lib/menuAccess'
+import { canOpenMenu, isPathInside, menuTitle, routeByLabel } from '../../lib/menuAccess'
 import BoxIcon from '../../icon/BoxIcon'
 import BriefcaseBusinessIcon from '../../icon/BriefcaseBusinessIcon'
 import Building2Icon from '../../icon/Building2Icon'
@@ -363,7 +363,7 @@ function MenuLink({ item, isActive }: { item: MenuNode; isActive: boolean }) {
     >
       <Icon size={18} className={`shrink-0 ${isActive ? 'text-[#4e5bd6]' : 'text-[#6a7789]'}`} />
       <span className={`truncate text-sm ${isActive ? 'font-medium text-[#4e5bd6]' : 'font-normal text-[#6a7789]'}`}>
-        {item.label}
+        {menuTitle(item.label)}
       </span>
     </Link>
   )
@@ -418,7 +418,7 @@ function SubmenuLink({ item, isActive }: { item: MenuNode; isActive: boolean }) 
     >
       <Icon size={16} className={`shrink-0 ${isActive ? 'text-[#4e5bd6]' : 'text-[#6a7789]'}`} />
       <span className={`flex-1 truncate text-[13px] ${isActive ? 'font-medium text-[#4e5bd6]' : 'font-normal text-[#6a7789]'}`}>
-        {item.label}
+        {menuTitle(item.label)}
       </span>
     </Link>
   )

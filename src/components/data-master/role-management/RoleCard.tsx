@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
 import EllipsisVerticalIcon from '../../../icon/EllipsisVerticalIcon'
 import UsersRoundIcon from '../../../icon/UsersRoundIcon'
+import { menuTitle } from '../../../lib/menuAccess'
 import type { Role } from '../../../pages/data-master/role-management/types'
 import AccessLevelBadge from './AccessLevelBadge'
 
@@ -96,7 +97,7 @@ export default function RoleCard({ role, icon, iconBg, borderColor, canManage, o
             key={permission}
             className="rounded-full bg-[#f1f5f9] px-3 py-1 text-xs font-medium leading-[1.4] whitespace-nowrap text-[#8f99a7]"
           >
-            {permission}
+            {menuTitle(permission)}
           </span>
         ))}
       </div>
