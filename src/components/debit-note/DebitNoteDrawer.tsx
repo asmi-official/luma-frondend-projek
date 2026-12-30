@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Ban } from 'lucide-react'
 import { useState } from 'react'
-import { cancelDebitNote, debitNoteDetailOptions, reviseDebitNote } from '../../api/debitNote'
+import { cancelDebitNote, debitNoteDetailOptions, saveDebitNote } from '../../api/debitNote'
 import { formatRupiahWithPrefix } from '../../utils/currency'
+import { ClaimTypePill } from '../claim/ClaimTypePill'
 import DocumentRecord from '../global/DocumentRecord'
 import DrawerPanel from '../global/DrawerPanel'
+import EvidencePhoto from '../global/EvidencePhoto'
 import FactList from '../global/FactList'
 import InfoNote from '../global/InfoNote'
 import ReasonForm from '../global/ReasonForm'
@@ -13,10 +15,14 @@ import WarningNote from '../global/WarningNote'
 import { CheckRepayment } from './CheckRepayment'
 import { ClaimForm } from './ClaimForm'
 import { claimFacts, describePayBy, formatRemaining, notePill, noteSteps, waitingRepayment } from './debitNoteText'
+import { CostClaimForm } from './CostClaimForm'
 import { NoteDocument } from './NoteDocument'
+import { NoteExpense } from './NoteExpense'
 import { NoteOrders } from './NoteOrders'
+import { NotePrices } from './NotePrices'
 import { NoteStatus } from './NoteStatus'
 import { NoteSteps, type NoteStep } from './NoteSteps'
+import { PriceClaimForm } from './PriceClaimForm'
 import { Repayments } from './Repayments'
 import { useNoteAction } from './useNoteAction'
 
@@ -46,7 +52,7 @@ export function DebitNoteDrawer({ noteId, onClose }: { noteId: string; onClose: 
         onClose={onClose}
         title={note.note_no}
         description={`${note.supplier_name}, ${note.company?.company_name ?? '-'}`}
-        headerExtra={<div className="pt-1"><StatusPill tone={tone}>{label}</StatusPill></div>}
+        headerExtra={<div className="flex flex-wrap gap-1.5 pt-1"><ClaimTypePill type={note.type} /><StatusPill tone={tone}>{label}</StatusPill></div>}
         footer={<NoteSteps note={note} onStep={setStep} />}
       >
         <div className="flex flex-col gap-5 px-4 py-5 sm:px-6">
@@ -54,7 +60,7 @@ export function DebitNoteDrawer({ noteId, onClose }: { noteId: string; onClose: 
           <NoteStatus note={note} />
           <FactList
             facts={[
-              ...claimFacts(note, note.usages.length),
+              ...claimFacts(note),
               ['Nilai klaim', formatRupiahWithPrefix(note.amount)],
               ...(note.status === 'open' ? [['Sisa klaim', formatRemaining(note)] as [string, string]] : []),
               ...(note.status === 'open' && note.pay_by ? [['Diganti supplier', describePayBy(note.pay_by)] as [string, string]] : []),
@@ -65,6 +71,9 @@ export function DebitNoteDrawer({ noteId, onClose }: { noteId: string; onClose: 
           )}
           <Repayments note={note} />
           <NoteOrders note={note} />
+          <NotePrices note={note} />
+          <NoteExpense note={note} />
+          {note.proof_url && <EvidencePhoto url={note.proof_url} title={note.type === 'cost' ? 'Bukti bayar' : 'Bukti harga yang benar'} />}
           <NoteDocument note={note} />
           <DocumentRecord steps={noteSteps(note)} reason={note.cancel_reason} />
           {isUnanswered && (
@@ -76,7 +85,9 @@ export function DebitNoteDrawer({ noteId, onClose }: { noteId: string; onClose: 
         </div>
       </DrawerPanel>
       {step === 'check' && waiting && <CheckRepayment note={note} payment={waiting} onClose={close} />}
-      {step === 'revise' && (
+      {step === 'revise' && note.type === 'price' && <PriceClaimForm branchId={note.company_id} orderId={note.purchase_order!.id} note={note} onClose={close} onSent={close} />}
+      {step === 'revise' && note.type === 'cost' && <CostClaimForm branchId={note.company_id} agreement={note.agreement} note={note} onClose={close} onSent={close} />}
+      {step === 'revise' && note.promo && (
         <ClaimForm
           title="Keluarkan SO"
           submitLabel="Kirim Lagi"
@@ -84,7 +95,7 @@ export function DebitNoteDrawer({ noteId, onClose }: { noteId: string; onClose: 
           unit={note.promo.products[0].unit}
           usages={note.usages}
           canClaim={() => true}
-          onSend={(usage_ids) => reviseDebitNote({ id: note.id, usage_ids })}
+          onSend={(usage_ids) => saveDebitNote({ id: note.id, claim: { usage_ids } })}
           onClose={close}
           onSent={close}
         >
@@ -96,8 +107,8 @@ export function DebitNoteDrawer({ noteId, onClose }: { noteId: string; onClose: 
           title="Batalkan Klaim Ini?"
           subtitle={note.note_no}
           submitLabel="Ya, Batalkan"
-          placeholder="Contoh: salah pilih promo"
-          hint="Supplier bisa membaca alasannya. SO-nya bisa diklaim lagi."
+          placeholder={note.promo ? 'Contoh: salah pilih promo' : 'Contoh: salah pilih PO'}
+          hint={`Supplier bisa membaca alasannya. ${note.promo ? 'SO-nya bisa diklaim' : 'Yang ditagih bisa ditagih'} lagi.`}
           onSend={(reason) => cancel.mutateAsync({ id: note.id, reason })}
           onClose={close}
         />

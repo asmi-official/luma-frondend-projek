@@ -7,6 +7,7 @@ import { waitingRepayment } from './debitNoteText'
 export function NoteStatus({ note }: { note: DebitNoteDetail }) {
   const waiting = waitingRepayment(note)
   if (note.status === 'proposed') return <InfoNote title="Menunggu supplier setuju">Supplier mengecek klaim dan buktinya lewat link di WhatsApp.</InfoNote>
+  if (note.status === 'revising' && !note.promo) return <InfoNote title="Dua pilihan">Betulkan isinya lalu kirim lagi, atau batalkan debit note ini.</InfoNote>
   if (note.status === 'revising') return <InfoNote title="Dua pilihan">Selesaikan yang ditanyakan lalu tekan Kirim Lagi, atau keluarkan SO yang bermasalah.</InfoNote>
   if (note.status === 'cancelled') return null
   if (note.status === 'paid') {

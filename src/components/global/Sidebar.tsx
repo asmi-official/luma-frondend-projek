@@ -1,4 +1,4 @@
-import { Blocks, BookOpen, ChartPie, ClipboardList, Factory, FolderOpen, Handshake, Megaphone, MessageSquareText, ReceiptText, Scale, ShoppingBag, Truck, Undo2 } from 'lucide-react'
+import { Blocks, BookOpen, ChartPie, ClipboardList, Factory, FolderOpen, Megaphone, MessageSquareText, ReceiptText, Scale, ShoppingBag, Truck, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useFlexParams, type FlexParam } from '../../api/flexParams'
@@ -42,7 +42,6 @@ const MegaphoneIcon: IconComponent = (props) => <Megaphone strokeWidth={LUCIDE_S
 const ChartPieIcon: IconComponent = (props) => <ChartPie strokeWidth={LUCIDE_STROKE} {...props} />
 const FactoryIcon: IconComponent = (props) => <Factory strokeWidth={LUCIDE_STROKE} {...props} />
 const ShoppingBagIcon: IconComponent = (props) => <ShoppingBag strokeWidth={LUCIDE_STROKE} {...props} />
-const HandshakeIcon: IconComponent = (props) => <Handshake strokeWidth={LUCIDE_STROKE} {...props} />
 const ReceiptTextIcon: IconComponent = (props) => <ReceiptText strokeWidth={LUCIDE_STROKE} {...props} />
 const ScaleIcon: IconComponent = (props) => <Scale strokeWidth={LUCIDE_STROKE} {...props} />
 const TruckIcon: IconComponent = (props) => <Truck strokeWidth={LUCIDE_STROKE} {...props} />
@@ -83,7 +82,6 @@ const iconByLabel: Record<string, IconComponent> = {
   Supplier: TruckIcon,
   'Role Pengguna': UsersRoundIcon,
   'Metode Pembayaran': CreditCardIcon,
-  'Promo & Kesepakatan': HandshakeIcon,
   'Event Promo': PercentIcon,
   'Event & Promo': PercentIcon,
 }
@@ -161,7 +159,6 @@ const defaultMenuTree: {
           icon: FolderCogIcon,
           children: [
             { id: 'category', label: 'Kategori', to: '/data-master/kategori', icon: TagsIcon, children: [] },
-            { id: 'trade-promo', label: 'Promo & Kesepakatan', to: '/data-master/promo-kesepakatan', icon: HandshakeIcon, children: [] },
             { id: 'role', label: 'Role Pengguna', to: '/data-master/role-pengguna', icon: UsersRoundIcon, children: [] },
             { id: 'payment', label: 'Metode Pembayaran', to: '/data-master/metode-pembayaran', icon: CreditCardIcon, children: [] },
           ],
@@ -232,7 +229,6 @@ const MENU_POSITION = [
   'Metode Pembayaran',
   'Event Promo',
   'Event & Promo',
-  'Promo & Kesepakatan',
   'Pengeluaran',
   'PEMASARAN',
   'Brief & Aset',
@@ -358,7 +354,7 @@ function filterByAccess(tree: typeof defaultMenuTree, menus: string[] | null): t
 }
 
 // Only for branches that supply other businesses. The rest of SUPPLY CHAIN is about buying, which every branch does
-const SUPPLIER_MENUS = ['Sales Order', 'Produksi', 'Debit & Credit Note', 'Promo & Kesepakatan']
+const SUPPLIER_MENUS = ['Sales Order', 'Produksi']
 
 const withoutSupplierItems = (items: MenuNode[]) => items.filter(({ label }) => !SUPPLIER_MENUS.includes(label))
 

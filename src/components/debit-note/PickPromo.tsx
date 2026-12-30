@@ -1,55 +1,58 @@
-import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
-import { tradePromoDetailOptions, tradePromosOptions, type TradePromoDetail } from '../../api/tradePromo'
-import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import { agreementsOptions } from '../../api/supplierAgreement'
+import { tradePromoDetailOptions } from '../../api/tradePromo'
+import { AddButton } from '../claim/AddButton'
+import { ClaimTypePill } from '../claim/ClaimTypePill'
+import { OptionCard } from '../claim/OptionCard'
 import DrawerPanel from '../global/DrawerPanel'
-import { ToolbarSearch } from '../global/ListToolbar'
-import { claimableUsages, formatBenefit, sumClaims } from '../trade-promo/promoText'
+import InfoNote from '../global/InfoNote'
+import StatusPill from '../global/StatusPill'
+import { formatClaimable } from '../supplier-agreement/agreementText'
+import { CreateDebitNote } from './CreateDebitNote'
 
-/** More are found by searching */
-const LIMIT = 30
+/** Nobody has more promos than this that still wait for a claim */
+const LIMIT = 100
+const TYPES = ['promo', 'bonus'] as const
 
-type PickPromoProps = { branchId: string | null; onClose: () => void; onPicked: (promo: TradePromoDetail) => void }
+type PickPromoProps = { branchId: string; onClose: () => void; onPick: (promoId: string) => void; onAdd: () => void }
 
-/** The promo a new claim is about. A promo that ended can still be claimed, so those are listed too */
-export function PickPromo({ branchId, onClose, onPicked }: PickPromoProps) {
-  const [search, setSearch] = useState('')
-  const [pickedId, setPickedId] = useState<string | null>(null)
-  const keyword = useDebouncedValue(search.trim())
-  const { data, isPending, isError } = useQuery(tradePromosOptions({ search: keyword || undefined, company_id: branchId ?? undefined, page: 1, limit: LIMIT }))
-  const promos = (data?.data ?? []).filter(({ funded_by, approved_at, used }) => funded_by === 'supplier' && approved_at && used.orders > 0)
+/** The promos with something to claim. One that ended can still be claimed, so those are listed too */
+export function PickPromo({ branchId, onClose, onPick, onAdd }: PickPromoProps) {
+  const lists = useQueries({ queries: TYPES.map((type) => agreementsOptions({ type, company_id: branchId, page: 1, limit: LIMIT })) })
+  const promos = lists.flatMap(({ data }) => data?.data ?? []).filter(({ claimable }) => (claimable?.amount ?? 0) > 0)
+  const isPending = lists.some((list) => list.isPending)
 
   return (
-    <DrawerPanel open onClose={onClose} title="Klaim promo yang mana?" description="Hanya promo supplier yang sudah dipakai di Sales Order.">
+    <DrawerPanel open onClose={onClose} title="Promo atau Bonus">
       <div className="flex flex-col gap-3 px-4 py-5 sm:px-6">
-        <ToolbarSearch value={search} onChange={setSearch} placeholder="Cari nama, nomor, atau supplier..." />
         {promos.map((promo) => (
-          <button key={promo.id} type="button" onClick={() => setPickedId(promo.id)} className={`flex flex-col gap-0.5 rounded-xl border px-4 py-3 text-left text-[13px] leading-[1.5] ${promo.id === pickedId ? 'border-[#4e5bd6] bg-[#f6f7fe]' : 'border-[#ebedf1] hover:border-[#4e5bd6]'}`}>
-            <span className="text-sm font-semibold break-words text-[#20242d]">{promo.name}</span>
-            <span className="text-[#6a7789]">{promo.supplier_name}, {promo.promo_no}</span>
-            <span className="text-[#6a7789]">Dipakai di {promo.used.orders} SO, {formatBenefit(promo, promo.used.spent)}</span>
-          </button>
+          <OptionCard
+            key={promo.id}
+            title={promo.name}
+            description={`${promo.supplier_name}, ${promo.no}`}
+            pill={<span className="flex flex-wrap gap-1.5"><ClaimTypePill type={promo.type} /><StatusPill tone="amber">Bisa diklaim {formatClaimable(promo)}</StatusPill></span>}
+            onClick={() => onPick(promo.id)}
+          />
         ))}
         {promos.length === 0 && (
-          <p className={`py-10 text-center text-sm ${isError ? 'text-[#d1293d]' : 'text-[#6a7789]'}`}>
-            {isPending ? 'Memuat promo...' : isError ? 'Promo gagal dimuat. Silakan coba lagi.' : 'Belum ada promo supplier yang dipakai di Sales Order.'}
+          <p className={`py-8 text-center text-sm leading-[1.5] ${lists.some(({ isError }) => isError) ? 'text-[#d1293d]' : 'text-[#6a7789]'}`}>
+            {isPending ? 'Memuat promo...' : lists.some(({ isError }) => isError) ? 'Promo gagal dimuat. Silakan coba lagi.' : 'Belum ada yang bisa diklaim. SO bisa diklaim setelah semua barangnya diterima customer, dan sebelum batas klaimnya lewat.'}
           </p>
         )}
-        {pickedId && <Claimable key={pickedId} promoId={pickedId} onPicked={onPicked} />}
+        <AddButton label="Buat Promo Baru" onClick={onAdd} />
+        <InfoNote title="Promo baru harus disetujui supplier">Sesudah disetujui dan dipakai di Sales Order, baru bisa ditagih.</InfoNote>
       </div>
     </DrawerPanel>
   )
 }
 
-/** What can be claimed is only known with the orders of the promo */
-function Claimable({ promoId, onPicked }: { promoId: string; onPicked: (promo: TradePromoDetail) => void }) {
+/** Which orders can be claimed is only known with the promo itself */
+export function ClaimPromo({ promoId, onClose, onCreated }: { promoId: string; onClose: () => void; onCreated: (note: { id: string }) => void }) {
   const { data: promo, isError } = useQuery(tradePromoDetailOptions(promoId))
-  const usages = promo ? claimableUsages(promo) : []
-  if (!promo) return <p className="text-center text-[13px] text-[#6a7789]">{isError ? 'Promo gagal dimuat. Silakan coba lagi.' : 'Menghitung yang bisa diklaim...'}</p>
-  if (usages.length === 0) return <p className="text-center text-[13px] leading-[1.5] text-[#8a5a3c]">Belum ada yang bisa diklaim. SO bisa diklaim setelah semua barangnya diterima customer, dan sebelum batas klaimnya lewat.</p>
+  if (promo) return <CreateDebitNote promo={promo} onClose={onClose} onCreated={onCreated} />
   return (
-    <button type="button" onClick={() => onPicked(promo)} className="sticky bottom-0 h-11 shrink-0 rounded-xl bg-[#4e5bd6] px-4 text-sm font-semibold text-white hover:bg-[#3f4bc0]">
-      Klaim {formatBenefit(promo, sumClaims(promo, usages))} dari {usages.length} SO
-    </button>
+    <DrawerPanel open onClose={onClose} title="Buat Debit Note">
+      <p className="py-14 text-center text-sm text-[#6a7789]">{isError ? 'Promo gagal dimuat. Silakan coba lagi.' : 'Memuat promo...'}</p>
+    </DrawerPanel>
   )
 }

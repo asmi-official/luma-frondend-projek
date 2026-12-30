@@ -1,114 +1,93 @@
-import { ReceiptText } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { debitNoteDetailOptions, debitNotesOptions, type DebitNote, type DebitNoteStage } from '../../api/debitNote'
-import type { TradePromoDetail } from '../../api/tradePromo'
-import { CreateDebitNote } from '../../components/debit-note/CreateDebitNote'
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { debitNotesOptions, type DebitNoteStage } from '../../api/debitNote'
+import { agreementsOptions, type Agreement, type AgreementStage } from '../../api/supplierAgreement'
+import { tradePromoDetailOptions } from '../../api/tradePromo'
+import { ClaimPanel } from '../../components/claim/ClaimPanel'
+import { ClaimTabs } from '../../components/claim/ClaimTabs'
+import { CreateFlow, type CreateStep } from '../../components/debit-note/CreateFlow'
 import { DebitNoteDrawer } from '../../components/debit-note/DebitNoteDrawer'
 import { DebitNoteList } from '../../components/debit-note/DebitNoteList'
-import { PickPromo } from '../../components/debit-note/PickPromo'
-import BranchFilter from '../../components/global/BranchFilter'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import DetailMissingNotice from '../../components/global/DetailMissingNotice'
-import EmptyState from '../../components/global/EmptyState'
-import ListToolbar, { ToolbarSearch } from '../../components/global/ListToolbar'
 import PageHeader from '../../components/global/PageHeader'
-import Pagination from '../../components/global/Pagination'
-import SegmentedChoice from '../../components/global/SegmentedChoice'
-import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
-import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { useDetailView } from '../../hooks/useDetailParam'
-import { usePagedQuery } from '../../hooks/usePagedQuery'
-import { usePageSize } from '../../hooks/usePageSize'
+import { AgreementDrawer } from '../../components/supplier-agreement/AgreementDrawer'
+import { AgreementList } from '../../components/supplier-agreement/AgreementList'
+import { PromoDetail } from '../../components/trade-promo/PromoDetail'
+import { AGREEMENT_PARAM, AGREEMENT_TYPE, DETAIL_PARAM, PROMO_PARAM, TAB_PARAM } from '../../lib/notificationLink'
 
-const STAGES: { value: DebitNoteStage; label: string }[] = [
-  { value: 'running', label: 'Berjalan' },
+const NOTE_STAGES: { value: DebitNoteStage; label: string }[] = [
+  { value: 'waiting', label: 'Menunggu Supplier' },
   { value: 'checking', label: 'Perlu Dicek' },
-  { value: 'history', label: 'History' },
+  { value: 'open', label: 'Belum Lunas' },
+  { value: 'paid', label: 'Lunas' },
+  { value: 'cancelled', label: 'Dibatalkan' },
 ]
 
-const EMPTY_TEXT: Record<DebitNoteStage, { title: string; description: string }> = {
-  running: { title: 'Tidak ada klaim yang berjalan', description: 'Tekan Buat Debit Note untuk menagih promo atau bonus yang ditanggung supplier.' },
-  checking: { title: 'Tidak ada yang perlu dicek', description: 'Bukti bayar atau barang pengganti dari supplier muncul di sini untuk kamu setujui.' },
-  history: { title: 'Belum ada history', description: 'Debit note yang lunas atau dibatalkan tersimpan di sini.' },
-}
+const AGREEMENT_STAGES: { value: AgreementStage; label: string }[] = [
+  { value: 'waiting', label: 'Belum Resmi' },
+  { value: 'running', label: 'Berlaku' },
+  { value: 'history', label: 'Selesai' },
+]
+
+const NO_NOTES = { title: 'Belum ada debit note', description: 'Tekan Buat untuk menagih promo, bonus, salah harga, atau biaya ke supplier.' }
+const NO_AGREEMENTS = { title: 'Belum ada kesepakatan', description: 'Tekan Buat untuk mencatat promo, harga, atau biaya yang disepakati dengan supplier.' }
 
 const TITLE = 'Debit & Credit Note'
+const AGREEMENTS = { [TAB_PARAM]: AGREEMENT_TYPE }
 
-/** Claims to suppliers, until the business agreed that they are paid */
+/** What an agreement is billed from: its orders for a promo, a purchase order for a price, an expense for a cost */
+const claimStep = ({ type, id }: Pick<Agreement, 'type' | 'id'>): CreateStep => (type === 'price' ? { name: 'pick-order' } : { name: type === 'cost' ? 'claim-cost' : 'claim-promo', id })
+
+/** Agreements with suppliers and what is billed because of them. What is open is in the address, so a notification can lead to it */
 export default function DebitNotes() {
-  const pageSize = usePageSize()
-  const { branches, branchId } = useActiveBranch()
-  const [page, setPage] = useBranchPage(branchId)
-  const [stage, setStage] = useState<DebitNoteStage>('running')
-  const [search, setSearch] = useState('')
-  const [isPicking, setIsPicking] = useState(false)
-  const [promo, setPromo] = useState<TradePromoDetail | null>(null)
-  const { view: selected, setView: setSelected, isMissing, dismissMissing } = useDetailView<DebitNote, string[]>(debitNoteDetailOptions)
-  const keyword = useDebouncedValue(search.trim())
-  const { data, isLoading, isError, more } = usePagedQuery((page) => debitNotesOptions({ stage, search: keyword || undefined, company_id: branchId ?? undefined, page, limit: pageSize }), page)
-  const notes = data?.data ?? []
-  const currentPage = data?.meta.page ?? page
-  const rangeStart = notes.length === 0 ? 0 : (currentPage - 1) * pageSize + 1
+  const [params, setParams] = useSearchParams()
+  const [flow, setFlow] = useState<{ start: CreateStep; branchId: string | null } | null>(null)
+  const promoId = params.get(PROMO_PARAM)
+  const noteId = params.get(DETAIL_PARAM)
+  const agreementId = params.get(AGREEMENT_PARAM)
+  const isAgreements = agreementId !== null || params.get(TAB_PARAM) === AGREEMENT_TYPE
 
-  const changeStage = (next: DebitNoteStage) => {
-    setStage(next)
-    setPage(1)
+  const open = (next: Record<string, string>) => {
+    setFlow(null)
+    setParams(next)
   }
-
-  let message: ReactNode = null
-  if (isLoading) message = <p className="py-14 text-center text-sm text-[#6a7789]">Memuat debit note...</p>
-  else if (isError) message = <p className="py-14 text-center text-sm text-[#d1293d]">Debit note gagal dimuat. Silakan coba lagi.</p>
-  else if (notes.length === 0) message = keyword ? <p className="py-14 text-center text-sm text-[#6a7789]">Tidak ada debit note yang cocok</p> : <EmptyState icon={<ReceiptText size={24} />} {...EMPTY_TEXT[stage]} />
+  const openPromo = (id: string) => open({ [PROMO_PARAM]: id })
+  const openAgreement = (id: string) => open({ ...AGREEMENTS, [AGREEMENT_PARAM]: id })
+  const claim = (agreement: Pick<Agreement, 'type' | 'id' | 'company_id'>) => setFlow({ start: claimStep(agreement), branchId: agreement.company_id })
 
   return (
     <DashboardLayout pageTitle={TITLE}>
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-6 sm:px-7 sm:pt-6">
-        <PageHeader title={TITLE} description="Tagih promo dan bonus yang ditanggung supplier, sampai lunas." actionLabel="Buat Debit Note" onAction={() => setIsPicking(true)} />
-        {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
-        <div className="w-full sm:max-w-md">
-          <SegmentedChoice label="Tahap debit note" options={STAGES} value={stage} onChange={changeStage} />
-        </div>
-        <ListToolbar
-          search={
-            <ToolbarSearch
-              value={search}
-              onChange={(value) => {
-                setSearch(value)
-                setPage(1)
-              }}
-              placeholder="Cari nomor, supplier, atau promo..."
-            />
-          }
-        >
-          {branches.length > 1 && <BranchFilter />}
-        </ListToolbar>
-        <DebitNoteList notes={notes} message={message} onView={setSelected} />
-        <Pagination
-          page={currentPage}
-          totalPages={Math.max(1, data?.meta.total_pages ?? 1)}
-          onChange={setPage}
-          rangeStart={rangeStart}
-          rangeEnd={rangeStart === 0 ? 0 : rangeStart + notes.length - 1}
-          totalItems={data?.meta.total ?? 0}
-          itemLabel="debit note"
-          more={more}
-        />
+        {promoId ? (
+          <OpenPromo id={promoId} onBack={() => setParams(AGREEMENTS)} />
+        ) : (
+          <>
+            <PageHeader isLabelShown title={TITLE} description="Kesepakatan dan tagihan ke supplier, di satu tempat." actionLabel="Buat" onAction={() => setFlow({ start: { name: 'menu' }, branchId: null })} />
+            <ClaimTabs value={isAgreements ? 'agreements' : 'notes'} onChange={(tab) => setParams(tab === 'agreements' ? AGREEMENTS : {}, { replace: true })} />
+            {isAgreements ? (
+              <ClaimPanel key="agreements" itemLabel="kesepakatan" stages={AGREEMENT_STAGES} options={agreementsOptions} empty={NO_AGREEMENTS}>
+                {(rows, message) => <AgreementList agreements={rows} message={message} onView={({ type, id }) => (type === 'promo' || type === 'bonus' ? openPromo(id) : openAgreement(id))} onClaim={claim} />}
+              </ClaimPanel>
+            ) : (
+              <ClaimPanel key="notes" itemLabel="debit note" stages={NOTE_STAGES} options={debitNotesOptions} empty={NO_NOTES}>
+                {(rows, message) => <DebitNoteList notes={rows} message={message} onView={({ id }) => open({ [DETAIL_PARAM]: id })} />}
+              </ClaimPanel>
+            )}
+          </>
+        )}
       </div>
-
-      {selected && <DebitNoteDrawer key={selected.id} noteId={selected.id} onClose={() => setSelected(null)} />}
-      {isPicking && !promo && <PickPromo branchId={branchId} onClose={() => setIsPicking(false)} onPicked={setPromo} />}
-      {promo && (
-        <CreateDebitNote
-          promo={promo}
-          onClose={() => setPromo(null)}
-          onCreated={(note) => {
-            setPromo(null)
-            setIsPicking(false)
-            changeStage('running')
-            setSelected(note)
-          }}
-        />
-      )}
+      {noteId && !promoId && <DebitNoteDrawer key={noteId} noteId={noteId} onClose={() => setParams({})} />}
+      {agreementId && <AgreementDrawer key={agreementId} id={agreementId} onClose={() => setParams(AGREEMENTS)} onClaim={({ kind, id, company_id }) => claim({ type: kind, id, company_id })} />}
+      {flow && <CreateFlow {...flow} onClose={() => setFlow(null)} onNote={(id) => open({ [DETAIL_PARAM]: id })} onPromo={openPromo} onAgreement={openAgreement} />}
     </DashboardLayout>
   )
+}
+
+function OpenPromo({ id, onBack }: { id: string; onBack: () => void }) {
+  const { data: promo, isError } = useQuery(tradePromoDetailOptions(id))
+  if (promo) return <PromoDetail promo={promo} onBack={onBack} />
+  if (isError) return <DetailMissingNotice onClose={onBack} />
+  return <p className="py-14 text-center text-sm text-[#6a7789]">Memuat promo...</p>
 }

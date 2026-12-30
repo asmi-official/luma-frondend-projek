@@ -1,14 +1,10 @@
 import { Scale } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { debtsOptions, type Debt, type DebtSide } from '../../api/debt'
-import { useAccess } from '../../hooks/useAccess'
 import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { usePagedQuery } from '../../hooks/usePagedQuery'
 import { usePageSize } from '../../hooks/usePageSize'
-import { canOpenMenu, routeByLabel } from '../../lib/menuAccess'
-import { DETAIL_PARAM } from '../../lib/notificationLink'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import BranchFilter from '../global/BranchFilter'
 import EmptyState from '../global/EmptyState'
@@ -18,6 +14,7 @@ import Pagination from '../global/Pagination'
 import SummaryStrip from '../global/SummaryStrip'
 import { CustomerDebtDrawer } from './CustomerDebtDrawer'
 import { DebtList } from './DebtList'
+import { PayableDrawer } from './PayableDrawer'
 
 const TEXT: Record<DebtSide, { total: string; search: string; empty: string; hint: string }> = {
   receivables: {
@@ -38,12 +35,11 @@ const TEXT: Record<DebtSide, { total: string; search: string; empty: string; hin
 export function DebtsPanel({ side }: { side: DebtSide }) {
   const text = TEXT[side]
   const pageSize = usePageSize()
-  const navigate = useNavigate()
-  const { menus } = useAccess()
   const { branches, branchId } = useActiveBranch()
   const [page, setPage] = useBranchPage(branchId)
   const [search, setSearch] = useState('')
   const [phone, setPhone] = useState<string | null>(null)
+  const [orderId, setOrderId] = useState<string | null>(null)
   const keyword = useDebouncedValue(search.trim())
   const { data, isLoading, isError, more } = usePagedQuery(
     (page) => debtsOptions({ side, search: keyword || undefined, company_id: branchId ?? undefined, page, limit: pageSize }),
@@ -53,9 +49,7 @@ export function DebtsPanel({ side }: { side: DebtSide }) {
   const currentPage = data?.meta.page ?? page
   const rangeStart = debts.length === 0 ? 0 : (currentPage - 1) * pageSize + 1
 
-  // A supplier's bill is paid in its Purchase Order
-  const openOrder = ({ id }: Debt) => navigate(`${routeByLabel['Purchase Order']}?${DETAIL_PARAM}=${id}`)
-  const onView = side === 'receivables' ? (debt: Debt) => setPhone(debt.phone) : canOpenMenu(menus, 'Purchase Order') ? openOrder : undefined
+  const onView = ({ phone, id }: Debt) => (side === 'receivables' ? setPhone(phone) : setOrderId(id))
 
   let message: ReactNode = null
   if (isLoading) message = <p className="py-14 text-center text-sm text-[#6a7789]">Memuat tagihan...</p>
@@ -99,6 +93,7 @@ export function DebtsPanel({ side }: { side: DebtSide }) {
         itemLabel="tagihan"
         more={more}
       />
+      {orderId && <PayableDrawer orderId={orderId} onClose={() => setOrderId(null)} />}
       {phone && <CustomerDebtDrawer phone={phone} onClose={() => setPhone(null)} />}
     </>
   )

@@ -31,7 +31,7 @@ type CheckGoodsProps = {
 export function CheckGoods({ note, payment, quantity, onQuantity, photo, onPhoto }: CheckGoodsProps) {
   const [preview, setPreview] = useState<Attachment | null>(null)
   const { menus } = useAccess()
-  const { id, name, unit } = note.promo.free_product!
+  const { id, name, unit } = note.promo!.free_product!
   const { data: product } = useQuery({ ...productDetailOptions(id), enabled: canOpenMenu(menus, 'Produk') })
   const write = (count: number) => `${formatQuantity(count)} ${unit}`
   const missing = (note.remaining_quantity ?? 0) - quantity

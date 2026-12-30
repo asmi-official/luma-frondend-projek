@@ -1,13 +1,24 @@
+import type { PriceCorrection } from '../../api/purchaseReturn'
 import { lineName, type Pack } from '../../utils/pack'
 
 /** Goods that can still be returned, with the price they were sold or bought for */
-export type ReturnGoods = Pack & { item_id: string; name: string; unit: string; price: number; rest: number }
+export type ReturnGoods = Pack & { item_id: string; name: string; unit: string; price: number; rest: number; claimed?: PriceCorrection | null }
 
 /** Per item id; nothing or 0 = not returned */
 export type ReturnQuantities = Record<string, number>
 
-export const valueOfGoods = (goods: Pick<ReturnGoods, 'item_id' | 'price'>[], quantities: ReturnQuantities) =>
-  Math.round(goods.reduce((sum, { item_id, price }) => sum + (quantities[item_id] ?? 0) * price, 0))
+type Priced = Pick<ReturnGoods, 'price' | 'claimed'>
+
+/** How many go back at the price of a debit note, because its difference was billed to the supplier already */
+export const correctedQuantity = ({ claimed }: Pick<ReturnGoods, 'claimed'>, quantity: number) => (claimed ? Math.max(0, quantity - claimed.unclaimed) : 0)
+
+export const valueOf = (item: Priced, quantity: number) => {
+  const corrected = correctedQuantity(item, quantity)
+  return (quantity - corrected) * item.price + corrected * (item.claimed?.agreed_price ?? 0)
+}
+
+export const valueOfGoods = (goods: (Priced & Pick<ReturnGoods, 'item_id'>)[], quantities: ReturnQuantities) =>
+  Math.round(goods.reduce((sum, item) => sum + valueOf(item, quantities[item.item_id] ?? 0), 0))
 
 export const toReturnItems = (quantities: ReturnQuantities) => Object.entries(quantities).flatMap(([item_id, quantity]) => (quantity > 0 ? [{ item_id, quantity }] : []))
 

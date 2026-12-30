@@ -3,7 +3,7 @@ import { boughtPrice, capitalize, describePacked, formatPacked } from '../../uti
 import { formatQuantity } from '../../utils/quantity'
 import { QuantityField } from '../delivery-order/QuantityField'
 import StatusPill from '../global/StatusPill'
-import type { ReturnGoods, ReturnQuantities } from './returnGoods'
+import { correctedQuantity, valueOf, type ReturnGoods, type ReturnQuantities } from './returnGoods'
 
 type ReturnQuantitiesFieldProps = {
   goods: ReturnGoods[]
@@ -51,8 +51,9 @@ export function ReturnQuantitiesField({ goods, value, onChange, restLabel, hasDe
                   </p>
                 )}
                 <p>
-                  {formatQuantity(quantity)} {unit} x {formatMoney(price)} = <b className="font-semibold text-[#20242d]">{formatRupiahWithPrefix(Math.round(quantity * price))}</b>
+                  {describeValue(item, quantity)} = <b className="font-semibold text-[#20242d]">{formatRupiahWithPrefix(Math.round(valueOf(item, quantity)))}</b>
                 </p>
+                {correctedQuantity(item, quantity) > 0 && <p>Selisih harganya sudah ditagih lewat debit note, jadi dihitung dengan harga yang benar.</p>}
               </div>
             )}
           </QuantityField>
@@ -60,6 +61,13 @@ export function ReturnQuantitiesField({ goods, value, onChange, restLabel, hasDe
       })}
     </div>
   )
+}
+
+/** "10 botol x Rp 5.000 + 2 botol x Rp 4.500" when a part was claimed as too expensive */
+function describeValue(item: ReturnGoods, quantity: number) {
+  const corrected = correctedQuantity(item, quantity)
+  const parts = [[quantity - corrected, item.price], [corrected, item.claimed?.agreed_price ?? 0]].filter(([count]) => count > 0)
+  return parts.map(([count, price]) => `${formatQuantity(count)} ${item.unit} x ${formatMoney(price)}`).join(' + ')
 }
 
 /** The money that goes back, large enough to check before it is sent */
