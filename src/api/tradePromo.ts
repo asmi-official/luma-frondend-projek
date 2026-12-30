@@ -8,9 +8,6 @@ export const TRADE_PROMOS_QUERY_KEY = ['trade-promos']
 /** waiting_owner = paid by the business itself but made by an employee; active = agreed and locked, usable in Sales Orders on its dates */
 export type TradePromoStatus = 'draft' | 'waiting_owner' | 'proposed' | 'revising' | 'active' | 'stopped' | 'cancelled'
 
-/** history = stopped, cancelled, or past its last day */
-export type TradePromoStage = 'running' | 'waiting' | 'history'
-
 /** percent and amount lower the price, goods adds free products */
 export type PromoForm = 'percent' | 'amount' | 'goods'
 export type PromoFunder = 'supplier' | 'self'
@@ -87,16 +84,7 @@ export type TradePromo = {
 
 export type TradePromoDetail = TradePromo & { usages: PromoUsage[] }
 
-type Paged<T> = { data: T[]; meta: { page: number; limit: number; total: number; total_pages: number } }
 type DetailResponse = { data: TradePromoDetail }
-
-export type TradePromoQuery = { stage?: TradePromoStage; search?: string; company_id?: string; page: number; limit: number }
-
-export const tradePromosOptions = (query: TradePromoQuery) =>
-  queryOptions({
-    queryKey: [...TRADE_PROMOS_QUERY_KEY, query],
-    queryFn: async () => (await api.get<Paged<TradePromo>>('/trade-promos', { params: query })).data,
-  })
 
 export const tradePromoDetailOptions = (id: string) =>
   queryOptions({

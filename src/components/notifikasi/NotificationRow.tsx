@@ -46,6 +46,8 @@ const STYLES: Record<NotificationType, { icon: LucideIcon; color: string }> = {
   TRADE_PROMO_CHANGE: { icon: MessageSquareText, color: AMBER },
   TRADE_PROMO_STOPPED: { icon: CircleAlert, color: RED },
   TRADE_PROMO_CLAIM_DUE: { icon: CalendarClock, color: AMBER },
+  SUPPLIER_AGREEMENT_APPROVED: { icon: CircleCheck, color: GREEN },
+  SUPPLIER_AGREEMENT_CHANGE: { icon: MessageSquareText, color: AMBER },
   DEBIT_NOTE_APPROVED: { icon: CircleCheck, color: GREEN },
   DEBIT_NOTE_CHANGE: { icon: MessageSquareText, color: AMBER },
   DEBIT_NOTE_PAYMENT: { icon: ReceiptText, color: AMBER },

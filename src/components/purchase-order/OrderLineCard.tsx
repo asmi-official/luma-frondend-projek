@@ -1,5 +1,6 @@
 import { Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
+import type { AgreedPrice } from '../../api/supplierAgreement'
 import { formatMoney, formatRupiahWithPrefix } from '../../utils/currency'
 import { formatQuantity } from '../../utils/quantity'
 import AmountInput from '../global/AmountInput'
@@ -8,12 +9,13 @@ import LabeledField from '../global/LabeledField'
 import { AddPackButton, NEW_PACK, PackFields } from '../global/PackFields'
 import RupiahInput from '../global/RupiahInput'
 import SegmentedChoice from '../global/SegmentedChoice'
+import { AgreedPriceNote } from './AgreedPriceNote'
 import { boughtUnit, buyLoose, buyPacked, lineTotal, stockAmount, type OrderLine } from './purchaseOrderForm'
 
-type OrderLineCardProps = { line: OrderLine; onChange: (line: OrderLine) => void; onRemove: () => void }
+type OrderLineCardProps = { line: OrderLine; /** What the supplier agreed it costs */ agreed?: AgreedPrice; onChange: (line: OrderLine) => void; onRemove: () => void }
 
 /** One material of the order: in which unit it is bought, how much, and for what price */
-export function OrderLineCard({ line, onChange, onRemove }: OrderLineCardProps) {
+export function OrderLineCard({ line, agreed, onChange, onRemove }: OrderLineCardProps) {
   const { name, unit, quantity, pack, is_packed } = line
   const change = (part: Partial<OrderLine>) => onChange({ ...line, ...part })
   const bought = boughtUnit(line)
@@ -55,6 +57,7 @@ export function OrderLineCard({ line, onChange, onRemove }: OrderLineCardProps) 
         )}
       </div>
       {is_packed && !pack?.isNew && <PriceField line={line} onChange={change} />}
+      {agreed && <AgreedPriceNote line={line} agreed={agreed} onUse={(price) => change({ price })} />}
       {is_packed && quantity > 0 && pack!.size > 1 && (
         <Row label="Yang akan datang">
           {formatQuantity(stockAmount(line))} {unit}
@@ -65,7 +68,7 @@ export function OrderLineCard({ line, onChange, onRemove }: OrderLineCardProps) 
   )
 }
 
-function PriceField({ line, onChange }: { line: OrderLine; onChange: (part: Partial<OrderLine>) => void }) {
+function PriceField({ line, onChange }: { line: OrderLine; /** What the supplier agreed it costs */ agreed?: AgreedPrice; onChange: (part: Partial<OrderLine>) => void }) {
   const { name, unit, price, pack, is_packed } = line
   const perUnit = is_packed && pack && pack.size > 1 && price ? `Jadi ${formatMoney(price / pack.size)} per ${unit}` : undefined
   return (

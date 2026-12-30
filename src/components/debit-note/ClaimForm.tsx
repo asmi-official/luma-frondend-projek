@@ -1,4 +1,3 @@
-import { Check } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { DebitNoteDetail } from '../../api/debitNote'
 import type { PromoUsage, TradePromo } from '../../api/tradePromo'
@@ -8,7 +7,9 @@ import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import InfoNote from '../global/InfoNote'
 import LabeledField from '../global/LabeledField'
 import { formatBenefit, sumClaims } from '../trade-promo/promoText'
+import { ClaimedTotal } from './ClaimedTotal'
 import { ClaimOrdersField } from './ClaimOrdersField'
+import { ProofList } from './ProofList'
 import { useNoteAction } from './useNoteAction'
 
 type ClaimFormProps = {
@@ -55,32 +56,10 @@ export function ClaimForm({ title, submitLabel, promo, unit, usages, canClaim, o
       <LabeledField label="SO yang diklaim" error={isMissing && claimed.length === 0 ? 'Pilih minimal satu Sales Order' : undefined}>
         <ClaimOrdersField promo={promo} unit={unit} usages={usages} canClaim={canClaim} value={picked} onChange={setPicked} />
       </LabeledField>
-      <div className="flex w-full items-start justify-between gap-4 rounded-xl border border-[#ebedf1] px-4 py-3 text-sm font-semibold text-[#20242d]">
-        <span>Diklaim</span>
-        <span className="text-right">
-          {formatBenefit(promo, sumClaims(promo, claimed))}
-          {promo.form === 'goods' && <span className="block text-[13px] font-normal text-[#6a7789]">atau {formatRupiahWithPrefix(money)}</span>}
-        </span>
-      </div>
-      <ProofList count={claimed.length} />
+      <ClaimedTotal amount={formatBenefit(promo, sumClaims(promo, claimed))} note={promo.form === 'goods' && `atau ${formatRupiahWithPrefix(money)}`} />
+      <ProofList items={['Surat Promo yang sudah disetujui', `Rincian pemakaian ${claimed.length} SO`, 'Bukti barang diterima tiap SO, tanpa harga']} />
       <InfoNote title="Harga jualmu disembunyikan">Supplier hanya melihat nomor SO, nama customer, jumlah barang, dan yang diklaim.</InfoNote>
       {children}
     </FormDrawer>
-  )
-}
-
-function ProofList({ count }: { count: number }) {
-  return (
-    <section className="flex w-full flex-col gap-2 rounded-xl border border-[#ebedf1] p-4 text-[13px] leading-[1.5] text-[#20242d]">
-      <h3 className="font-semibold">Bukti yang ikut terkirim</h3>
-      <ul className="flex flex-col gap-1.5">
-        {['Surat Promo yang sudah disetujui', `Rincian pemakaian ${count} SO`, 'Bukti barang diterima tiap SO, tanpa harga'].map((text) => (
-          <li key={text} className="flex items-start gap-2">
-            <Check size={16} className="mt-0.5 shrink-0 text-[#149042]" />
-            {text}
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }

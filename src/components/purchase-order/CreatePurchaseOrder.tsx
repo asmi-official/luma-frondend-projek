@@ -106,6 +106,7 @@ export function CreatePurchaseOrder({ branches, activeBranchId, initialLines = [
         render={({ field, fieldState }) => (
           <OrderLinesField
             branchId={branch?.id ?? ''}
+            supplierId={watch('supplier_id')}
             lines={field.value}
             onChange={(lines) => {
               clearErrors('lines')

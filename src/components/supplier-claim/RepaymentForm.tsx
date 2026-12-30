@@ -54,7 +54,7 @@ export function RepaymentForm({ note, options }: RepaymentFormProps) {
       {method === 'offset' && <OffsetFields form={form} note={note} orders={options.orders} />}
       {isGoods && (
         <LabeledField label="Jumlah yang dikirim">
-          <CountInput label="Jumlah yang dikirim" unit={note.unit} value={values.quantity} onChange={change.quantity} max={note.remaining_quantity ?? undefined} />
+          <CountInput label="Jumlah yang dikirim" unit={note.unit ?? ''} value={values.quantity} onChange={change.quantity} max={note.remaining_quantity ?? undefined} />
         </LabeledField>
       )}
       {method !== 'offset' && (

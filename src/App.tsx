@@ -63,13 +63,13 @@ import ReturnApproval from "./pages/persetujuan";
 import SupplierOrder from "./pages/pesanan-supplier";
 import SupplierPayment from "./pages/bukti-bayar";
 import SupplierPromo from "./pages/promo-supplier";
+import SupplierAgreementPage from "./pages/kesepakatan-supplier";
 import SupplierDebitNote from "./pages/klaim-supplier";
 import SalesInvoice from "./pages/tagihan";
 import SalesOrders from "./pages/sales-order/list";
 import Productions from "./pages/production/list";
 import PurchaseOrders from "./pages/purchase-order/list";
 import ReturnOrders from "./pages/return/list";
-import TradePromos from "./pages/data-master/promo-kesepakatan/list";
 import DebitNotes from "./pages/debit-credit-note/list";
 import Debts from "./pages/hutang-piutang/list";
 import PrivacyPolicy from "./pages/legal/kebijakan-privasi";
@@ -92,6 +92,7 @@ import {
   DELIVERY_NOTE_PATH,
   RETURN_APPROVAL_PATH,
   SALES_INVOICE_PATH,
+  SUPPLIER_AGREEMENT_PATH,
   SUPPLIER_DEBIT_NOTE_PATH,
   SUPPLIER_ORDER_PATH,
   SUPPLIER_PAYMENT_PATH,
@@ -99,6 +100,15 @@ import {
   SHOP_PATH,
   TERMS_PATH,
 } from "./lib/publicPaths";
+import { useDetailParam } from "./hooks/useDetailParam";
+import { tradePromoPath } from "./lib/notificationLink";
+import { routeByLabel } from "./lib/menuAccess";
+
+/** Promos moved into the menu of the debit notes; links that were sent before still open them */
+function OldPromoRedirect() {
+  const id = useDetailParam()[0]
+  return <Navigate replace to={id ? tradePromoPath(id) : routeByLabel['Debit & Credit Note']} />
+}
 
 function App() {
   return (
@@ -114,6 +124,7 @@ function App() {
       <Route path={SUPPLIER_ORDER_PATH} element={<SupplierOrder />} />
       <Route path={SUPPLIER_PAYMENT_PATH} element={<SupplierPayment />} />
       <Route path={SUPPLIER_PROMO_PATH} element={<SupplierPromo />} />
+      <Route path={SUPPLIER_AGREEMENT_PATH} element={<SupplierAgreementPage />} />
       <Route path={SUPPLIER_DEBIT_NOTE_PATH} element={<SupplierDebitNote />} />
       <Route path={SALES_INVOICE_PATH} element={<SalesInvoice />} />
       <Route path={SHOP_PATH} element={<ShopCatalogue />} />
@@ -168,7 +179,7 @@ function App() {
             element={<RoleManagementList />}
           />
           <Route path="/data-master/kategori" element={<CategoryList />} />
-          <Route path="/data-master/promo-kesepakatan" element={<TradePromos />} />
+          <Route path="/data-master/promo-kesepakatan" element={<OldPromoRedirect />} />
           <Route path="/data-master/supplier" element={<SupplierList />} />
           <Route
             path="/data-master/metode-pembayaran"

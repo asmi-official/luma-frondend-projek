@@ -12,7 +12,7 @@ export function Repayments({ note }: { note: DebitNoteDetail }) {
     <section className="flex flex-col gap-4 rounded-xl border border-[#ebedf1] p-4 text-[13px] leading-[1.5]">
       <h3 className="text-sm font-semibold text-[#20242d]">Penggantian dari supplier</h3>
       {answered.map((payment) => (
-        <RepaymentRow key={payment.id} payment={payment} unit={note.promo.free_product?.unit ?? ''} />
+        <RepaymentRow key={payment.id} payment={payment} unit={note.promo?.free_product?.unit ?? ''} />
       ))}
       <p className="flex justify-between gap-4 border-t border-[#ebedf1] pt-3 text-sm font-semibold text-[#20242d]">
         Sisa klaim

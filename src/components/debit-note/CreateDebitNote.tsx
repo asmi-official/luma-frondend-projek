@@ -1,4 +1,4 @@
-import { createDebitNote, type DebitNoteDetail } from '../../api/debitNote'
+import { saveDebitNote, type DebitNoteDetail } from '../../api/debitNote'
 import type { TradePromoDetail } from '../../api/tradePromo'
 import { formatShortMonthDate } from '../../utils/date'
 import InfoNote from '../global/InfoNote'
@@ -11,12 +11,12 @@ export function CreateDebitNote({ promo, onClose, onCreated }: CreateDebitNotePr
   return (
     <ClaimForm
       title="Buat Debit Note"
-      submitLabel="Kirim Klaim"
+      submitLabel="Kirim Debit Note"
       promo={promo}
       unit={promo.products[0].unit}
       usages={promo.usages}
       canClaim={({ claim }) => claim.state === 'ready'}
-      onSend={(usage_ids) => createDebitNote({ trade_promo_id: promo.id, usage_ids })}
+      onSend={(usage_ids) => saveDebitNote({ claim: { trade_promo_id: promo.id, usage_ids } })}
       onClose={onClose}
       onSent={onCreated}
       lead={<p className="text-[13px] leading-[1.5] break-words text-[#6a7789]">{promo.name}, {promo.supplier_name}</p>}

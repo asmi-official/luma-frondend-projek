@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { purchaseOrderDetailOptions, type PurchaseOrder } from '../../api/purchaseOrder'
 import { useAccess } from '../../hooks/useAccess'
 import { canOpenMenu } from '../../lib/menuAccess'
+import { PayableDrawer } from '../debts/PayableDrawer'
 import DocumentRecord from '../global/DocumentRecord'
 import DrawerPanel from '../global/DrawerPanel'
 import InfoNote from '../global/InfoNote'
@@ -20,7 +21,6 @@ import { OrderFacts } from './OrderFacts'
 import { OrderGoods } from './OrderGoods'
 import { GoodsPill, PaymentPill } from './OrderPills'
 import { PaymentProof } from './PaymentProof'
-import { PayPurchaseOrder } from './PayPurchaseOrder'
 import { describeGoods, isChangeRequested, restOf } from './purchaseOrderStatus'
 import { ReceiveGoods } from './ReceiveGoods'
 import { ReportToSupplier } from './ReportToSupplier'
@@ -136,7 +136,7 @@ export function PurchaseOrderDrawer({ picked, onClose }: PurchaseOrderDrawerProp
         </div>
       </DrawerPanel>
       {step === 'receive' && <ReceiveGoods order={order} onClose={close} />}
-      {step === 'pay' && <PayPurchaseOrder order={order} onClose={close} />}
+      {step === 'pay' && <PayableDrawer orderId={order.id} onClose={close} />}
       {(step === 'cancel' || step === 'close') && <StopPurchaseOrder kind={step} order={order} onClose={close} />}
       {step === 'return' && <CreatePurchaseReturn poNo={order.po_no} onClose={close} onCreated={({ id }) => navigate(purchaseReturnPath(id))} />}
     </>

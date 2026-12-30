@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { api } from '../lib/axios'
-import type { DebitNoteStatus, Repayment, RepaymentMethod } from './debitNote'
+import type { Pack } from '../utils/pack'
+import type { ClaimType, DebitNoteStatus, Repayment, RepaymentMethod } from './debitNote'
 import { UPLOAD_TIMEOUT_MS } from './deliveryOrder'
 import { downloadPdf } from './downloadPdf'
 import { toForm } from './purchaseOrder'
@@ -24,13 +25,24 @@ export type SupplierDebitNote = {
   amount: number
   quantity: number | null
   unit_value: number | null
-  unit: string
-  bought_unit: string
+  /** Null for a price or cost, like the promo */
+  unit: string | null
+  bought_unit: string | null
   goods_name: string | null
   created_at: string
   seller: { name: string; issued_by: string }
   supplier: { name: string; contact: string }
-  promo: { id: string; promo_no: string; name: string; approved_at: string; approved_by: string }
+  type: ClaimType
+  subject: { name: string; ref: string }
+  promo: { id: string; promo_no: string; name: string; approved_at: string; approved_by: string } | null
+  /** What it agreed to before that the claim is based on */
+  agreements: { id: string; no: string; approved_at: string; approved_by: string }[]
+  /** Prices per unit it was bought in, the quantity in `unit` */
+  items: (Pack & { name: string; unit: string; quantity: number; billed_price: number; agreed_price: number; amount: number })[]
+  expense: { spent_on: string; amount: number; max_amount: number | null } | null
+  description: string | null
+  proof_url: string | null
+  purchase_order_id: string | null
   change_request: string | null
   approved_at: string | null
   approved_by: string | null
