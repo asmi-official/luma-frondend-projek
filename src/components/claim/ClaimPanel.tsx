@@ -8,26 +8,30 @@ import { usePagedQuery } from '../../hooks/usePagedQuery'
 import { usePageSize } from '../../hooks/usePageSize'
 import EmptyState from '../global/EmptyState'
 import Pagination from '../global/Pagination'
+import { CLAIM_TYPES } from './claimType'
 import { ClaimToolbar, type ClaimFilters } from './ClaimToolbar'
 
 type Page<T> = { data: T[]; meta: { page: number; limit: number; total: number; total_pages: number } }
-type Query<S> = { stage?: S; type?: ClaimType; search?: string; company_id?: string; page: number; limit: number }
+type Query<S, Y> = { stage?: S; type?: Y; search?: string; company_id?: string; page: number; limit: number }
 
-type ClaimPanelProps<T extends { id: string }, S extends string, K extends QueryKey> = {
+type ClaimPanelProps<T extends { id: string }, S extends string, K extends QueryKey, Y extends string> = {
   /** What one row is called, e.g. "debit note" */
   itemLabel: string
   stages: { value: S; label: string }[]
-  options: (query: Query<S>) => UseQueryOptions<Page<T>, Error, Page<T>, K>
+  /** Debit notes and agreements share the claim types; credit notes have their own */
+  types?: { value: Y; label: string }[]
+  placeholder?: string
+  options: (query: Query<S, Y>) => UseQueryOptions<Page<T>, Error, Page<T>, K>
   empty: { title: string; description: string }
   children: (rows: T[], message: ReactNode) => ReactNode
 }
 
 /** One tab of the menu: the filters, the list and its pages work the same for debit notes and agreements */
-export function ClaimPanel<T extends { id: string }, S extends string, K extends QueryKey>({ itemLabel, stages, options, empty, children }: ClaimPanelProps<T, S, K>) {
+export function ClaimPanel<T extends { id: string }, S extends string, K extends QueryKey, Y extends string = ClaimType>({ itemLabel, stages, types = CLAIM_TYPES as { value: Y; label: string }[], placeholder = 'Cari nomor, supplier, atau PO...', options, empty, children }: ClaimPanelProps<T, S, K, Y>) {
   const limit = usePageSize()
   const { branchId } = useActiveBranch()
   const [page, setPage] = useBranchPage(branchId)
-  const [filters, setFilters] = useState<ClaimFilters<S>>({ search: '', type: null, stage: null })
+  const [filters, setFilters] = useState<ClaimFilters<S, Y>>({ search: '', type: null, stage: null })
   const keyword = useDebouncedValue(filters.search.trim())
   const { type, stage } = filters
   const { data, isLoading, isError, more } = usePagedQuery((page) => options({ stage: stage ?? undefined, type: type ?? undefined, search: keyword || undefined, company_id: branchId ?? undefined, page, limit }), page)
@@ -45,6 +49,8 @@ export function ClaimPanel<T extends { id: string }, S extends string, K extends
       <ClaimToolbar
         value={filters}
         stages={stages}
+        types={types}
+        placeholder={placeholder}
         onChange={(next) => {
           setFilters(next)
           setPage(1)

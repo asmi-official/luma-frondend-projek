@@ -132,6 +132,11 @@ export type SalesOrder = PaymentTerms & {
   promo: OrderPromo | null
   /** Which purchase orders its free goods and discount came from */
   bonus_shares: WaitingShare[]
+  /** The customer's balance from earlier credit notes, already taken off the total */
+  balance_amount: string
+  /** Credit notes the customer agreed to; bill_amount is what came off this bill */
+  credit_notes: { id: string; note_no: string; reason: string; amount: number; bill_amount: number }[]
+  balance_uses: { id: string; amount: number; note_no: string; credit_note_id: string }[]
   /** The newest first */
   deliveries: DeliveryOrder[]
   /** The newest first, the cancelled ones too */

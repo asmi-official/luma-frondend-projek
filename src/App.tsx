@@ -65,6 +65,7 @@ import SupplierPayment from "./pages/bukti-bayar";
 import SupplierPromo from "./pages/promo-supplier";
 import SupplierAgreementPage from "./pages/kesepakatan-supplier";
 import SupplierDebitNote from "./pages/klaim-supplier";
+import CustomerCreditNote from "./pages/credit-note";
 import SalesInvoice from "./pages/tagihan";
 import SalesOrders from "./pages/sales-order/list";
 import Productions from "./pages/production/list";
@@ -93,7 +94,7 @@ import {
   RETURN_APPROVAL_PATH,
   SALES_INVOICE_PATH,
   SUPPLIER_AGREEMENT_PATH,
-  SUPPLIER_DEBIT_NOTE_PATH,
+  SUPPLIER_DEBIT_NOTE_PATH, CUSTOMER_CREDIT_PATH,
   SUPPLIER_ORDER_PATH,
   SUPPLIER_PAYMENT_PATH,
   SUPPLIER_PROMO_PATH,
@@ -126,6 +127,7 @@ function App() {
       <Route path={SUPPLIER_PROMO_PATH} element={<SupplierPromo />} />
       <Route path={SUPPLIER_AGREEMENT_PATH} element={<SupplierAgreementPage />} />
       <Route path={SUPPLIER_DEBIT_NOTE_PATH} element={<SupplierDebitNote />} />
+      <Route path={CUSTOMER_CREDIT_PATH} element={<CustomerCreditNote />} />
       <Route path={SALES_INVOICE_PATH} element={<SalesInvoice />} />
       <Route path={SHOP_PATH} element={<ShopCatalogue />} />
       <Route path={CART_PATH} element={<Cart />} />

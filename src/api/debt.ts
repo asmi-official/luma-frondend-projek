@@ -25,6 +25,9 @@ export type Debt = {
   due_date: string | null
   /** A transfer proof waits to be checked */
   has_proof: boolean
+  /** Taken off by credit notes the customer agreed to; 0 for suppliers */
+  credited: number
+  credit_note_nos: string | null
   /** The last day a reminder went out on WhatsApp */
   last_reminded_on: string | null
   /** Days past the due date, negative while it is still ahead */

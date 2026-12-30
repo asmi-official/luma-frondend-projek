@@ -19,6 +19,10 @@ export const AGREEMENT_TYPE = 'kesepakatan'
 export const PROMO_PARAM = 'promo'
 export const AGREEMENT_PARAM = 'kesepakatan'
 
+/** The tab of credit notes for customers, and one that is opened */
+export const CREDIT_TYPE = 'credit-note'
+export const CREDIT_PARAM = 'credit'
+
 export const tradePromoPath = (id: string) => `${routeByLabel['Debit & Credit Note']}?${PROMO_PARAM}=${id}`
 
 /** Opens the copy form with the report of a copy to other branches; its id is the id of the notification */
@@ -33,6 +37,7 @@ function getDetailParam({ id, type, reference_id, details }: AppNotification): [
   if (type === 'FEEDBACK_STATUS') return [DETAIL_PARAM, details?.feedback_id]
   if (type.startsWith('TRADE_PROMO_')) return [PROMO_PARAM, reference_id]
   if (type.startsWith('SUPPLIER_AGREEMENT_')) return [AGREEMENT_PARAM, reference_id]
+  if (type.startsWith('CREDIT_NOTE_')) return [CREDIT_PARAM, reference_id]
   return [DETAIL_PARAM, reference_id]
 }
 

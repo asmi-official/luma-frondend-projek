@@ -102,11 +102,18 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
   )
 }
 
-function BillSummary({ invoice: { total, credit_amount, transferred, remaining } }: { invoice: Invoice }) {
-  const credit = Number(credit_amount)
+function BillSummary({ invoice: { total, credit_amount, credit_notes = [], transferred, remaining } }: { invoice: Invoice }) {
+  const noted = credit_notes.reduce((sum, { bill_amount }) => sum + bill_amount, 0)
+  const returned = Number(credit_amount) - noted
   return (
     <MoneySummary
-      rows={[['Tagihan', Number(total)], ...(credit > 0 ? [['Dipotong return', credit] as [string, number]] : []), ...(transferred > 0 ? [['Sudah diterima', transferred] as [string, number]] : [])]}
+      rows={[
+        ['Tagihan', Number(total)],
+        ...(returned > 0 ? [['Dipotong return', returned] as [string, number]] : []),
+        // the number of the credit note is on the document the customer agreed to
+        ...credit_notes.map(({ note_no, reason, bill_amount }) => [`Credit note ${note_no}, ${reason.toLowerCase()}`, bill_amount] as [string, number]),
+        ...(transferred > 0 ? [['Sudah diterima', transferred] as [string, number]] : []),
+      ]}
       total={['Sisa tagihan', remaining]}
     />
   )

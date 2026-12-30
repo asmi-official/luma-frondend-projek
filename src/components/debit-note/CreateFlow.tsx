@@ -12,6 +12,7 @@ import { dialogInputSx } from '../global/inputStyles'
 import LabeledField from '../global/LabeledField'
 import PanelButton from '../global/PanelButton'
 import SalesOrderOnlyNote from '../global/SalesOrderOnlyNote'
+import { CreditFlow } from '../credit-note/CreditFlow'
 import { SupplierAgreementForm } from '../supplier-agreement/SupplierAgreementForm'
 import { PromoForm } from '../trade-promo/PromoForm'
 import { ClaimCost, PickCost } from './PickCost'
@@ -20,7 +21,7 @@ import { ClaimPromo, PickPromo } from './PickPromo'
 import { PriceClaimForm } from './PriceClaimForm'
 
 export type CreateStep =
-  | { name: 'menu' | 'reason' | 'new-promo' | 'pick-promo' | 'pick-order' | 'pick-cost' }
+  | { name: 'menu' | 'reason' | 'credit' | 'new-promo' | 'pick-promo' | 'pick-order' | 'pick-cost' }
   | { name: 'new-agreement'; kind: SupplierAgreement['kind'] }
   | { name: 'claim-promo'; id: string }
   | { name: 'claim-price'; id: string }
@@ -34,10 +35,11 @@ type CreateFlowProps = {
   onNote: (id: string) => void
   onPromo: (id: string) => void
   onAgreement: (id: string) => void
+  onCredit: (id: string) => void
 }
 
 /** Everything that can be made in this menu, one panel after another, so nobody has to go to another menu */
-export function CreateFlow({ start, branchId: startBranchId, onClose, onNote, onPromo, onAgreement }: CreateFlowProps) {
+export function CreateFlow({ start, branchId: startBranchId, onClose, onNote, onPromo, onAgreement, onCredit }: CreateFlowProps) {
   const { branches, activeBranch } = useActiveBranch()
   const [step, setStep] = useState(start)
   const [picked, setPicked] = useState<string | null>(startBranchId)
@@ -64,6 +66,8 @@ export function CreateFlow({ start, branchId: startBranchId, onClose, onNote, on
       return <ClaimCost branchId={branchId} agreementId={step.id} onClose={onClose} onCreated={onCreated} />
     case 'reason':
       return <Reason onStep={setStep} onClose={onClose} />
+    case 'credit':
+      return <CreditFlow branchId={branchId} onClose={onClose} onSaved={({ id }) => onCredit(id)} />
     default:
       return (
         <CreateMenu onStep={setStep} onClose={onClose}>
@@ -89,13 +93,16 @@ function CreateMenu({ onStep, onClose, children }: StepProps & { children: React
     <DrawerPanel open onClose={onClose} title="Mau buat apa?" footer={<PanelButton isOutlined onClick={onClose}>Batal</PanelButton>}>
       <div className="flex flex-col gap-3 px-4 py-5 sm:px-6">
         {children}
-        <h3 className={HEADING}>Kesepakatan baru, disetujui supplier dulu</h3>
+        <h3 className={HEADING}>Potongan untuk customer</h3>
+        <OptionCard isMain disabled={!hasSales} icon={ReceiptText} title="Credit Note" description="Harga kemahalan, potongan menyusul, atau biaya" onClick={() => onStep({ name: 'credit' })} />
+        {hasSales === false && <SalesOrderOnlyNote choice="Credit note" />}
+        <h3 className={`mt-2 border-t border-[#ebedf1] pt-5 ${HEADING}`}>Tagih ke supplier</h3>
+        <OptionCard icon={ReceiptText} title="Debit Note" description="Dari promo, bonus, salah harga, atau biaya" onClick={() => onStep({ name: 'reason' })} />
+        <h3 className={`mt-2 border-t border-[#ebedf1] pt-5 ${HEADING}`}>Kesepakatan baru, disetujui supplier dulu</h3>
         <OptionCard disabled={!hasSales} icon={BadgePercent} title="Promo atau Bonus" description="Potongan atau barang gratis yang ditanggung supplier" onClick={() => onStep({ name: 'new-promo' })} />
         {hasSales === false && <SalesOrderOnlyNote choice="Promo dan bonus" />}
         <OptionCard icon={Tag} title="Harga" description="Harga sepakat, terisi sendiri di PO" onClick={() => onStep({ name: 'new-agreement', kind: 'price' })} />
         <OptionCard icon={BanknoteArrowUp} title="Biaya" description="Biaya yang ditanggung supplier, misalnya ongkir" onClick={() => onStep({ name: 'new-agreement', kind: 'cost' })} />
-        <h3 className={`mt-2 border-t border-[#ebedf1] pt-5 ${HEADING}`}>Tagih ke supplier</h3>
-        <OptionCard isMain icon={ReceiptText} title="Debit Note" description="Dari promo, bonus, salah harga, atau biaya" onClick={() => onStep({ name: 'reason' })} />
       </div>
     </DrawerPanel>
   )

@@ -2,6 +2,7 @@ import { saveDebitNote, type DebitNoteDetail } from '../../api/debitNote'
 import type { TradePromoDetail } from '../../api/tradePromo'
 import { formatShortMonthDate } from '../../utils/date'
 import InfoNote from '../global/InfoNote'
+import { PriceOverlapWarning } from '../trade-promo/PriceOverlapWarning'
 import { ClaimForm } from './ClaimForm'
 
 type CreateDebitNoteProps = { promo: TradePromoDetail; onClose: () => void; onCreated: (note: DebitNoteDetail) => void }
@@ -21,6 +22,7 @@ export function CreateDebitNote({ promo, onClose, onCreated }: CreateDebitNotePr
       onSent={onCreated}
       lead={<p className="text-[13px] leading-[1.5] break-words text-[#6a7789]">{promo.name}, {promo.supplier_name}</p>}
     >
+      <PriceOverlapWarning isClaim branchId={promo.company_id} supplierId={promo.supplier_id} names={promo.products.map(({ name }) => name)} />
       <InfoNote title="Boleh diklaim bertahap">Satu SO hanya bisa diklaim satu kali. Sisanya menyusul paling lambat {formatShortMonthDate(promo.claim_until!)}.</InfoNote>
     </ClaimForm>
   )

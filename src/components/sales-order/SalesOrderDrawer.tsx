@@ -13,6 +13,7 @@ import { InvoiceDelivery } from './InvoiceDelivery'
 import { OrderFacts } from './OrderFacts'
 import { OrderReturns } from './OrderReturns'
 import { OrderTermsForm } from './OrderTermsForm'
+import { OrderCredits } from './OrderCredits'
 import { PaymentProgress } from './PaymentProgress'
 import { ReasonDialog } from './ReasonDialog'
 import { SalesOrderActions, type OrderStep } from './SalesOrderActions'
@@ -48,6 +49,7 @@ export function SalesOrderDrawer({ order, onClose, onUpdated, onOpenDelivery }: 
           <OrderReturns order={order} />
           {['confirmed', 'paid', 'sent'].includes(order.status) && !isTransferToCheck(order) && <InvoiceDelivery order={order} onUpdated={onUpdated} />}
           <OrderItems items={order.items} total={order.total} discount_amount={order.discount_amount} />
+          <OrderCredits order={order} />
           <OrderFacts order={order} />
           <ChatBuyer order={order} />
           {canCallOff(order) && (

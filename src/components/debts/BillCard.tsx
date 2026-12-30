@@ -35,6 +35,7 @@ export function BillCard({ bill }: { bill: Debt }) {
       </div>
       <dl className="flex flex-col gap-1.5">
         <Row label="Sisa" value={formatRupiahWithPrefix(bill.remaining)} />
+        {bill.credited > 0 && <Row label={`Sudah dipotong credit note ${bill.credit_note_nos}`} value={`-${formatRupiahWithPrefix(bill.credited)}`} />}
         <Row label="Jatuh tempo" value={describeDueDate(bill)} />
         {bill.last_reminded_on && <Row label="Terakhir diingatkan lewat WA" value={formatShortMonthDate(bill.last_reminded_on)} />}
       </dl>

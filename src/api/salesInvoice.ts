@@ -41,6 +41,10 @@ export type SalesInvoice = Bill & {
   transferred: number
   /** Taken off the bill by returns */
   credit_amount: string
+  /** Credit notes the customer agreed to that took money off this bill */
+  credit_notes?: { note_no: string; reason: string; bill_amount: number }[]
+  /** The customer's balance from earlier credit notes, already off the total */
+  balance_amount?: string
   terms: PaymentTerms & {
     deposit_refundable: boolean
     /** Sent back when agreeing, so nobody agrees to terms that just changed */
