@@ -1,8 +1,8 @@
 import TextField from '@mui/material/TextField'
-import { formatQuantity } from '../../utils/quantity'
-import AmountInput from '../global/AmountInput'
+import { formatPacked } from '../../utils/pack'
 import { dialogInputSx } from '../global/inputStyles'
 import LabeledField from '../global/LabeledField'
+import PackedInput from '../global/PackedInput'
 import SegmentedChoice from '../global/SegmentedChoice'
 import StatusPill from '../global/StatusPill'
 import { splitArrival, type ArrivedLine, type ExpectedGoods } from './arrival'
@@ -17,7 +17,7 @@ type ArrivalLineProps = {
 
 /** One material that arrived. Refusing a part of it stays behind a link, because most arrivals are fine */
 export function ArrivalLine({ goods, value, onChange, isFlexible }: ArrivalLineProps) {
-  const { name, unit, note, rest } = goods
+  const { name, unit, pack_unit, pack_size, note, rest } = goods
   const { over } = splitArrival(goods, value)
   const change = (part: Partial<ArrivedLine>) => onChange({ ...value, ...part })
 
@@ -30,13 +30,13 @@ export function ArrivalLine({ goods, value, onChange, isFlexible }: ArrivalLineP
         </div>
         <LinePill goods={goods} value={value} />
       </div>
-      <div className="flex gap-3">
+      <div className={`flex gap-3 ${pack_unit ? 'flex-col' : ''}`}>
         <LabeledField label="Jumlah datang">
-          <AmountInput label={`Jumlah datang ${name}`} unit={unit} value={value.arrived} max={isFlexible ? undefined : rest} onChange={(arrived) => change({ arrived })} />
+          <PackedInput hasDecimals label={`Jumlah datang ${name}`} unit={unit} pack_unit={pack_unit} pack_size={pack_size} value={value.arrived} max={isFlexible ? undefined : rest} onChange={(arrived) => change({ arrived })} />
         </LabeledField>
         {value.rejected !== null && (
           <LabeledField label="Ditolak">
-            <AmountInput label={`Ditolak ${name}`} unit={unit} value={value.rejected} onChange={(rejected) => change({ rejected })} hasError={value.rejected > value.arrived} />
+            <PackedInput hasDecimals label={`Ditolak ${name}`} unit={unit} pack_unit={pack_unit} pack_size={pack_size} value={value.rejected} onChange={(rejected) => change({ rejected })} hasError={value.rejected > value.arrived} />
           </LabeledField>
         )}
       </div>
@@ -58,7 +58,7 @@ export function ArrivalLine({ goods, value, onChange, isFlexible }: ArrivalLineP
         </LabeledField>
       )}
       {over > 0 && (
-        <LabeledField label={`Yang lebih ${formatQuantity(over)} ${unit}`} hint="Mau dibeli? Pilih Dikembalikan, lalu buat PO baru supaya ada harganya.">
+        <LabeledField label={`Yang lebih ${formatPacked({ ...goods, quantity: over })}`} hint="Mau dibeli? Pilih Dikembalikan, lalu buat PO baru supaya ada harganya.">
           <SegmentedChoice
             label={`Yang lebih dari ${name}`}
             options={[{ value: 'return', label: 'Dikembalikan' }, { value: 'bonus', label: 'Bonus gratis' }]}
@@ -73,7 +73,8 @@ export function ArrivalLine({ goods, value, onChange, isFlexible }: ArrivalLineP
 
 function LinePill({ goods, value }: Pick<ArrivalLineProps, 'goods' | 'value'>) {
   const { missing, over } = splitArrival(goods, value)
-  if (value.rejected) return <StatusPill tone="amber">Ditolak {formatQuantity(value.rejected)}</StatusPill>
-  if (over > 0) return <StatusPill tone="purple">Lebih {formatQuantity(over)}</StatusPill>
-  return <StatusPill tone={missing > 0 ? 'amber' : 'green'}>{missing > 0 ? `Kurang ${formatQuantity(missing)}` : 'Lengkap'}</StatusPill>
+  const amount = (quantity: number) => formatPacked({ ...goods, quantity })
+  if (value.rejected) return <StatusPill tone="amber">Ditolak {amount(value.rejected)}</StatusPill>
+  if (over > 0) return <StatusPill tone="purple">Lebih {amount(over)}</StatusPill>
+  return <StatusPill tone={missing > 0 ? 'amber' : 'green'}>{missing > 0 ? `Kurang ${amount(missing)}` : 'Lengkap'}</StatusPill>
 }

@@ -26,8 +26,14 @@ export type Product = {
   made_to_order: boolean
   /** Materials that are used up; only sent for a product made to order */
   missing_materials?: string[]
+  /** Big unit, e.g. karton with 24 of `unit`; the stock stays counted in `unit` */
+  pack_unit: string | null
+  pack_size: number | null
+  /** Price of one big unit for other businesses. With `bulk_price` empty it is only sold that way */
+  pack_price: string | null
   /** Price per unit for orders of other businesses, decimal as text; null = not filled in, like the two below */
   bulk_price: string | null
+  /** Counted in `unit` */
   min_order: number | null
   lead_time_days: number | null
   description: string | null
@@ -166,6 +172,9 @@ type ProductPayload = {
   made_to_order?: boolean
   /** '' clears it, left out keeps it */
   bulk_price?: number | ''
+  pack_unit?: string
+  pack_size?: number | ''
+  pack_price?: number | ''
   min_order?: number | ''
   lead_time_days?: number | ''
   description?: string

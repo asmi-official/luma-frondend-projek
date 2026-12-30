@@ -4,6 +4,7 @@ import { UPLOAD_TIMEOUT_MS } from './deliveryOrder'
 import { toForm, type ArrivalPayload, type PurchaseReceipt } from './purchaseOrder'
 import { approvalApi } from './returnApproval'
 import type { ReturnDocument, ReturnOrderQuery, ReturnResolution } from './returnOrder'
+import type { Pack } from '../utils/pack'
 
 export const PURCHASE_RETURNS_QUERY_KEY = ['purchase-returns']
 
@@ -14,7 +15,7 @@ export type PurchaseReturn = ReturnDocument & {
     purchase_order_item_id: string
     quantity: number
     /** As it was ordered */
-    purchase_order_item: { id: string; name: string; unit: string; price: number }
+    purchase_order_item: Pack & { id: string; name: string; unit: string; price: number }
   }[]
   /** Arrivals of the new goods, the oldest first */
   receipts: PurchaseReceipt[]
@@ -43,7 +44,7 @@ export type ReturnableOrder = {
   supplier_contact: string
   /** Still to be paid; money for returned goods is taken off this first */
   remaining: number
-  items: { item_id: string; name: string; unit: string; price: number; rest: number }[]
+  items: (Pack & { item_id: string; name: string; unit: string; price: number; rest: number })[]
 }
 
 export const returnableOrdersOptions = (query: Omit<ReturnOrderQuery, 'status'>) =>

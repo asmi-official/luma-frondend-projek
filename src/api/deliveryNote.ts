@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios'
 import { api } from '../lib/axios'
 import type { DeliveryOrderStatus } from './deliveryOrder'
 import { downloadPdf } from './downloadPdf'
+import type { Pack } from '../utils/pack'
 
 /** Phone photos over a mobile connection */
 const UPLOAD_TIMEOUT_MS = 60_000
@@ -23,7 +24,7 @@ export type DeliveryNote = {
   driver: { name: string | null; phone: string | null; vehicle_no: string | null }
   recipient_name: string
   branch: { name: string }
-  items: { id: string; product_name: string; unit: string; quantity: number; received_quantity: number | null }[]
+  items: (Pack & { id: string; product_name: string; unit: string; quantity: number; received_quantity: number | null })[]
 }
 
 type Response = { data: DeliveryNote }

@@ -1,7 +1,8 @@
 import type { ArrivalPayload } from '../../api/purchaseOrder'
+import type { Pack } from '../../utils/pack'
 
 /** One material of the order that can still arrive */
-export type ExpectedGoods = { id: string; name: string; unit: string; note: string; rest: number }
+export type ExpectedGoods = Pack & { id: string; name: string; unit: string; note: string; rest: number }
 
 /** What came of one material, bad ones included */
 export type ArrivedLine = {

@@ -3,9 +3,9 @@ import type { PurchaseReceipt } from '../../api/purchaseOrder'
 import { attachmentFromUrl } from '../../utils/attachment'
 import AttachmentPreviewModal from '../global/AttachmentPreviewModal'
 import { formatDay } from '../toko/orderStatus'
-import { describeGoods, goodsOf } from './purchaseOrderStatus'
+import { describeGoods, goodsOf, type OrderedGoods } from './purchaseOrderStatus'
 
-type ArrivalCardProps = { title: string; receipt: PurchaseReceipt; items: { id: string; name: string; unit: string }[] }
+type ArrivalCardProps = { title: string; receipt: PurchaseReceipt; items: OrderedGoods[] }
 
 /** One arrival of goods with the supplier's delivery note, and what was not as ordered */
 export function ArrivalCard({ title, receipt, items }: ArrivalCardProps) {

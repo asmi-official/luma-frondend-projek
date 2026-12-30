@@ -4,7 +4,7 @@ import type { OrderReturn, SalesOrder } from '../../api/salesOrder'
 import { useAccess } from '../../hooks/useAccess'
 import { canOpenMenu, routeByLabel } from '../../lib/menuAccess'
 import { DETAIL_PARAM } from '../../lib/notificationLink'
-import { formatNumber } from '../../utils/currency'
+import { formatPacked } from '../../utils/pack'
 import { deliveryProgress } from '../delivery-order/deliveryProgress'
 import StatusPill, { type StatusPillTone } from '../global/StatusPill'
 import { CreateOrderReturn } from '../return/CreateReturn'
@@ -58,6 +58,6 @@ const describeItems = ({ items }: OrderReturn, order: SalesOrder) =>
   items
     .flatMap(({ sales_order_item_id, quantity }) => {
       const item = order.items.find(({ id }) => id === sales_order_item_id)
-      return item ? [`${item.product_name} ${formatNumber(quantity)} ${item.unit}`] : []
+      return item ? [`${item.product_name} ${formatPacked({ ...item, quantity })}`] : []
     })
     .join(', ')

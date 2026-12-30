@@ -4,6 +4,7 @@ import { api } from '../lib/axios'
 import { downloadPdf } from './downloadPdf'
 import type { Installment, PaymentTerm } from './paymentTerms'
 import type { PurchaseOrderStatus } from './purchaseOrder'
+import type { Pack } from '../utils/pack'
 
 /** A purchase order as its supplier sees it, without a login */
 export type SupplierOrder = {
@@ -26,7 +27,7 @@ export type SupplierOrder = {
   branch: { name: string }
   supplier: { name: string; contact: string }
   bank: { name: string; account_no: string; account_name: string }
-  items: { id: string; name: string; unit: string; quantity: number; price: number }[]
+  items: (Pack & { id: string; name: string; unit: string; quantity: number; price: number })[]
 }
 
 type Response = { data: SupplierOrder }

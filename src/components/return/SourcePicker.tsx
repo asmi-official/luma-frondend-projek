@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useQuery, type QueryKey, type UseQueryOptions } from '@tanstack/react-query'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { formatQuantity } from '../../utils/quantity'
+import { formatPacked, type Pack } from '../../utils/pack'
 import DrawerPanel from '../global/DrawerPanel'
 import { ToolbarSearch } from '../global/ListToolbar'
 
@@ -12,7 +12,7 @@ const LIMIT = 20
 type SourceQuery = { search?: string; company_id?: string; page: number; limit: number }
 
 /** How a document is shown in the list */
-export type ReturnSource = { no: string; party: string; goods: { name: string; unit: string; rest: number }[]; note?: string }
+export type ReturnSource = { no: string; party: string; goods: (Pack & { name: string; unit: string; rest: number })[]; note?: string }
 
 type SourcePickerProps<T, K extends QueryKey> = {
   companyId?: string
@@ -71,7 +71,7 @@ function SourceButton({ no, party, goods, note, onClick }: ReturnSource & { onCl
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 break-words text-[#6a7789]">
         <span className="text-sm font-semibold break-all text-[#20242d]">{no}</span>
         <span className="text-[#20242d]">{party}</span>
-        <span>{goods.filter(({ rest }) => rest > 0).map(({ name, rest, unit }) => `${name} ${formatQuantity(rest)} ${unit}`).join(', ')}</span>
+        <span>{goods.filter(({ rest }) => rest > 0).map(({ name, rest, ...item }) => `${name} ${formatPacked({ ...item, quantity: rest })}`).join(', ')}</span>
         {note && <span>{note}</span>}
       </span>
       <ChevronRight size={18} className="shrink-0 text-[#8f99a7]" />

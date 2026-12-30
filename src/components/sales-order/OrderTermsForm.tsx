@@ -2,6 +2,7 @@ import type { FormEvent } from 'react'
 import { useState } from 'react'
 import { changePaymentTerms, confirmSalesOrder, type SalesOrder } from '../../api/salesOrder'
 import { useDeliveryAction } from '../delivery-order/useDeliveryAction'
+import { formatPacked, pricedTotal } from '../../utils/pack'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import InfoNote from '../global/InfoNote'
 import MoneySummary from '../global/MoneySummary'
@@ -47,7 +48,7 @@ export function OrderTermsForm({ kind, order, onClose, onDone }: OrderTermsFormP
         {order.so_no}, {order.buyer_name}
       </p>
       {kind === 'change' && order.change_request && <InfoNote title="Permintaan customer">{order.change_request}</InfoNote>}
-      <MoneySummary rows={order.items.map(({ product_name, quantity, unit, price }) => [`${product_name}, ${quantity.toLocaleString('id-ID')} ${unit}`, Number(price) * quantity])} total={['Total', total]} />
+      <MoneySummary rows={order.items.map((item) => [`${item.product_name}, ${formatPacked(item)}`, pricedTotal({ ...item, price: Number(item.price) })])} total={['Total', total]} />
       <OrderTermsField terms={terms} total={total} customer={{ phone: order.contact_phone, name: order.buyer_name }} />
     </FormDrawer>
   )

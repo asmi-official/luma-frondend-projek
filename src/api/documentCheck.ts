@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { api } from '../lib/axios'
+import type { Pack } from '../utils/pack'
 
 /** What Luma has on record for a document, to compare with the PDF someone holds */
 export type DocumentCheck = {
@@ -14,7 +15,7 @@ export type DocumentCheck = {
   issuer: string
   facts: { label: string; value: string }[]
   /** Without prices on a delivery note */
-  items: { name: string; quantity: number; unit: string; price?: number }[]
+  items: (Pack & { name: string; quantity: number; unit: string; price?: number })[]
   total?: { label: string; amount: number }
   events: { label: string; at: string }[]
 }

@@ -18,15 +18,19 @@ type AmountInputProps = {
   hasError?: boolean
 }
 
-/** An amount with its unit, e.g. 2,5 liter. Mount it again to show a value that was not typed */
-export default function AmountInput({ label, unit, value, onChange, max, hasError }: AmountInputProps) {
-  const [text, setText] = useState(value === 0 ? '' : toQuantityText(value))
+const toAmount = (text: string) => Number(text.replace(',', '.')) || 0
 
-  const handleChange = (typed: string) => {
-    if (!TYPED_AMOUNT.test(typed)) return
-    const amount = Number(typed.replace(',', '.')) || 0
+/** An amount with its unit, e.g. 2,5 liter */
+export default function AmountInput({ label, unit, value, onChange, max, hasError }: AmountInputProps) {
+  const [typed, setTyped] = useState('')
+  // What was typed stays as it is ("2,"), unless the value was changed from outside
+  const text = toAmount(typed) === value ? typed : toQuantityText(value)
+
+  const handleChange = (next: string) => {
+    if (!TYPED_AMOUNT.test(next)) return
+    const amount = toAmount(next)
     const isTooMuch = max !== undefined && amount > max
-    setText(isTooMuch ? toQuantityText(max) : typed.replace('.', ','))
+    setTyped(isTooMuch ? toQuantityText(max) : next.replace('.', ','))
     onChange(isTooMuch ? max : amount)
   }
 

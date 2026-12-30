@@ -1,18 +1,19 @@
 import type { DeliveryOrder } from '../../api/deliveryOrder'
-import { formatNumber } from '../../utils/currency'
+import { formatPacked, lineName, type Pack } from '../../utils/pack'
 import type { DeliverySource } from './deliveryProgress'
 
 /** One product of a delivery; without a stock of its own nothing can be put back */
-export type SentLine = { id: string; name: string; unit: string; sent: number; hasStock: boolean }
+export type SentLine = Pack & { id: string; name: string; unit: string; sent: number; hasStock: boolean }
 
 /** What became of one product: at the customer, or back in good condition. The rest is lost or broken */
 export type Outcome = { received: number; returned: number }
 export type Outcomes = Record<string, Outcome>
 
 export const sentLines = (delivery: Pick<DeliveryOrder, 'items'>, { items }: Pick<DeliverySource, 'items'>): SentLine[] =>
-  items.flatMap(({ id, product_name, unit }) => {
-    const sent = delivery.items.find(({ sales_order_item_id }) => sales_order_item_id === id)
-    return sent ? [{ id, name: product_name, unit, sent: sent.quantity, hasStock: sent.stock_before !== null }] : []
+  items.flatMap((item) => {
+    const sent = delivery.items.find(({ sales_order_item_id }) => sales_order_item_id === item.id)
+    const { id, unit, pack_unit, pack_size } = item
+    return sent ? [{ id, name: lineName(item, items), unit, pack_unit, pack_size, sent: sent.quantity, hasStock: sent.stock_before !== null }] : []
   })
 
 /** The answer that is right most of the time */
@@ -31,5 +32,5 @@ export function receiptProblem(lines: SentLine[], outcomes: Outcomes) {
 }
 
 /** "10 botol Parfum Rose, 5 botol Parfum Oud", without the products that have none */
-export const describeAmounts = (lines: Pick<SentLine, 'id' | 'name' | 'unit'>[], amountOf: (id: string) => number) =>
-  lines.flatMap(({ id, name, unit }) => (amountOf(id) > 0 ? [`${formatNumber(amountOf(id))} ${unit} ${name}`] : [])).join(', ')
+export const describeAmounts = (lines: Pick<SentLine, 'id' | 'name' | 'unit' | keyof Pack>[], amountOf: (id: string) => number) =>
+  lines.flatMap(({ id, name, ...line }) => (amountOf(id) > 0 ? [`${formatPacked({ ...line, quantity: amountOf(id) })} ${name}`] : [])).join(', ')

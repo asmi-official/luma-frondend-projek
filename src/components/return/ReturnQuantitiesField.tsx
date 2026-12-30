@@ -1,6 +1,8 @@
-import { formatRupiahWithPrefix } from '../../utils/currency'
+import { formatMoney, formatRupiahWithPrefix } from '../../utils/currency'
+import { boughtPrice, capitalize, describePacked, formatPacked } from '../../utils/pack'
 import { formatQuantity } from '../../utils/quantity'
 import { QuantityField } from '../delivery-order/QuantityField'
+import StatusPill from '../global/StatusPill'
 import type { ReturnGoods, ReturnQuantities } from './returnGoods'
 
 type ReturnQuantitiesFieldProps = {
@@ -22,17 +24,38 @@ export function ReturnQuantitiesField({ goods, value, onChange, restLabel, hasDe
       <button type="button" onClick={() => onChange(Object.fromEntries(goods.map(({ item_id, rest }) => [item_id, rest])))} className="-mb-2 h-8 self-end px-1 text-[13px] font-semibold text-[#4e5bd6]">
         Isi Semua
       </button>
-      {goods.map(({ item_id, name, unit, price, rest }) => {
+      {goods.map((item) => {
+        const { item_id, name, unit, pack_unit, pack_size, price, rest } = item
         const quantity = value[item_id] ?? 0
         return (
-          <div key={item_id} className="flex flex-col gap-1.5">
-            <QuantityField name={name} unit={unit} rest={rest} restLabel={restLabel} hasDecimals={hasDecimals} value={quantity} onChange={(next) => onChange({ ...value, [item_id]: next })} />
+          <QuantityField
+            key={item_id}
+            name={name}
+            note={`${capitalize(restLabel)} ${describePacked({ ...item, quantity: rest })}`}
+            label="Dikembalikan"
+            unit={unit}
+            pack_unit={pack_unit}
+            pack_size={pack_size}
+            max={rest}
+            hasDecimals={hasDecimals}
+            value={quantity}
+            onChange={(next) => onChange({ ...value, [item_id]: next })}
+            pill={quantity > 0 && <StatusPill tone="amber">{formatPacked({ ...item, quantity })}</StatusPill>}
+          >
             {showsMoney && quantity > 0 && (
-              <p className="text-xs text-[#6a7789]">
-                {formatQuantity(quantity)} x {formatRupiahWithPrefix(price)} = {formatRupiahWithPrefix(Math.round(quantity * price))}
-              </p>
+              <div className="text-xs leading-[1.6] text-[#6a7789]">
+                {pack_unit && pack_size && (
+                  // Loose units out of a karton are worth their share of it, not the price of a loose one
+                  <p>
+                    Harga per {pack_unit} {formatMoney(boughtPrice({ ...item, quantity: pack_size }))}, dibagi isi {formatQuantity(pack_size)} jadi {formatMoney(price)} per {unit}
+                  </p>
+                )}
+                <p>
+                  {formatQuantity(quantity)} {unit} x {formatMoney(price)} = <b className="font-semibold text-[#20242d]">{formatRupiahWithPrefix(Math.round(quantity * price))}</b>
+                </p>
+              </div>
             )}
-          </div>
+          </QuantityField>
         )
       })}
     </div>

@@ -1,5 +1,6 @@
 import type { ReturnDocument, ReturnOrder } from '../../api/returnOrder'
-import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
+import { formatRupiahWithPrefix } from '../../utils/currency'
+import { formatPacked } from '../../utils/pack'
 import { countedQuantity } from '../delivery-order/deliveryProgress'
 import type { StatusPillTone } from '../global/StatusPill'
 
@@ -34,7 +35,7 @@ export function returnStatusOf(order: Pick<ReturnOrder, 'status' | 'resolution' 
 
 /** "Parfum Rose 20 botol, Parfum Oud 5 botol" */
 export const describeReturnItems = ({ items }: Pick<ReturnOrder, 'items'>) =>
-  items.map(({ quantity, sales_order_item: { product_name, unit } }) => `${product_name} ${formatNumber(quantity)} ${unit}`).join(', ')
+  items.map(({ quantity, sales_order_item: item }) => `${item.product_name} ${formatPacked({ ...item, quantity })}`).join(', ')
 
 type Refund = Pick<ReturnDocument, 'refund_amount' | 'offset_amount'>
 

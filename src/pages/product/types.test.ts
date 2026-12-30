@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { Product } from '../../api/product'
-import { EMPTY_PRODUCT, toProductForm, toProductPayload, type ProductFormValues } from './types'
+import { convertMinOrder, EMPTY_PRODUCT, toProductForm, toProductPayload, type ProductFormValues } from './types'
 
 const selling = { direct: true, supply: false }
 const saved = (change: Partial<Product>) => ({ ...EMPTY_PRODUCT, stock: 7, bulk_price: null, min_order: null, lead_time_days: null, ...change }) as unknown as Product
@@ -25,4 +25,21 @@ it('never takes the amount that can be made for a stock', () => {
   const made = saved({ made_to_order: true, stock: 40 })
   expect(payload(made, {})).not.toHaveProperty('stock')
   expect(payload(made, { made_to_order: false })).toHaveProperty('stock', 0)
+})
+
+describe('sold per karton', () => {
+  const both = { direct: true, supply: true }
+  const karton = saved({ unit: 'botol', pack_unit: 'karton', pack_size: 24, pack_price: '576000', min_order: 48 })
+
+  it('types the minimum order in karton when only those are sold', () => {
+    const form = toProductForm(karton)
+    expect(form).toMatchObject({ is_pack_only: true, min_order: 2, pack_price: 576000 })
+    expect(toProductPayload(form, both, karton)).toMatchObject({ min_order: 48, bulk_price: '', pack_unit: 'karton', pack_size: 24, pack_price: 576000 })
+    expect([convertMinOrder(form, false), convertMinOrder({ ...form, is_pack_only: false, min_order: 30 }, true)]).toEqual([48, 2])
+  })
+
+  it('takes the karton off, and leaves it alone where it cannot be filled in', () => {
+    expect(toProductPayload({ ...toProductForm(karton), pack: null, is_pack_only: false, bulk_price: 25000 }, both, karton)).toMatchObject({ pack_unit: '', pack_size: '', pack_price: '', bulk_price: 25000 })
+    expect(payload(karton, {})).not.toHaveProperty('pack_unit')
+  })
 })

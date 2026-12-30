@@ -5,29 +5,30 @@ import type { SalesOrder } from '../../api/salesOrder'
 import { useAccess } from '../../hooks/useAccess'
 import { canOpenMenu } from '../../lib/menuAccess'
 import { formatNumber } from '../../utils/currency'
+import { formatPacked } from '../../utils/pack'
 import PanelButton from '../global/PanelButton'
 import StatusPill from '../global/StatusPill'
 import { CreateProduction } from '../production/CreateProduction'
 import { productionPath } from '../production/productionStatus'
 import { sharedShortage } from './deliveryProgress'
 
-type DeliveryProgressRowProps = { item: SalesOrder['items'][number]; shipped: number; returned: number; rest: number }
+type DeliveryProgressRowProps = { item: SalesOrder['items'][number]; shipped: number; returned: number; rest: number; name: string; /** Lines of one product share its stock, so only the last one shows it */ showsStock: boolean }
 
 /** One product of a paid order: how much is on its way, and whether the rest is in stock or has to be produced */
-export function DeliveryProgressRow({ item, shipped, returned, rest }: DeliveryProgressRowProps) {
+export function DeliveryProgressRow({ item, shipped, returned, rest, name, showsStock }: DeliveryProgressRowProps) {
   const { product_id, product_name, unit, quantity, stock, made_to_order, outstanding, in_production } = item
   const { menus } = useAccess()
   const navigate = useNavigate()
   const [isProducing, setIsProducing] = useState(false)
   const { short, toProduce } = sharedShortage(item)
-  const isShort = rest > 0 && short > 0
+  const isShort = showsStock && short > 0
 
   return (
     <div className="flex flex-col gap-2 border-t border-[#f0f1f6] pt-3 text-[13px] leading-[1.5] first-of-type:border-t-0 first-of-type:pt-0">
       <div className="flex justify-between gap-3">
-        <span className="min-w-0 font-medium break-words text-[#20242d]">{product_name}</span>
+        <span className="min-w-0 font-medium break-words text-[#20242d]">{name}</span>
         <span className="shrink-0 text-[#6a7789]">
-          {formatNumber(shipped)} dari {formatNumber(quantity)} {unit}
+          {shipped > 0 ? formatPacked({ ...item, quantity: shipped }) : 0} dari {formatPacked(item)}
         </span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-[#ebedf1]">
@@ -35,10 +36,10 @@ export function DeliveryProgressRow({ item, shipped, returned, rest }: DeliveryP
       </div>
       {returned > 0 && (
         <p className="text-[#6a7789]">
-          {formatNumber(returned)} {unit} tidak dikirim, uangnya dikembalikan
+          {formatPacked({ ...item, quantity: returned })} tidak dikirim, uangnya dikembalikan
         </p>
       )}
-      {rest > 0 && stock !== null && (
+      {showsStock && stock !== null && (
         <div className="flex items-center justify-between gap-3 text-[#6a7789]">
           {made_to_order ? 'Bisa dibuat' : 'Stok'} {formatNumber(stock)} {unit}
           <StatusPill tone={isShort ? 'amber' : 'green'}>{isShort ? `Kurang ${formatNumber(short)}` : 'Siap Kirim'}</StatusPill>

@@ -3,12 +3,13 @@ import { api } from '../lib/axios'
 import { UPLOAD_TIMEOUT_MS } from './deliveryOrder'
 import { downloadPdf } from './downloadPdf'
 import type { ReturnDocument } from './returnOrder'
+import type { Pack } from '../utils/pack'
 
 /** Sending a PDF to WhatsApp takes the gateway a moment */
 const SEND_TIMEOUT_MS = 25_000
 
 /** Goods a proposal can hold: how many it holds now, and the most it can */
-export type RevisableGoods = { item_id: string; name: string; unit: string; price: number; rest: number; quantity: number }
+export type RevisableGoods = Pack & { item_id: string; name: string; unit: string; price: number; rest: number; quantity: number }
 
 export type ReviseReturnPayload = { id: string; items: { item_id: string; quantity: number }[]; refund_amount?: number }
 export type RecordApprovalPayload = { id: string; name: string; account?: string; proof: File }

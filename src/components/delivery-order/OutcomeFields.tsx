@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import { formatNumber } from '../../utils/currency'
-import CountInput from '../global/CountInput'
+import { describePacked, formatPacked } from '../../utils/pack'
 import LabeledField from '../global/LabeledField'
+import PackedInput from '../global/PackedInput'
 import SegmentedChoice from '../global/SegmentedChoice'
 import StatusPill from '../global/StatusPill'
 import { lostOf, withReceived, type Outcome, type Outcomes, type SentLine } from './handover'
@@ -48,11 +48,11 @@ export function OutcomeFields({ kind, lines, value, initial, onChange }: Outcome
 
 const SentGoods = ({ lines }: { lines: SentLine[] }) => (
   <ul className="flex flex-col gap-2 rounded-xl border border-[#ebedf1] px-4 py-3 text-[13px] leading-[1.5]">
-    {lines.map(({ id, name, unit, sent }) => (
+    {lines.map(({ id, name, sent, ...line }) => (
       <li key={id} className="flex justify-between gap-3">
         <span className="min-w-0 break-words text-[#6a7789]">{name}</span>
         <span className="shrink-0 font-semibold text-[#20242d]">
-          {formatNumber(sent)} {unit}
+          {formatPacked({ ...line, quantity: sent })}
         </span>
       </li>
     ))}
@@ -60,7 +60,8 @@ const SentGoods = ({ lines }: { lines: SentLine[] }) => (
 )
 
 function OutcomeLine({ kind, line, value, onChange }: { kind: OutcomeKind; line: SentLine; value: Outcome; onChange: (value: Outcome) => void }) {
-  const { name, unit, sent, hasStock } = line
+  const { name, unit, pack_unit, pack_size, sent, hasStock } = line
+  const goods = { unit, pack_unit, pack_size }
   const lost = lostOf(line, value)
   const missing = kind === 'receipt' ? sent - value.received : lost
   const canReturn = hasStock && (kind === 'cancel' || missing > 0)
@@ -70,25 +71,23 @@ function OutcomeLine({ kind, line, value, onChange }: { kind: OutcomeKind; line:
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 leading-[1.5]">
           <p className="text-sm font-semibold break-words text-[#20242d]">{name}</p>
-          <Small>
-            Dikirim {formatNumber(sent)} {unit}
-          </Small>
+          <Small>Dikirim {describePacked({ ...goods, quantity: sent })}</Small>
         </div>
-        <StatusPill tone={missing > 0 ? 'amber' : 'green'}>{missing > 0 ? `${COPY[kind].missing} ${formatNumber(missing)}` : 'Lengkap'}</StatusPill>
+        <StatusPill tone={missing > 0 ? 'amber' : 'green'}>{missing > 0 ? `${COPY[kind].missing} ${formatPacked({ ...goods, quantity: missing })}` : 'Lengkap'}</StatusPill>
       </div>
       {kind === 'receipt' && (
         <LabeledField label="Diterima customer">
-          <CountInput label={`Diterima ${name}`} unit={unit} value={value.received} max={sent} onChange={(received) => onChange(withReceived(line, value, received))} />
+          <PackedInput label={`Diterima ${name}`} {...goods} value={value.received} max={sent} onChange={(received) => onChange(withReceived(line, value, received))} />
         </LabeledField>
       )}
       {canReturn && (
         <LabeledField label="Kembali ke gudang, masih bagus">
-          <CountInput label={`Kembali ${name}`} unit={unit} value={value.returned} max={sent - value.received} onChange={(returned) => onChange({ ...value, returned })} />
+          <PackedInput label={`Kembali ${name}`} {...goods} value={value.returned} max={sent - value.received} onChange={(returned) => onChange({ ...value, returned })} />
         </LabeledField>
       )}
       {canReturn && lost > 0 && (
         <Small>
-          {formatNumber(lost)} {unit} tidak kembali atau rusak, jadi tidak masuk stok.
+          {formatPacked({ ...goods, quantity: lost })} tidak kembali atau rusak, jadi tidak masuk stok.
         </Small>
       )}
       {kind === 'receipt' && !hasStock && missing > 0 && <Small>Produk ini tidak memakai stok, jadi tidak ada stok yang bertambah.</Small>}

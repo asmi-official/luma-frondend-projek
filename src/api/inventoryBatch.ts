@@ -3,6 +3,7 @@ import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 import type { Unit } from '../utils/unit'
 import { PRODUCTS_QUERY_KEY } from './product'
+import type { Pack } from '../utils/pack'
 
 export const INVENTORY_BATCHES_QUERY_KEY = ['inventory-batches']
 
@@ -20,7 +21,7 @@ export type InventoryBatchItem = {
  * One purchase of an item, e.g. 100 kg of rice. Buying it again makes a new batch with the same name,
  * which waits until the older one is used up.
  */
-export type InventoryBatch = {
+export type InventoryBatch = Pack & {
   id: string
   company_id: string
   company: { id: string; company_name: string; company_code: string; company_cabang: boolean } | null

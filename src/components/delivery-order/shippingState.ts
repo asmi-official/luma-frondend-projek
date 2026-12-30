@@ -8,7 +8,7 @@ import { deliveryProgress } from './deliveryProgress'
 type AnyDelivery = Pick<CustomerDelivery, 'status' | 'items'> & (Pick<DeliveryOrder, 'return_order_id'> | Pick<CustomerDelivery, 'is_replacement'>)
 
 export type ShippingSource = {
-  items: Pick<SalesOrderItem, 'id' | 'product_name' | 'unit' | 'quantity'>[]
+  items: Pick<SalesOrderItem, 'id' | 'product_name' | 'unit' | 'pack_unit' | 'pack_size' | 'quantity'>[]
   deliveries: AnyDelivery[]
   /** The customer only gets the goods that will not be delivered, so without a kind */
   returns: (Pick<OrderReturn, 'status' | 'items'> & { kind?: ReturnKind })[]

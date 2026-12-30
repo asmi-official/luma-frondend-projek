@@ -22,7 +22,7 @@ it('leaves out what goes back as money, unless that return was called off', () =
 it('counts only what arrived once a delivery is finished, and says so', () => {
   const short = delivery('received', 200, null, null, 190)
   expect(deliveryProgress({ items, returns: [], deliveries: [short] })[0]).toMatchObject({ shipped: 190, rest: 310 })
-  expect([describeDeliveryItems(short, items), deliveryStatusOf(short).label, deliveryStatusOf(delivery('received', 200)).label]).toEqual(['Rose 190 dari 200 botol', 'Diterima Kurang', 'Selesai'])
+  expect([describeDeliveryItems(short, items), deliveryStatusOf(short).label, deliveryStatusOf(delivery('received', 200)).label]).toEqual(['Rose diterima 190 botol dari 200 botol', 'Diterima Kurang', 'Selesai'])
 })
 
 it('names only the products that are in the delivery', () => {

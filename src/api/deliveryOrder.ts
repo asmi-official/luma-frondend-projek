@@ -136,7 +136,7 @@ export const sendDeliveryNote = async ({ orderId, id }: { orderId: string; id: s
 export type DeliveryStage = 'running' | 'received' | 'cancelled'
 
 /** A delivery in the list of all orders, with what it needs of its order */
-export type DeliveryRow = DeliveryOrder & { sales_order: Pick<SalesOrder, 'id' | 'so_no' | 'buyer_name' | 'company'> & { items: Pick<SalesOrder['items'][number], 'id' | 'product_name' | 'unit' | 'quantity'>[] } }
+export type DeliveryRow = DeliveryOrder & { sales_order: Pick<SalesOrder, 'id' | 'so_no' | 'buyer_name' | 'company'> & { items: Pick<SalesOrder['items'][number], 'id' | 'product_name' | 'unit' | 'pack_unit' | 'pack_size' | 'quantity'>[] } }
 
 export type DeliveryListQuery = { status: DeliveryStage | 'checking'; search?: string; company_id?: string; page: number; limit: number }
 

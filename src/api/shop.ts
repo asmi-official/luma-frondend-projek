@@ -18,11 +18,17 @@ export type ShopProduct = {
   description: string | null
   photo_url: string | null
   unit: string
-  /** Bulk price of one unit */
-  price: number
+  /** Bulk price of one unit; null = only sold per big unit */
+  price: number | null
+  /** Sold per karton too, for its own price; null = only per unit */
+  pack: { unit: string; size: number; price: number } | null
+  /** Counted in `unit` */
   min_order: number
   lead_time_days: number | null
 }
+
+/** One product of an order. The API refuses it when a karton no longer holds what the buyer saw */
+export type OrderItemPayload = { product_id: string; quantity?: number; packs?: number; pack_size?: number }
 
 /** One business's bulk catalogue: the products of all its branches that supply other businesses */
 export type Shop = { id: string; name: string; branches: ShopBranch[]; products: ShopProduct[] }

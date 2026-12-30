@@ -9,7 +9,7 @@ import EmptyState from '../../components/global/EmptyState'
 import FilterChips from '../../components/global/FilterChips'
 import BuyerDetailsForm from '../../components/toko/BuyerDetailsForm'
 import BuyerPage, { BuyerTitleBar } from '../../components/toko/BuyerPage'
-import { summarizeCart } from '../../components/toko/cart'
+import { summarizeCart, toOrderItem } from '../../components/toko/cart'
 import CartBranchCard from '../../components/toko/CartBranchCard'
 import LoadState from '../../components/toko/LoadState'
 import { getAccessToken } from '../../lib/authToken'
@@ -29,7 +29,7 @@ export default function Cart() {
   const { data: shop, isPending, error, refetch } = useShop(shopId)
   const backTo = asked ? shopPath(asked) : BUYER_HOME_PATH
 
-  if (shopId && shop && summarizeCart(shop, carts[shopId].quantities).lines.length > 0) {
+  if (shopId && shop && summarizeCart(shop, carts[shopId].amounts).lines.length > 0) {
     return (
       <CartContent
         key={shop.id}
@@ -68,17 +68,17 @@ function SupplierPicker({ carts: [first, ...others], value, onChange }: PickerPr
 function CartContent({ shop, picker }: { shop: Shop; picker: ReactNode }) {
   const navigate = useNavigate()
   const isLoggedIn = Boolean(getAccessToken())
-  const { quantities } = useCartStore(({ carts }) => carts[shop.id])
-  const setQuantity = useCartStore((state) => state.setQuantity)
+  const { amounts } = useCartStore(({ carts }) => carts[shop.id])
+  const setAmount = useCartStore((state) => state.setAmount)
   const clear = useCartStore((state) => state.clear)
   const create = useCreateBuyerOrder()
-  const { lines, groups, total } = summarizeCart(shop, quantities)
+  const { lines, groups, total } = summarizeCart(shop, amounts)
 
   const send = async (details: BuyerDetails) => {
     const orders = await create.mutateAsync({
       ...details,
       shop_id: shop.id,
-      items: lines.map(({ product, quantity }) => ({ product_id: product.id, quantity })),
+      items: lines.map(toOrderItem),
       total,
     })
     clear(shop.id)
@@ -115,7 +115,7 @@ function CartContent({ shop, picker }: { shop: Shop; picker: ReactNode }) {
       <main className="mx-auto flex w-full max-w-[720px] flex-col gap-3 px-4 py-4">
         {picker}
         {groups.map((group) => (
-          <CartBranchCard key={group.branch.id} group={group} onQuantityChange={(productId, quantity) => setQuantity(shop, productId, quantity)} />
+          <CartBranchCard key={group.branch.id} group={group} onAmountChange={(productId, amount) => setAmount(shop, productId, amount)} />
         ))}
         {isLoggedIn && <SavedDetailsForm onSubmit={send} />}
       </main>

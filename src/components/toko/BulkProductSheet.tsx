@@ -3,20 +3,24 @@ import type { ShopProduct } from '../../api/shop'
 import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
 import ProductThumbnail from '../global/ProductThumbnail'
 import MenuSheet from '../menu-pelanggan/MenuSheet'
-import QuantityInput from './QuantityInput'
+import { amountTotal, describeFirst, describeMinOrder, minAmount, offersOf, unitsOf, type OrderAmount } from './cart'
+import ProductAmount from './ProductAmount'
 
 type BulkProductSheetProps = {
   open: boolean
   onClose: () => void
   product: ShopProduct
   branchName: string
-  quantity: number
-  onQuantityChange: (quantity: number) => void
+  amount: OrderAmount
+  onAmountChange: (amount: OrderAmount) => void
 }
 
 /** One product in full, with the quantity to order */
-export default function BulkProductSheet({ open, onClose, product, branchName, quantity, onQuantityChange }: BulkProductSheetProps) {
-  const { name, category, description, photo_url, price, unit, min_order, lead_time_days } = product
+export default function BulkProductSheet({ open, onClose, product, branchName, amount, onAmountChange }: BulkProductSheetProps) {
+  const { name, category, description, photo_url, unit, lead_time_days } = product
+  const units = unitsOf(product, amount)
+  const offers = offersOf(product)
+  const hasChoice = offers.length > 1
   const button = 'h-11 min-w-0 flex-1 rounded-xl bg-[#4e5bd6] px-3 text-sm font-semibold text-white hover:bg-[#3f4bc0]'
 
   return (
@@ -25,20 +29,20 @@ export default function BulkProductSheet({ open, onClose, product, branchName, q
       onClose={onClose}
       title="Detail Produk"
       footer={
-        quantity > 0 ? (
+        units > 0 ? (
           <div className="flex flex-col gap-3">
             <p className="flex justify-between gap-3 text-sm">
               <span className="text-[#5d6979]">Subtotal</span>
-              <b className="text-[#4350c4]">{formatRupiahWithPrefix(price * quantity)}</b>
+              <b className="text-[#4350c4]">{formatRupiahWithPrefix(amountTotal(product, amount))}</b>
             </p>
             <div className="flex gap-3">
-              <QuantityInput productName={name} minOrder={min_order} quantity={quantity} onChange={onQuantityChange} className="w-44" />
+              {!hasChoice && <ProductAmount product={product} amount={amount} onChange={onAmountChange} className="w-44" />}
               <button type="button" onClick={onClose} className={button}>Selesai</button>
             </div>
           </div>
         ) : (
-          <button type="button" onClick={() => onQuantityChange(min_order)} className={`${button} w-full`}>
-            Tambah {formatNumber(min_order)} {unit}
+          <button type="button" onClick={() => onAmountChange(minAmount(product))} className={`${button} w-full`}>
+            Tambah {describeFirst(product)}
           </button>
         )
       }
@@ -48,14 +52,18 @@ export default function BulkProductSheet({ open, onClose, product, branchName, q
         <div className="flex flex-col gap-1">
           <p className="text-xs text-[#5d6979]">{category}</p>
           <h3 className="text-xl leading-[1.3] font-bold break-words">{name}</h3>
-          <p>
-            <span className="text-lg font-bold text-[#4350c4]">{formatRupiahWithPrefix(price)}</span>
-            <span className="text-sm text-[#5d6979]"> / {unit}</span>
-          </p>
+          {!hasChoice && (
+            <p>
+              <span className="text-lg font-bold text-[#4350c4]">{formatRupiahWithPrefix(offers[0].price)}</span>
+              <span className="text-sm text-[#5d6979]"> / {offers[0].unit}{offers[0].contents && `, isi ${offers[0].contents}`}</span>
+            </p>
+          )}
         </div>
+        {hasChoice && <ProductAmount product={product} amount={amount} onChange={onAmountChange} isCatalogue />}
         <dl className="grid grid-cols-2 gap-3 rounded-2xl bg-[#f4f5fa] p-4">
-          <Fact label="Minimal order">{formatNumber(min_order)} {unit}</Fact>
+          <Fact label="Minimal order">{describeMinOrder(product)}</Fact>
           <Fact label="Lama pengerjaan">{lead_time_days === null ? 'Tanya supplier' : `${lead_time_days} hari`}</Fact>
+          {product.pack && units > 0 && <Fact label="Jumlah pesanan">{formatNumber(units)} {unit}</Fact>}
           <Fact label="Dikirim dari">{branchName}</Fact>
         </dl>
         {description && <p className="text-sm leading-[1.6] break-words whitespace-pre-line text-[#4d5057]">{description}</p>}

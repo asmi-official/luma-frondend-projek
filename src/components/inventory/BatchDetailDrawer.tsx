@@ -2,17 +2,19 @@ import { Pencil } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { InventoryBatch } from '../../api/inventoryBatch'
 import { formatMoney } from '../../utils/currency'
+import { describePack, formatPacked } from '../../utils/pack'
 import { formatQuantity } from '../../utils/quantity'
 import { countPortions } from '../../utils/unit'
 import { HeadOfficeBadge } from '../cabang/HeadOfficeBadge'
 import DrawerPanel from '../global/DrawerPanel'
+import InfoNote from '../global/InfoNote'
 import BatchStatusBadge from './BatchStatusBadge'
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col items-start gap-1">
       <dt className="text-xs text-[#6a7789]">{label}</dt>
-      <dd className="flex flex-wrap items-center gap-1.5 font-medium text-[#20242d]">{children}</dd>
+      <dd className="flex max-w-full flex-wrap items-center gap-1.5 font-medium break-words text-[#20242d]">{children}</dd>
     </div>
   )
 }
@@ -27,6 +29,7 @@ type BatchDetailDrawerProps = {
 export default function BatchDetailDrawer({ batch, onClose, onEdit }: BatchDetailDrawerProps) {
   const unit = batch.unit?.value_param ?? ''
   const queue = batch.queue_position
+  const pack = { unit, pack_unit: batch.pack_unit, pack_size: batch.pack_size }
 
   return (
     <DrawerPanel
@@ -58,10 +61,12 @@ export default function BatchDetailDrawer({ batch, onClose, onEdit }: BatchDetai
         <dl className="grid grid-cols-2 gap-4 rounded-xl border border-[#ebedf1] bg-[#fafafb] p-4 text-sm leading-[1.4]">
           <Fact label="Sisa">
             {formatQuantity(batch.remaining_stock)} {unit}
+            {batch.pack_unit && batch.remaining_stock > 0 && <span className="w-full text-xs font-normal text-[#6a7789]">{formatPacked({ ...pack, quantity: batch.remaining_stock })}</span>}
           </Fact>
           <Fact label="Jumlah Masuk">
             {formatQuantity(batch.stock)} {unit}
           </Fact>
+          {batch.pack_unit && <Fact label="Satuan Besar">{describePack(pack)}</Fact>}
           <Fact label="Status">
             <BatchStatusBadge batch={batch} />
           </Fact>
@@ -79,6 +84,11 @@ export default function BatchDetailDrawer({ batch, onClose, onEdit }: BatchDetai
           <Fact label="Total Belanja">{batch.unit_cost === null ? '-' : formatMoney(batch.unit_cost * batch.stock)}</Fact>
           {batch.po_no && <Fact label="Dari Purchase Order">{batch.po_no}</Fact>}
         </dl>
+        {batch.pack_unit && (
+          <InfoNote title="Supplier lain isinya beda?">
+            Isi per {batch.pack_unit} bisa diganti di setiap PO. Stoknya tetap benar karena dihitung per {unit}.
+          </InfoNote>
+        )}
 
         <section className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">

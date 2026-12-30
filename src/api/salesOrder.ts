@@ -4,6 +4,8 @@ import { UPLOAD_TIMEOUT_MS, type CustomerDelivery, type DeliveryOrder } from './
 import type { Bill, PaymentTerms, PaymentTermsPayload } from './paymentTerms'
 import type { ReturnDocument } from './returnOrder'
 import { downloadPdf } from './downloadPdf'
+import type { OrderItemPayload } from './shop'
+import type { Pack } from '../utils/pack'
 
 export const SALES_ORDERS_QUERY_KEY = ['sales-orders']
 
@@ -18,7 +20,8 @@ export type SalesOrderStatus = 'waiting' | 'confirmed' | 'paid' | 'sent' | 'reje
 /** The steps of the supplier's list; history = sent, rejected or cancelled */
 export type SalesOrderStage = 'waiting' | 'confirmed' | 'paid' | 'history'
 
-export type SalesOrderItem = {
+/** The amounts and the price are per `unit`, also when it was bought per karton */
+export type SalesOrderItem = Pack & {
   id: string
   product_id: string
   product_name: string
@@ -206,7 +209,7 @@ export type SalesOrderForm = { customer_name: string; customer_phone: string; ad
 
 export type CreateSalesOrderPayload = SalesOrderForm & PaymentTermsPayload & {
   company_id: string
-  items: { product_id: string; quantity: number }[]
+  items: OrderItemPayload[]
   /** What the admin sees; the API refuses the order when its own total differs */
   total: number
 }

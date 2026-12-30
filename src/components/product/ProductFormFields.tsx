@@ -101,7 +101,7 @@ export function FormField<T extends FieldValues>({
   )
 }
 
-type CurrencyName = 'cost_price' | 'extra_cost' | 'sell_price' | 'bulk_price'
+type CurrencyName = 'cost_price' | 'extra_cost' | 'sell_price' | 'bulk_price' | 'pack_price'
 
 type CurrencyFieldProps = {
   control: Control<ProductFormValues>

@@ -3,6 +3,7 @@ import { api } from '../lib/axios'
 import { UPLOAD_TIMEOUT_MS } from './deliveryOrder'
 import { downloadPdf } from './downloadPdf'
 import type { Bill, PaymentTerms, PaymentTermsPayload } from './paymentTerms'
+import type { Pack } from '../utils/pack'
 
 export const PURCHASE_ORDERS_QUERY_KEY = ['purchase-orders']
 
@@ -12,7 +13,8 @@ export type PurchaseOrderStatus = 'ordered' | 'partial' | 'received' | 'cancelle
 /** running = goods or payment still open */
 export type PurchaseOrderStage = 'running' | 'history'
 
-export type PurchaseOrderItem = { id: string; name: string; unit: string; quantity: number; price: number; received: number }
+/** Amounts and price per `unit`, also when it was bought per karton */
+export type PurchaseOrderItem = Pack & { id: string; name: string; unit: string; quantity: number; price: number; received: number }
 
 /** One arrival of goods, with the photo of the supplier's own delivery note */
 export type PurchaseReceipt = {
@@ -142,7 +144,7 @@ export const purchaseOrderDetailOptions = (id: string) =>
   })
 
 /** Something the branch bought before; its unit and products are already known in Inventory */
-export type Material = { name: string; unit_id: string; unit: string; last_price: number | null }
+export type Material = Pack & { name: string; unit_id: string; unit: string; /** Per `unit` */ last_price: number | null }
 
 export const materialsOptions = (query: { company_id: string; search?: string }) =>
   queryOptions({
@@ -153,8 +155,11 @@ export const materialsOptions = (query: { company_id: string; search?: string })
 /** The unit and the products are only sent for something that was never bought before */
 export type PurchaseOrderLinePayload = {
   name: string
+  /** Per karton when the pack is filled in, and so is the price */
   quantity: number
   price: number
+  pack_unit?: string
+  pack_size?: number
   unit_id?: string
   products?: { product_id: string; quantity: number; unit_id: string }[]
 }

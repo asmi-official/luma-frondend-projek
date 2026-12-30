@@ -78,8 +78,10 @@ export function ArrivalForm({ title, subtitle, submitLabel, goods, isFlexible = 
 }
 
 function StockNote({ goods, lines }: { goods: ExpectedGoods[]; lines: Record<string, ArrivedLine> }) {
-  const stocked = goods.map((item) => ({ ...item, quantity: splitArrival(item, lines[item.id]).stocked })).filter(({ quantity }) => quantity > 0)
-  const rejected = goods.map((item) => ({ ...item, quantity: lines[item.id].rejected ?? 0 })).filter(({ quantity }) => quantity > 0)
+  // The stock is counted in the small unit, whatever it was bought in
+  const loose = goods.map((item) => ({ ...item, pack_unit: null }))
+  const stocked = loose.map((item) => ({ ...item, quantity: splitArrival(item, lines[item.id]).stocked })).filter(({ quantity }) => quantity > 0)
+  const rejected = loose.map((item) => ({ ...item, quantity: lines[item.id].rejected ?? 0 })).filter(({ quantity }) => quantity > 0)
   const isPartial = goods.some((item) => splitArrival(item, lines[item.id]).missing > 0)
   if (stocked.length === 0 && rejected.length === 0) return null
   return (

@@ -9,7 +9,7 @@ import BulkProductCard from '../../components/toko/BulkProductCard'
 import BulkProductSheet from '../../components/toko/BulkProductSheet'
 import BuyerHeader from '../../components/toko/BuyerHeader'
 import BuyerPage from '../../components/toko/BuyerPage'
-import { filterProducts, summarizeCart } from '../../components/toko/cart'
+import { filterProducts, minAmount, NOTHING, summarizeCart } from '../../components/toko/cart'
 import LoadState from '../../components/toko/LoadState'
 import SellModeTabs from '../../components/toko/SellModeTabs'
 import ShopTitle from '../../components/toko/ShopTitle'
@@ -30,12 +30,12 @@ export default function ShopCatalogue() {
   )
 }
 
-const NO_QUANTITIES = {}
+const NO_AMOUNTS = {}
 
 function Catalogue({ shop }: { shop: Shop }) {
   const { branches, products } = shop
-  const quantities = useCartStore(({ carts }) => carts[shop.id]?.quantities ?? NO_QUANTITIES)
-  const setQuantity = useCartStore((state) => state.setQuantity)
+  const amounts = useCartStore(({ carts }) => carts[shop.id]?.amounts ?? NO_AMOUNTS)
+  const setAmount = useCartStore((state) => state.setAmount)
   const [search, setSearch] = useState('')
   const [branchId, setBranchId] = useState<string | null>(null)
   const [category, setCategory] = useState<string | null>(null)
@@ -43,8 +43,8 @@ function Catalogue({ shop }: { shop: Shop }) {
   // Kept apart from the product, so the sheet still shows it while sliding away
   const [isDetailOpen, setIsDetailOpen] = useState(false)
 
-  const cart = summarizeCart(shop, quantities)
-  const quantityOf = (id: string) => cart.lines.find(({ product }) => product.id === id)?.quantity ?? 0
+  const cart = summarizeCart(shop, amounts)
+  const amountOf = (id: string) => cart.lines.find(({ product }) => product.id === id)?.amount ?? NOTHING
   const branchName = (id: string) => branches.find((branch) => branch.id === id)?.name ?? '-'
   const categories = [...new Set(products.map((product) => product.category))]
   const shown = filterProducts(products, { search, branchId, category })
@@ -99,8 +99,8 @@ function Catalogue({ shop }: { shop: Shop }) {
                 key={product.id}
                 product={product}
                 branchName={branchName(product.company_id)}
-                quantity={quantityOf(product.id)}
-                onAdd={() => setQuantity(shop, product.id, product.min_order)}
+                isInCart={amountOf(product.id) !== NOTHING}
+                onAdd={() => setAmount(shop, product.id, minAmount(product))}
                 onOpen={() => {
                   setDetail(product)
                   setIsDetailOpen(true)
@@ -122,8 +122,8 @@ function Catalogue({ shop }: { shop: Shop }) {
           onClose={() => setIsDetailOpen(false)}
           product={detail}
           branchName={branchName(detail.company_id)}
-          quantity={quantityOf(detail.id)}
-          onQuantityChange={(quantity) => setQuantity(shop, detail.id, quantity)}
+          amount={amountOf(detail.id)}
+          onAmountChange={(amount) => setAmount(shop, detail.id, amount)}
         />
       )}
     </BuyerPage>

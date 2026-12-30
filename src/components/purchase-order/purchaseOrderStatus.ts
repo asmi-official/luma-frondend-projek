@@ -1,6 +1,6 @@
 import type { PurchaseOrder, PurchaseOrderItem, PurchaseReceipt } from '../../api/purchaseOrder'
 import { formatRupiahWithPrefix } from '../../utils/currency'
-import { formatQuantity } from '../../utils/quantity'
+import { formatPacked, type PackedAmount } from '../../utils/pack'
 import { isOverdue } from '../payment-terms/terms'
 import { isWaitingForSupplier } from './paymentStatus'
 import type { StatusPillTone } from '../global/StatusPill'
@@ -48,14 +48,16 @@ export function paymentStatusOf({ status, paid_at, payments, payment_term, due_d
 /** Rounded, because decimals like 0,3 are not exact in a computer */
 export const restOf = ({ quantity, received }: Pick<PurchaseOrderItem, 'quantity' | 'received'>) => Math.round((quantity - received) * 100) / 100
 
-export const describeGoods = (items: { name: string; unit: string; quantity: number }[]) =>
-  items.map(({ name, unit, quantity }) => `${name} ${formatQuantity(quantity)} ${unit}`).join(', ')
+export const describeGoods = (items: (PackedAmount & { name: string })[]) =>
+  items.map((item) => `${item.name} ${formatPacked(item)}`).join(', ')
 
 type ReceiptAmount = 'quantity' | 'rejected_quantity' | 'bonus_quantity' | 'excess_quantity'
 
+export type OrderedGoods = Omit<PackedAmount, 'quantity'> & { id: string; name: string }
+
 /** The goods of one arrival, by the names of the order; without the ones that have none of this amount */
-export const goodsOf = (receipt: Pick<PurchaseReceipt, 'items'>, items: { id: string; name: string; unit: string }[], amount: ReceiptAmount = 'quantity') =>
+export const goodsOf = (receipt: Pick<PurchaseReceipt, 'items'>, items: OrderedGoods[], amount: ReceiptAmount = 'quantity') =>
   receipt.items.flatMap((line) => {
     const item = items.find(({ id }) => id === line.purchase_order_item_id)
-    return item && line[amount] > 0 ? [{ name: item.name, unit: item.unit, quantity: line[amount], reason: line.reject_reason }] : []
+    return item && line[amount] > 0 ? [{ ...item, quantity: line[amount], reason: line.reject_reason }] : []
   })
