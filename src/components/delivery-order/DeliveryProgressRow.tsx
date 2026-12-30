@@ -20,7 +20,8 @@ export function DeliveryProgressRow({ item, shipped, returned, rest, name, shows
   const { menus } = useAccess()
   const navigate = useNavigate()
   const [isProducing, setIsProducing] = useState(false)
-  const { short, toProduce } = sharedShortage(item)
+  // Free materials from Inventory are not counted over all orders, only what this one still needs
+  const { short, toProduce } = sharedShortage(product_id ? item : { ...item, outstanding: rest })
   const isShort = showsStock && short > 0
 
   return (
@@ -45,20 +46,25 @@ export function DeliveryProgressRow({ item, shipped, returned, rest, name, shows
           <StatusPill tone={isShort ? 'amber' : 'green'}>{isShort ? `Kurang ${formatNumber(short)}` : 'Siap Kirim'}</StatusPill>
         </div>
       )}
+      {!product_id && stock === null && (
+        <div className="flex">
+          <StatusPill tone="gray">Tanpa stok</StatusPill>
+        </div>
+      )}
       {isShort && (outstanding > rest || in_production > 0) && (
         <p className="text-[#6a7789]">
           {outstanding > rest && `Semua pesanan lunas butuh ${formatNumber(outstanding)} ${unit}. `}
           {in_production > 0 && `${formatNumber(in_production)} ${unit} sedang diproduksi.`}
         </p>
       )}
-      {isShort && toProduce > 0 && !made_to_order && canOpenMenu(menus, 'Produksi') && (
+      {isShort && toProduce > 0 && !made_to_order && product_id && canOpenMenu(menus, 'Produksi') && (
         <div className="flex">
           <PanelButton isOutlined icon={<Factory size={18} />} onClick={() => setIsProducing(true)}>
             Buat Produksi {formatNumber(toProduce)} {unit}
           </PanelButton>
         </div>
       )}
-      {isProducing && (
+      {isProducing && product_id && (
         <CreateProduction initial={{ product: { id: product_id, name: product_name, unit }, quantity: toProduce }} onClose={() => setIsProducing(false)} onCreated={({ id }) => navigate(productionPath(id))} />
       )}
     </div>

@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { downloadPdf } from './downloadPdf'
 import type { OrderItemPayload } from './shop'
@@ -12,6 +12,8 @@ export type TradePromoStatus = 'draft' | 'waiting_owner' | 'proposed' | 'revisin
 export type PromoForm = 'percent' | 'amount' | 'goods'
 export type PromoFunder = 'supplier' | 'self'
 export type PromoGoods = { id: string; name: string; unit: string }
+/** What a customer gets for free: a product, a material from Inventory (known by its name), or something whose stock is not kept */
+export type FreeGoods = PromoGoods | { id: null; name: string; unit: string; source: 'material' | 'other' }
 export type PromoCustomer = { name: string; phone: string }
 
 /** What a supplier wants different, until there is a new proposal */
@@ -54,7 +56,7 @@ export type TradePromo = {
   min_quantity: number
   buy_quantity: number | null
   free_quantity: number | null
-  free_product: PromoGoods | null
+  free_product: FreeGoods | null
   /** Rupiah, or free units for goods; null = no limit */
   budget: number | null
   /** YYYY-MM-DD, like the two below */
@@ -92,6 +94,16 @@ export const tradePromoDetailOptions = (id: string) =>
     queryFn: async () => (await api.get<DetailResponse>(`/trade-promos/${id}`)).data.data,
   })
 
+export type PromoMaterial = { name: string; unit: string; stock: number }
+
+/** Materials a branch has in Inventory, to give away as they are */
+export const promoMaterialsOptions = (company_id: string, search: string) =>
+  queryOptions({
+    queryKey: [...TRADE_PROMOS_QUERY_KEY, 'materials', company_id, search],
+    queryFn: async () => (await api.get<{ data: PromoMaterial[] }>('/trade-promos/materials', { params: { company_id, search: search || undefined } })).data.data,
+    placeholderData: keepPreviousData,
+  })
+
 export type TradePromoPayload = {
   company_id: string
   name: string
@@ -104,6 +116,8 @@ export type TradePromoPayload = {
   buy_quantity?: number
   free_quantity?: number
   free_product_id?: string
+  /** Instead of free_product_id when it is not a product */
+  free_goods?: { source: 'material' | 'other'; name: string; unit: string }
   budget: number | null
   starts_on: string
   ends_on: string

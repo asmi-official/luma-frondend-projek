@@ -5,6 +5,7 @@ import CountInput from '../global/CountInput'
 import LabeledField from '../global/LabeledField'
 import RupiahInput from '../global/RupiahInput'
 import SegmentedChoice from '../global/SegmentedChoice'
+import { FreeGoodsField } from './FreeGoodsField'
 import { PickedChips } from './PickedChips'
 import { withForm } from './promoForm'
 import { PromoProductSelect } from './PromoProductSelect'
@@ -95,11 +96,12 @@ function FreeGoodsFields({ draft, change, errors, branchId }: FieldsProps) {
         </LabeledField>
       </div>
       <LabeledField label="Barang gratisnya" error={errors.free_product}>
-        <PromoProductSelect
+        <FreeGoodsField
           branchId={branchId}
           value={free_product}
+          unitGuess={bought?.unit ?? ''}
           onChange={(goods) => {
-            setIsFreePicked(goods !== null)
+            setIsFreePicked(true)
             change({ free_product: goods })
           }}
         />

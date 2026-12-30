@@ -25,7 +25,8 @@ export type SalesOrderStage = 'waiting' | 'confirmed' | 'paid' | 'history'
 /** The amounts and the price are per `unit`, also when it was bought per karton */
 export type SalesOrderItem = Pack & {
   id: string
-  product_id: string
+  /** Null for free goods that are not a product */
+  product_id: string | null
   product_name: string
   unit: string
   quantity: number
@@ -40,7 +41,7 @@ export type SalesOrderItem = Pack & {
 
 /** What can be sent now. Only the supplier sees it */
 export type AvailableStock = {
-  /** For a product made to order: how many its materials are enough for. Null when the product was deleted */
+  /** For a product made to order: how many its materials are enough for. Null when the product was deleted, or the stock of these free goods is not kept */
   stock: number | null
   made_to_order: boolean
 }

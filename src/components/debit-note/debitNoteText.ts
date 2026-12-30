@@ -53,7 +53,7 @@ export const describeSubject = ({ type, subject }: Pick<DebitNote, 'type' | 'sub
 
 /** One accepted repayment, in one line */
 export function describeRepayment({ method, purchase_order, accepted_quantity, accepted_amount }: Repayment, unit: string) {
-  if (method === 'goods') return `${formatQuantity(accepted_quantity ?? 0)} ${unit} masuk stok`
+  if (method === 'goods') return `${formatQuantity(accepted_quantity ?? 0)} ${unit} sudah diterima`
   const money = formatRupiahWithPrefix(accepted_amount ?? 0)
   return method === 'offset' ? `${money}, dipotong dari ${purchase_order?.po_no}` : `${money}, transfer`
 }
