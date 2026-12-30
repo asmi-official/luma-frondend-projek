@@ -12,6 +12,7 @@ export const SUPPLIER_PROMO_TOPICS: GuideTopic[] = [
         steps: [
           'Buka **Debit & Credit Note**, tekan **Buat**, lalu **Promo atau Bonus**. Pilih siapa yang menanggung: **Supplier** atau **Kita sendiri**.',
           'Pilih **Potongan Uang** atau **Barang Gratis**, lalu isi barangnya dan syaratnya.',
+          'Untuk **Barang Gratis**, cari barangnya di **Dari Produk** atau **Dari Inventory**. Kalau tidak ada, ketik namanya lalu pilih **Tambah**, contohnya botol kosong. Yang diketik tidak dihitung stoknya.',
           'Isi tanggal mulai dan selesai. Limit boleh kosong kalau tidak dibatasi.',
           'Tekan **Terbitkan ke Supplier**. Surat Promo dikirim ke WhatsApp supplier.',
           'Setelah supplier menekan **Saya Setuju**, promonya **Resmi** dan bisa dipakai sesuai tanggalnya.',
@@ -105,7 +106,7 @@ export const SUPPLIER_PROMO_TOPICS: GuideTopic[] = [
         points: [
           '**Transfer**: Pengeluaran berkurang sebesar uang yang masuk.',
           '**Potong Tagihan**: hutang di Purchase Order yang dipilih berkurang. Bisa juga kamu setujui langsung dari **Hutang Piutang**.',
-          '**Ganti Barang**: stok bertambah sebanyak yang datang dalam kondisi baik.',
+          '**Ganti Barang**: stok bertambah sebanyak yang datang dalam kondisi baik. Barang yang ditambah tanpa stok tidak mengubah Inventory.',
         ],
       },
     ],
