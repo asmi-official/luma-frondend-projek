@@ -10,7 +10,7 @@ const INSIGHT_POLL_MS = 3_000
 /** What every dashboard request is about; without a branch it covers all branches the user may manage */
 export type DashboardScope = { period: PeriodSelection; branchId: string | null }
 
-const scopeParams = ({ period, branchId }: DashboardScope) => ({
+export const scopeParams = ({ period, branchId }: DashboardScope) => ({
   period: period.key,
   start_date: period.from,
   end_date: period.to,

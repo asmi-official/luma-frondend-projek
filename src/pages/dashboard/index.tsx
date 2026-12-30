@@ -12,7 +12,18 @@ import { useAccess } from '../../hooks/useAccess'
 import { useActiveBranch } from '../../hooks/useActiveBranch'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { canOpenMenu } from '../../lib/menuAccess'
+import SegmentedChoice from '../../components/global/SegmentedChoice'
+import { SupplyContent } from '../../components/dashboard/supply/SupplyContent'
+import { useSupplyDashboard } from '../../api/supplyDashboard'
+import { useBranchSelling } from '../../api/businessType'
 import type { PeriodSelection } from '../../utils/period'
+
+type Tab = 'sales' | 'supply'
+
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'sales', label: 'Penjualan' },
+  { value: 'supply', label: 'Supply Chain' },
+]
 
 function greeting(hour: number) {
   if (hour < 11) return 'Selamat pagi'
@@ -28,9 +39,14 @@ export default function Dashboard() {
   const { isLoading: isAccessLoading, isOwner, menus } = useAccess()
   // Sales and profit are for the Owner and for employees who manage branches; the backend refuses others as well
   const canSeeFigures = !isAccessLoading && canOpenMenu(menus, 'Cabang')
-  const { branchId, status } = useActiveBranch()
+  const { branchId, status, activeBranch } = useActiveBranch()
+  // A branch without Kasir starts at its orders and bills; every tab stays one tap away
+  const isSupplyOnly = useBranchSelling(activeBranch?.business_type_id)?.direct === false
+  const [picked, setPicked] = useState<Tab | null>(null)
+  const tab = picked ?? (isSupplyOnly ? 'supply' : 'sales')
   const scope = { period, branchId }
-  const { data: dashboard, error } = useDashboard(scope, canSeeFigures && status === 'success')
+  const { data: dashboard, error } = useDashboard(scope, canSeeFigures && tab === 'sales' && status === 'success')
+  const { data: supply } = useSupplyDashboard(scope, canSeeFigures && tab === 'supply' && status === 'success')
 
   return (
     <DashboardLayout pageTitle="Dashboard">
@@ -42,19 +58,22 @@ export default function Dashboard() {
               {firstName && `, ${firstName}`} 👋
             </h1>
             {canSeeFigures && (
-              <p className="text-sm leading-[1.5] text-[#8f99a7]">Berikut perkembangan bisnis Anda dalam {periodPhrase(period)}</p>
+              <p className="text-sm leading-[1.5] text-[#8f99a7]">{tab === 'supply' ? 'Pesanan, belanja, dan tagihan Anda per hari ini' : `Berikut perkembangan bisnis Anda dalam ${periodPhrase(period)}`}</p>
             )}
           </div>
           {canSeeFigures && (
-            <div className="self-start sm:self-auto">
-              <PeriodDropdown value={period} onChange={setPeriod} />
+            <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto sm:justify-end">
+              <SegmentedChoice label="Bagian dashboard" options={TABS} value={tab} onChange={setPicked} />
+              {tab === 'sales' && <PeriodDropdown value={period} onChange={setPeriod} />}
             </div>
           )}
         </div>
 
         {isOwner && <StartGuideCard />}
 
-        {dashboard ? (
+        {tab === 'supply' && supply ? (
+          <SupplyContent data={supply} period={period} onPeriodChange={setPeriod} />
+        ) : tab === 'sales' && dashboard ? (
           // Another period or branch starts with its popups closed
           <DashboardContent key={JSON.stringify(scope)} dashboard={dashboard} scope={scope} />
         ) : canSeeFigures || isAccessLoading ? (
