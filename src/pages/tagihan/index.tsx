@@ -83,7 +83,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
 
       <section className="flex flex-col gap-2 rounded-2xl border border-[#f0f1f5] bg-white p-4 sm:p-6">
         <h2 className="text-base font-semibold text-[#20242d]">Rincian pesanan</h2>
-        <OrderItems items={invoice.items} total={invoice.total} />
+        <OrderItems items={invoice.items} total={invoice.total} discount_amount={invoice.discount_amount} />
         <dl className="flex flex-col gap-2 border-t border-dashed border-[#e4e6ed] pt-4 text-[13px] leading-[1.5]">
           {facts.map(
             ([label, value]) =>

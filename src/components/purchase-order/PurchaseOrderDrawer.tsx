@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { purchaseOrderDetailOptions, type PurchaseOrder } from '../../api/purchaseOrder'
 import { useAccess } from '../../hooks/useAccess'
 import { canOpenMenu } from '../../lib/menuAccess'
+import { BonusSection } from '../bonus-share/BonusSection'
 import { PayableDrawer } from '../debts/PayableDrawer'
 import DocumentRecord from '../global/DocumentRecord'
 import DrawerPanel from '../global/DrawerPanel'
@@ -88,6 +89,7 @@ export function PurchaseOrderDrawer({ picked, onClose }: PurchaseOrderDrawerProp
           <OrderFacts order={order} />
           <OrderGoods order={order} />
           <OrderBill order={order} />
+          {order.bonus && order.status !== 'cancelled' && <BonusSection order={order} bonus={order.bonus} />}
           {order.status === 'received' && <InfoNote>Barang PO ini sudah lengkap dan tidak bisa diterima lagi. Kalau mau belanja lagi, buat PO baru supaya nomornya beda.</InfoNote>}
           {arrivals.map((receipt, i) => (
             <ArrivalCard key={receipt.id} title={`Penerimaan ${i + 1}`} receipt={receipt} items={order.items} />
