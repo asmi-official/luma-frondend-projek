@@ -64,7 +64,7 @@ export default function BulkProductSheet({ open, onClose, product, branchName, a
         {promo && (
           <PromoNote title={`${promo.name}: ${promo.benefit}`}>
             {promo.left && <p className="font-semibold text-[#b01f31]">{promo.left}, siapa cepat dia dapat.</p>}
-            {promo.min_quantity > 1 && `Minimal beli ${formatNumber(promo.min_quantity)} ${unit}. `}Sampai {formatShortMonthDate(promo.ends_on)}. Otomatis dihitung di keranjang.
+            {promo.min_quantity > 1 && `Minimal beli ${formatNumber(promo.min_quantity)} ${unit}. `}Sampai {formatShortMonthDate(promo.ends_on)}. {promo.max_per_customer && `Maksimal ${promo.max_per_customer} per customer. `}Otomatis dihitung di keranjang.
           </PromoNote>
         )}
         {hasChoice && <ProductAmount product={product} amount={amount} onChange={onAmountChange} isCatalogue />}

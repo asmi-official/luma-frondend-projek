@@ -55,9 +55,12 @@ export type SharedStock = AvailableStock & {
 /** Money of the customer that was seen in the bank account; together they can be less than the bill */
 export type SalesOrderTransfer = { id: string; amount: string; /** Null when it came through Midtrans */ proof_url: string | null; recorded_by: string; created_at: string }
 
+/** How long the promo waits for the money of an order that has to be paid first. Lapsed = other buyers may take it */
+export type PromoHold = { until: string; is_lapsed: boolean }
+
 /** The promo an order used, and what part of it the promo pays */
 export type OrderPromo = Pick<TradePromo, 'id' | 'promo_no' | 'name' | 'form' | 'funded_by' | 'supplier_name'> &
-  Pick<PromoUsage, 'given_amount' | 'covered_amount' | 'given_quantity' | 'covered_quantity' | 'debit_note_id'>
+  Pick<PromoUsage, 'given_amount' | 'covered_amount' | 'given_quantity' | 'covered_quantity' | 'debit_note_id'> & { hold: PromoHold | null }
 
 /** A bulk order from the online shop, for one branch of the supplier */
 export type SalesOrder = PaymentTerms & {

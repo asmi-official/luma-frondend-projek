@@ -18,7 +18,7 @@ export type PromoCustomer = { name: string; phone: string }
 export type ChangeRequest = { at: string; by: string; text: string }
 
 /** waiting = an order from the online shop that the seller did not accept yet */
-export type ClaimState = 'ready' | 'claimed' | 'undelivered' | 'returning' | 'empty' | 'waiting' | 'cancelled'
+export type ClaimState = 'ready' | 'claimed' | 'undelivered' | 'returning' | 'empty' | 'waiting' | 'lapsed' | 'cancelled'
 
 /** One Sales Order that used a promo. `covered` is the part the promo pays, `claim` what is left of it after returns */
 export type PromoUsage = {
@@ -57,6 +57,8 @@ export type TradePromo = {
   free_product: PromoGoods | null
   /** Rupiah, or free units for goods; null = no limit */
   budget: number | null
+  /** Counted like the limit; null = one customer may take all of it */
+  max_per_customer: number | null
   /** YYYY-MM-DD, like the two below */
   starts_on: string
   ends_on: string
@@ -105,6 +107,7 @@ export type TradePromoPayload = {
   free_quantity?: number
   free_product_id?: string
   budget: number | null
+  max_per_customer: number | null
   starts_on: string
   ends_on: string
   claim_until?: string
@@ -134,6 +137,10 @@ export type OrderPromoOffer = Pick<TradePromo, 'id' | 'promo_no' | 'name' | 'for
   unit: string
   /** Of its limit; null = no limit */
   rest: number | null
+  /** What this customer may still take; null = no maximum */
+  own_rest: number | null
+  /** That maximum, not the limit, is what holds the promo back */
+  is_own_limit: boolean
   /** What the customer should get, and the part of it the limit still covers. Rupiah, or free units */
   full: number
   covered: number

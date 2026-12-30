@@ -1,7 +1,7 @@
 import type { SalesOrder } from '../../api/salesOrder'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { formatDateTime } from '../../utils/date'
-import { describeOrderPromo } from '../trade-promo/promoText'
+import { describeHold, describeOrderPromo } from '../trade-promo/promoText'
 import FactList from '../global/FactList'
 import { describeTerms } from '../payment-terms/terms'
 import { formatDay, readyDate } from '../toko/orderStatus'
@@ -22,6 +22,7 @@ export function OrderFacts({ order }: { order: SalesOrder }) {
     ['Disetujui customer', order.approved_at && `${order.approved_by}, ${formatDateTime(order.approved_at)}`],
     ['Lunas', order.paid_at && formatDay(order.paid_at)],
     ['Promo', order.promo && describeOrderPromo(order.promo)],
+    ['Jatah promo', order.promo?.hold ? describeHold(order.promo.hold) : null],
     ['Harus siap', order.started_at && (ready ? formatDay(ready) : '-')],
     ['Selesai dikirim', order.sent_at && formatDay(order.sent_at)],
     ['Diizinkan kirim', order.ship_override_at && `${order.ship_override_by}: ${order.ship_override_reason}`],

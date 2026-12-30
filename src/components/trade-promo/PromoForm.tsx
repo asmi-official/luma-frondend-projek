@@ -65,12 +65,21 @@ export function PromoForm({ branchId, promo, onClose, onSaved }: PromoFormProps)
 
 /** When it runs, how much it may cost, and until when it can be claimed */
 function PromoLimitFields({ draft, change, errors }: PromoFormState) {
-  const { funded_by, form, free_product, budget, starts_on, ends_on, claim_until } = draft
+  const { funded_by, form, free_product, budget, max_per_customer, starts_on, ends_on, claim_until } = draft
   const today = toIsoDate(new Date())
   const hint = funded_by === 'supplier' ? 'Kosongkan kalau supplier tidak membatasi' : 'Kosongkan kalau tidak dibatasi'
   const renderDay = (field: 'starts_on' | 'ends_on' | 'claim_until', label: string, value: string, min?: string) => (
     <LabeledField label={label} error={errors[field]}>
       <DateTimeInput type="date" value={value} onChange={(next) => change({ [field]: next })} min={min} placeholder="Pilih tanggal" formatValue={formatShortMonthDate} hasError={Boolean(errors[field])} />
+    </LabeledField>
+  )
+  const renderLimit = (field: 'budget' | 'max_per_customer', label: string, value: number, hint: string) => (
+    <LabeledField label={label} isOptional error={errors[field]} hint={hint}>
+      {form === 'goods' ? (
+        <CountInput label={label} unit={free_product?.unit ?? 'barang'} value={value} onChange={(next) => change({ [field]: next })} hasError={Boolean(errors[field])} />
+      ) : (
+        <RupiahInput label={label} value={value || null} onChange={(next) => change({ [field]: next ?? 0 })} hasError={Boolean(errors[field])} />
+      )}
     </LabeledField>
   )
   return (
@@ -79,13 +88,8 @@ function PromoLimitFields({ draft, change, errors }: PromoFormState) {
         {renderDay('starts_on', 'Mulai', starts_on)}
         {renderDay('ends_on', 'Sampai', ends_on, starts_on > today ? starts_on : today)}
       </div>
-      <LabeledField label={form === 'goods' ? 'Limit barang gratis' : 'Limit uang'} isOptional error={errors.budget} hint={hint}>
-        {form === 'goods' ? (
-          <CountInput label="Limit barang gratis" unit={free_product?.unit ?? 'barang'} value={budget} onChange={(next) => change({ budget: next })} hasError={Boolean(errors.budget)} />
-        ) : (
-          <RupiahInput label="Limit uang" value={budget || null} onChange={(next) => change({ budget: next ?? 0 })} hasError={Boolean(errors.budget)} />
-        )}
-      </LabeledField>
+      {renderLimit('budget', form === 'goods' ? 'Limit barang gratis' : 'Limit uang', budget, hint)}
+      {renderLimit('max_per_customer', 'Maksimal per customer', max_per_customer, 'Supaya satu customer tidak memborong semua jatahnya')}
       {funded_by === 'supplier' && renderDay('claim_until', 'Paling lambat diklaim', claim_until, ends_on || today)}
     </>
   )

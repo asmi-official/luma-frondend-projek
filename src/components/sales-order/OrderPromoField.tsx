@@ -38,10 +38,10 @@ export function OrderPromoField({ promo }: { promo: OrderPromoState }) {
 }
 
 function describeOffer(offer: OrderPromoOffer) {
-  const { blocked, covered, rest, ends_on } = offer
+  const { blocked, covered, rest, own_rest, is_own_limit, ends_on } = offer
   if (blocked) return `Belum bisa dipakai: ${blocked}`
-  if (covered === 0) return 'Limitnya sudah habis'
-  return `Sampai ${formatShortMonthDate(ends_on)}${rest === null ? '' : `, sisa limit ${formatBenefit(offer, rest)}`}`
+  if (covered === 0) return is_own_limit ? 'Jatah customer ini sudah habis' : 'Limitnya sudah habis'
+  return `Sampai ${formatShortMonthDate(ends_on)}${rest === null ? '' : `, sisa limit ${formatBenefit(offer, rest)}`}${own_rest === null ? '' : `, jatah customer ini ${formatBenefit(offer, own_rest)}`}`
 }
 
 function PromoCard({ offer, isPicked, onToggle }: { offer: OrderPromoOffer; isPicked: boolean; onToggle: () => void }) {
@@ -74,7 +74,7 @@ function ShortLimit({ promo: { isShort, paysRest, setPaysRest }, offer }: { prom
   const left = formatBenefit(offer, covered)
   return (
     <>
-      <WarningNote title={`Limitnya tinggal ${left}`}>Seharusnya customer mendapat {formatBenefit(offer, full)}.{!isOwner && ' Hanya Owner yang bisa menanggung selisihnya.'}</WarningNote>
+      <WarningNote title={`${offer.is_own_limit ? 'Jatah customer ini' : 'Limitnya'} tinggal ${left}`}>Seharusnya customer mendapat {formatBenefit(offer, full)}.{!isOwner && ' Hanya Owner yang bisa menanggung selisihnya.'}</WarningNote>
       {isOwner && (
         <RadioCards
           options={[

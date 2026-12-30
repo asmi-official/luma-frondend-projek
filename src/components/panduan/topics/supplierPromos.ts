@@ -12,7 +12,7 @@ export const SUPPLIER_PROMO_TOPICS: GuideTopic[] = [
         steps: [
           'Buka **Debit & Credit Note**, tekan **Buat**, lalu **Promo atau Bonus**. Pilih siapa yang menanggung: **Supplier** atau **Kita sendiri**.',
           'Pilih **Potongan Uang** atau **Barang Gratis**, lalu isi barangnya dan syaratnya.',
-          'Isi tanggal mulai dan selesai. Limit boleh kosong kalau tidak dibatasi.',
+          'Isi tanggal mulai dan selesai. Limit boleh kosong kalau tidak dibatasi. Isi **Maksimal per customer** supaya satu customer tidak memborong semua jatahnya.',
           'Tekan **Terbitkan ke Supplier**. Surat Promo dikirim ke WhatsApp supplier.',
           'Setelah supplier menekan **Saya Setuju**, promonya **Resmi** dan bisa dipakai sesuai tanggalnya.',
         ],
@@ -24,6 +24,7 @@ export const SUPPLIER_PROMO_TOPICS: GuideTopic[] = [
           'Buat Sales Order seperti biasa. Promo yang cocok dengan barang dan customer-nya muncul di **Promo yang cocok**.',
           'Pilih promonya. Potongan atau barang gratisnya langsung dihitung. Satu pesanan memakai satu promo.',
           'Kalau limitnya tinggal sedikit, customer mendapat sebatas sisanya. Owner bisa memilih menanggung selisihnya.',
+          'Pesanan yang harus lunas dulu punya waktu 24 jam. Lewat dari itu jatah promonya boleh dipakai pembeli lain. DP dan Tempo tidak dibatasi.',
         ],
         note: 'Di toko online, produk yang promo diberi label dan promonya dihitung otomatis di keranjang customer. Kamu melihat potongannya sebelum menekan **Terima Pesanan**. Promo untuk customer tertentu tidak tampil di toko online, jadi pasang lewat **Buat SO**.',
       },

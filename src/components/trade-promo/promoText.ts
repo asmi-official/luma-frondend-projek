@@ -1,7 +1,7 @@
-import type { OrderPromo } from '../../api/salesOrder'
+import type { OrderPromo, PromoHold } from '../../api/salesOrder'
 import type { ClaimState, PromoForm, PromoGoods, PromoUsage, TradePromo, TradePromoDetail } from '../../api/tradePromo'
 import { formatRupiahWithPrefix } from '../../utils/currency'
-import { formatShortMonthDate } from '../../utils/date'
+import { formatDateTime, formatShortMonthDate } from '../../utils/date'
 import { toIsoDate } from '../../utils/period'
 import { formatQuantity } from '../../utils/quantity'
 import type { StatusPillTone } from '../global/StatusPill'
@@ -46,7 +46,7 @@ export const describeBudget = (promo: Measured & Pick<TradePromo, 'budget'>) => 
 
 /** Everything that was agreed, as the letter has it */
 export function describePromo(promo: TradePromo): [string, string][] {
-  const { form, products, min_quantity, funded_by, supplier_name, value, free_product, starts_on, ends_on, claim_until, customers } = promo
+  const { form, products, min_quantity, funded_by, supplier_name, value, free_product, starts_on, ends_on, claim_until, customers, max_per_customer } = promo
   const isGoods = form === 'goods'
   const rows: [string, string | false | null][] = [
     ['Ditanggung', funded_by === 'self' ? 'Kita sendiri' : supplier_name],
@@ -55,6 +55,7 @@ export function describePromo(promo: TradePromo): [string, string][] {
     ['Syarat', !isGoods && min_quantity > 1 && `Minimal ${formatQuantity(min_quantity)} ${products[0].unit} per SO`],
     ['Berlaku', formatPeriod(starts_on, ends_on)],
     [isGoods ? 'Limit barang gratis' : 'Limit uang', describeBudget(promo)],
+    ['Maksimal per customer', max_per_customer !== null && formatBenefit(promo, max_per_customer)],
     ['Kalau diganti uang', isGoods && funded_by === 'supplier' && `${formatRupiahWithPrefix(value)} per ${free_product!.unit}`],
     ['Boleh untuk', customers ? customers.map(({ name }) => name).join(', ') : 'Semua customer'],
     ['Batas klaim', claim_until && formatShortMonthDate(claim_until)],
@@ -78,6 +79,10 @@ export function describeOrderPromo({ name, promo_no, funded_by, supplier_name, g
   return `${name} (${promo_no}), ditanggung ${supplier_name}${own > 0 ? `, ${formatRupiahWithPrefix(own)} ditanggung sendiri` : ''}`
 }
 
+/** For the seller */
+export const describeHold = ({ until, is_lapsed }: PromoHold) =>
+  is_lapsed ? 'Sudah lepas karena 24 jam belum dibayar. Kalau masih tersisa, customer tetap bisa membayar harga promonya' : `Ditahan sampai ${formatDateTime(until)}`
+
 /** Whether an order can be claimed, and why not */
 export const CLAIM_STATE: Record<ClaimState, Pill> = {
   ready: { label: 'Diterima', tone: 'green' },
@@ -85,6 +90,7 @@ export const CLAIM_STATE: Record<ClaimState, Pill> = {
   undelivered: { label: 'Belum diterima', tone: 'gray' },
   returning: { label: 'Return belum selesai', tone: 'amber' },
   waiting: { label: 'Belum diterima penjual', tone: 'amber' },
+  lapsed: { label: 'Belum dibayar, jatah lepas', tone: 'gray' },
   empty: { label: 'Tidak ada klaim', tone: 'gray' },
   cancelled: { label: 'SO batal', tone: 'red' },
 }

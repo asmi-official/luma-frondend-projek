@@ -7,7 +7,7 @@ import type { CustomerOrder, Ewallet } from './customerOrder'
 import type { CustomerDelivery } from './deliveryOrder'
 import { downloadPdf } from './downloadPdf'
 import type { Bill, PaymentTerms } from './paymentTerms'
-import type { CustomerReturn, SalesOrderItem, SalesOrderStatus } from './salesOrder'
+import type { CustomerReturn, PromoHold, SalesOrderItem, SalesOrderStatus } from './salesOrder'
 
 /** Paying waits for Midtrans, up to 10 seconds */
 const PAY_TIMEOUT_MS = 25_000
@@ -48,6 +48,8 @@ export type SalesInvoice = Bill & {
     approved_by: string | null
     change_request: string | null
   }
+  /** Null when the promo price has no deadline. Gone = another buyer took it, so nothing should be paid now */
+  promo_hold: (PromoHold & { is_gone: boolean }) | null
   started_at: string | null
   /** The seller no longer asks for the money */
   is_closed: boolean

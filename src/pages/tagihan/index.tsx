@@ -8,6 +8,7 @@ import { ScheduleCard } from '../../components/payment-terms/ScheduleCard'
 import { isOverdue } from '../../components/payment-terms/terms'
 import { headingOf } from '../../components/tagihan/invoiceHeading'
 import InvoicePayment from '../../components/tagihan/InvoicePayment'
+import TransferPayment from '../../components/tagihan/TransferPayment'
 import { TermsApproval } from '../../components/tagihan/TermsApproval'
 import CustomerDeliveries from '../../components/toko/CustomerDeliveries'
 import CustomerReturns from '../../components/toko/CustomerReturns'
@@ -15,8 +16,10 @@ import LoadState from '../../components/toko/LoadState'
 import OrderItems from '../../components/toko/OrderItems'
 import { formatDay } from '../../components/toko/orderStatus'
 import InfoNote from '../../components/global/InfoNote'
+import PromoNote from '../../components/global/PromoNote'
 import MoneySummary from '../../components/global/MoneySummary'
 import { formatRupiahWithPrefix } from '../../utils/currency'
+import { formatDateTime } from '../../utils/date'
 
 const WITH_INVOICE: Invoice['status'][] = ['confirmed', 'paid', 'sent']
 
@@ -120,14 +123,46 @@ const RefundNote = ({ refund: { amount, refunded_at } }: { refund: NonNullable<I
   </p>
 )
 
+/** Until when the price with the promo is certain */
+const HoldNote = ({ hold: { until, is_lapsed } }: { hold: NonNullable<Invoice['promo_hold']> }) => (
+  <PromoNote title={is_lapsed ? 'Jatah promo Anda sudah lepas' : `Harga promo berlaku sampai ${formatDateTime(until)}`}>
+    {is_lapsed ? 'Sudah lebih dari 24 jam belum dibayar. Selama promonya masih tersisa, Anda tetap bisa membayar dengan harga ini.' : 'Lewat dari itu, jatah promonya boleh dipakai pembeli lain.'}
+  </PromoNote>
+)
+
+/** Money that is already on its way still needs its proof */
+function PromoGone({ invoice }: { invoice: Invoice }) {
+  const [hasPaid, setHasPaid] = useState(false)
+  const { transfer } = invoice.options
+  return (
+    <>
+      <PromoNote title="Jatah promo Anda sudah dipakai pembeli lain">
+        Pesanan ini belum dibayar dalam 24 jam. Jangan bayar dulu, hubungi {invoice.branch.name} untuk dibuatkan pesanan baru.
+      </PromoNote>
+      {transfer && !hasPaid && (
+        <button type="button" onClick={() => setHasPaid(true)} className="h-10 text-sm font-semibold text-[#4e5bd6]">
+          Sudah terlanjur transfer? Kirim buktinya
+        </button>
+      )}
+      {transfer && hasPaid && (
+        <section className="rounded-2xl border border-[#f0f1f5] bg-white pt-4">
+          <TransferPayment invoice={invoice} account={transfer} />
+        </section>
+      )}
+    </>
+  )
+}
+
 /** A payment that is already running, or a proof that is being checked, comes before choosing again */
 function PaySection({ invoice }: { invoice: Invoice }) {
   const [isChanging, setIsChanging] = useState(false)
-  const { payment, transfer, status } = invoice
+  const { payment, transfer, status, promo_hold } = invoice
   if (transfer && !transfer.reject_reason) return null
+  if (promo_hold?.is_gone) return <PromoGone invoice={invoice} />
   if (!payment || isChanging) {
     return (
       <>
+        {promo_hold && <HoldNote hold={promo_hold} />}
         {status !== 'confirmed' && <InfoNote>Boleh dilunasi lebih cepat dari jadwalnya.</InfoNote>}
         <InvoicePayment invoice={invoice} onStarted={() => setIsChanging(false)} />
       </>
