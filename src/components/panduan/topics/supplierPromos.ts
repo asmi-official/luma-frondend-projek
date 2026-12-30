@@ -25,7 +25,7 @@ export const SUPPLIER_PROMO_TOPICS: GuideTopic[] = [
           'Pilih promonya. Potongan atau barang gratisnya langsung dihitung. Satu pesanan memakai satu promo.',
           'Kalau limitnya tinggal sedikit, customer mendapat sebatas sisanya. Owner bisa memilih menanggung selisihnya.',
         ],
-        note: 'Pesanan yang masuk dari toko online belum bisa memakai promo ini.',
+        note: 'Di toko online, produk yang promo diberi label dan promonya dihitung otomatis di keranjang customer. Kamu melihat potongannya sebelum menekan **Terima Pesanan**. Promo untuk customer tertentu tidak tampil di toko online, jadi pasang lewat **Buat SO**.',
       },
       {
         title: 'Yang dilihat supplier',

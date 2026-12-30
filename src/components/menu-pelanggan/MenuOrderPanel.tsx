@@ -118,7 +118,10 @@ function OrderLine({ line: { product, quantity }, onQuantityChange }: { line: Me
       <ProductThumbnail src={product.photo_url} className="size-14 rounded-xl" iconSize={20} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="line-clamp-2 text-sm leading-[1.35] font-semibold text-[#20242d]">{product.name}</p>
-        <p className="text-[13px] text-[#6a7789]">{formatRupiahWithPrefix(product.price * quantity)}</p>
+        <p className="flex flex-wrap gap-x-2 text-[13px] text-[#6a7789]">
+          {formatRupiahWithPrefix(product.price * quantity)}
+          {product.promo && <span className="text-xs line-through">{formatRupiahWithPrefix(product.normal_price * quantity)}</span>}
+        </p>
       </div>
       <PortionStepper productName={product.name} quantity={quantity} onChange={onQuantityChange} className="w-28 shrink-0" />
     </li>

@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import type { ShopProduct } from '../../api/shop'
 import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
 import ProductThumbnail from '../global/ProductThumbnail'
+import PromoNote from '../global/PromoNote'
+import { formatShortMonthDate } from '../../utils/date'
 import MenuSheet from '../menu-pelanggan/MenuSheet'
 import { amountTotal, describeFirst, describeMinOrder, minAmount, offersOf, unitsOf, type OrderAmount } from './cart'
 import ProductAmount from './ProductAmount'
@@ -17,7 +19,7 @@ type BulkProductSheetProps = {
 
 /** One product in full, with the quantity to order */
 export default function BulkProductSheet({ open, onClose, product, branchName, amount, onAmountChange }: BulkProductSheetProps) {
-  const { name, category, description, photo_url, unit, lead_time_days } = product
+  const { name, category, description, photo_url, unit, lead_time_days, promo } = product
   const units = unitsOf(product, amount)
   const offers = offersOf(product)
   const hasChoice = offers.length > 1
@@ -59,6 +61,11 @@ export default function BulkProductSheet({ open, onClose, product, branchName, a
             </p>
           )}
         </div>
+        {promo && (
+          <PromoNote title={`${promo.name}: ${promo.benefit}`}>
+            {promo.min_quantity > 1 && `Minimal beli ${formatNumber(promo.min_quantity)} ${unit}. `}Sampai {formatShortMonthDate(promo.ends_on)}. Otomatis dihitung di keranjang.
+          </PromoNote>
+        )}
         {hasChoice && <ProductAmount product={product} amount={amount} onChange={onAmountChange} isCatalogue />}
         <dl className="grid grid-cols-2 gap-3 rounded-2xl bg-[#f4f5fa] p-4">
           <Fact label="Minimal order">{describeMinOrder(product)}</Fact>

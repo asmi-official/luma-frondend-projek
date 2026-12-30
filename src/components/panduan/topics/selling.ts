@@ -344,7 +344,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Klik **Tambah Promo** dan isi nama promonya.',
           'Pilih jenisnya, Diskon atau Harga Spesial, lalu isi nilainya.',
           'Isi tanggal mulai dan berakhir. Jamnya boleh dikosongkan.',
-          'Pilih produknya, lalu simpan. Harga promo dipakai di Kasir selama promonya aktif.',
+          'Pilih produknya, lalu simpan. Harga promo dipakai di Kasir dan menu QR selama promonya aktif, dan produknya diberi label diskon.',
         ],
       },
     ],

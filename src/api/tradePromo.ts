@@ -17,7 +17,8 @@ export type PromoCustomer = { name: string; phone: string }
 /** What a supplier wants different, until there is a new proposal */
 export type ChangeRequest = { at: string; by: string; text: string }
 
-export type ClaimState = 'ready' | 'claimed' | 'undelivered' | 'returning' | 'empty' | 'cancelled'
+/** waiting = an order from the online shop that the seller did not accept yet */
+export type ClaimState = 'ready' | 'claimed' | 'undelivered' | 'returning' | 'empty' | 'waiting' | 'cancelled'
 
 /** One Sales Order that used a promo. `covered` is the part the promo pays, `claim` what is left of it after returns */
 export type PromoUsage = {

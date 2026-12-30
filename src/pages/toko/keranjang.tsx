@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useProfile } from '../../api/auth'
 import { buyerOrdersOptions, useCreateBuyerOrder, type BuyerDetails } from '../../api/buyerOrder'
-import { isShopMissing, useShop, type Shop } from '../../api/shop'
+import { isShopMissing, useCartPromos, useShop, type Shop } from '../../api/shop'
 import EmptyState from '../../components/global/EmptyState'
 import FilterChips from '../../components/global/FilterChips'
 import BuyerDetailsForm from '../../components/toko/BuyerDetailsForm'
@@ -72,7 +72,13 @@ function CartContent({ shop, picker }: { shop: Shop; picker: ReactNode }) {
   const setAmount = useCartStore((state) => state.setAmount)
   const clear = useCartStore((state) => state.clear)
   const create = useCreateBuyerOrder()
-  const { lines, groups, total } = summarizeCart(shop, amounts)
+  const { lines, groups, total: normalTotal } = summarizeCart(shop, amounts)
+  const hasPromo = lines.some(({ product }) => product.promo)
+  const { data: promos = [], isFetching } = useCartPromos(shop.id, lines.map(toOrderItem), hasPromo)
+  const isCounting = hasPromo && isFetching
+  const discount = promos.reduce((sum, promo) => sum + promo.discount, 0)
+  // In cents, like the API
+  const total = Math.round((normalTotal - discount) * 100) / 100
 
   const send = async (details: BuyerDetails) => {
     const orders = await create.mutateAsync({
@@ -96,9 +102,10 @@ function CartContent({ shop, picker }: { shop: Shop; picker: ReactNode }) {
               <span>{groups.length > 1 ? `${groups.length} pesanan, ${groups.length} cabang` : `${lines.length} produk`}</span>
               <b className="text-lg text-[#4350c4]">{formatRupiahWithPrefix(total)}</b>
             </p>
+            {discount > 0 && <p className="-mt-1 text-right text-xs font-semibold text-[#149042]">Hemat {formatRupiahWithPrefix(discount)}</p>}
             {isLoggedIn ? (
-              <button type="submit" form={FORM_ID} disabled={create.isPending} className={button}>
-                {create.isPending ? 'Mengirim...' : 'Kirim Pesanan'}
+              <button type="submit" form={FORM_ID} disabled={create.isPending || isCounting} className={button}>
+                {create.isPending ? 'Mengirim...' : isCounting ? 'Menghitung promo...' : 'Kirim Pesanan'}
               </button>
             ) : (
               <Link to={`${BUYER_REGISTER_PATH}?next=${encodeURIComponent(cartPath(shop.id))}`} className={button}>
@@ -115,7 +122,7 @@ function CartContent({ shop, picker }: { shop: Shop; picker: ReactNode }) {
       <main className="mx-auto flex w-full max-w-[720px] flex-col gap-3 px-4 py-4">
         {picker}
         {groups.map((group) => (
-          <CartBranchCard key={group.branch.id} group={group} onAmountChange={(productId, amount) => setAmount(shop, productId, amount)} />
+          <CartBranchCard key={group.branch.id} group={group} promo={promos.find(({ company_id }) => company_id === group.branch.id)} onAmountChange={(productId, amount) => setAmount(shop, productId, amount)} />
         ))}
         {isLoggedIn && <SavedDetailsForm onSubmit={send} />}
       </main>

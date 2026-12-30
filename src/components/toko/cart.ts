@@ -1,4 +1,5 @@
 import type { OrderItemPayload, Shop, ShopBranch, ShopProduct } from '../../api/shop'
+import { PROMO_FILTER } from '../menu-pelanggan/menuGroups'
 import { capitalize, formatPacked } from '../../utils/pack'
 import { formatNumber } from '../../utils/currency'
 
@@ -98,7 +99,7 @@ export function filterProducts(products: ShopProduct[], { search, branchId, cate
   return products.filter(
     (product) =>
       (branchId === null || product.company_id === branchId) &&
-      (category === null || product.category === category) &&
+      (category === PROMO_FILTER ? product.promo !== null : category === null || product.category === category) &&
       `${product.name} ${product.description ?? ''}`.toLowerCase().includes(keyword),
   )
 }

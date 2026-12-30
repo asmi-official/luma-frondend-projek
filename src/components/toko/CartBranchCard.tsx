@@ -1,11 +1,15 @@
 import { Store } from 'lucide-react'
+import type { CartPromo } from '../../api/shop'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import ProductThumbnail from '../global/ProductThumbnail'
 import { offersOf, type CartBranch, type OrderAmount } from './cart'
+import CartPromoRow from './CartPromoRow'
 import ProductAmount, { describeOffer } from './ProductAmount'
 
+type CartBranchCardProps = { group: CartBranch; promo: CartPromo | undefined; onAmountChange: (productId: string, amount: OrderAmount) => void }
+
 /** What is ordered from one branch; it becomes one Sales Order */
-export default function CartBranchCard({ group: { branch, lines }, onAmountChange }: { group: CartBranch; onAmountChange: (productId: string, amount: OrderAmount) => void }) {
+export default function CartBranchCard({ group: { branch, lines }, promo, onAmountChange }: CartBranchCardProps) {
   return (
     <section className="rounded-[18px] bg-white p-4 shadow-[0_6px_18px_#4350c412]">
       <h2 className="flex items-center gap-2 border-b border-[#f0f1f6] pb-3 text-sm font-semibold">
@@ -28,6 +32,7 @@ export default function CartBranchCard({ group: { branch, lines }, onAmountChang
           </li>
         ))}
       </ul>
+      {promo && <CartPromoRow promo={promo} />}
     </section>
   )
 }

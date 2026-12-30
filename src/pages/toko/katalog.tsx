@@ -9,6 +9,7 @@ import BulkProductCard from '../../components/toko/BulkProductCard'
 import BulkProductSheet from '../../components/toko/BulkProductSheet'
 import BuyerHeader from '../../components/toko/BuyerHeader'
 import BuyerPage from '../../components/toko/BuyerPage'
+import { PROMO_FILTER } from '../../components/menu-pelanggan/menuGroups'
 import { filterProducts, minAmount, NOTHING, summarizeCart } from '../../components/toko/cart'
 import LoadState from '../../components/toko/LoadState'
 import SellModeTabs from '../../components/toko/SellModeTabs'
@@ -47,6 +48,10 @@ function Catalogue({ shop }: { shop: Shop }) {
   const amountOf = (id: string) => cart.lines.find(({ product }) => product.id === id)?.amount ?? NOTHING
   const branchName = (id: string) => branches.find((branch) => branch.id === id)?.name ?? '-'
   const categories = [...new Set(products.map((product) => product.category))]
+  const filters = [
+    ...(products.some(({ promo }) => promo) ? [{ value: PROMO_FILTER, label: 'Promo' }] : []),
+    ...(categories.length > 1 ? categories.map((name) => ({ value: name, label: name })) : []),
+  ]
   const shown = filterProducts(products, { search, branchId, category })
   const retail = branches.find((branch) => branch.sells_direct && (branchId === null || branch.id === branchId))
 
@@ -89,8 +94,8 @@ function Catalogue({ shop }: { shop: Shop }) {
         {branches.length > 1 && (
           <FilterChips options={branches.map(({ id, name }) => ({ value: id, label: name }))} value={branchId} onChange={setBranchId} allLabel="Semua cabang" />
         )}
-        {categories.length > 1 && (
-          <FilterChips options={categories.map((name) => ({ value: name, label: name }))} value={category} onChange={setCategory} allLabel="Semua kategori" />
+        {filters.length > 0 && (
+          <FilterChips options={filters} value={category} onChange={setCategory} allLabel="Semua kategori" />
         )}
         {shown.length > 0 ? (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
