@@ -6,6 +6,7 @@ import { DOCUMENT_COLOR } from '../../components/document/documentStyle'
 import { DocumentHeading, PublicDocument } from '../../components/document/PublicDocument'
 import PricedAmount from '../../components/document/PricedAmount'
 import { ScheduleCard } from '../../components/payment-terms/ScheduleCard'
+import { BonusReport } from '../../components/supplier-order/BonusReport'
 import SupplierAnswerForm from '../../components/supplier-order/SupplierAnswerForm'
 import LoadState from '../../components/toko/LoadState'
 import { formatDay } from '../../components/toko/orderStatus'
@@ -41,7 +42,9 @@ export default function SupplierOrder() {
 function OrderDetail({ order }: { order: Order }) {
   const { bank, note, total, needed_date, delivery_address, approved_at, status } = order
   const canAnswer = !approved_at && (status === 'ordered' || status === 'partial')
+  const discount = Number(order.discount_amount)
   const facts = [
+    ['Potongan dari supplier', discount > 0 ? `-${formatRupiahWithPrefix(discount)}` : null],
     ['Total', formatRupiahWithPrefix(total)],
     ['Dibutuhkan', formatDay(needed_date)],
     ['Dikirim ke', delivery_address],
@@ -58,8 +61,8 @@ function OrderDetail({ order }: { order: Order }) {
         <ul className="flex flex-col gap-2">
           {order.items.map((item) => (
             <li key={item.id} className="flex justify-between gap-4 font-medium text-[#20242d]">
-              <span className="min-w-0 break-words">{item.name}</span>
-              <PricedAmount item={item} />
+              <span className="min-w-0 break-words">{item.is_bonus ? `${item.name} (bonus, gratis)` : item.name}</span>
+              <PricedAmount item={item.is_bonus ? { ...item, price: undefined } : item} />
             </li>
           ))}
         </ul>
@@ -80,6 +83,7 @@ function OrderDetail({ order }: { order: Order }) {
 
       {order.payment_term !== 'full' && status !== 'cancelled' && <ScheduleCard schedule={order.schedule.map((row) => ({ ...row, paid_at: null }))} />}
 
+      {order.bonus_report.length > 0 && <BonusReport order={order} />}
       {canAnswer && <SupplierAnswerForm order={order} />}
     </>
   )

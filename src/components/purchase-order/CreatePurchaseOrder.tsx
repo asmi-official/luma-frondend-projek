@@ -9,14 +9,16 @@ import { toIsoDate } from '../../utils/period'
 import DateTimeInput from '../global/DateTimeInput'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import { dialogInputSx } from '../global/inputStyles'
-import LabeledField from '../global/LabeledField'
 import InfoNote from '../global/InfoNote'
+import LabeledField from '../global/LabeledField'
+import MoneySummary from '../global/MoneySummary'
 import { fieldSx } from '../inventory/fieldStyles'
 import { PaymentTermsField } from '../payment-terms/PaymentTermsField'
 import { NEW_TERMS, termsProblem, toTermsPayload } from '../payment-terms/terms'
 import { OrderLinesField } from './OrderLinesField'
-import { linesProblem, orderTotal, toFormField, toLinePayload, type OrderLine, type PurchaseOrderFormValues } from './purchaseOrderForm'
+import { bonusProblem, linesProblem, orderTotal, toFormField, toLinePayload, type OrderLine, type PurchaseOrderFormValues } from './purchaseOrderForm'
 import { SupplierField } from './SupplierField'
+import { BonusField } from './BonusField'
 import { usePurchaseAction } from './usePurchaseAction'
 
 const TERMS_WORDS = { full: 'Setelah PO terbit', deposit: 'Setelah PO terbit' }
@@ -27,10 +29,12 @@ type CreatePurchaseOrderProps = { branches: Cabang[]; activeBranchId: string | n
 export function CreatePurchaseOrder({ branches, activeBranchId, initialLines = [], onClose, onCreated }: CreatePurchaseOrderProps) {
   const create = usePurchaseAction(createPurchaseOrder, onCreated)
   const { control, register, handleSubmit, setValue, setError, clearErrors, watch, formState: { errors } } = useForm<PurchaseOrderFormValues>({
-    defaultValues: { company_id: activeBranchId ?? '', supplier_id: '', needed_date: '', lines: initialLines, note: '', terms: NEW_TERMS },
+    defaultValues: { company_id: activeBranchId ?? '', supplier_id: '', needed_date: '', lines: initialLines, bonuses: [], discount: null, note: '', terms: NEW_TERMS },
   })
   const picked = watch('company_id')
-  const total = orderTotal(watch('lines'))
+  const [lines, bonuses, discount] = watch(['lines', 'bonuses', 'discount'])
+  const subtotal = orderTotal(lines)
+  const total = Math.max(0, subtotal - (discount ?? 0))
   const terms = watch('terms')
   const branch = branches.find(({ id }) => id === picked) ?? branches[0]
 
@@ -39,18 +43,22 @@ export function CreatePurchaseOrder({ branches, activeBranchId, initialLines = [
     setValue('company_id', id)
     setValue('supplier_id', '')
     setValue('lines', [])
+    setValue('bonuses', [])
     clearErrors()
   }
 
-  const submit = handleSubmit(({ lines, note, terms, ...values }) => {
+  const submit = handleSubmit(({ lines, bonuses, discount, note, terms, ...values }) => {
+    const missing = bonusProblem(bonuses)
+    if (missing) return setError('bonuses', { message: missing })
+    if (discount && discount >= subtotal) return setError('discount', { message: 'Potongan harus lebih kecil dari harga barangnya' })
     const problem = termsProblem(terms, total)
     if (problem) return setError(problem.field, { message: problem.message })
     create.mutate(
-      { ...values, ...toTermsPayload(terms, total), company_id: branch.id, note: note.trim(), items: lines.map(toLinePayload) },
+      { ...values, ...toTermsPayload(terms, total), company_id: branch.id, note: note.trim(), items: [...lines, ...bonuses].map(toLinePayload), discount_amount: discount ?? 0 },
       {
         onError: (error) => {
           const message = applyFieldErrors(error, (name, text) => {
-            const field = toFormField(name)
+            const field = toFormField(name, lines.length)
             if (field) setError(field, { message: text })
             return field !== null
           })
@@ -116,6 +124,22 @@ export function CreatePurchaseOrder({ branches, activeBranchId, initialLines = [
           />
         )}
       />
+      <BonusField
+        branchId={branch?.id ?? ''}
+        lines={lines}
+        bonuses={bonuses}
+        discount={discount}
+        onChange={(next) => {
+          clearErrors('bonuses')
+          setValue('bonuses', next)
+        }}
+        onDiscount={(next) => {
+          clearErrors('discount')
+          setValue('discount', next)
+        }}
+        errors={{ bonuses: errors.bonuses?.message, discount: errors.discount?.message }}
+      />
+      {lines.length > 0 && <MoneySummary rows={discount ? [['Belanja', subtotal], ['Potongan dari supplier', -discount]] : []} total={['Total PO', total]} />}
       <PaymentTermsField
         value={terms}
         onChange={(next) => {

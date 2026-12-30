@@ -5,6 +5,7 @@ import { downloadPdf } from './downloadPdf'
 import type { Bill, PaymentTerms, PaymentTermsPayload } from './paymentTerms'
 import type { AgreedPrice } from './supplierAgreement'
 import type { Pack } from '../utils/pack'
+import type { PurchaseBonus } from './bonusShare'
 
 export const PURCHASE_ORDERS_QUERY_KEY = ['purchase-orders']
 
@@ -15,7 +16,7 @@ export type PurchaseOrderStatus = 'ordered' | 'partial' | 'received' | 'cancelle
 export type PurchaseOrderStage = 'running' | 'history'
 
 /** Amounts and price per `unit`, also when it was bought per karton */
-export type PurchaseOrderItem = Pack & { id: string; name: string; unit: string; quantity: number; price: number; received: number }
+export type PurchaseOrderItem = Pack & { id: string; name: string; unit: string; quantity: number; price: number; /** Free, promised by the supplier */ is_bonus: boolean; received: number }
 
 /** One arrival of goods, with the photo of the supplier's own delivery note */
 export type PurchaseReceipt = {
@@ -90,6 +91,10 @@ export type PurchaseOrder = PaymentTerms & Bill & {
   needed_date: string
   note: string | null
   total: number
+  /** What the supplier took off; the total is already without it */
+  discount_amount: string
+  /** Null when the supplier gave nothing for free */
+  bonus: PurchaseBonus | null
   /** The names as they were at that step */
   issued_by: string
   /** Null while the PDF never reached the supplier's WhatsApp */
@@ -165,14 +170,16 @@ export type PurchaseOrderLinePayload = {
   name: string
   /** Per karton when the pack is filled in, and so is the price */
   quantity: number
-  price: number
+  /** Left out for a bonus */
+  price?: number
+  is_bonus?: boolean
   pack_unit?: string
   pack_size?: number
   unit_id?: string
   products?: { product_id: string; quantity: number; unit_id: string }[]
 }
 
-export type CreatePurchaseOrderPayload = PaymentTermsPayload & { company_id: string; supplier_id: string; needed_date: string; note: string; items: PurchaseOrderLinePayload[] }
+export type CreatePurchaseOrderPayload = PaymentTermsPayload & { company_id: string; supplier_id: string; needed_date: string; note: string; items: PurchaseOrderLinePayload[]; discount_amount: number }
 
 type OrderResponse = { data: PurchaseOrder }
 
