@@ -1,21 +1,20 @@
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
-import { isAxiosError } from 'axios'
-import { useState } from 'react'
 import { Controller, FormProvider, useForm, useWatch } from 'react-hook-form'
-import { useCreateInventoryBatch, useUpdateInventoryBatch, type InventoryBatch } from '../../api/inventoryBatch'
+import type { InventoryBatch } from '../../api/inventoryBatch'
 import { useUnits } from '../../api/unit'
 import { branchLabel, useActiveBranch } from '../../hooks/useActiveBranch'
-import { getApiErrorMessage } from '../../lib/apiError'
 import { parseQuantity, toQuantityText } from '../../utils/quantity'
 import DrawerPanel from '../global/DrawerPanel'
 import { FormField } from '../global/FormSection'
-import { toFormField, type BatchFormValues } from './batchForm'
+import type { BatchFormValues } from './batchForm'
 import { fieldSx } from './fieldStyles'
 import { MaterialUnitField } from './MaterialUnitField'
 import { validateQuantity } from './materialUsage'
+import { PurchaseCostField } from './PurchaseCostField'
 import SimilarOrderNotice from './SimilarOrderNotice'
 import { ProductUsageFields } from './ProductUsageFields'
+import { useSaveBatch } from './useSaveBatch'
 
 /** A new purchase (optionally of an item bought before), or an existing one to correct */
 export type BatchFormTarget = { mode: 'create'; previous?: InventoryBatch } | { mode: 'edit'; batch: InventoryBatch }
@@ -37,10 +36,6 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
   // The branch picked in the sidebar or the only one there is, else the head office
   const defaultCompanyId =
     (activeBranch ?? companies.find((company) => !company.company_cabang))?.id ?? ''
-  const createMutation = useCreateInventoryBatch()
-  const updateMutation = useUpdateInventoryBatch()
-  const isSaving = createMutation.isPending || updateMutation.isPending
-  const [formError, setFormError] = useState<string | null>(null)
 
   const form = useForm<BatchFormValues>({
     defaultValues: {
@@ -48,6 +43,7 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
       name: source?.name ?? '',
       unitId: source?.unit_id ?? '',
       stock: batch ? toQuantityText(batch.stock) : '',
+      totalCost: batch && batch.unit_cost !== null ? Math.round(batch.unit_cost * batch.stock) : null,
       // At least one product is required, so the form never starts without a line
       products: source?.items.length
         ? source.items.map((item) => ({
@@ -59,53 +55,13 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
     },
   })
   const { control, handleSubmit, setError, setValue, getValues } = form
+  const { submit, formError, isSaving } = useSaveBatch({ batch, defaultCompanyId, setError, onSaved })
   const [companyId, stockText, nameText] = useWatch({ control, name: ['companyId', 'stock', 'name'] })
 
   const handleCompanyChange = (nextCompanyId: string) => {
     setValue('companyId', nextCompanyId, { shouldValidate: true })
     // Every branch has its own products
     getValues('products').forEach((_, i) => setValue(`products.${i}.productId`, ''))
-  }
-
-  const handleError = (error: unknown) => {
-    const errors = isAxiosError(error)
-      ? ((error.response?.data as { errors?: { field: string; message: string }[] } | undefined)?.errors ?? [])
-      : []
-    let shownOnField = false
-    for (const { field, message } of errors) {
-      const formField = toFormField(field)
-      if (!formField) continue
-      setError(formField, { type: 'server', message })
-      shownOnField = true
-    }
-    if (!shownOnField) setFormError(getApiErrorMessage(error))
-  }
-
-  const submit = (values: BatchFormValues) => {
-    setFormError(null)
-    const name = values.name.trim()
-    const stock = parseQuantity(values.stock)
-    const items = values.products.map((line) => ({
-      product_id: line.productId,
-      quantity: parseQuantity(line.quantity),
-      unit_id: line.unitId,
-    }))
-    const options = {
-      onSuccess: () =>
-        onSaved({
-          title: batch ? 'Stok masuk berhasil diubah' : 'Stok masuk berhasil dicatat',
-          description: `${name} dipakai oleh ${items.length} produk`,
-        }),
-      onError: handleError,
-    }
-
-    if (batch) updateMutation.mutate({ id: batch.id, name, stock, items }, options)
-    else {
-      createMutation.mutate(
-        { company_id: values.companyId || defaultCompanyId, name, unit_id: values.unitId, stock, items },
-        options,
-      )
-    }
   }
 
   return (
@@ -205,6 +161,8 @@ export default function BatchFormDrawer({ target, onClose, onSaved }: BatchFormD
               )}
             />
           </div>
+
+          <PurchaseCostField batch={batch} previous={target.mode === 'create' ? target.previous : undefined} />
 
           <ProductUsageFields branchId={companyId || defaultCompanyId} stock={parseQuantity(stockText)} savedItems={source?.items} />
         </form>

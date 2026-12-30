@@ -31,7 +31,14 @@ export type Production = {
   company: { id: string; company_name: string } | null
   /** The product's stock now */
   product_stock: number
-  materials: { name: string; unit: string; quantity: number }[]
+  /** null while a material has no price */
+  material_cost: number | null
+  /** The cost of one good product; null until it is done, or without good ones or prices */
+  unit_cost: number | null
+  /** The stock it was averaged with; null when the cost of the product is typed */
+  stock_before: number | null
+  cost_before: number | null
+  materials: { name: string; unit: string; quantity: number; cost: number | null }[]
 }
 
 type Paged<T> = { data: T[]; meta: { page: number; limit: number; total: number; total_pages: number } }

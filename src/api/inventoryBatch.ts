@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 import type { Unit } from '../utils/unit'
+import { PRODUCTS_QUERY_KEY } from './product'
 
 export const INVENTORY_BATCHES_QUERY_KEY = ['inventory-batches']
 
@@ -30,6 +31,8 @@ export type InventoryBatch = {
   /** The amount bought */
   stock: number
   remaining_stock: number
+  /** Price of 1 unit; null while it was not filled in */
+  unit_cost: number | null
   /** 1 = in use, 2 and up = waiting behind older batches of the same item and branch, null = used up */
   queue_position: number | null
   notes: string | null
@@ -74,11 +77,13 @@ export type CreateInventoryBatchPayload = {
   name: string
   unit_id: string
   stock: number
+  /** As on the receipt; null = not known */
+  total_cost?: number | null
   items: InventoryBatchItemPayload[]
 }
 
 /** `items` replaces the whole list */
-export type UpdateInventoryBatchPayload = Pick<CreateInventoryBatchPayload, 'name' | 'stock' | 'items'> & { id: string }
+export type UpdateInventoryBatchPayload = Pick<CreateInventoryBatchPayload, 'name' | 'stock' | 'total_cost' | 'items'> & { id: string }
 
 export async function createInventoryBatch(payload: CreateInventoryBatchPayload) {
   const { data } = await api.post<InventoryBatchResponse>('/inventories/batches', payload)
@@ -96,7 +101,11 @@ export async function deleteInventoryBatch(id: string) {
 
 function useInvalidateBatches() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: INVENTORY_BATCHES_QUERY_KEY })
+  return () => {
+    // What can be made of a product, and what it costs, follow its materials
+    void queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
+    return queryClient.invalidateQueries({ queryKey: INVENTORY_BATCHES_QUERY_KEY })
+  }
 }
 
 export function useCreateInventoryBatch() {

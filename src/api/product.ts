@@ -13,6 +13,12 @@ export type Product = {
   category_id: string
   unit: string
   cost_price: string
+  /** true = the cost follows the materials, null = never chosen, so typed like false */
+  auto_cost: boolean | null
+  /** Added to the cost of the materials, per product */
+  extra_cost: string
+  /** Only with an automatic cost: materials without a price, null when it has no materials */
+  unpriced_materials?: string[] | null
   sell_price: string
   /** For a product made to order: how many its materials are enough for now */
   stock: number
@@ -150,6 +156,8 @@ type ProductPayload = {
   category_id: string
   unit: string
   cost_price: number
+  auto_cost?: boolean
+  extra_cost?: number
   /** Left out: 0 on a new product, unchanged on an existing one */
   sell_price?: number
   stock?: number
@@ -267,8 +275,19 @@ export function useProductDetail(id: string | undefined) {
   })
 }
 
-/** The materials of one product, with what is left of them */
-export type ProductRecipe = { max: number; materials: { name: string; unit: string; needed: number; stock: number }[] }
+/** The materials of one product, with what is left of them and what they cost for one product */
+export type ProductRecipe = {
+  max: number
+  /** null while a material has no price */
+  material_cost: number | null
+  /** Once every material comes from its latest purchase */
+  next_material_cost: number | null
+  /** Materials whose latest purchase costs more than the one in use */
+  rising_materials: string[]
+  /** Its stock was produced, so its cost is that of the finished productions */
+  is_produced: boolean
+  materials: { name: string; unit: string; needed: number; stock: number; cost: number | null }[]
+}
 
 export const productRecipeOptions = (id: string) =>
   queryOptions({

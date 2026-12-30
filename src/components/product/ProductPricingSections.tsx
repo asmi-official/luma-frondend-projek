@@ -2,26 +2,13 @@ import { useWatch, type Control } from 'react-hook-form'
 import type { Selling } from '../../api/businessType'
 import type { ProductFormValues } from '../../pages/product/types'
 import { CurrencyField, FormField, SectionCard } from './ProductFormFields'
+import ProductCostSection from './ProductCostSection'
 import ProductPreparation from './ProductPreparation'
+import ProfitLine from './ProfitLine'
 
 const ROW = 'flex flex-col items-start gap-4 sm:flex-row sm:gap-3.5'
 
 type SectionProps = { control: Control<ProductFormValues> }
-
-function CostField({ control }: SectionProps) {
-  return (
-    <CurrencyField
-      control={control}
-      name="cost_price"
-      label="Harga Beli (Modal)"
-      required
-      rules={{
-        required: 'Harga beli wajib diisi',
-        min: { value: 1, message: 'Harga beli wajib diisi' },
-      }}
-    />
-  )
-}
 
 function BulkPriceField({ control, required }: SectionProps & { required: boolean }) {
   const unit = useWatch({ control, name: 'unit' })
@@ -84,19 +71,18 @@ type StockSectionProps = SectionProps & {
 function DirectSection({ control, productId }: StockSectionProps) {
   return (
     <SectionCard title="Harga & Stok">
-      <div className={ROW}>
-        <CostField control={control} />
-        <CurrencyField
-          control={control}
-          name="sell_price"
-          label="Harga Jual"
-          required
-          rules={{
-            required: 'Harga jual wajib diisi',
-            min: { value: 1, message: 'Harga jual wajib diisi' },
-          }}
-        />
-      </div>
+      <ProductCostSection control={control} productId={productId} />
+      <CurrencyField
+        control={control}
+        name="sell_price"
+        label="Harga Jual"
+        required
+        rules={{
+          required: 'Harga jual wajib diisi',
+          min: { value: 1, message: 'Harga jual wajib diisi' },
+        }}
+      />
+      <ProfitLine control={control} priceField="sell_price" productId={productId} />
       <ProductPreparation control={control} productId={productId} />
     </SectionCard>
   )
@@ -108,10 +94,9 @@ export default function ProductPricingSections({ control, selling, productId }: 
     return (
       <>
         <SectionCard title="Harga & Minimal Order">
-          <div className={ROW}>
-            <CostField control={control} />
-            <BulkPriceField control={control} required />
-          </div>
+          <ProductCostSection control={control} productId={productId} />
+          <BulkPriceField control={control} required />
+          <ProfitLine control={control} priceField="bulk_price" productId={productId} />
           <div className={ROW}>
             <MinOrderField control={control} required />
             <LeadTimeField control={control} required />

@@ -4,7 +4,7 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
   {
     id: 'produk',
     title: 'Produk',
-    summary: 'Tambah produk, ubah stok, salin ke cabang lain',
+    summary: 'Tambah produk, hitung modal, salin ke cabang lain',
     menu: 'Produk',
     sections: [
       {
@@ -12,11 +12,20 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
         steps: [
           'Buat kategorinya dulu di **Data Master → Kategori** kalau belum ada.',
           'Klik **Tambah Produk**. Isi nama, kategori, satuan, dan deskripsi.',
-          'Isi **Harga Beli (Modal)** dan **Harga Jual**. Harga modal dipakai untuk menghitung laba.',
+          'Isi **Harga Modal (HPP)** dan **Harga Jual**. Modalnya bisa diisi sendiri, atau dihitung otomatis dari bahan.',
           'Pilih **Cara Menyiapkan**: **Diproduksi dulu** kalau punya stok sendiri (parfum, roti), lalu isi stoknya. **Dibuat saat dipesan** kalau bahannya yang berkurang saat terjual (kopi, mie ayam).',
           'Tambahkan foto kalau ada, lalu simpan.',
         ],
         note: 'Isiannya mengikuti **Jenis Usaha** cabang. Di cabang **Supply Chain** yang diisi **Harga Partai**, **Minimal Order**, dan **Lama Pengerjaan**, dan produknya tidak tampil di Kasir dan menu QR. Di cabang **Keduanya** semuanya bisa diisi. Isian yang sudah disimpan tidak hilang saat jenis usahanya diganti. Produk yang tidak dijual lagi cukup di-**Nonaktifkan**: tidak muncul di Kasir, menu QR, toko, dan Sales Order baru, tetapi pesanan yang sudah masuk tetap bisa dikirim.',
+      },
+      {
+        title: 'Menghitung modal otomatis',
+        steps: [
+          'Isi **Total Belanja** bahannya di **Inventory & GR**. Barang dari **Purchase Order** sudah membawa harganya.',
+          'Produk lama: klik **Lihat** di kotak **produk bisa dihitung otomatis**, periksa modal lama dan barunya, lalu klik **Pakai untuk ... Produk**.',
+          'Produk lain: buka **Ubah Produk**, lalu pilih **Otomatis dari bahan**. **Biaya Lain** boleh diisi, contoh gas atau ongkos kerja.',
+        ],
+        note: 'Bahan yang dibeli lebih dulu dihitung lebih dulu. Kalau harga satu bahan belum ada, modal terakhir tetap dipakai sampai harganya diisi. Penjualan yang sudah tercatat tidak berubah. Gaji bulanan dan sewa tidak termasuk.',
       },
       {
         title: 'Menyalin ke cabang lain',
@@ -81,7 +90,7 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
         title: 'Mencatat bahan masuk',
         steps: [
           'Klik **Tambah Stok Masuk** dan pilih cabangnya.',
-          'Isi nama barang, satuan, dan jumlahnya.',
+          'Isi nama barang, satuan, dan jumlahnya. Isi **Total Belanja** dari notanya supaya modal produk bisa dihitung.',
           'Pilih produk yang memakainya dan isi **Takaran** untuk satu produk, lalu simpan.',
         ],
         note: 'Belanja barang yang sama lagi? Pakai **Belanja Lagi** di menu titik tiga.',

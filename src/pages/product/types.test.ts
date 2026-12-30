@@ -13,6 +13,14 @@ it('sends the stock only when it was changed', () => {
   expect(payload(saved({}), { stock: 5, stock_reason: ' pecah ' })).toMatchObject({ stock: 5, stock_reason: 'pecah' })
 })
 
+it('sends how the cost is filled in only when somebody chose it', () => {
+  expect(payload(undefined, { cost_price: 5000 })).not.toHaveProperty('auto_cost')
+  expect(payload(saved({}), { name: 'Kopi' })).not.toHaveProperty('auto_cost')
+  expect(payload(saved({}), { auto_cost: false })).toHaveProperty('auto_cost', false)
+  expect(payload(saved({}), { auto_cost: true, extra_cost: 500 })).toMatchObject({ auto_cost: true, extra_cost: 500 })
+  expect(payload(saved({ auto_cost: true, extra_cost: '500' }), {})).toMatchObject({ extra_cost: 500 })
+})
+
 it('never takes the amount that can be made for a stock', () => {
   const made = saved({ made_to_order: true, stock: 40 })
   expect(payload(made, {})).not.toHaveProperty('stock')

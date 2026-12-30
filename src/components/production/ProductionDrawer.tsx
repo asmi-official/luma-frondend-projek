@@ -13,6 +13,7 @@ import ReasonForm from '../global/ReasonForm'
 import StatusPill from '../global/StatusPill'
 import { formatDay } from '../toko/orderStatus'
 import { FinishProduction } from './FinishProduction'
+import { ProductionCost } from './ProductionCost'
 import { describeResult, PRODUCTION_STATUS } from './productionStatus'
 import { useProductionAction } from './useProductionAction'
 
@@ -59,7 +60,7 @@ export function ProductionDrawer({ picked, onClose }: ProductionDrawerProps) {
             ]}
           />
           {failure_note && <InfoNote>{failure_note}</InfoNote>}
-          <MaterialList title={status === 'cancelled' ? 'Bahan yang dikembalikan' : 'Bahan yang dipakai'} materials={production.materials} />
+          {status === 'cancelled' ? <MaterialList title="Bahan yang dikembalikan" materials={production.materials} /> : <ProductionCost production={production} />}
           <DocumentRecord
             steps={[
               { label: 'Dimulai', by: production.started_by, at: production.created_at },
