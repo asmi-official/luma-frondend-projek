@@ -35,6 +35,8 @@ export type SalesInvoice = Bill & {
   deliveries: CustomerDelivery[]
   returns: CustomerReturn[]
   total: string
+  /** Already off the total, next to what a promo took off */
+  discount_amount: string
   /** What the supplier received so far by bank transfer */
   transferred: number
   /** Taken off the bill by returns */

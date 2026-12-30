@@ -122,7 +122,7 @@ function OrderDetail({ order }: { order: BuyerSalesOrder }) {
       <section className={card}>
         <p className="font-semibold break-all">{order.so_no}</p>
         <p className="border-b border-[#f0f1f6] pb-3 text-xs text-[#5d6979]">{order.company?.company_name}</p>
-        <OrderItems items={order.items} total={order.total} />
+        <OrderItems items={order.items} total={order.total} discount_amount={order.discount_amount} />
       </section>
       <dl className={`${card} flex flex-col gap-2.5 text-sm`}>
         {facts.map(([label, value]) => (

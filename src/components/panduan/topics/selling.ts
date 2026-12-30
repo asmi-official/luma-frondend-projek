@@ -94,6 +94,15 @@ export const SELLING_TOPICS: GuideTopic[] = [
         note: 'Pesanan dihitung sebagai penjualan setelah lunas. Selama belum, sisanya tampil di **Hutang Piutang** dan di Dashboard sebagai barang keluar yang belum dibayar.',
       },
       {
+        title: 'Bonus atau potongan yang disimpan untuk customer',
+        points: [
+          'Bonus dari supplier yang disimpan untuk customer muncul sendiri di **Buat SO** dan **Terima Pesanan**, sesuai nomor WhatsApp-nya.',
+          'Semuanya sudah tercentang. Hilangkan centangnya kalau mau dipakai di pesanan lain.',
+          'Kalau SO-nya batal, bonusnya kembali dan bisa dibagikan lagi.',
+        ],
+        note: 'Bonusnya dibagikan dari menu **Purchase Order**. Kalau dibagikan setelah invoice terkirim, kirim ulang invoice-nya supaya customer melihat total yang baru.',
+      },
+      {
         title: 'Mengirim barang dengan surat jalan (DO)',
         steps: [
           'Buka pesanan di tab **Dikerjakan**, lalu tekan **Buat DO**.',
@@ -199,6 +208,16 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Tekan **Simpan**. Stok di **Inventory & GR** langsung bertambah.',
         ],
         note: 'Barang yang dipesan per karton diisi per karton, dan yang lepas di sebelahnya. Barang boleh datang bertahap. Kalau sisanya tidak akan dikirim, tekan **Sisanya Tidak Dikirim** dan tulis alasannya. Yang dibayar hanya barang yang datang.',
+      },
+      {
+        title: 'Bonus dan potongan dari supplier',
+        steps: [
+          'Saat **Buat PO**, tekan **Ada Bonus atau Potongan?**. Pilih barang bonusnya, atau isi potongan harganya.',
+          'Sesudah barangnya datang, buka PO-nya. Di bagian **Bonus dari supplier** terlihat berapa yang sudah dan belum dibagikan.',
+          'Tekan **Bagikan ke Customer**, lalu pilih **Sales Order** yang sedang berjalan. Kalau belum ada SO, pilih **Customer** supaya bonusnya disimpan dan muncul sendiri di SO berikutnya.',
+          'Salah pilih: tekan **Tarik** selama barangnya belum dikirim dan potongannya belum dibayar customer.',
+        ],
+        note: 'Tidak dibagikan juga boleh. Barangnya tetap jadi stok dan potongannya jadi keuntungan sendiri. Customer tidak melihat nama supplier atau nomor PO. Supplier mendapat laporan berisi nomor SO, nama customer, dan jumlahnya, tanpa harga jual.',
       },
       {
         title: 'Membayar supplier',

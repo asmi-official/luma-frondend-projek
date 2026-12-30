@@ -47,7 +47,7 @@ export function SalesOrderDrawer({ order, onClose, onUpdated, onOpenDelivery }: 
           <DeliverySection order={order} onOpenDelivery={onOpenDelivery} />
           <OrderReturns order={order} />
           {['confirmed', 'paid', 'sent'].includes(order.status) && !isTransferToCheck(order) && <InvoiceDelivery order={order} onUpdated={onUpdated} />}
-          <OrderItems items={order.items} total={order.total} />
+          <OrderItems items={order.items} total={order.total} discount_amount={order.discount_amount} />
           <OrderFacts order={order} />
           <ChatBuyer order={order} />
           {canCallOff(order) && (

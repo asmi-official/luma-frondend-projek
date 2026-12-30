@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { UPLOAD_TIMEOUT_MS, type CustomerDelivery, type DeliveryOrder } from './deliveryOrder'
+import type { WaitingShare } from './bonusShare'
 import type { Bill, PaymentTerms, PaymentTermsPayload } from './paymentTerms'
 import type { ReturnDocument } from './returnOrder'
 import { downloadPdf } from './downloadPdf'
@@ -73,6 +74,8 @@ export type SalesOrder = PaymentTerms & {
   customer_po_no: string | null
   note: string | null
   total: string
+  /** Shared from the bonus of a supplier, and already off the total */
+  discount_amount: string
   confirmed_at: string | null
   /** All the money is in, which is also when it counts as a sale */
   paid_at: string | null
@@ -127,6 +130,8 @@ export type SalesOrder = PaymentTerms & {
   company: { id: string; company_name: string } | null
   items: (SalesOrderItem & SharedStock)[]
   promo: OrderPromo | null
+  /** Which purchase orders its free goods and discount came from */
+  bonus_shares: WaitingShare[]
   /** The newest first */
   deliveries: DeliveryOrder[]
   /** The newest first, the cancelled ones too */
@@ -145,7 +150,7 @@ export type OrderReturn = Pick<ReturnDocument, 'id' | 'return_no' | 'kind' | 'st
 export type CustomerReturn = Pick<OrderReturn, 'return_no' | 'status' | 'refund_amount' | 'offset_amount' | 'items'>
 
 /** Only for the supplier */
-type SellerNotes = 'promo' | 'hold' | 'due_history' | 'last_reminded_on' | `ship_override_${string}` | `written_off_${string}`
+type SellerNotes = 'promo' | 'bonus_shares' | 'hold' | 'due_history' | 'last_reminded_on' | `ship_override_${string}` | `written_off_${string}`
 
 /** The same order as its buyer gets it, without the stock and without the names and photos of the deliveries */
 export type BuyerSalesOrder = Omit<SalesOrder, 'items' | 'deliveries' | 'returns' | 'transfers' | SellerNotes> & { items: SalesOrderItem[]; deliveries: CustomerDelivery[]; returns: CustomerReturn[]; transfers: Pick<SalesOrderTransfer, 'id' | 'amount' | 'created_at'>[] }
@@ -170,8 +175,11 @@ export const salesOrderDetailOptions = (id: string) =>
 
 type TermsChange = PaymentTermsPayload & { id: string }
 
+/** What was kept for the customer and goes along with this order */
+type WithShares = { bonus_share_ids?: string[] }
+
 /** The terms go to the customer with the invoice */
-export const confirmSalesOrder = async ({ id, ...terms }: TermsChange) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/confirm`, terms)).data.data
+export const confirmSalesOrder = async ({ id, ...terms }: TermsChange & WithShares) => (await api.post<{ data: SalesOrder }>(`/sales-orders/${id}/confirm`, terms)).data.data
 
 /** Only while no money came in; the customer has to agree again */
 export const changePaymentTerms = async ({ id, ...terms }: TermsChange) => (await api.put<{ data: SalesOrder }>(`/sales-orders/${id}/payment-terms`, terms)).data.data
@@ -218,10 +226,10 @@ export const downloadInvoice = async ({ id, so_no }: Pick<SalesOrder, 'id' | 'so
 
 export type SalesOrderForm = { customer_name: string; customer_phone: string; address: string; customer_po_no: string; note: string }
 
-export type CreateSalesOrderPayload = SalesOrderForm & PaymentTermsPayload & {
+export type CreateSalesOrderPayload = SalesOrderForm & PaymentTermsPayload & WithShares & {
   company_id: string
   items: OrderItemPayload[]
-  /** What the admin sees; the API refuses the order when its own total differs */
+  /** What the admin sees before the kept discount; the API refuses the order when its own total differs */
   total: number
   trade_promo_id?: string
   /** With a limit that is too short: only what is left of it, or the business pays the rest itself (Owner only) */

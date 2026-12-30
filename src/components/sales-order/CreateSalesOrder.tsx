@@ -9,6 +9,8 @@ import { createSalesOrder, SALES_ORDERS_QUERY_KEY, type SalesOrder, type SalesOr
 import { useShop, type ShopProduct } from '../../api/shop'
 import { TRADE_PROMOS_QUERY_KEY } from '../../api/tradePromo'
 import { applyFieldErrors } from '../../lib/apiError'
+import { useWaitingShares } from '../bonus-share/useWaitingShares'
+import { WaitingSharesField } from '../bonus-share/WaitingSharesField'
 import FieldLabel from '../global/FieldLabel'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import { dialogInputSx } from '../global/inputStyles'
@@ -54,7 +56,8 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
   const { register, handleSubmit, setError, clearErrors, watch, formState: { errors } } = useForm<SalesOrderForm & { items?: string }>({ defaultValues: EMPTY })
   const [customer_name, customer_phone] = watch(['customer_name', 'customer_phone'])
   const promo = useOrderPromo({ query: branch && lines.length > 0 ? { company_id: branch.id, customer_phone: customer_phone.trim(), items: lines.map(toOrderItem) } : null, total: cartTotal })
-  const total = promo.total
+  const waiting = useWaitingShares({ company_id: branch?.id, phone: customer_phone, total: promo.total })
+  const total = waiting.total
   const terms = useOrderTerms({ total, phone: customer_phone })
   const create = useMutation({
     mutationFn: createSalesOrder,
@@ -75,7 +78,7 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
   const submit = handleSubmit((values) => {
     if (lines.length === 0) return setError('items', { message: 'Pilih minimal 1 produk' })
     const payload = terms.read()
-    if (payload) create.mutate({ ...values, ...payload, ...promo.payload, company_id: branch.id, total, items: lines.map(toOrderItem) })
+    if (payload) create.mutate({ ...values, ...payload, ...promo.payload, ...waiting.payload, company_id: branch.id, total: promo.total, items: lines.map(toOrderItem) })
   })
 
   const changeAmount = (product: ShopProduct, amount: OrderAmount) => {
@@ -111,7 +114,7 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
         void submit(event)
       }}
       submitLabel={create.isPending ? 'Membuat...' : 'Kirim Invoice'}
-      isSaving={create.isPending || !branch || terms.isOverLimit || promo.isCounting}
+      isSaving={create.isPending || !branch || terms.isOverLimit || promo.isCounting || (lines.length > 0 && waiting.isTooMuch)}
     >
       <FormErrorMessage message={errors.root?.message ?? null} />
       {!branch && <p className="text-sm text-[#6a7789]">Pilih jenis usaha Supply Chain atau Keduanya di menu Cabang dulu.</p>}
@@ -128,6 +131,7 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
       )}
       <SalesOrderItemsField products={products} isLoading={isShopPending} lines={lines} total={cartTotal} onChange={changeAmount} error={errors.items?.message} />
       <OrderPromoField promo={promo} />
+      <WaitingSharesField waiting={waiting} />
       <OrderTermsField terms={terms} total={total} customer={{ phone: customer_phone, name: customer_name.trim() }} />
       {EXTRA_FIELDS.map(renderField)}
     </FormDrawer>

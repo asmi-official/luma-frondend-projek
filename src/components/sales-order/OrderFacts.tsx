@@ -22,6 +22,7 @@ export function OrderFacts({ order }: { order: SalesOrder }) {
     ['Disetujui customer', order.approved_at && `${order.approved_by}, ${formatDateTime(order.approved_at)}`],
     ['Lunas', order.paid_at && formatDay(order.paid_at)],
     ['Promo', order.promo && describeOrderPromo(order.promo)],
+    ['Bonus dari PO', [...new Set(order.bonus_shares.map(({ po_no }) => po_no))].join(', ')],
     ['Harus siap', order.started_at && (ready ? formatDay(ready) : '-')],
     ['Selesai dikirim', order.sent_at && formatDay(order.sent_at)],
     ['Diizinkan kirim', order.ship_override_at && `${order.ship_override_by}: ${order.ship_override_reason}`],
