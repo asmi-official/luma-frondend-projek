@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Factory } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { creditNotesOptions, type CreditNoteStage } from '../../api/creditNote'
@@ -15,10 +16,12 @@ import { DebitNoteDrawer } from '../../components/debit-note/DebitNoteDrawer'
 import { DebitNoteList } from '../../components/debit-note/DebitNoteList'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import DetailMissingNotice from '../../components/global/DetailMissingNotice'
+import EmptyState from '../../components/global/EmptyState'
 import PageHeader from '../../components/global/PageHeader'
 import { AgreementDrawer } from '../../components/supplier-agreement/AgreementDrawer'
 import { AgreementList } from '../../components/supplier-agreement/AgreementList'
 import { PromoDetail } from '../../components/trade-promo/PromoDetail'
+import { useSupplyChain } from '../../hooks/useSupplyChain'
 import { AGREEMENT_PARAM, AGREEMENT_TYPE, CREDIT_PARAM, CREDIT_TYPE, DETAIL_PARAM, PROMO_PARAM, TAB_PARAM } from '../../lib/notificationLink'
 
 const NOTE_STAGES: { value: DebitNoteStage; label: string }[] = [
@@ -64,6 +67,8 @@ export default function DebitNotes() {
   const noteId = params.get(DETAIL_PARAM)
   const agreementId = params.get(AGREEMENT_PARAM)
   const creditId = params.get(CREDIT_PARAM)
+  // Opened from a link in a branch that is not Supply Chain. A note in the address still opens, for one from before the branch changed its type
+  const hasSupply = useSupplyChain()
   const tab: ClaimTab = agreementId !== null || params.get(TAB_PARAM) === AGREEMENT_TYPE ? 'agreements' : creditId !== null || params.get(TAB_PARAM) === CREDIT_TYPE ? 'credits' : 'notes'
 
   const open = (next: Record<string, string>) => {
@@ -80,6 +85,8 @@ export default function DebitNotes() {
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-6 sm:px-7 sm:pt-6">
         {promoId ? (
           <OpenPromo id={promoId} onBack={() => setParams(AGREEMENTS)} />
+        ) : hasSupply === false ? (
+          <SupplyOnlyNotice />
         ) : (
           <>
             <PageHeader isLabelShown title={TITLE} description="Tagihan ke supplier dan potongan untuk customer, di satu tempat." actionLabel="Buat" onAction={() => setFlow({ start: { name: 'menu' }, branchId: null })} />
@@ -107,6 +114,17 @@ export default function DebitNotes() {
       {agreementId && <AgreementDrawer key={agreementId} id={agreementId} onClose={() => setParams(AGREEMENTS)} onClaim={({ kind, id, company_id }) => claim({ type: kind, id, company_id })} />}
       {flow && <CreateFlow {...flow} onClose={() => setFlow(null)} onNote={(id) => open({ [DETAIL_PARAM]: id })} onPromo={openPromo} onAgreement={openAgreement} onCredit={openCredit} />}
     </DashboardLayout>
+  )
+}
+
+/** Takes the lists' place in a branch that only sells directly; the server refuses new notes there too */
+function SupplyOnlyNotice() {
+  return (
+    <EmptyState
+      icon={<Factory size={24} />}
+      title="Debit & Credit Note hanya untuk cabang Supply Chain"
+      description="Jenis usaha cabang ini Layanan & Penjualan. Kalau cabang ini juga memasok usaha lain, ubah menjadi Supply Chain atau Keduanya di menu Cabang."
+    />
   )
 }
 
