@@ -1,4 +1,4 @@
-import type { DebitNote, Repayment, RepaymentMethod } from '../../api/debitNote'
+import type { DebitNote, DebitNoteDetail, Repayment, RepaymentMethod } from '../../api/debitNote'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { formatShortMonthDate } from '../../utils/date'
 import { formatQuantity } from '../../utils/quantity'
@@ -20,20 +20,36 @@ export function notePill(note: Pick<DebitNote, 'status' | 'payments' | 'paid_amo
 
 /** "25 botol" for free products, else the money */
 export const formatClaim = ({ quantity, amount, promo }: Pick<DebitNote, 'quantity' | 'amount' | 'promo'>) =>
-  quantity === null ? formatRupiahWithPrefix(amount) : `${formatQuantity(quantity)} ${promo.free_product!.unit}`
+  quantity === null ? formatRupiahWithPrefix(amount) : `${formatQuantity(quantity)} ${promo!.free_product!.unit}`
 
 /** What of the claim is still open, with its worth in money because free products can also be paid for */
 export function formatRemaining({ remaining, remaining_quantity, promo }: Pick<DebitNote, 'remaining' | 'remaining_quantity' | 'promo'>) {
   const money = formatRupiahWithPrefix(remaining)
-  return remaining_quantity ? `${formatQuantity(remaining_quantity)} ${promo.free_product!.unit}, atau ${money}` : money
+  return remaining_quantity ? `${formatQuantity(remaining_quantity)} ${promo!.free_product!.unit}, atau ${money}` : money
 }
 
-export const claimFacts = (note: Pick<DebitNote, 'promo' | 'quantity' | 'amount'>, orders: number): [string, string][] => [
-  ['Klaim', note.promo.name],
-  ['Surat Promo', note.promo.promo_no],
-  ['Dipakai di', `${orders} Sales Order`],
-  ...(note.quantity === null ? [] : [['Barang gratis', formatClaim(note)] as [string, string]]),
-]
+/** What it is for: a promo with its orders, or a wrong price or cost of one purchase order */
+export function claimFacts(note: Pick<DebitNoteDetail, 'promo' | 'quantity' | 'amount' | 'usages' | 'subject' | 'type' | 'items' | 'agreement' | 'description'>): [string, string][] {
+  const { promo, subject, type, items, agreement, description } = note
+  if (promo) {
+    return [
+      ['Klaim', promo.name],
+      ['Surat Promo', promo.promo_no],
+      ['Dipakai di', `${note.usages.length} Sales Order`],
+      ...(note.quantity === null ? [] : [['Barang gratis', formatClaim(note)] as [string, string]]),
+    ]
+  }
+  const agreements = [...new Set([agreement, ...items.map((item) => item.agreement)].flatMap((basis) => (basis ? [basis.agreement_no] : [])))]
+  return [
+    ['Untuk', subject.name],
+    ['PO', subject.ref],
+    ...(agreements.length > 0 ? [['Kesepakatan', agreements.join(', ')] as [string, string]] : []),
+    ...(type === 'price' && description ? [['Penjelasan', description] as [string, string]] : []),
+  ]
+}
+
+/** The list only has room for what sets it apart: the order of a wrong price, else its name */
+export const describeSubject = ({ type, subject }: Pick<DebitNote, 'type' | 'subject'>) => (type === 'price' ? subject.ref : subject.name)
 
 /** One accepted repayment, in one line */
 export function describeRepayment({ method, purchase_order, accepted_quantity, accepted_amount }: Repayment, unit: string) {

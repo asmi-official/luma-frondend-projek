@@ -1,4 +1,5 @@
 import { Ban, CircleCheck, Clock, TriangleAlert, Wallet } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { downloadSupplierPayment, isSupplierPaymentMissing, useSupplierPayment, type SupplierPayment as Payment } from '../../api/supplierPayment'
 import logo from '../../assets/logo.svg'
@@ -44,9 +45,23 @@ export default function SupplierPayment() {
 
 function PaymentDetail({ payment }: { payment: Payment }) {
   const { description, icon: Icon, color } = describe(payment)
-  const { state, amount, remaining, paid_date, bank, proof, auto_confirm_at } = payment
+  const { state, amount, remaining, paid_date, bank, proof, auto_confirm_at, bill_total, deductions } = payment
   const canAnswer = state === 'waiting' || state === 'denied'
-  const facts = [
+  // Why the transfer is less than the order, so both parties read the same
+  const bill: [string, ReactNode][] = [
+    ['Nilai PO', formatRupiahWithPrefix(bill_total + deductions.reduce((sum, { amount }) => sum + amount, 0))],
+    ...deductions.map(({ kind, no, name, amount }): [string, ReactNode] => [
+      `Dipotong ${kind === 'return' ? 'return' : 'debit note'}`,
+      <>
+        -{formatRupiahWithPrefix(amount)}
+        <span className="block font-normal text-[#6a7789]">{no}</span>
+        {name && <span className="block font-normal text-[#6a7789]">{name}</span>}
+      </>,
+    ]),
+    ['Yang harus dibayar', formatRupiahWithPrefix(bill_total)],
+  ]
+  const facts: [string, ReactNode][] = [
+    ...(deductions.length > 0 ? bill : []),
     ['Masuk ke', `${bank.name} ${bank.account_no}`],
     ['Atas nama', bank.account_name],
     ['Tanggal transfer', formatDay(paid_date)],
@@ -74,8 +89,8 @@ function PaymentDetail({ payment }: { payment: Payment }) {
 
       <section className="flex flex-col gap-3 rounded-2xl border border-[#f0f1f5] bg-white p-4 text-[13px] leading-[1.5] sm:p-6">
         <dl className="flex flex-col gap-2">
-          {facts.map(([label, value]) => (
-            <div key={label} className="flex items-start justify-between gap-4">
+          {facts.map(([label, value], index) => (
+            <div key={index} className="flex items-start justify-between gap-4">
               <dt className="shrink-0 text-[#6a7789]">{label}</dt>
               <dd className="min-w-0 text-right font-medium break-words text-[#20242d]">{value}</dd>
             </div>

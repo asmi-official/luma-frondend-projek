@@ -2,15 +2,15 @@ import type { GuideTopic } from '../types'
 
 export const SUPPLIER_PROMO_TOPICS: GuideTopic[] = [
   {
-    id: 'promo-kesepakatan',
-    title: 'Promo & Kesepakatan',
+    id: 'promo-supplier',
+    title: 'Promo & Bonus dari Supplier',
     summary: 'Promo dan bonus Sales Order yang disetujui supplier',
-    menu: 'Promo & Kesepakatan',
+    menu: 'Debit & Credit Note',
     sections: [
       {
         title: 'Menerbitkan promo',
         steps: [
-          'Tekan **Buat Promo**, lalu pilih siapa yang menanggung: **Supplier** atau **Kita sendiri**.',
+          'Buka **Debit & Credit Note**, tekan **Buat**, lalu **Promo atau Bonus**. Pilih siapa yang menanggung: **Supplier** atau **Kita sendiri**.',
           'Pilih **Potongan Uang** atau **Barang Gratis**, lalu isi barangnya dan syaratnya.',
           'Isi tanggal mulai dan selesai. Limit boleh kosong kalau tidak dibatasi.',
           'Tekan **Terbitkan ke Supplier**. Surat Promo dikirim ke WhatsApp supplier.',
@@ -48,13 +48,40 @@ export const SUPPLIER_PROMO_TOPICS: GuideTopic[] = [
   {
     id: 'debit-credit-note',
     title: 'Debit & Credit Note',
-    summary: 'Menagih promo ke supplier sampai lunas',
+    summary: 'Kesepakatan dan tagihan ke supplier sampai lunas',
     menu: 'Debit & Credit Note',
     sections: [
       {
-        title: 'Membuat klaim',
+        title: 'Mencatat harga atau biaya yang disepakati',
         steps: [
-          'Tekan **Buat Debit Note**, lalu pilih promonya.',
+          'Tekan **Buat**, lalu pilih **Harga** atau **Biaya**.',
+          'Isi supplier, tanggal berlakunya, lalu harga tiap barang atau batas biayanya.',
+          'Tekan **Kirim ke Supplier**. Kesepakatannya **Resmi** setelah supplier menekan **Saya Setuju** lewat link WhatsApp.',
+        ],
+        note: 'Harga yang sudah resmi terisi sendiri saat kamu membuat Purchase Order. Kalau harganya kamu ketik lebih mahal, muncul peringatan.',
+      },
+      {
+        title: 'Menagih salah harga',
+        steps: [
+          'Tekan **Buat**, **Debit Note**, lalu **Salah Harga**. PO yang lebih mahal dari kesepakatan muncul di atas.',
+          'Pilih PO-nya, lalu cek **Harga yang benar**. Selisihnya dihitung sendiri.',
+          'Tekan **Kirim Debit Note**.',
+        ],
+        note: 'Yang ditagih hanya barang yang diterima dan tidak di-return. Tanpa kesepakatan tetap bisa, tetapi bukti dan penjelasannya wajib. Setelah **Lunas**, harga beli stok yang masih ada ikut dibetulkan.',
+      },
+      {
+        title: 'Menagih biaya yang kamu bayar dulu',
+        steps: [
+          'Catat biayanya di **Pengeluaran** beserta notanya.',
+          'Tekan **Buat**, **Debit Note**, lalu **Biaya Pengganti**. Pilih kesepakatannya, PO-nya, dan pengeluarannya.',
+          'Tekan **Kirim Debit Note**. Yang ditagih paling banyak sebesar batas yang disepakati.',
+        ],
+        note: 'Satu pengeluaran hanya untuk satu debit note.',
+      },
+      {
+        title: 'Menagih promo atau bonus',
+        steps: [
+          'Tekan **Buat**, **Debit Note**, lalu **Promo atau Bonus**. Pilih promonya.',
           'Pilih SO yang diklaim. Yang bisa dipilih hanya SO yang semua barangnya sudah diterima customer.',
           'Kirim ke supplier. Surat Promo, rincian SO, dan bukti barang diterima ikut terkirim tanpa harga jualmu.',
         ],
@@ -67,8 +94,8 @@ export const SUPPLIER_PROMO_TOPICS: GuideTopic[] = [
       {
         title: 'Mengecek penggantian',
         steps: [
-          'Supplier memilih sendiri lewat link: **Ganti Barang**, **Transfer**, atau **Potong Tagihan**.',
-          'Buka tab **Perlu Dicek**, lalu cocokkan bukti atau barangnya.',
+          'Supplier memilih sendiri lewat link: **Transfer** atau **Potong Tagihan**. Untuk bonus bisa juga **Ganti Barang**.',
+          'Pilih status **Perlu Dicek**, lalu cocokkan bukti atau barangnya.',
           'Tekan **Setuju** kalau benar, atau **Tidak Sesuai** beserta alasannya.',
         ],
         note: 'Debit note baru **Lunas** setelah kamu setuju dan semuanya sudah diganti. Kalau baru sebagian, supplier mengganti sisanya lewat link yang sama.',
@@ -77,7 +104,7 @@ export const SUPPLIER_PROMO_TOPICS: GuideTopic[] = [
         title: 'Yang berubah setelah disetujui',
         points: [
           '**Transfer**: Pengeluaran berkurang sebesar uang yang masuk.',
-          '**Potong Tagihan**: hutang di Purchase Order yang dipilih berkurang.',
+          '**Potong Tagihan**: hutang di Purchase Order yang dipilih berkurang. Bisa juga kamu setujui langsung dari **Hutang Piutang**.',
           '**Ganti Barang**: stok bertambah sebanyak yang datang dalam kondisi baik.',
         ],
       },

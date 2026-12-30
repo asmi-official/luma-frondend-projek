@@ -24,7 +24,7 @@ type CheckRepaymentProps = { note: DebitNoteDetail; payment: Repayment; onClose:
 export function CheckRepayment({ note, payment, onClose }: CheckRepaymentProps) {
   const { method } = payment
   const isGoods = method === 'goods'
-  const unit = note.promo.free_product?.unit ?? ''
+  const unit = note.promo?.free_product?.unit ?? ''
   const [amount, setAmount] = useState<number | null>(payment.amount)
   const [quantity, setQuantity] = useState(payment.quantity ?? 0)
   const [photo, setPhoto] = useState<Attachment | null>(null)
@@ -61,7 +61,7 @@ export function CheckRepayment({ note, payment, onClose }: CheckRepaymentProps) 
         <div className="flex flex-col gap-5 px-4 py-5 sm:px-6">
           <FactList
             facts={[
-              ...claimFacts(note, note.usages.length),
+              ...claimFacts(note),
               ['Diganti dengan', METHOD_LABEL[method]],
               [isGoods ? 'Dikirim' : 'Tanggal', `${formatShortMonthDate(payment.sent_on)}, ${payment.sent_by}`],
               ['Sisa klaim', formatRupiahWithPrefix(note.remaining)],

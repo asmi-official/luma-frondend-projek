@@ -30,7 +30,7 @@ export function PromoDetail({ promo, onBack }: { promo: TradePromoDetail; onBack
     <>
       <button type="button" onClick={onBack} className="-mb-2 flex h-9 items-center gap-1.5 self-start text-[13px] font-semibold text-[#4e5bd6]">
         <ArrowLeft size={16} />
-        Semua Promo
+        Semua Kesepakatan
       </button>
       <header className="flex w-full flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex min-w-0 flex-col gap-1.5">

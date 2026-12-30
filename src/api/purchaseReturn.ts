@@ -36,6 +36,9 @@ export const purchaseReturnDetailOptions = (id: string) =>
     queryFn: async () => (await api.get<{ data: PurchaseReturn }>(`/purchase-returns/${id}`)).data.data,
   })
 
+/** A price that was claimed as too high: goods beyond `unclaimed` go back at `agreed_price`, because the difference was billed already */
+export type PriceCorrection = { unclaimed: number; agreed_price: number }
+
 /** A purchase order with what can still be returned of it */
 export type ReturnableOrder = {
   id: string
@@ -44,7 +47,7 @@ export type ReturnableOrder = {
   supplier_contact: string
   /** Still to be paid; money for returned goods is taken off this first */
   remaining: number
-  items: (Pack & { item_id: string; name: string; unit: string; price: number; rest: number })[]
+  items: (Pack & { item_id: string; name: string; unit: string; price: number; rest: number; claimed: PriceCorrection | null })[]
 }
 
 export const returnableOrdersOptions = (query: Omit<ReturnOrderQuery, 'status'>) =>

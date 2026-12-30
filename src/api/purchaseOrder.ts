@@ -3,6 +3,7 @@ import { api } from '../lib/axios'
 import { UPLOAD_TIMEOUT_MS } from './deliveryOrder'
 import { downloadPdf } from './downloadPdf'
 import type { Bill, PaymentTerms, PaymentTermsPayload } from './paymentTerms'
+import type { AgreedPrice } from './supplierAgreement'
 import type { Pack } from '../utils/pack'
 
 export const PURCHASE_ORDERS_QUERY_KEY = ['purchase-orders']
@@ -150,6 +151,13 @@ export const materialsOptions = (query: { company_id: string; search?: string })
   queryOptions({
     queryKey: [...PURCHASE_ORDERS_QUERY_KEY, 'materials', query],
     queryFn: async () => (await api.get<{ data: Material[] }>('/purchase-orders/materials', { params: query })).data.data,
+  })
+
+/** What the supplier agreed these products cost today, one row per product */
+export const agreedPricesOptions = (query: { company_id: string; supplier_id: string }) =>
+  queryOptions({
+    queryKey: [...PURCHASE_ORDERS_QUERY_KEY, 'agreed-prices', query],
+    queryFn: async () => (await api.get<{ data: AgreedPrice[] }>('/purchase-orders/agreed-prices', { params: query })).data.data,
   })
 
 /** The unit and the products are only sent for something that was never bought before */

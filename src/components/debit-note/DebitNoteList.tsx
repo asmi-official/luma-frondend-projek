@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import type { DebitNote } from '../../api/debitNote'
-import { formatShortMonthDate } from '../../utils/date'
+import { ClaimTypePill } from '../claim/ClaimTypePill'
 import RecordCard from '../global/RecordCard'
 import ResponsiveList from '../global/ResponsiveList'
 import StatusPill from '../global/StatusPill'
 import { formatDay } from '../toko/orderStatus'
-import { formatClaim, formatRemaining, notePill } from './debitNoteText'
+import { describeSubject, formatClaim, formatRemaining, notePill } from './debitNoteText'
 
-const HEADERS = ['No. Debit Note', 'Supplier', 'Klaim', 'Jumlah', 'Sisa', 'Batas Mengganti', 'Status']
+const HEADERS = ['No. Debit Note', 'Tipe', 'Untuk', 'Supplier', 'Jumlah', 'Status']
 
 function NotePill({ note }: { note: DebitNote }) {
   const { label, tone } = notePill(note)
@@ -23,12 +23,11 @@ export function DebitNoteList({ notes, message, onView }: DebitNoteListProps) {
       cards={notes.map((note) => (
         <RecordCard
           key={note.id}
-          title={note.supplier_name}
-          subtitle={note.note_no}
-          badges={<NotePill note={note} />}
+          title={describeSubject(note)}
+          subtitle={`${note.note_no}, ${note.supplier_name}`}
+          badges={<><ClaimTypePill type={note.type} /><NotePill note={note} /></>}
           onView={() => onView(note)}
           fields={[
-            { label: 'Klaim', value: note.promo.name, isWide: true },
             { label: 'Jumlah', value: formatClaim(note) },
             note.status === 'open' ? { label: 'Sisa', value: formatRemaining(note) } : { label: 'Tanggal', value: formatDay(note.created_at) },
           ]}
@@ -50,14 +49,16 @@ export function DebitNoteList({ notes, message, onView }: DebitNoteListProps) {
                 <button type="button" onClick={() => onView(note)} className="font-semibold text-[#4e5bd6] hover:underline">{note.note_no}</button>
                 <span className="block text-xs text-[#6a7789]">{formatDay(note.created_at)}</span>
               </td>
+              <td className="px-4"><ClaimTypePill type={note.type} /></td>
+              <td className="px-4 break-words">{describeSubject(note)}</td>
               <td className="px-4">
                 {note.supplier_name}
                 <span className="block text-xs text-[#6a7789]">{note.company?.company_name ?? '-'}</span>
               </td>
-              <td className="px-4">{note.promo.name}</td>
-              <td className="px-4 font-semibold whitespace-nowrap">{formatClaim(note)}</td>
-              <td className="px-4">{note.status === 'cancelled' ? '-' : formatRemaining(note)}</td>
-              <td className="px-4 whitespace-nowrap">{note.pay_by ? formatShortMonthDate(note.pay_by) : '-'}</td>
+              <td className="px-4 whitespace-nowrap">
+                <span className="font-semibold">{formatClaim(note)}</span>
+                {note.status === 'open' && note.paid_amount > 0 && <span className="block text-xs text-[#6a7789]">Sisa {formatRemaining(note)}</span>}
+              </td>
               <td className="px-4 whitespace-nowrap"><NotePill note={note} /></td>
             </tr>
           ))}

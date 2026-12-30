@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { api } from '../lib/axios'
 import { downloadPdf } from './downloadPdf'
+import type { Deduction } from './debt'
 import type { PurchasePaymentKind, PurchasePaymentState } from './purchaseOrder'
 
 /** A transfer for a purchase order as its supplier sees it, without a login */
@@ -11,6 +12,9 @@ export type SupplierPayment = {
   kind: PurchasePaymentKind
   state: PurchasePaymentState
   amount: number
+  /** What the order costs after the deductions below */
+  bill_total: number
+  deductions: Pick<Deduction, 'kind' | 'no' | 'name' | 'amount'>[]
   /** Still to be paid for this order after it */
   remaining: number
   /** YYYY-MM-DD */

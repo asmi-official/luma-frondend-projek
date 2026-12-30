@@ -43,6 +43,11 @@ export const SUPPLIER_PROMO_PATH = '/promo-supplier/:promoId'
 
 export const supplierPromoUrl = (promoId: string) => `${window.location.origin}/promo-supplier/${promoId}`
 
+/** A price or cost a supplier agrees to; the API sends this address on WhatsApp */
+export const SUPPLIER_AGREEMENT_PATH = '/kesepakatan-supplier/:agreementId'
+
+export const supplierAgreementUrl = (agreementId: string) => `${window.location.origin}/kesepakatan-supplier/${agreementId}`
+
 /** A debit note, where the supplier agrees to the claim and pays it; the API sends this address on WhatsApp */
 export const SUPPLIER_DEBIT_NOTE_PATH = '/klaim-supplier/:noteId'
 

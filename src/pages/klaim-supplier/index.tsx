@@ -1,8 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
 import { Ban, CircleCheck, Clock, ReceiptText, Wallet } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
-import type { RepaymentMethod } from '../../api/debitNote'
+import { useParams } from 'react-router-dom'
+import type { ClaimType, RepaymentMethod } from '../../api/debitNote'
 import { downloadSupplierDebitNote, downloadSupplierUsageProof, isSupplierDebitNoteMissing, useAnswerDebitNote, useSupplierDebitNote, type SupplierDebitNote as Note } from '../../api/supplierDebitNote'
+import { ClaimSubject } from '../../components/supplier-claim/ClaimSubject'
 import { AgreementForm } from '../../components/document/AgreementForm'
 import DownloadPdfButton from '../../components/document/DownloadPdfButton'
 import { DOCUMENT_COLOR } from '../../components/document/documentStyle'
@@ -15,12 +16,13 @@ import { RepaymentForm } from '../../components/supplier-claim/RepaymentForm'
 import LoadState from '../../components/toko/LoadState'
 import { formatDay } from '../../components/toko/orderStatus'
 import { getApiErrorMessage } from '../../lib/apiError'
-import { SUPPLIER_PROMO_PATH } from '../../lib/publicPaths'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { formatDateTime, formatShortMonthDate } from '../../utils/date'
 import { formatQuantity } from '../../utils/quantity'
 
 const METHOD_LABEL: Record<RepaymentMethod, string> = { goods: 'Barang', transfer: 'Transfer', offset: 'Potong tagihan' }
+
+const SUBJECT: Record<ClaimType, string> = { promo: 'Klaim', bonus: 'Klaim', price: 'Selisih harga', cost: 'Biaya pengganti' }
 
 const writeClaim = ({ unit }: Note, amount: number, quantity: number | null) => (quantity === null ? formatRupiahWithPrefix(amount) : `${formatQuantity(quantity)} ${unit} gratis`)
 
@@ -29,10 +31,10 @@ function describe(note: Note) {
   if (status === 'cancelled') return { title: 'Klaim dibatalkan', description: cancel_reason ?? `Tanyakan ke ${seller.name}.`, icon: Ban, color: DOCUMENT_COLOR.red }
   if (status === 'revising') return { title: 'Permintaan Anda terkirim', description: `"${change_request}" sudah kami teruskan. Tunggu kabar dari ${seller.name}.`, icon: Clock, color: DOCUMENT_COLOR.amber }
   if (status === 'paid') return { title: 'Klaim ini lunas', description: `Disetujui ${seller.name}, ${formatDateTime(paid_at!)}. Terima kasih.`, icon: CircleCheck, color: DOCUMENT_COLOR.green }
-  const title = `Klaim ${writeClaim(note, note.remaining, note.remaining_quantity)}`
+  const title = `${SUBJECT[note.type]} ${writeClaim(note, note.remaining, note.remaining_quantity)}`
   if (status === 'proposed') return { title, description: `Dari ${seller.name}, ${formatDay(created_at)}`, icon: ReceiptText, color: DOCUMENT_COLOR.blue }
   if (payments.some((payment) => payment.status === 'waiting')) return { title: 'Menunggu dicek', description: `Jawaban Anda sudah dikirim ke ${seller.name}. Klaimnya lunas setelah mereka setujui.`, icon: Clock, color: DOCUMENT_COLOR.amber }
-  return { title: note.paid_amount > 0 ? title.replace('Klaim', 'Sisa klaim') : title, description: `Sudah Anda setujui. Ganti paling lambat ${formatShortMonthDate(pay_by!)}.`, icon: Wallet, color: DOCUMENT_COLOR.blue }
+  return { title: note.paid_amount > 0 ? `Sisa ${title.charAt(0).toLowerCase()}${title.slice(1)}` : title, description: `Sudah Anda setujui. Ganti paling lambat ${formatShortMonthDate(pay_by!)}.`, icon: Wallet, color: DOCUMENT_COLOR.blue }
 }
 
 /** What a supplier opens from WhatsApp: check the claim and its proof, agree, then pay it */
@@ -48,26 +50,14 @@ export default function SupplierDebitNote() {
 
 function NoteDetail({ note }: { note: Note }) {
   const answer = useAnswerDebitNote(note.id)
-  const { promo, status, options, quantity, amount, usages, payments, supplier, version } = note
+  const { status, options, quantity, usages, payments, supplier, version } = note
   const lastRejected = options && payments[payments.length - 1]?.status === 'rejected' ? payments[payments.length - 1] : null
   return (
     <>
       <DocumentHeading number={note.note_no} {...describe(note)} />
       {lastRejected && <WarningNote title={`${note.seller.name} belum menyetujui jawaban Anda`}>“{lastRejected.reject_reason}”. Silakan kirim lagi di bawah ini.</WarningNote>}
       {options && <RepaymentForm key={payments.length} note={note} options={options} />}
-      <DocumentSection title="Klaim untuk">
-        <DocumentFacts
-          facts={[
-            ['Promo', promo.name],
-            ['Surat Promo', promo.promo_no],
-            ['Promonya disetujui', `${promo.approved_by}, ${formatDay(promo.approved_at)}`],
-            ['Dipakai di', `${usages.length} Sales Order`],
-            ['Barang gratis', quantity !== null && `${formatQuantity(quantity)} ${note.unit} ${note.goods_name}`],
-            [quantity === null ? 'Jumlah klaim' : 'Kalau diganti uang', formatRupiahWithPrefix(amount)],
-          ]}
-        />
-        <Link to={SUPPLIER_PROMO_PATH.replace(':promoId', promo.id)} className="self-start font-semibold text-[#4e5bd6] hover:underline">Lihat Surat Promo</Link>
-      </DocumentSection>
+      <ClaimSubject note={note} />
       {usages.length > 0 && <Proofs note={note} />}
       <Payments note={note} />
       {status === 'proposed' && (
@@ -75,7 +65,7 @@ function NoteDetail({ note }: { note: Note }) {
           <InfoNote title="Setelah setuju">Anda memilih sendiri cara menggantinya: {quantity !== null && 'barang, '}transfer, atau dipotong dari tagihan. Buktinya dikirim lewat link ini.</InfoNote>
           <AgreementForm
             contact={supplier.contact}
-            placeholder="Contoh: Toko Dahlia belum menerima barangnya"
+            placeholder={note.promo ? 'Contoh: Toko Dahlia belum menerima barangnya' : note.type === 'price' ? 'Contoh: harga itu baru berlaku bulan depan' : 'Contoh: ongkirnya Rp 150.000'}
             error={answer.isError ? getApiErrorMessage(answer.error, 'Jawaban gagal dikirim. Silakan coba lagi.') : null}
             isPending={answer.isPending}
             onAnswer={({ name, change }) => answer.mutateAsync({ step: change === null ? 'approve' : 'change-request', name, note: change ?? undefined, version })}
