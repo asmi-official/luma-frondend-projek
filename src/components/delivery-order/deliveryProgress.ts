@@ -5,7 +5,7 @@ import { formatNumber } from '../../utils/currency'
 import type { StockChange } from '../global/StockChanges'
 
 const DELIVERY_STATUS: Record<CustomerDelivery['status'], { label: string; tone: StatusPillTone }> = {
-  shipping: { label: 'Dalam Pengiriman', tone: 'amber' },
+  shipping: { label: 'Dalam Pengiriman', tone: 'teal' },
   checking: { label: 'Menunggu Dicek', tone: 'purple' },
   received: { label: 'Selesai', tone: 'green' },
   cancelled: { label: 'Dibatalkan', tone: 'red' },

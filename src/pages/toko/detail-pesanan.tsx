@@ -3,6 +3,7 @@ import { CircleCheck, CircleX, Clock, Truck } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { useBuyerOrder } from '../../api/buyerOrder'
 import type { BuyerSalesOrder } from '../../api/salesOrder'
+import { shippingStateOf } from '../../components/delivery-order/shippingState'
 import BuyerPage, { BuyerTitleBar } from '../../components/toko/BuyerPage'
 import CustomerDeliveries from '../../components/toko/CustomerDeliveries'
 import CustomerReturns from '../../components/toko/CustomerReturns'
@@ -36,7 +37,7 @@ function headingOf(order: BuyerSalesOrder) {
   if (isWaitingForRefund(order)) return REFUNDING
   if (isWaitingForApproval(order)) return APPROVING
   if (order.status !== 'paid') return STATUS[order.status]
-  const heading = order.deliveries.length > 0 ? SHIPPING : STATUS.paid
+  const heading = shippingStateOf(order) ? SHIPPING : STATUS.paid
   return order.paid_at ? heading : { ...heading, title: heading.title.replace('Lunas, sedang', 'Sedang') }
 }
 

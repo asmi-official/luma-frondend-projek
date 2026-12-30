@@ -1,7 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileText, Link2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { deliveriesOptions } from '../../api/deliveryOrder'
 import { salesOrderDetailOptions, salesOrdersOptions, type SalesOrderStage } from '../../api/salesOrder'
+import { DeliveriesPanel } from '../../components/delivery-order/DeliveriesPanel'
 import BranchFilter from '../../components/global/BranchFilter'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import DetailMissingNotice from '../../components/global/DetailMissingNotice'
@@ -12,7 +14,7 @@ import Pagination from '../../components/global/Pagination'
 import { CreateSalesOrder } from '../../components/sales-order/CreateSalesOrder'
 import { SalesOrderDrawer } from '../../components/sales-order/SalesOrderDrawer'
 import { SalesOrderList } from '../../components/sales-order/SalesOrderList'
-import { SalesOrderTabs } from '../../components/sales-order/SalesOrderTabs'
+import { SalesOrderTabs, type SalesOrderTab } from '../../components/sales-order/SalesOrderTabs'
 import { ShopLinkDialog } from '../../components/sales-order/ShopLinkDialog'
 import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
@@ -29,10 +31,11 @@ const EMPTY_TEXT: Record<SalesOrderStage, { title: string; description: string }
 
 /** Bulk orders from the online shop or typed in by the admin, from the supplier's answer until they are sent */
 export default function SalesOrders() {
+  const queryClient = useQueryClient()
   const pageSize = usePageSize()
   const { branches, branchId } = useActiveBranch()
   const [page, setPage] = useBranchPage(branchId)
-  const [status, setStatus] = useState<SalesOrderStage>('waiting')
+  const [status, setStatus] = useState<SalesOrderTab>('waiting')
   const [search, setSearch] = useState('')
   const [isLinkOpen, setIsLinkOpen] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
@@ -41,7 +44,7 @@ export default function SalesOrders() {
 
   const company_id = branchId ?? undefined
   const { data, isLoading, isError, more } = usePagedQuery(
-    (page) => salesOrdersOptions({ status, search: debouncedSearch || undefined, company_id, page, limit: pageSize }),
+    (page) => ({ ...salesOrdersOptions({ status: status === 'deliveries' ? 'paid' : status, search: debouncedSearch || undefined, company_id, page, limit: pageSize }), enabled: status !== 'deliveries' }),
     page,
   )
   // Not the list's own total: the badge must not follow the search
@@ -49,6 +52,9 @@ export default function SalesOrders() {
   // Only the transfer proofs: the other unpaid orders wait for the customer, not for the supplier
   const { data: checking } = useQuery(salesOrdersOptions({ status: 'checking', company_id, page: 1, limit: 1 }))
   const { data: paid } = useQuery(salesOrdersOptions({ status: 'paid', company_id, page: 1, limit: 1 }))
+
+  // Photos the customers sent, which the supplier still has to look at
+  const { data: toCheck } = useQuery(deliveriesOptions({ status: 'checking', company_id, page: 1, limit: 1 }))
 
   const orders = data?.data ?? []
   const currentPage = data?.meta.page ?? page
@@ -63,7 +69,7 @@ export default function SalesOrders() {
     message = debouncedSearch ? (
       <p className="py-14 text-center text-sm text-[#6a7789]">Tidak ada pesanan yang cocok</p>
     ) : (
-      <EmptyState icon={<FileText size={24} />} {...EMPTY_TEXT[status]} />
+      <EmptyState icon={<FileText size={24} />} {...EMPTY_TEXT[status === 'deliveries' ? 'paid' : status]} />
     )
   }
 
@@ -90,12 +96,16 @@ export default function SalesOrders() {
         {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
         <SalesOrderTabs
           value={status}
-          counts={{ waiting: waiting?.meta.total, confirmed: checking?.meta.total, paid: paid?.meta.total }}
+          counts={{ waiting: waiting?.meta.total, confirmed: checking?.meta.total, paid: paid?.meta.total, deliveries: toCheck?.meta.total }}
           onChange={(next) => {
             setStatus(next)
             setPage(1)
           }}
         />
+        {status === 'deliveries' ? (
+          <DeliveriesPanel branchId={branchId} branchFilter={branches.length > 1 && <BranchFilter />} onView={async ({ order }) => setSelected(await queryClient.fetchQuery(salesOrderDetailOptions(order.id)))} />
+        ) : (
+        <>
         <ListToolbar
           search={
             <ToolbarSearch
@@ -121,6 +131,8 @@ export default function SalesOrders() {
           itemLabel="pesanan"
           more={more}
         />
+        </>
+        )}
       </div>
 
       {selected && <SalesOrderDrawer key={selected.id} order={selected} onClose={() => setSelected(null)} onUpdated={setSelected} />}
