@@ -77,7 +77,8 @@ function CartContent({ shop, picker }: { shop: Shop; picker: ReactNode }) {
   const { data: promos = [], isFetching } = useCartPromos(shop.id, lines.map(toOrderItem), hasPromo)
   const isCounting = hasPromo && isFetching
   const discount = promos.reduce((sum, promo) => sum + promo.discount, 0)
-  const total = normalTotal - discount
+  // In cents, like the API
+  const total = Math.round((normalTotal - discount) * 100) / 100
 
   const send = async (details: BuyerDetails) => {
     const orders = await create.mutateAsync({

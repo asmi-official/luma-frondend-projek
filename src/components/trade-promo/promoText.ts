@@ -84,6 +84,7 @@ export const CLAIM_STATE: Record<ClaimState, Pill> = {
   claimed: { label: 'Sudah diklaim', tone: 'purple' },
   undelivered: { label: 'Belum diterima', tone: 'gray' },
   returning: { label: 'Return belum selesai', tone: 'amber' },
+  waiting: { label: 'Belum diterima penjual', tone: 'amber' },
   empty: { label: 'Tidak ada klaim', tone: 'gray' },
   cancelled: { label: 'SO batal', tone: 'red' },
 }

@@ -35,6 +35,8 @@ export type CartPromo = {
   unit: string
   /** The limit of the promo is nearly used up, so this is less than it promises */
   is_limited: boolean
+  /** Another promo fits too, but one order uses one */
+  has_others: boolean
 }
 
 export type ShopProduct = {
