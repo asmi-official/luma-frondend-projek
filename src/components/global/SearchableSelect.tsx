@@ -6,6 +6,8 @@ import { useRef } from "react";
 export type SearchableSelectOption = {
   value: string;
   label: string;
+  /** Small text at the right of the option in the list, e.g. its stock */
+  note?: string;
 };
 
 type SearchableSelectProps<TOption extends SearchableSelectOption> = {
@@ -22,6 +24,8 @@ type SearchableSelectProps<TOption extends SearchableSelectOption> = {
   noOptionsText?: string;
   /** Used when `value` is not in `options` yet, e.g. a preselected item outside the first page of results */
   fallbackOption?: TOption | null;
+  /** Heading above each option; options of one group must follow each other */
+  groupBy?: (option: TOption) => string;
   sx?: SxProps<Theme>;
 };
 
@@ -38,6 +42,7 @@ export default function SearchableSelect<TOption extends SearchableSelectOption>
   error,
   noOptionsText = "Tidak ada data ditemukan",
   fallbackOption = null,
+  groupBy,
   sx,
 }: SearchableSelectProps<TOption>) {
   // Remembers the picked option, so it stays visible after a search replaces `options`
@@ -67,6 +72,13 @@ export default function SearchableSelect<TOption extends SearchableSelectOption>
       getOptionLabel={(option) => option.label}
       isOptionEqualToValue={(option, current) => option.value === current.value}
       filterOptions={(loadedOptions) => loadedOptions}
+      groupBy={groupBy}
+      renderOption={({ key, ...props }, option) => (
+        <li key={option.value || key} {...props}>
+          <span className="min-w-0 flex-1 break-words">{option.label}</span>
+          {option.note && <span className="ml-3 shrink-0 text-xs text-[#6a7789]">{option.note}</span>}
+        </li>
+      )}
       loading={loading}
       loadingText="Mencari..."
       noOptionsText={noOptionsText}

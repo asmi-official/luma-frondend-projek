@@ -1,4 +1,4 @@
-import type { PromoCustomer, PromoForm, PromoFunder, PromoGoods, TradePromo, TradePromoPayload } from '../../api/tradePromo'
+import type { FreeGoods, PromoCustomer, PromoForm, PromoFunder, PromoGoods, TradePromo, TradePromoPayload } from '../../api/tradePromo'
 import { toIsoDate } from '../../utils/period'
 
 export type PromoDraft = {
@@ -12,7 +12,7 @@ export type PromoDraft = {
   min_quantity: number
   buy_quantity: number
   free_quantity: number
-  free_product: PromoGoods | null
+  free_product: FreeGoods | null
   /** 0 = no limit */
   budget: number
   starts_on: string
@@ -81,6 +81,7 @@ export function findProblems(draft: PromoDraft): PromoErrors {
   if (isGoods && buy_quantity === 0) errors.buy_quantity = 'Wajib diisi'
   if (isGoods && free_quantity === 0) errors.free_quantity = 'Wajib diisi'
   if (isGoods && !free_product) errors.free_product = 'Pilih barang gratisnya'
+  else if (isGoods && !free_product!.unit.trim()) errors.free_product = 'Isi satuan barang gratisnya'
   if (value === 0 && (!isGoods || isSupplier)) errors.value = 'Wajib diisi'
   if (form === 'percent' && value > MAX_PERCENT) errors.value = `Maksimal ${MAX_PERCENT}%`
   if (!starts_on) errors.starts_on = 'Wajib diisi'
@@ -92,6 +93,11 @@ export function findProblems(draft: PromoDraft): PromoErrors {
   return errors
 }
 
+const toFreeGoods = (goods: FreeGoods | null): Pick<TradePromoPayload, 'free_product_id' | 'free_goods'> => {
+  if (!goods || goods.id !== null) return { free_product_id: goods?.id }
+  return { free_goods: { source: goods.source, name: goods.name, unit: goods.unit.trim() } }
+}
+
 export function toPayload(draft: PromoDraft, company_id: string, as_draft: boolean): TradePromoPayload {
   const { name, funded_by, supplier_id, form, value, products, min_quantity, buy_quantity, free_quantity, free_product, budget, starts_on, ends_on, claim_until, customers } = draft
   const isSupplier = funded_by === 'supplier'
@@ -101,7 +107,7 @@ export function toPayload(draft: PromoDraft, company_id: string, as_draft: boole
     funded_by,
     ...(isSupplier && { supplier_id, claim_until }),
     form,
-    ...(form === 'goods' ? { buy_quantity, free_quantity, free_product_id: free_product?.id } : { min_quantity: Math.max(1, min_quantity) }),
+    ...(form === 'goods' ? { buy_quantity, free_quantity, ...toFreeGoods(free_product) } : { min_quantity: Math.max(1, min_quantity) }),
     ...((form !== 'goods' || isSupplier) && { value }),
     product_ids: products.map(({ id }) => id),
     budget: budget || null,
@@ -116,6 +122,6 @@ export function toPayload(draft: PromoDraft, company_id: string, as_draft: boole
 export function toPromoField(name: string): PromoField | null {
   const field = name.replace(/\[.*$/, '')
   if (field === 'product_ids') return 'products'
-  if (field === 'free_product_id') return 'free_product'
+  if (field === 'free_product_id' || field.startsWith('free_goods')) return 'free_product'
   return field in newPromo() ? (field as PromoField) : null
 }
