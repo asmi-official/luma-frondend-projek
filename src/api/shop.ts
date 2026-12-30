@@ -20,6 +20,8 @@ export type ShopPromo = {
   min_quantity: number
   /** YYYY-MM-DD */
   ends_on: string
+  /** First come, first served: "Tinggal 20 botol gratis"; null = no limit */
+  left: string | null
 }
 
 /** What a promo does to the products ordered from one branch */
