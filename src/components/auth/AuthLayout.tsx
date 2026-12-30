@@ -1,72 +1,57 @@
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome'
-import SecurityIcon from '@mui/icons-material/Security'
-import PeopleAltIcon from '@mui/icons-material/PeopleAlt'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import logo from '../../assets/logo.svg'
+import FlowDocument from '../beranda/FlowDocument'
+import { FLOWS } from '../beranda/flows'
+import LogoStar from '../beranda/LogoStar'
 import LegalLinks from '../legal/LegalLinks'
-import promoImage from '../../assets/images-login-register.png'
-
-type PromoBadge = {
-  icon: ReactNode
-  label: string
-}
 
 type AuthLayoutProps = {
-  eyebrow: string
-  title: string
-  description: string
+  title?: string
+  description?: string
   formTitle: string
   formSubtitle: string
   children: ReactNode
 }
 
-const badges: PromoBadge[] = [
-  { icon: <AutoAwesomeIcon sx={{ fontSize: 13 }} />, label: 'AI Insight Otomatis' },
-  { icon: <SecurityIcon sx={{ fontSize: 13 }} />, label: 'Keamanan Tingkat Tinggi' },
-  { icon: <PeopleAltIcon sx={{ fontSize: 13 }} />, label: '1.000+ Pebisnis Aktif' },
-]
+// Buying, making, and selling: enough to show Luma is more than a till without crowding the panel
+const PANEL_STEPS = FLOWS.both.steps.slice(0, 3)
 
 export default function AuthLayout({
-  eyebrow,
-  title,
-  description,
+  title = 'Dari beli bahan sampai pelanggan bayar',
+  description = 'Belanja, produksi, stok, penjualan, pengiriman, dan promosi usaha Anda ada di satu aplikasi.',
   formTitle,
   formSubtitle,
   children,
 }: AuthLayoutProps) {
   return (
-    <div className="flex min-h-screen items-start bg-[#fdfeff] p-6">
-      <div className="relative hidden aspect-697/976 h-[calc(100vh-48px)] shrink-0 overflow-hidden rounded-2xl lg:block">
-        <img
-          src={promoImage}
-          alt="Ilustrasi ringkasan bisnis Luma"
-          className="absolute inset-0 h-full w-full object-contain"
-        />
-        <div className="absolute inset-x-0 bottom-0 flex flex-col p-9">
-          <p className="text-[11px] font-semibold uppercase tracking-[1.2px] text-white/60">
-            {eyebrow}
-          </p>
-          <h1 className="mt-3 max-w-[420px] text-[34px] font-semibold leading-[1.18] text-white">
-            {title}
-          </h1>
-          <p className="mt-2.5 max-w-[420px] text-[14.5px] leading-[1.6] text-white/65">
-            {description}
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {badges.map((badge) => (
-              <div
-                key={badge.label}
-                className="flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.14] px-3 py-1.5 text-white backdrop-blur-sm"
-              >
-                {badge.icon}
-                <span className="text-xs font-medium">{badge.label}</span>
+    <div className="flex min-h-screen items-start bg-[#fdfeff] p-4 sm:p-6">
+      <aside className="sticky top-6 hidden h-[calc(100vh-48px)] min-h-[600px] w-[44%] max-w-[640px] shrink-0 flex-col justify-between gap-8 overflow-hidden rounded-2xl bg-[#4752e3] p-9 text-white lg:flex">
+        <Link to="/" className="self-start">
+          <img src={logo} alt="Luma, ke halaman depan" className="h-9 brightness-0 invert" />
+        </Link>
+        <div aria-hidden className="relative flex max-w-[420px] flex-col gap-3">
+          <span className="absolute top-6 bottom-6 left-[9px] w-px bg-white/40" />
+          {PANEL_STEPS.map((step) => (
+            <div key={step.menu} className="flex items-center gap-4">
+              <LogoStar className="relative size-[19px] shrink-0 text-white" />
+              <div className="min-w-0 flex-1">
+                <FlowDocument step={step} />
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
-      </div>
+        <div className="flex max-w-[460px] flex-col gap-3">
+          <h1 className="text-[34px] leading-[1.15] font-semibold tracking-[-0.02em] text-balance">{title}</h1>
+          <p className="text-[15px] leading-[1.6] text-[#dfe2fd]">{description}</p>
+        </div>
+      </aside>
 
-      <div className="flex min-h-[calc(100vh-48px)] flex-1 items-center justify-center rounded-2xl bg-white p-5 lg:rounded-l-none">
+      <div className="flex min-h-[calc(100vh-48px)] flex-1 items-center justify-center bg-white p-1 sm:p-5">
         <div className="w-full max-w-[511px]">
+          <Link to="/" className="mb-8 inline-block lg:hidden">
+            <img src={logo} alt="Luma, ke halaman depan" className="h-8" />
+          </Link>
           <div className="pb-8">
             <h2 className="text-[28px] font-semibold leading-[1.2] text-[#17213a]">
               {formTitle}

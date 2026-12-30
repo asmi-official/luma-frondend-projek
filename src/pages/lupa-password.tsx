@@ -22,9 +22,6 @@ export default function ForgotPassword() {
 
   return (
     <AuthLayout
-      eyebrow="Untuk Pebisnis Modern"
-      title="Bisnis lebih cerdas, keputusan lebih tepat."
-      description="Pantau performa, dapatkan insight dari AI, dan kendalikan seluruh bisnis Anda dalam satu platform."
       formTitle={heading.title}
       formSubtitle={heading.subtitle}
     >
