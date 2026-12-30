@@ -1,6 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { api } from '../lib/axios'
+import type { PromoDiscountType } from '../pages/data-master/event-promo/types'
+
+/** The running promo that makes a product cheaper */
+export type MenuPromo = {
+  name: string
+  discount_type: PromoDiscountType
+  discount_value: number
+  /** YYYY-MM-DD */
+  end_date: string
+  /** "HH:mm:ss"; null = all day */
+  start_time: string | null
+  end_time: string | null
+}
 
 export type MenuProduct = {
   id: string
@@ -11,6 +24,7 @@ export type MenuProduct = {
   normal_price: number
   /** After the running promo; the same as normal_price without one */
   price: number
+  promo: MenuPromo | null
   is_available: boolean
 }
 

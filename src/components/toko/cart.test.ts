@@ -3,7 +3,7 @@ import type { Shop, ShopProduct } from '../../api/shop'
 import { clampQuantity, describeFirst, describeMinOrder, filterProducts, fitAmount, minAmount, packSuggestion, quantityStep, summarizeCart, toOrderItem } from './cart'
 
 const product = (id: string, company_id: string, price: number, min_order: number): ShopProduct => ({
-  id, company_id, name: `Produk ${id}`, category: company_id, description: null, photo_url: null, unit: 'botol', price, min_order, lead_time_days: null, pack: null,
+  id, company_id, name: `Produk ${id}`, category: company_id, description: null, photo_url: null, unit: 'botol', price, min_order, lead_time_days: null, pack: null, promo: null,
 })
 const shop: Shop = {
   id: 'toko',

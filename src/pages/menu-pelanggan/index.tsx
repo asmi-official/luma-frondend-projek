@@ -10,7 +10,7 @@ import MenuHeader from '../../components/menu-pelanggan/MenuHeader'
 import MenuOrderPanel from '../../components/menu-pelanggan/MenuOrderPanel'
 import MenuProductCard from '../../components/menu-pelanggan/MenuProductCard'
 import ProductDetailSheet from '../../components/menu-pelanggan/ProductDetailSheet'
-import { groupMenu } from '../../components/menu-pelanggan/menuGroups'
+import { groupMenu, PROMO_FILTER } from '../../components/menu-pelanggan/menuGroups'
 import { useMenuOrder } from '../../components/menu-pelanggan/useMenuOrder'
 import SellModeTabs from '../../components/toko/SellModeTabs'
 import { customerMenuPath, shopPath } from '../../lib/publicPaths'
@@ -55,6 +55,10 @@ function MenuList({ branchId, menu }: { branchId: string; menu: Menu }) {
   // Kept apart from the product, so the sheet still shows it while sliding away
   const [isDetailOpen, setIsDetailOpen] = useState(false)
   const categories = [...new Set(products.map((product) => product.category))]
+  const filters = [
+    ...(products.some(({ promo }) => promo) ? [{ value: PROMO_FILTER, label: 'Promo' }] : []),
+    ...(categories.length > 1 ? categories.map((name) => ({ value: name, label: name })) : []),
+  ]
   const groups = groupMenu(products, search, category)
 
   const openDetail = (product: MenuProduct) => {
@@ -74,10 +78,10 @@ function MenuList({ branchId, menu }: { branchId: string; menu: Menu }) {
           {shop_id && <SellModeTabs active="eceran" retailPath={customerMenuPath(branchId)} bulkPath={shopPath(shop_id)} />}
         </div>
       )}
-      {categories.length > 1 && (
+      {filters.length > 0 && (
         <div className="sticky top-0 z-10 bg-[#f7f8fc]">
           <div className="mx-auto w-full max-w-[1120px] px-4 py-2 sm:px-6">
-            <FilterChips options={categories.map((name) => ({ value: name, label: name }))} value={category} onChange={setCategory} />
+            <FilterChips options={filters} value={category} onChange={setCategory} />
           </div>
         </div>
       )}

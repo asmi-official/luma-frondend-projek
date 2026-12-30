@@ -1,5 +1,7 @@
 import type { MenuProduct } from '../../api/customerMenu'
 import { formatRupiahWithPrefix } from '../../utils/currency'
+import PromoNote from '../global/PromoNote'
+import { promoLabel, promoPeriod } from './menuPromo'
 import MenuPhoto from './MenuPhoto'
 import MenuPrice from './MenuPrice'
 import MenuSheet from './MenuSheet'
@@ -48,6 +50,9 @@ export default function ProductDetailSheet({ open, onClose, product, quantity, o
           <h3 className="text-xl leading-[1.3] font-bold break-words text-[#20242d]">{product.name}</h3>
           <MenuPrice product={product} className="text-lg" />
         </div>
+        {product.promo && (
+          <PromoNote title={`${product.promo.name}: ${promoLabel(product.promo)}`}>{promoPeriod(product.promo)}</PromoNote>
+        )}
         {product.description && <p className="text-sm leading-[1.6] break-words whitespace-pre-line text-[#4d5057]">{product.description}</p>}
       </div>
     </MenuSheet>

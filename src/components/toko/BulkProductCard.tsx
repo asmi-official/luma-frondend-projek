@@ -2,6 +2,7 @@ import { Check, Clock, MapPin, Plus } from 'lucide-react'
 import type { ShopProduct } from '../../api/shop'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import ProductThumbnail from '../global/ProductThumbnail'
+import PromoBadge from '../global/PromoBadge'
 import { describeMinOrder, offersOf } from './cart'
 
 type BulkProductCardProps = {
@@ -14,12 +15,13 @@ type BulkProductCardProps = {
 
 /** One product of the bulk catalogue: price per unit, minimum order, and which branch makes it */
 export default function BulkProductCard({ product, branchName, isInCart, onAdd, onOpen }: BulkProductCardProps) {
-  const { name, photo_url, lead_time_days } = product
+  const { name, photo_url, lead_time_days, promo } = product
 
   return (
     <li className="relative flex flex-col overflow-hidden rounded-[18px] bg-white shadow-[0_6px_18px_#4350c412]">
       <button type="button" onClick={onOpen} aria-label={`Lihat detail ${name}`} className="flex flex-1 flex-col text-left">
         <ProductThumbnail src={photo_url} iconSize={36} placeholderClassName="bg-[#eef0fb]" className="aspect-square w-full" />
+        {promo && <PromoBadge label={promo.label} />}
         <span className="flex w-full flex-1 flex-col gap-1 px-3 pt-3">
           <span className="line-clamp-2 text-sm leading-[1.35] font-semibold">{name}</span>
           {offersOf(product).map(({ kind, price, unit }) => (
