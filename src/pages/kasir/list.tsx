@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
+import { useBranchSelling } from '../../api/businessType'
 import type { Cabang } from '../../api/cabang'
 import { useInfiniteProducts } from '../../api/product'
 import { useProductCategoryOptions } from '../../api/productCategory'
@@ -13,6 +14,7 @@ import { KasirCart } from '../../components/kasir/KasirCart'
 import { KasirMobileCart } from '../../components/kasir/KasirMobileCart'
 import { KasirPaymentSuccessModal } from '../../components/kasir/KasirPaymentSuccessModal'
 import { KasirProductGrid } from '../../components/kasir/KasirProductGrid'
+import KasirSupplyOnlyNotice from '../../components/kasir/KasirSupplyOnlyNotice'
 import { KasirQrisModal } from '../../components/kasir/KasirQrisModal'
 import { KasirClosedBanner, KasirShiftActions } from '../../components/kasir/KasirShiftStatus'
 import { KasirStatusBar } from '../../components/kasir/KasirStatusBar'
@@ -36,6 +38,7 @@ export default function Kasir() {
 }
 
 function KasirContent({ branch }: { branch: Cabang }) {
+  const isSupplyOnly = useBranchSelling(branch.business_type_id)?.direct === false
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const debouncedSearch = useDebouncedValue(search.trim())
@@ -62,6 +65,7 @@ function KasirContent({ branch }: { branch: Cabang }) {
       { key: 'company_id', operator: 'equal', value: branch.id },
       // Only products that can be sold
       { key: 'active', operator: 'equal', value: true },
+      { key: 'sell_price', operator: 'gt', value: 0 },
       ...(categoryId ? [{ key: 'category_id' as const, operator: 'equal' as const, value: categoryId }] : []),
     ],
     sort: 'name',
@@ -81,26 +85,33 @@ function KasirContent({ branch }: { branch: Cabang }) {
             {/* Extra bottom space below xl so the cart bar never covers the last products */}
             <div className="flex w-full flex-col gap-4 px-4 pt-4 pb-24 sm:px-7 sm:pt-6 xl:pb-6">
               <PageHeader title="Kasir" description="Katalog produk untuk transaksi hari ini">
-                <KasirShiftActions shift={shift} />
+                {/* A shift that was open when the branch became a supplier can still be closed */}
+                {(!isSupplyOnly || shift.current) && <KasirShiftActions shift={shift} />}
               </PageHeader>
-              <KasirClosedBanner shift={shift} />
+              {!isSupplyOnly && <KasirClosedBanner shift={shift} />}
 
-              <div className="flex w-full flex-col gap-3">
-                <ToolbarSearch value={search} onChange={setSearch} placeholder="Cari Produk..." />
-                <FilterChips options={categoryOptions} value={categoryId} onChange={setCategoryId} />
-              </div>
+              {isSupplyOnly ? (
+                <KasirSupplyOnlyNotice />
+              ) : (
+                <>
+                  <div className="flex w-full flex-col gap-3">
+                    <ToolbarSearch value={search} onChange={setSearch} placeholder="Cari Produk..." />
+                    <FilterChips options={categoryOptions} value={categoryId} onChange={setCategoryId} />
+                  </div>
 
-              <KasirProductGrid
-                products={products}
-                promos={promos}
-                isLoading={productsQuery.isLoading}
-                isError={productsQuery.isError}
-                hasNextPage={Boolean(productsQuery.hasNextPage)}
-                isFetchingNextPage={productsQuery.isFetchingNextPage}
-                onLoadMore={productsQuery.fetchNextPage}
-                quantityOf={cart.quantityOf}
-                onAdd={cart.add}
-              />
+                  <KasirProductGrid
+                    products={products}
+                    promos={promos}
+                    isLoading={productsQuery.isLoading}
+                    isError={productsQuery.isError}
+                    hasNextPage={Boolean(productsQuery.hasNextPage)}
+                    isFetchingNextPage={productsQuery.isFetchingNextPage}
+                    onLoadMore={productsQuery.fetchNextPage}
+                    quantityOf={cart.quantityOf}
+                    onAdd={cart.add}
+                  />
+                </>
+              )}
             </div>
           </div>
 

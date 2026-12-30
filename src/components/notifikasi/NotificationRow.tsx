@@ -1,4 +1,4 @@
-import { CalendarClock, CircleAlert, CircleCheck, CopyCheck, CopyX, LoaderCircle, Megaphone, MessageSquareText, PackageMinus, PackageX, Scale, Undo2, type LucideIcon } from 'lucide-react'
+import { ClipboardList, CalendarClock, CircleAlert, CircleCheck, CopyCheck, CopyX, LoaderCircle, Megaphone, MessageSquareText, PackageMinus, PackageX, ReceiptText, Scale, Undo2, type LucideIcon } from 'lucide-react'
 import type { AppNotification, NotificationType } from '../../api/notification'
 import { getNotificationPath } from '../../lib/notificationLink'
 import { formatLastUpdated } from '../../utils/relativeTime'
@@ -26,6 +26,34 @@ const STYLES: Record<NotificationType, { icon: LucideIcon; color: string }> = {
   PROMO_ENDING: { icon: CalendarClock, color: AMBER },
   CONTENT_PUBLISHED: { icon: Megaphone, color: GREEN },
   CONTENT_FAILED: { icon: CircleAlert, color: RED },
+  SALES_ORDER_NEW: { icon: ClipboardList, color: PURPLE },
+  SALES_ORDER_PAID: { icon: CircleCheck, color: GREEN },
+  RETURN_APPROVED: { icon: CircleCheck, color: GREEN },
+  RETURN_CHANGE_REQUESTED: { icon: MessageSquareText, color: AMBER },
+  DELIVERY_RECEIPT: { icon: ReceiptText, color: AMBER },
+  SALES_ORDER_TRANSFER: { icon: ReceiptText, color: AMBER },
+  SALES_ORDER_DEPOSIT: { icon: CircleCheck, color: GREEN },
+  SALES_ORDER_APPROVED: { icon: CircleCheck, color: GREEN },
+  SALES_ORDER_CHANGE: { icon: MessageSquareText, color: AMBER },
+  PAYABLE_DUE: { icon: CalendarClock, color: AMBER },
+  PURCHASE_ORDER_APPROVED: { icon: CircleCheck, color: GREEN },
+  PURCHASE_ORDER_CHANGE: { icon: MessageSquareText, color: AMBER },
+  PURCHASE_PAYMENT_RECEIVED: { icon: CircleCheck, color: GREEN },
+  PURCHASE_PAYMENT_DENIED: { icon: CircleAlert, color: RED },
+  SALES_ORDER_DOUBLE_PAID: { icon: CircleAlert, color: RED },
+  TRADE_PROMO_WAITING: { icon: CalendarClock, color: AMBER },
+  TRADE_PROMO_APPROVED: { icon: CircleCheck, color: GREEN },
+  TRADE_PROMO_CHANGE: { icon: MessageSquareText, color: AMBER },
+  TRADE_PROMO_STOPPED: { icon: CircleAlert, color: RED },
+  TRADE_PROMO_CLAIM_DUE: { icon: CalendarClock, color: AMBER },
+  SUPPLIER_AGREEMENT_APPROVED: { icon: CircleCheck, color: GREEN },
+  SUPPLIER_AGREEMENT_CHANGE: { icon: MessageSquareText, color: AMBER },
+  DEBIT_NOTE_APPROVED: { icon: CircleCheck, color: GREEN },
+  DEBIT_NOTE_CHANGE: { icon: MessageSquareText, color: AMBER },
+  DEBIT_NOTE_PAYMENT: { icon: ReceiptText, color: AMBER },
+  CREDIT_NOTE_REVIEW: { icon: ReceiptText, color: AMBER },
+  CREDIT_NOTE_APPROVED: { icon: CircleCheck, color: GREEN },
+  CREDIT_NOTE_CHANGE: { icon: MessageSquareText, color: AMBER },
   FEEDBACK_STATUS: { icon: MessageSquareText, color: PURPLE },
 }
 

@@ -91,27 +91,26 @@ export default function Register() {
 
   return (
     <AuthLayout
-      eyebrow="Mulai Gratis Sekarang"
-      title="Daftarkan bisnis Anda, kelola dengan cerdas."
-      description="Pantau performa, dapatkan insight dari AI, dan kendalikan seluruh bisnis Anda dalam satu platform."
+      title="Mulai dari yang Anda butuhkan"
+      description="Jual langsung, pesanan partai, atau keduanya. Jenis usahanya bisa diubah kapan saja."
       formTitle="Buat akun baru"
-      formSubtitle="Lengkapi data berikut untuk memulai perjalanan bisnis Anda"
+      formSubtitle="Isi data usaha dan pemiliknya"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
         <AuthTextField
           control={control}
           name="company_name"
-          label="Nama Toko"
-          placeholder="Masukkan nama toko Anda"
+          label="Nama Usaha"
+          placeholder="Masukkan nama usaha Anda"
           startIcon={<StorefrontOutlinedIcon sx={{ fontSize: 16, color: '#8f99a7' }} />}
-          rules={{ required: 'Nama toko wajib diisi' }}
+          rules={{ required: 'Nama usaha wajib diisi' }}
         />
 
         <AuthTextField
           control={control}
           name="address"
           label="Alamat"
-          placeholder="Masukkan alamat toko Anda"
+          placeholder="Masukkan alamat usaha Anda"
           startIcon={<LocationOnOutlinedIcon sx={{ fontSize: 16, color: '#8f99a7' }} />}
           rules={{ required: 'Alamat wajib diisi' }}
         />

@@ -1,14 +1,15 @@
 import { Lock } from 'lucide-react'
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAccess } from '../../hooks/useAccess'
 import { canOpenPath } from '../../lib/menuAccess'
+import { BUYER_HOME_PATH } from '../../lib/publicPaths'
 import DashboardLayout from './DashboardLayout'
 import EmptyState from './EmptyState'
 
 /** Shows a page only when the user's role has its menu. The backend refuses the data as well. */
 export default function MenuRoute() {
   const { pathname } = useLocation()
-  const { isLoading, menus } = useAccess()
+  const { isLoading, isBuyer, menus } = useAccess()
 
   if (isLoading) {
     return (
@@ -18,6 +19,8 @@ export default function MenuRoute() {
     )
   }
 
+  // A buyer has no business here, only the online shop
+  if (isBuyer) return <Navigate to={BUYER_HOME_PATH} replace />
   if (canOpenPath(menus, pathname)) return <Outlet />
 
   return (

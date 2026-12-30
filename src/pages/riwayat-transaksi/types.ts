@@ -12,7 +12,7 @@ export const TRANSACTION_STATUS_LABELS: Record<TransactionStatus, string> = {
 }
 
 /** What Midtrans said about the payment */
-export type PaymentProof = {
+export type MidtransProof = {
   provider: 'MIDTRANS'
   transaction_id: string | null
   reference_id: string | null
@@ -30,7 +30,18 @@ export type PaymentProof = {
   settlement_time: string | null
 }
 
-export type TransactionLine = { id: string; name: string; quantity: number; unitPrice: number }
+/** A bank transfer the supplier approved: the account it went to, and the customer's photo or PDF */
+export type TransferProof = {
+  provider: 'TRANSFER'
+  bank: string
+  account_no: string
+  proof_url: string
+  gross_amount: string | null
+}
+
+export type PaymentProof = MidtransProof | TransferProof
+
+export type TransactionLine = { id: string; name: string; quantity: number; unitPrice: number; /** Its materials were used instead of a stock */ madeToOrder: boolean }
 
 /** One sale */
 export type Transaction = {
@@ -58,18 +69,24 @@ export type Transaction = {
   status: TransactionStatus
   /** Why it was cancelled or refunded, or what still needs attention on a paid sale */
   statusNote: string | null
-  refund: { date: string; by: string } | null
+  refund: { date: string; by: string; /** Whether the goods went back into the stock */ isRestocked: boolean } | null
   proof: PaymentProof | null
-  /** Who ordered from the QR menu; null for a sale at the cashier */
+  /** The Sales Order this is the payment of; its goods never touch the product stock */
+  salesOrderId: string | null
+  /** The return that cancelled it; the sale is taken off on the day the money went back */
+  returnOrderId: string | null
+  /** Who ordered from the QR menu or a Sales Order; null for a sale at the cashier */
   customer: { name: string; phone: string } | null
   /** The PDF receipt Luma sends by itself; both null when the business has no WhatsApp linked */
   invoice: { sentAt: string | null; error: string | null }
   /** Paid through Midtrans Sandbox: no real money, and not counted as a sale */
   isTest: boolean
+  /** When a QR menu order was brought to the customer */
+  deliveredAt: string | null
 }
 
 /** Name of each method in the API (flex param PAYMENT_METHODS) */
-export const METHOD_NAMES: Record<PaymentMethod, string> = { cash: 'TUNAI', qris: 'QRIS', va: 'VA', ewallet: 'E-WALLET' }
+export const METHOD_NAMES: Record<PaymentMethod, string> = { cash: 'TUNAI', qris: 'QRIS', va: 'VA', ewallet: 'E-WALLET', transfer: 'Transfer Bank' }
 
 /** A sale as the API sends it; DECIMAL columns are strings */
 export type ApiTransaction = {
@@ -84,21 +101,25 @@ export type ApiTransaction = {
   total: string
   cash_received: string | null
   refunded_at: string | null
+  refund_restocked: boolean | null
   refunder: { full_name: string } | null
   paid_at: string | null
   created_at: string
   payment_proof: PaymentProof | null
   is_test: boolean
+  sales_order_id: string | null
+  return_order_id: string | null
   customer_name: string | null
   customer_phone: string | null
   invoice_sent_at: string | null
   invoice_error: string | null
+  delivered_at: string | null
   company_id: string
   source: { value_param: string; description: string | null } | null
   payment_method: { value_param: string } | null
   company: { company_name: string } | null
   cashier: { full_name: string } | null
-  items: { id: string; product_name: string; quantity: number; normal_price: string; price: string }[]
+  items: { id: string; product_name: string; quantity: number; normal_price: string; price: string; made_to_order: boolean }[]
 }
 
 export const toTransaction = (row: ApiTransaction): Transaction => ({
@@ -110,7 +131,7 @@ export const toTransaction = (row: ApiTransaction): Transaction => ({
   cashier: row.customer_phone ? 'Dipesan pelanggan' : (row.cashier?.full_name ?? '-'),
   source: row.source?.description ?? row.source?.value_param ?? '-',
   method: toPaymentMethod(row.payment_method?.value_param) ?? 'cash',
-  lines: row.items.map((item) => ({ id: item.id, name: item.product_name, quantity: item.quantity, unitPrice: Number(item.price) })),
+  lines: row.items.map((item) => ({ id: item.id, name: item.product_name, quantity: item.quantity, unitPrice: Number(item.price), madeToOrder: item.made_to_order })),
   subtotal: Number(row.subtotal),
   discount: Number(row.discount),
   taxRate: Number(row.tax_rate),
@@ -119,11 +140,14 @@ export const toTransaction = (row: ApiTransaction): Transaction => ({
   cashReceived: row.cash_received === null ? null : Number(row.cash_received),
   status: row.status,
   statusNote: row.status_note,
-  refund: row.refunded_at ? { date: row.refunded_at, by: row.refunder?.full_name ?? '-' } : null,
+  refund: row.refunded_at ? { date: row.refunded_at, by: row.refunder?.full_name ?? '-', isRestocked: row.refund_restocked !== false } : null,
   proof: row.payment_proof,
+  salesOrderId: row.sales_order_id,
+  returnOrderId: row.return_order_id,
   customer: row.customer_phone ? { name: row.customer_name ?? '-', phone: row.customer_phone } : null,
   invoice: { sentAt: row.invoice_sent_at, error: row.invoice_error },
   isTest: row.is_test,
+  deliveredAt: row.delivered_at,
 })
 
 /** "Americano ×2, Croissant ×1" */

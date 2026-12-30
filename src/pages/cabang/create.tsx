@@ -1,9 +1,11 @@
 import { isAxiosError } from "axios";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { useCreateCabang } from "../../api/cabang";
+import { toBusinessTypeOption, useBusinessTypes } from "../../api/businessType";
 import CabangForm from "../../components/cabang/CabangForm";
+import { toBankAccountPayload } from "../../components/cabang/bankAccountSection";
 import DashboardLayout from "../../components/global/DashboardLayout";
 import FormPageHeader from "../../components/global/FormPageHeader";
 import { useKaryawanRoles } from "../../components/karyawan/useKaryawanRoles";
@@ -27,7 +29,7 @@ type ServerErrorResponse = {
 
 export default function CreateCabang() {
   const navigate = useNavigate();
-  const { control, handleSubmit, setError } = useForm<CabangFormValues>({
+  const { control, getValues, handleSubmit, setError, setValue } = useForm<CabangFormValues>({
     defaultValues: EMPTY_CABANG_FORM_VALUES,
     shouldUnregister: true,
   });
@@ -37,6 +39,15 @@ export default function CreateCabang() {
   const { roles, isFetching: isRoleLoading } = useKaryawanRoles(debouncedRoleSearch);
   // The API stores the manager's role as text, so the option value is the role name
   const roleOptions = roles.map((role) => ({ label: role.value_param, value: role.value_param }));
+
+  const { businessTypes, suppliesBulk } = useBusinessTypes();
+  const businessTypeOptions = businessTypes.map(toBusinessTypeOption);
+
+  // The choices arrive after the form is shown; a choice already made is kept
+  const defaultBusinessTypeId = businessTypes[0]?.id;
+  useEffect(() => {
+    if (defaultBusinessTypeId && !getValues("businessType")) setValue("businessType", defaultBusinessTypeId);
+  }, [defaultBusinessTypeId, getValues, setValue]);
 
   const handleMutationError = (error: unknown) => {
     if (!isAxiosError(error)) return;
@@ -62,6 +73,8 @@ export default function CreateCabang() {
         open_time: values.jamBuka,
         close_time: values.jamTutup,
         tax_rate: parseTaxRate(values.pajak),
+        business_type_id: values.businessType,
+        ...toBankAccountPayload(values),
         manager: values.managerAccess
           ? {
               username: (values.username ?? "").trim(),
@@ -102,7 +115,7 @@ export default function CreateCabang() {
 
         <CabangForm
           control={control}
-          options={{ roleOptions, onRoleSearch: setRoleSearch, isRoleLoading }}
+          options={{ businessTypeOptions, suppliesBulk, roleOptions, onRoleSearch: setRoleSearch, isRoleLoading }}
         />
       </form>
     </DashboardLayout>

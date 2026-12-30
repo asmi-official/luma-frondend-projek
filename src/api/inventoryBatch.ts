@@ -2,6 +2,8 @@ import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 import type { Unit } from '../utils/unit'
+import { PRODUCTS_QUERY_KEY } from './product'
+import type { Pack } from '../utils/pack'
 
 export const INVENTORY_BATCHES_QUERY_KEY = ['inventory-batches']
 
@@ -19,7 +21,7 @@ export type InventoryBatchItem = {
  * One purchase of an item, e.g. 100 kg of rice. Buying it again makes a new batch with the same name,
  * which waits until the older one is used up.
  */
-export type InventoryBatch = {
+export type InventoryBatch = Pack & {
   id: string
   company_id: string
   company: { id: string; company_name: string; company_code: string; company_cabang: boolean } | null
@@ -30,9 +32,13 @@ export type InventoryBatch = {
   /** The amount bought */
   stock: number
   remaining_stock: number
+  /** Price of 1 unit; null while it was not filled in */
+  unit_cost: number | null
   /** 1 = in use, 2 and up = waiting behind older batches of the same item and branch, null = used up */
   queue_position: number | null
   notes: string | null
+  /** The purchase order it arrived with; its name and amount are locked */
+  po_no: string | null
   items: InventoryBatchItem[]
   created_at: string
   updated_at: string
@@ -72,11 +78,13 @@ export type CreateInventoryBatchPayload = {
   name: string
   unit_id: string
   stock: number
+  /** As on the receipt; null = not known */
+  total_cost?: number | null
   items: InventoryBatchItemPayload[]
 }
 
 /** `items` replaces the whole list */
-export type UpdateInventoryBatchPayload = Pick<CreateInventoryBatchPayload, 'name' | 'stock' | 'items'> & { id: string }
+export type UpdateInventoryBatchPayload = Pick<CreateInventoryBatchPayload, 'name' | 'stock' | 'total_cost' | 'items'> & { id: string }
 
 export async function createInventoryBatch(payload: CreateInventoryBatchPayload) {
   const { data } = await api.post<InventoryBatchResponse>('/inventories/batches', payload)
@@ -94,7 +102,11 @@ export async function deleteInventoryBatch(id: string) {
 
 function useInvalidateBatches() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: INVENTORY_BATCHES_QUERY_KEY })
+  return () => {
+    // What can be made of a product, and what it costs, follow its materials
+    void queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY })
+    return queryClient.invalidateQueries({ queryKey: INVENTORY_BATCHES_QUERY_KEY })
+  }
 }
 
 export function useCreateInventoryBatch() {

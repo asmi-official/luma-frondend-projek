@@ -2,6 +2,8 @@ import { ChartColumn, Copy, Eye, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import ListToolbar, { ToolbarSearch } from "../../components/global/ListToolbar";
 import { useNavigate } from "react-router-dom";
+import { useBranchSelling } from "../../api/businessType";
+import type { Cabang } from "../../api/cabang";
 import {
   useDeleteProduct,
   productDetailOptions,
@@ -14,11 +16,15 @@ import CopyToBranchButton from "../../components/global/CopyToBranchButton";
 import CopyProductsDrawer, {
   type CopyProductsTarget,
 } from "../../components/product/CopyProductsDrawer";
+import AutoCostNotice from "../../components/product/AutoCostNotice";
 import ProductCard from "../../components/product/ProductCard";
+import ProductTableHeader from "../../components/product/ProductTableHeader";
 import ProductTableRow from "../../components/product/ProductTableRow";
 import ProductDetailDrawer from "../../components/product/ProductDetailDrawer";
 import ProductSalesAnalyticsDrawer from "../../components/product/ProductSalesAnalyticsDrawer";
 import ConfirmDeleteModal from "../../components/global/ConfirmDeleteModal";
+import { FormErrorMessage } from "../../components/global/FormDrawer";
+import { getApiErrorMessage } from "../../lib/apiError";
 import BranchPage from "../../components/global/BranchPage";
 import DetailMissingNotice from "../../components/global/DetailMissingNotice";
 import FilterDropdown, {
@@ -44,12 +50,15 @@ const STATUS_OPTIONS: FilterDropdownOption<ProductStatusValue>[] = [
 export default function ProductList() {
   return (
     <BranchPage pageTitle="Produk">
-      {(branch) => <ProductListContent branchId={branch.id} />}
+      {(branch) => <ProductListContent branch={branch} />}
     </BranchPage>
   );
 }
 
-function ProductListContent({ branchId }: { branchId: string }) {
+function ProductListContent({ branch }: { branch: Cabang }) {
+  const branchId = branch.id;
+  const selling = useBranchSelling(branch.business_type_id);
+  const isBulk = selling?.direct === false;
   const pageSize = usePageSize();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
@@ -107,6 +116,11 @@ function ProductListContent({ branchId }: { branchId: string }) {
   const handleConfirmDelete = () => {
     if (!productToDelete) return;
     deleteProductMutation.mutate(productToDelete.id, {
+      // The reason is shown above the list, where the popup would hide it
+      onError: () => {
+        setProductToDelete(null);
+        setProductToView(null);
+      },
       onSuccess: () => {
         setProductToDelete(null);
         setProductToView(null);
@@ -126,7 +140,6 @@ function ProductListContent({ branchId }: { branchId: string }) {
         unit: product.unit,
         cost_price: Number(product.cost_price),
         sell_price: Number(product.sell_price),
-        stock: product.stock,
         description: product.description ?? undefined,
         active: !product.active,
       },
@@ -167,7 +180,10 @@ function ProductListContent({ branchId }: { branchId: string }) {
         </PageHeader>
 
         {canCopy && <CopyProgressCard kind="PRODUCT" />}
+        <FormErrorMessage message={deleteProductMutation.isError ? getApiErrorMessage(deleteProductMutation.error, 'Produk gagal dihapus. Silakan coba lagi.') : null} />
         {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
+
+        <AutoCostNotice branchId={branchId} isBulk={isBulk} />
 
         <ListToolbar
           search={
@@ -232,38 +248,21 @@ function ProductListContent({ branchId }: { branchId: string }) {
             <ProductCard
               key={product.id}
               product={product}
+              isBulk={isBulk}
               menuItems={getMenuItems(product)}
               onView={() => setProductToView(product)}
             />
           ))}
         >
-          <div className="flex min-w-[760px] flex-col items-start">
-          <div className="flex w-full items-center border-b border-[#ebedf1] bg-[#fafafb]">
-            <div className="flex-1 px-4 py-2.5">
-              <p className="text-xs font-medium text-[#797c81]">Produk</p>
-            </div>
-            <div className="w-[130px] shrink-0 px-4 py-2.5">
-              <p className="text-xs font-medium text-[#797c81]">Kategori</p>
-            </div>
-            <div className="w-[120px] shrink-0 px-4 py-2.5">
-              <p className="text-xs font-medium text-[#797c81]">Harga</p>
-            </div>
-            <div className="w-[90px] shrink-0 px-4 py-2.5">
-              <p className="text-xs font-medium text-[#797c81]">Stok</p>
-            </div>
-            <div className="w-[120px] shrink-0 px-4 py-2.5">
-              <p className="text-xs font-medium text-[#797c81]">Status</p>
-            </div>
-            <div className="w-[56px] shrink-0 px-4 py-2.5 text-right">
-              <p className="text-xs font-medium text-[#797c81]">Aksi</p>
-            </div>
-          </div>
+          <div className={`flex flex-col items-start ${isBulk ? "min-w-[1170px]" : "min-w-[1040px]"}`}>
+          <ProductTableHeader isBulk={isBulk} />
 
           {products.map((product, index) => (
             <ProductTableRow
               key={product.id}
               product={product}
               isAlternate={index % 2 === 1}
+              isBulk={isBulk}
               menuItems={getMenuItems(product)}
             />
           ))}
@@ -284,6 +283,7 @@ function ProductListContent({ branchId }: { branchId: string }) {
 
       <ProductDetailDrawer
         product={productToView}
+        selling={selling}
         onClose={() => setProductToView(null)}
         onToggleActive={() =>
           productToView && handleToggleActive(productToView)

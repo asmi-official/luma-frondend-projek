@@ -4,12 +4,15 @@ import CopyButton from '../global/CopyButton'
 /** "8127 7003 1234": in groups of four, easier to read out and type over. Short codes stay whole */
 const groupDigits = (value: string) => (value.length <= 6 ? value : value.replace(/(.{4})(?=.)/g, '$1 '))
 
-function CopyRow({ label, value }: { label: string; value: string }) {
+type CopyRowProps = { label: string; value: string; /** What is shown when it differs from what is copied, e.g. an amount of money */ display?: string }
+
+/** One value the customer copies into the bank app */
+export function CopyRow({ label, value, display }: CopyRowProps) {
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-3">
+    <div className="flex items-center justify-between gap-2 px-4 py-3">
       <div className="flex min-w-0 flex-col leading-[1.4]">
         <p className="text-xs text-[#6a7789]">{label}</p>
-        <p className="text-xl font-semibold break-words text-[#20242d] tabular-nums">{groupDigits(value)}</p>
+        <p className="text-lg font-semibold break-words text-[#20242d] tabular-nums">{display ?? groupDigits(value)}</p>
       </div>
       <CopyButton value={value} label={label} />
     </div>

@@ -10,6 +10,8 @@ type PageHeaderProps = {
   actionLabel?: string;
   onAction?: () => void;
   actionIcon?: ReactNode;
+  /** A label short enough to stay readable on phones too */
+  isLabelShown?: boolean;
   children?: ReactNode;
 };
 
@@ -23,6 +25,7 @@ export default function PageHeader({
   actionLabel,
   onAction,
   actionIcon = <PlusIcon size={18} className="text-[#fdfeff]" />,
+  isLabelShown = false,
   children,
 }: PageHeaderProps) {
   return (
@@ -50,21 +53,21 @@ export default function PageHeader({
               height: "40px",
               // Phones: a square icon button
               minWidth: "40px",
-              px: 0,
+              px: isLabelShown ? "14px" : 0,
               bgcolor: "#4e5bd6",
               color: "#fdfeff",
               textTransform: "none",
               borderRadius: "8px",
               fontWeight: 600,
               boxShadow: "none",
-              "& .MuiButton-startIcon": { ml: 0, mr: 0 },
+              "& .MuiButton-startIcon": { ml: 0, mr: isLabelShown ? "6px" : 0 },
               // From Tailwind's md (768px) — where the label appears — icon + label with MUI's own icon margins.
               // MUI's own `md` is 900px, so its breakpoint keys would leave the label without padding on tablets
               [TAILWIND_MD]: { minWidth: "64px", px: "16px", "& .MuiButton-startIcon": { ml: "-4px", mr: "8px" } },
               "&:hover": { bgcolor: "#3f4bc0", boxShadow: "none" },
             }}
           >
-            <span className="hidden whitespace-nowrap md:inline">{actionLabel}</span>
+            <span className={`whitespace-nowrap ${isLabelShown ? "" : "hidden md:inline"}`}>{actionLabel}</span>
           </Button>
         )}
       </div>

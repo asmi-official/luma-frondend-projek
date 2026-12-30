@@ -11,6 +11,7 @@ import {
 } from '../../../api/role-menu-permision'
 import CloseIcon from '../../../icon/CloseIcon'
 import DynamicLucideIcon from '../../../icon/DynamicLucideIcon'
+import { menuTitle } from '../../../lib/menuAccess'
 import type { RoleFormValues } from '../../../pages/data-master/role-management/types'
 import ColorPicker from './ColorPicker'
 import IconPicker from './IconPicker'
@@ -260,7 +261,7 @@ export default function CreateRoleModal({ open, onClose, onSubmit, roleToEdit }:
                         className={`rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap ${isActive ? 'bg-[#edeffb] text-[#4e5bd6]' : 'bg-[#f2f2f2] text-[#8f99a7]'
                           }`}
                       >
-                        {menu}
+                        {menuTitle(menu)}
                       </button>
                     )
                   })}

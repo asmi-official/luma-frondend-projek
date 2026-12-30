@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import { buildListQueryParams, type ListQueryParams } from '../lib/queryFilter'
 import type { KasirPaymentMethod } from '../pages/kasir/types'
+import type { ReturnOrder } from './returnOrder'
 import { METHOD_NAMES, toTransaction, type ApiTransaction } from '../pages/riwayat-transaksi/types'
 
 export const TRANSACTIONS_QUERY_KEY = ['transactions']
@@ -14,6 +15,8 @@ const POLL_INTERVAL_MS = 10_000
 
 /** Luma's own record is cheap to read, and Midtrans updates it as soon as the customer pays */
 const SAVED_POLL_INTERVAL_MS = 2_000
+
+export type RefundedReturn = Pick<ReturnOrder, 'id' | 'return_no' | 'refund_amount' | 'refund_proof_url' | 'finished_at' | 'items'>
 
 type Response<T> = { status: string; message: string; data: T }
 
@@ -59,9 +62,11 @@ export async function cancelPayment(id: string) {
   return toTransaction(data.data)
 }
 
-/** Cancels a paid sale: the stock comes back and the sale no longer counts. The money is given back by hand. */
-export async function refundTransaction({ id, reason }: { id: string; reason: string }) {
-  const { data } = await api.post<Response<ApiTransaction>>(`/transactions/${id}/refund`, { reason })
+/** Cancels a paid sale: the stock comes back and the sale no longer counts. The money is given back by hand.
+ * `is_sellable` false = the goods came back broken or used, so they stay out of the stock.
+ * `is_made` is only asked for products made to order: their materials come back when they were not made yet */
+export async function refundTransaction({ id, ...body }: { id: string; reason: string; is_made?: boolean; is_sellable?: boolean }) {
+  const { data } = await api.post<Response<ApiTransaction>>(`/transactions/${id}/refund`, body)
   return toTransaction(data.data)
 }
 
@@ -72,6 +77,22 @@ export const sendReceipt = ({ id, phone }: { id: string; phone: string }) =>
 /** One sale for its detail drawer; refreshed together with the lists */
 export const transactionDetailOptions = (id: string) =>
   queryOptions({ queryKey: [...TRANSACTIONS_QUERY_KEY, 'detail', id], queryFn: () => getTransaction(id) })
+
+export type UsedMaterial = { name: string; unit: string; quantity: number; /** Left in Inventory now */ remaining: number }
+
+/** What the products made to order of one sale took from Inventory; only for who may open that menu */
+export const usedMaterialsOptions = (id: string) =>
+  queryOptions({
+    queryKey: [...TRANSACTIONS_QUERY_KEY, 'materials', id],
+    queryFn: async () => (await api.get<Response<UsedMaterial[]>>(`/transactions/${id}/materials`)).data.data,
+  })
+
+/** Returns that gave money of this sale back */
+export const transactionReturnsOptions = (id: string) =>
+  queryOptions({
+    queryKey: [...TRANSACTIONS_QUERY_KEY, 'returns', id],
+    queryFn: async () => (await api.get<Response<{ returns: RefundedReturn[] }>>(`/transactions/${id}`)).data.data.returns,
+  })
 
 /** The sale as Luma has it, without asking Midtrans */
 export const savedTransactionOptions = (id: string) =>
@@ -105,6 +126,8 @@ export type TransactionListQuery = ListQueryParams<'status' | 'company_id' | 'cr
 type TransactionListResponse<T> = {
   /** Paid sales only. The figures follow every filter except the status */
   total_sales: number
+  /** Money given back through Return in the same days; 0 with a filter that returns do not have */
+  total_returned: number
   count_paid: number
   count_pending: number
   count_cancelled: number

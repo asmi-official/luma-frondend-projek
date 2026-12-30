@@ -4,7 +4,7 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
   {
     id: 'produk',
     title: 'Produk',
-    summary: 'Tambah produk, ubah stok, salin ke cabang lain',
+    summary: 'Tambah produk, hitung modal, salin ke cabang lain',
     menu: 'Produk',
     sections: [
       {
@@ -12,9 +12,29 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
         steps: [
           'Buat kategorinya dulu di **Data Master → Kategori** kalau belum ada.',
           'Klik **Tambah Produk**. Isi nama, kategori, satuan, dan deskripsi.',
-          'Isi **Harga Beli (Modal)**, **Harga Jual**, dan **Stok Awal**. Harga modal dipakai untuk menghitung laba.',
+          'Isi **Harga Modal (HPP)** dan **Harga Jual**. Modalnya bisa diisi sendiri, atau dihitung otomatis dari bahan.',
+          'Pilih **Cara Menyiapkan**: **Diproduksi dulu** kalau punya stok sendiri (parfum, roti), lalu isi stoknya. **Dibuat saat dipesan** kalau bahannya yang berkurang saat terjual (kopi, mie ayam).',
           'Tambahkan foto kalau ada, lalu simpan.',
         ],
+        note: 'Isiannya mengikuti **Jenis Usaha** cabang. Di cabang **Supply Chain** yang diisi **Harga Partai**, **Minimal Order**, dan **Lama Pengerjaan**, dan produknya tidak tampil di Kasir dan menu QR. Di cabang **Keduanya** semuanya bisa diisi. Isian yang sudah disimpan tidak hilang saat jenis usahanya diganti. Produk yang tidak dijual lagi cukup di-**Nonaktifkan**: tidak muncul di Kasir, menu QR, toko, dan Sales Order baru, tetapi pesanan yang sudah masuk tetap bisa dikirim.',
+      },
+      {
+        title: 'Menjual per karton',
+        steps: [
+          'Buka **Tambah Produk** atau **Ubah Produk** di cabang **Supply Chain** atau **Keduanya**.',
+          'Tekan **Satuan Besar** di bawah stok. Pilih namanya, contoh karton, lalu isi berapa botol di dalamnya.',
+          'Pilih **Karton saja** atau **Karton atau botol**, lalu isi harga per kartonnya.',
+        ],
+        note: 'Stok tetap dihitung per botol, dan Kasir tetap menjual per botol. Isi kartonnya boleh diganti kapan saja: stok tidak berubah, dan pesanan yang sudah terbit tetap memakai isi yang lama.',
+      },
+      {
+        title: 'Menghitung modal otomatis',
+        steps: [
+          'Isi **Total Belanja** bahannya di **Inventory & GR**. Barang dari **Purchase Order** sudah membawa harganya.',
+          'Produk lama: klik **Lihat** di kotak **produk bisa dihitung otomatis**, periksa modal lama dan barunya, lalu klik **Pakai untuk ... Produk**.',
+          'Produk lain: buka **Ubah Produk**, lalu pilih **Otomatis dari bahan**. **Biaya Lain** boleh diisi, contoh gas atau ongkos kerja.',
+        ],
+        note: 'Bahan yang dibeli lebih dulu dihitung lebih dulu. Kalau harga satu bahan belum ada, modal terakhir tetap dipakai sampai harganya diisi. Penjualan yang sudah tercatat tidak berubah. Gaji bulanan dan sewa tidak termasuk.',
       },
       {
         title: 'Menyalin ke cabang lain',
@@ -44,8 +64,34 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'supplier',
+    title: 'Supplier',
+    summary: 'Kontak dan rekening tempat membeli bahan',
+    menu: 'Supplier',
+    sections: [
+      {
+        title: 'Menambah supplier',
+        steps: [
+          'Buka menu **Supplier** di grup Supply Chain, lalu klik **Tambah Supplier**.',
+          'Isi nama supplier, nama penanggung jawab, nomor WhatsApp, dan alamatnya. Email boleh kosong.',
+          'Isi nama bank, nomor rekening, dan pemiliknya, lalu simpan.',
+        ],
+        note: 'Setiap cabang punya daftar supplier sendiri. Pakai **Chat WhatsApp** di menu titik tiga untuk langsung menghubungi supplier.',
+      },
+      {
+        title: 'Mengubah, menonaktifkan, atau menghapus',
+        steps: [
+          'Klik titik tiga di supplier yang dituju.',
+          'Pilih **Ubah** untuk memperbaiki datanya.',
+          'Pilih **Nonaktifkan** kalau sudah tidak dipakai. Datanya tetap ada dan bisa diaktifkan lagi.',
+          'Pilih **Hapus** untuk membuangnya dari daftar. Supplier yang sudah punya PO hanya bisa dinonaktifkan.',
+        ],
+      },
+    ],
+  },
+  {
     id: 'inventory',
-    title: 'Inventory',
+    title: 'Inventory & GR',
     summary: 'Catat bahan yang masuk dan takarannya',
     menu: 'Inventory',
     sections: [
@@ -53,12 +99,16 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
         title: 'Mencatat bahan masuk',
         steps: [
           'Klik **Tambah Stok Masuk** dan pilih cabangnya.',
-          'Isi nama barang, satuan, dan jumlahnya.',
+          'Isi nama barang, satuan, dan jumlahnya. Isi **Total Belanja** dari notanya supaya modal produk bisa dihitung.',
           'Pilih produk yang memakainya dan isi **Takaran** untuk satu produk, lalu simpan.',
         ],
         note: 'Belanja barang yang sama lagi? Pakai **Belanja Lagi** di menu titik tiga.',
       },
-      { title: 'Yang perlu diketahui', points: ['Penjualan di Kasir mengurangi stok produk, belum mengurangi stok bahan di sini.'] },
+      { title: 'Yang perlu diketahui', points: [
+          'Bahan di sini berkurang saat **Produksi** dimulai, atau saat produk yang **Dibuat saat dipesan** terjual atau dikirim. Yang lama dibeli dipakai lebih dulu.',
+          'Bahan habis: produk yang dibuat saat dipesan tidak bisa dijual di Kasir dan menu QR sampai bahannya diisi.',
+          'Barang dari **Purchase Order** masuk ke sini sendiri saat diterima.',
+        ] },
     ],
   },
   {

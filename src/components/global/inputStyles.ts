@@ -29,8 +29,13 @@ export const dialogInputSx = {
     '&.Mui-focused fieldset': { borderColor: '#4e5bd6' },
   },
   '& .MuiOutlinedInput-input': { padding: '12px', lineHeight: 1.4, height: 'auto' },
-  '& .MuiOutlinedInput-multiline': { padding: '12px' },
-  '& .MuiOutlinedInput-inputMultiline': { padding: 0 },
+  '& .MuiInputBase-multiline': { padding: '12px' },
+  '& .MuiInputBase-multiline .MuiOutlinedInput-input': { padding: 0 },
   '& .MuiOutlinedInput-input::placeholder': { color: '#8f99a7', opacity: 1 },
   '& .MuiFormHelperText-root': { mx: 0 },
 }
+
+/** Shows typed text in capitals. Only the look: changing the value while typing breaks Android keyboards, so the API stores the capitals */
+export const uppercaseInputSx = {
+  '& .MuiInputBase-input': { textTransform: 'uppercase', '&::placeholder': { textTransform: 'none' } },
+} as const

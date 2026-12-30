@@ -23,7 +23,7 @@ import { useDetailView } from '../../hooks/useDetailParam'
 import { usePagedQuery } from '../../hooks/usePagedQuery'
 import { usePageSize } from '../../hooks/usePageSize'
 import { getApiErrorMessage } from '../../lib/apiError'
-import { formatRupiahWithPrefix } from '../../utils/currency'
+import { formatCompactRupiah, formatRupiahWithPrefix } from '../../utils/currency'
 import { downloadCsv } from '../../utils/csv'
 import { toIsoDate } from '../../utils/period'
 import { PAYMENT_METHOD_LABELS } from '../kasir/types'
@@ -100,7 +100,8 @@ export default function TransactionHistory() {
   const { data, isLoading, isError, more } = usePagedQuery((page) => transactionsOptions({ ...listQuery, page, limit: pageSize }), page)
   const transactions = data?.data ?? []
   // The figures follow every filter except the status
-  const totalSales = data?.total_sales ?? 0
+  const totalReturned = data?.total_returned ?? 0
+  const totalSales = (data?.total_sales ?? 0) - totalReturned
   const paidCount = data?.count_paid ?? 0
   const pendingCount = data?.count_pending ?? 0
   const cancelledCount = data?.count_cancelled ?? 0
@@ -149,7 +150,7 @@ export default function TransactionHistory() {
             String(item.tax),
             String(item.total),
             `${TRANSACTION_STATUS_LABELS[item.status]}${item.isTest ? ' (tes)' : ''}`,
-            item.proof?.transaction_id ?? '',
+            item.proof?.provider === 'MIDTRANS' ? (item.proof.transaction_id ?? '') : '',
           ]
         }),
       ],
@@ -199,7 +200,7 @@ export default function TransactionHistory() {
                 </>
               ),
               value: formatRupiahWithPrefix(totalSales),
-              note: `dari ${paidCount} transaksi lunas`,
+              note: totalReturned > 0 ? `setelah return ${formatCompactRupiah(totalReturned)}` : `dari ${paidCount} transaksi lunas`,
               highlight: true,
             },
             {

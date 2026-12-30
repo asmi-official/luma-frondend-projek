@@ -3,7 +3,7 @@ import type { MenuProduct } from '../../api/customerMenu'
 import { MAX_PORTIONS, summarizeOrder, withQuantity } from './menuOrder'
 
 const product = (id: string, normal_price: number, price = normal_price, is_available = true): MenuProduct => ({
-  id, name: id, category: 'Menu', description: null, photo_url: null, normal_price, price, is_available,
+  id, name: id, category: 'Menu', description: null, photo_url: null, normal_price, price, promo: null, is_available,
 })
 
 describe('customer order', () => {

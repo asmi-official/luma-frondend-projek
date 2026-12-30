@@ -8,11 +8,13 @@ import { Eye, EyeOff } from "lucide-react";
 import { useRef, useState, type ElementType, type ReactNode } from "react";
 import { Controller, useWatch, type Control, type FieldValues, type Path, type RegisterOptions } from "react-hook-form";
 import { FormField, FormSection } from "./FormSection";
-import { textFieldSx } from "./inputStyles";
+import { textFieldSx, uppercaseInputSx } from "./inputStyles";
 
 export type CustomFormOption = {
   label: string;
   value: string;
+  /** select only (not searchable): short explanation under the label in the list */
+  description?: string;
 };
 
 type BaseField<TValues extends FieldValues> = {
@@ -28,6 +30,8 @@ type InputField<TValues extends FieldValues> = BaseField<TValues> & {
   kind: "text" | "email" | "password" | "select";
   name: Path<TValues>;
   placeholder?: string;
+  /** text only: shown in capitals; the API stores them that way */
+  uppercase?: boolean;
   disabled?: boolean | ((values: TValues) => boolean);
   rules?: RegisterOptions<TValues, Path<TValues>>;
   options?: CustomFormOption[];
@@ -77,6 +81,7 @@ export type CustomFormSection<TValues extends FieldValues> = {
   description?: string;
   columns?: 1 | 2;
   divider?: boolean;
+  visible?: (values: TValues) => boolean;
   fields: Array<CustomFormField<TValues>>;
 };
 
@@ -231,6 +236,7 @@ function FieldControl<TValues extends FieldValues>({
             helperText={fieldState.error?.message}
             sx={{
               ...inputSx,
+              ...(field.uppercase ? uppercaseInputSx : {}),
               ...(field.kind === "select" ? { "& .MuiSelect-icon": { color: "#8f99a7" } } : {}),
             }}
             slotProps={{
@@ -255,7 +261,12 @@ function FieldControl<TValues extends FieldValues>({
             }}
           >
             {field.kind === "select" && field.options?.map((option) => (
-              <MenuItem key={option.value} value={option.value} sx={{ fontSize: "14px" }}>{option.label}</MenuItem>
+              <MenuItem key={option.value} value={option.value} sx={{ fontSize: "14px", whiteSpace: "normal" }}>
+                <span className="flex flex-col">
+                  {option.label}
+                  {option.description && <span className="text-xs leading-[1.4] text-[#8f99a7]">{option.description}</span>}
+                </span>
+              </MenuItem>
             ))}
           </TextField>
         </FormField>
@@ -269,7 +280,7 @@ export default function CustomForm<TValues extends FieldValues>({ control, secti
 
   return (
     <FormSection className={className} contentClassName="flex flex-col gap-5">
-      {sections.map((section) => (
+      {sections.filter(({ visible }) => !visible || visible(values)).map((section) => (
         <div key={section.id} className={section.divider ? "mt-1 border-t border-[#edf0f3] pt-5" : ""}>
           <h2 className="text-[15px] font-semibold text-[#20242d]">{section.title}</h2>
           {section.description && <p className="mt-1 text-xs leading-[1.4] text-[#8f99a7]">{section.description}</p>}

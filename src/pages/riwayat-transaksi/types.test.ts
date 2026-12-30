@@ -13,17 +13,20 @@ const row: ApiTransaction = {
   total: '35200.00',
   cash_received: null,
   refunded_at: null,
+  refund_restocked: null,
   refunder: null,
   paid_at: '2026-12-24T03:15:00.000Z',
   created_at: '2026-12-24T03:14:00.000Z',
   payment_proof: null,
-  is_test: false, customer_name: null, customer_phone: null, invoice_sent_at: null, invoice_error: null,
+  sales_order_id: null,
+  return_order_id: null,
+  is_test: false, customer_name: null, customer_phone: null, invoice_sent_at: null, invoice_error: null, delivered_at: null,
   company_id: 'b',
   source: { value_param: 'LUMA', description: 'Kasir LUMA' },
   payment_method: { value_param: ' Qris ' },
   company: { company_name: 'Pusat' },
   cashier: { full_name: 'Rina' },
-  items: [{ id: 'i', product_name: 'Nasi', quantity: 2, normal_price: '20000.00', price: '16000.00' }],
+  items: [{ id: 'i', product_name: 'Nasi', quantity: 2, normal_price: '20000.00', price: '16000.00', made_to_order: false }],
 }
 
 describe('toTransaction', () => {
@@ -41,6 +44,11 @@ describe('toTransaction', () => {
       cashReceived: null,
       refund: null,
     })
+  })
+
+  it('names a bank transfer for a Sales Order, instead of taking it for cash', () => {
+    const transfer = { ...row, sales_order_id: 's', payment_method: { value_param: 'Transfer Bank' }, customer_name: 'Sari', customer_phone: '0812' }
+    expect(toTransaction(transfer)).toMatchObject({ method: 'transfer', salesOrderId: 's', customer: { name: 'Sari' } })
   })
 
   it('keeps the money received, and who cancelled the sale', () => {

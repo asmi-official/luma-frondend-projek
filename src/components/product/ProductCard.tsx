@@ -3,16 +3,24 @@ import type { ActionMenuItem } from '../global/ActionMenu'
 import RowActionMenu from '../global/RowActionMenu'
 import ProductThumbnail from '../global/ProductThumbnail'
 import StatusBadge from '../data-master/category/StatusBadge'
-import { formatRupiahWithPrefix } from '../../utils/currency'
+import { formatMoney, formatRupiahWithPrefix } from '../../utils/currency'
+import { formatBulkPrice, formatMinOrder } from './bulkOrder'
+import { costProblem, describeProfit, getProfit, productPrice, profitColor } from './productCost'
+import { describeStock, isLowStock } from './productStock'
 
 type ProductCardProps = {
   product: Product
+  /** The branch only sells in bulk: its bulk price and minimal order are shown instead of the retail price */
+  isBulk: boolean
   menuItems: ActionMenuItem[]
   onView: () => void
 }
 
 /** One product as a card, for phones and tablets where the table would scroll sideways */
-export default function ProductCard({ product, menuItems, onView }: ProductCardProps) {
+export default function ProductCard({ product, isBulk, menuItems, onView }: ProductCardProps) {
+  const cost = Number(product.cost_price)
+  const problem = costProblem(product)
+  const profit = getProfit(cost, productPrice(product, isBulk))
   return (
     <div className="flex w-full items-start gap-3 rounded-xl border border-[#ebedf1] bg-white p-3">
       <button
@@ -26,11 +34,16 @@ export default function ProductCard({ product, menuItems, onView }: ProductCardP
           <span className="line-clamp-2 text-sm font-semibold text-[#20242d]">{product.name}</span>
           <span className="truncate text-xs text-[#8f99a7]">{product.category}</span>
           <span className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-[#20242d]">
-            {formatRupiahWithPrefix(Number(product.sell_price))}
-            <span className={`text-xs font-medium ${product.stock <= 10 ? 'text-[#d1293d]' : 'text-[#6a7789]'}`}>
-              Stok {product.stock}
-            </span>
+            {isBulk ? `Partai ${formatBulkPrice(product)}` : formatRupiahWithPrefix(Number(product.sell_price))}
+            <span className={`text-xs font-medium ${isLowStock(product) ? 'text-[#d1293d]' : 'text-[#6a7789]'}`}>{describeStock(product)}</span>
           </span>
+          {isBulk && <span className="text-xs text-[#6a7789]">Minimal {formatMinOrder(product)}</span>}
+          <span className="text-xs text-[#6a7789]">{cost > 0 ? `Modal ${formatMoney(cost)}${product.auto_cost ? '' : ' (diketik)'}` : 'Modal belum diisi'}</span>
+          {problem ? (
+            <span className="text-xs font-medium text-[#b97855]">{problem}</span>
+          ) : (
+            profit && <span className={`text-xs font-semibold ${profitColor(profit, false)}`}>{describeProfit(profit)}</span>
+          )}
         </span>
       </button>
 

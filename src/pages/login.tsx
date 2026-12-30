@@ -47,9 +47,6 @@ export default function Login() {
 
   return (
     <AuthLayout
-      eyebrow="Untuk Pebisnis Modern"
-      title="Bisnis lebih cerdas, keputusan lebih tepat."
-      description="Pantau performa, dapatkan insight dari AI, dan kendalikan seluruh bisnis Anda dalam satu platform."
       formTitle="Selamat datang"
       formSubtitle="Masuk untuk melanjutkan ke Luma"
     >

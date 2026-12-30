@@ -24,6 +24,34 @@ export type NotificationType =
   | 'CONTENT_PUBLISHED'
   | 'CONTENT_FAILED'
   | 'FEEDBACK_STATUS'
+  | 'SALES_ORDER_NEW'
+  | 'SALES_ORDER_PAID'
+  | 'SALES_ORDER_TRANSFER'
+  | 'SALES_ORDER_DEPOSIT'
+  | 'SALES_ORDER_APPROVED'
+  | 'SALES_ORDER_CHANGE'
+  | 'PAYABLE_DUE'
+  | 'DELIVERY_RECEIPT'
+  | 'RETURN_APPROVED'
+  | 'RETURN_CHANGE_REQUESTED'
+  | 'PURCHASE_ORDER_APPROVED'
+  | 'PURCHASE_ORDER_CHANGE'
+  | 'PURCHASE_PAYMENT_RECEIVED'
+  | 'PURCHASE_PAYMENT_DENIED'
+  | 'SALES_ORDER_DOUBLE_PAID'
+  | 'TRADE_PROMO_WAITING'
+  | 'TRADE_PROMO_APPROVED'
+  | 'TRADE_PROMO_CHANGE'
+  | 'TRADE_PROMO_STOPPED'
+  | 'TRADE_PROMO_CLAIM_DUE'
+  | 'SUPPLIER_AGREEMENT_APPROVED'
+  | 'SUPPLIER_AGREEMENT_CHANGE'
+  | 'DEBIT_NOTE_APPROVED'
+  | 'DEBIT_NOTE_CHANGE'
+  | 'DEBIT_NOTE_PAYMENT'
+  | 'CREDIT_NOTE_REVIEW'
+  | 'CREDIT_NOTE_APPROVED'
+  | 'CREDIT_NOTE_CHANGE'
 
 export type AppNotification = {
   id: string
@@ -37,8 +65,8 @@ export type AppNotification = {
   company_id: string | null
   company: { id: string; company_name: string } | null
   is_read: boolean
-  /** Copies to other branches: the result per branch once finished. FEEDBACK_STATUS: the report it is about */
-  details: { results?: CopyResult[]; feedback_id?: string } | null
+  /** Copies to other branches: the result per branch once finished. FEEDBACK_STATUS: the report it is about. RETURN_*: its tab */
+  details: { results?: CopyResult[]; feedback_id?: string; return_type?: 'sales' | 'purchase' } | null
   created_at: string
 }
 

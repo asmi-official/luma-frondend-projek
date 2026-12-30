@@ -29,7 +29,7 @@ export function SalesTrendCard({ dashboard, period }: ChartCardProps) {
         </span>
       }
     >
-      {points.some((point) => point.value > 0) ? (
+      {points.some((point) => point.value !== 0) ? (
         <div className="pt-5">
           <AreaTrendChart
             data={points}

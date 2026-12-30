@@ -3,7 +3,7 @@ import type { MenuProduct } from '../../api/customerMenu'
 import { groupMenu } from './menuGroups'
 
 const product = (name: string, category: string, description: string | null = null): MenuProduct => ({
-  id: name, name, category, description, photo_url: null, normal_price: 1000, price: 1000, is_available: true,
+  id: name, name, category, description, photo_url: null, normal_price: 1000, price: 1000, promo: null, is_available: true,
 })
 const products = [product('Bakso', 'Makanan', 'Kuah sapi'), product('Es Teh', 'Minuman'), product('Kopi Susu', 'Minuman')]
 const shown = (search: string, category: string | null) =>

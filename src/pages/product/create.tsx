@@ -1,54 +1,35 @@
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
+import { useBranchSelling } from '../../api/businessType'
+import type { Cabang } from '../../api/cabang'
 import { useCreateProduct } from '../../api/product'
 import BranchPage from '../../components/global/BranchPage'
 import FormPageHeader from '../../components/global/FormPageHeader'
 import ProductForm from '../../components/product/ProductForm'
-import type { ProductFormValues } from './types'
+import { EMPTY_PRODUCT, toProductPayload, type ProductFormValues } from './types'
 
 export default function CreateProduct() {
     return (
         <BranchPage pageTitle="Produk">
-            {(branch) => <CreateProductContent branchId={branch.id} />}
+            {(branch) => <CreateProductContent branch={branch} />}
         </BranchPage>
     )
 }
 
-function CreateProductContent({ branchId }: { branchId: string }) {
+function CreateProductContent({ branch }: { branch: Cabang }) {
     const navigate = useNavigate()
     const { control, handleSubmit, setValue } = useForm<ProductFormValues>({
-        defaultValues: {
-            name: '',
-            category: '',
-            category_id: '',
-            sku: '',
-            unit: '',
-            cost_price: 0,
-            sell_price: 0,
-            stock: 0,
-            description: '',
-            active: true,
-            image: null,
-        },
+        defaultValues: EMPTY_PRODUCT,
     })
 
+    const selling = useBranchSelling(branch.business_type_id)
     const createProductMutation = useCreateProduct()
 
     const onSubmit = (values: ProductFormValues) => {
+        if (!selling) return
+
         createProductMutation.mutate(
-            {
-                company_id: branchId,
-                name: values.name,
-                category: values.category,
-                category_id: values.category_id,
-                unit: values.unit,
-                cost_price: values.cost_price,
-                sell_price: values.sell_price,
-                stock: values.stock,
-                description: values.description,
-                active: values.active,
-                photo: values.image,
-            },
+            { company_id: branch.id, ...toProductPayload(values, selling) },
             {
                 onSuccess: () => navigate('/product'),
             },
@@ -66,10 +47,11 @@ function CreateProductContent({ branchId }: { branchId: string }) {
                     description="Lengkapi detail produk baru untuk ditambahkan ke katalog bisnis Anda."
                     submitLabel="Simpan"
                     isSubmitting={createProductMutation.isPending}
+                    isDisabled={!selling}
                     onCancel={() => navigate('/product')}
                 />
 
-                <ProductForm control={control} setValue={setValue} branchId={branchId} />
+                {selling && <ProductForm control={control} setValue={setValue} branchId={branch.id} selling={selling} />}
             </form>
         </>
     )

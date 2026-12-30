@@ -13,8 +13,29 @@ export type Product = {
   category_id: string
   unit: string
   cost_price: string
+  /** true = the cost follows the materials, null = never chosen, so typed like false */
+  auto_cost: boolean | null
+  /** Added to the cost of the materials, per product */
+  extra_cost: string
+  /** Only with an automatic cost: materials without a price, null when it has no materials */
+  unpriced_materials?: string[] | null
   sell_price: string
+  /** For a product made to order: how many its materials are enough for now */
   stock: number
+  /** Its materials are used when it is sold, and it has no stock of its own */
+  made_to_order: boolean
+  /** Materials that are used up; only sent for a product made to order */
+  missing_materials?: string[]
+  /** Big unit, e.g. karton with 24 of `unit`; the stock stays counted in `unit` */
+  pack_unit: string | null
+  pack_size: number | null
+  /** Price of one big unit for other businesses. With `bulk_price` empty it is only sold that way */
+  pack_price: string | null
+  /** Price per unit for orders of other businesses, decimal as text; null = not filled in, like the two below */
+  bulk_price: string | null
+  /** Counted in `unit` */
+  min_order: number | null
+  lead_time_days: number | null
   description: string | null
   /** The promo this product currently belongs to, null when it has none */
   promo_id: string | null
@@ -47,6 +68,7 @@ export type ProductColumn =
   | 'cost_price'
   | 'sell_price'
   | 'stock'
+  | 'made_to_order'
   | 'description'
   | 'active'
   | 'created_at'
@@ -134,19 +156,42 @@ export function useProductSalesAnalytics(productId: string | null) {
   })
 }
 
-export type CreateProductPayload = {
-  company_id: string
+type ProductPayload = {
   name: string
   category: string
   category_id: string
   unit: string
   cost_price: number
-  sell_price: number
-  stock: number
+  auto_cost?: boolean
+  extra_cost?: number
+  /** Left out: 0 on a new product, unchanged on an existing one */
+  sell_price?: number
+  stock?: number
+  /** Why the stock was corrected by hand; required when the product has materials */
+  stock_reason?: string
+  made_to_order?: boolean
+  /** '' clears it, left out keeps it */
+  bulk_price?: number | ''
+  pack_unit?: string
+  pack_size?: number | ''
+  pack_price?: number | ''
+  min_order?: number | ''
+  lead_time_days?: number | ''
   description?: string
   active?: boolean
   photo?: File | null
 }
+
+const toFormData = (payload: ProductPayload & { company_id?: string }) => {
+  const formData = new FormData()
+  for (const [key, value] of Object.entries(payload)) {
+    if (value instanceof File) formData.append(key, value)
+    else if (value !== undefined && value !== null) formData.append(key, String(value))
+  }
+  return formData
+}
+
+export type CreateProductPayload = ProductPayload & { company_id: string }
 
 export type CreateProductResponse = {
   status: string
@@ -155,21 +200,7 @@ export type CreateProductResponse = {
 }
 
 export async function createProduct(payload: CreateProductPayload) {
-  const formData = new FormData()
-  formData.append('company_id', payload.company_id)
-  formData.append('name', payload.name)
-  formData.append('category', payload.category)
-  formData.append('category_id', payload.category_id)
-  formData.append('unit', payload.unit)
-  formData.append('cost_price', String(payload.cost_price))
-  formData.append('sell_price', String(payload.sell_price))
-  formData.append('stock', String(payload.stock))
-
-  if (payload.description !== undefined) formData.append('description', payload.description)
-  if (payload.active !== undefined) formData.append('active', String(payload.active))
-  if (payload.photo) formData.append('photo', payload.photo)
-
-  const { data } = await api.post<CreateProductResponse>('/products', formData)
+  const { data } = await api.post<CreateProductResponse>('/products', toFormData(payload))
   return data
 }
 
@@ -206,19 +237,7 @@ export function useCopyProducts() {
   })
 }
 
-export type UpdateProductPayload = {
-  id: string
-  name: string
-  category: string
-  category_id: string
-  unit: string
-  cost_price: number
-  sell_price: number
-  stock: number
-  description?: string
-  active?: boolean
-  photo?: File | null
-}
+export type UpdateProductPayload = ProductPayload & { id: string }
 
 export type UpdateProductResponse = {
   status: string
@@ -227,20 +246,7 @@ export type UpdateProductResponse = {
 }
 
 export async function updateProduct({ id, ...payload }: UpdateProductPayload) {
-  const formData = new FormData()
-  formData.append('name', payload.name)
-  formData.append('category', payload.category)
-  formData.append('category_id', payload.category_id)
-  formData.append('unit', payload.unit)
-  formData.append('cost_price', String(payload.cost_price))
-  formData.append('sell_price', String(payload.sell_price))
-  formData.append('stock', String(payload.stock))
-
-  if (payload.description !== undefined) formData.append('description', payload.description)
-  if (payload.active !== undefined) formData.append('active', String(payload.active))
-  if (payload.photo) formData.append('photo', payload.photo)
-
-  const { data } = await api.put<UpdateProductResponse>(`/products/${id}`, formData)
+  const { data } = await api.put<UpdateProductResponse>(`/products/${id}`, toFormData(payload))
   return data
 }
 
@@ -277,6 +283,26 @@ export function useProductDetail(id: string | undefined) {
     enabled: !!id,
   })
 }
+
+/** The materials of one product, with what is left of them and what they cost for one product */
+export type ProductRecipe = {
+  max: number
+  /** null while a material has no price */
+  material_cost: number | null
+  /** Once every material comes from its latest purchase */
+  next_material_cost: number | null
+  /** Materials whose latest purchase costs more than the one in use */
+  rising_materials: string[]
+  /** Its stock was produced, so its cost is that of the finished productions */
+  is_produced: boolean
+  materials: { name: string; unit: string; needed: number; stock: number; cost: number | null }[]
+}
+
+export const productRecipeOptions = (id: string) =>
+  queryOptions({
+    queryKey: [...PRODUCTS_QUERY_KEY, 'materials', id],
+    queryFn: async () => (await api.get<{ data: ProductRecipe }>(`/products/${id}/materials`)).data.data,
+  })
 
 export type DeleteProductResponse = {
   status: string

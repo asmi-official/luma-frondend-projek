@@ -12,11 +12,13 @@ type FormDrawerProps = {
   onSubmit: FormEventHandler<HTMLFormElement>
   submitLabel: string
   isSaving: boolean
+  /** Takes the place of Batal, for a second way to save */
+  secondary?: { label: string; onClick: () => void }
   children: ReactNode
 }
 
 /** Right-side panel that is one form: title row, scrolling fields, and Batal / save buttons */
-export default function FormDrawer({ open, onClose, title, width, onSubmit, submitLabel, isSaving, children }: FormDrawerProps) {
+export default function FormDrawer({ open, onClose, title, width, onSubmit, submitLabel, isSaving, secondary, children }: FormDrawerProps) {
   return (
     <Drawer
       anchor="right"
@@ -40,13 +42,15 @@ export default function FormDrawer({ open, onClose, title, width, onSubmit, subm
           </button>
         </div>
 
-        <div className="flex min-h-0 w-full flex-1 flex-col items-start gap-5 overflow-y-auto p-4 sm:p-6 [&>*]:shrink-0">{children}</div>
+        {/* Not flex-1: with few fields the buttons sit right under them, with many they stay at the bottom */}
+        <div className="flex min-h-0 w-full flex-col items-start gap-5 overflow-y-auto p-4 sm:p-6 [&>*]:shrink-0">{children}</div>
 
-        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-4 sm:px-6 py-4 [&>*]:flex-1 sm:[&>*]:flex-none">
+        <div className="flex w-full shrink-0 items-center justify-end gap-3 border-t border-[#e7e9ed] px-4 sm:px-6 py-4 [&>*]:flex-auto [&>*]:whitespace-nowrap sm:[&>*]:flex-none">
           <Button
             type="button"
             variant="outlined"
-            onClick={onClose}
+            onClick={secondary?.onClick ?? onClose}
+            disabled={secondary && isSaving}
             sx={{
               height: '36px',
               px: '16px',
@@ -59,7 +63,7 @@ export default function FormDrawer({ open, onClose, title, width, onSubmit, subm
               '&:hover': { borderColor: '#4e5bd6', backgroundColor: '#f7f8fc' },
             }}
           >
-            Batal
+            {secondary?.label ?? 'Batal'}
           </Button>
           <Button
             type="submit"

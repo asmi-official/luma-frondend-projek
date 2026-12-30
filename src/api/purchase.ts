@@ -38,6 +38,8 @@ export type Purchase = {
   /** Full URL of the invoice photo / PDF */
   attachment_url: string | null
   items: PurchaseItem[]
+  /** Set when a purchase order made it: its payment, or money that came back as a negative total */
+  purchase_order: { id: string; po_no: string } | null
   company: { id: string; company_name: string; company_code: string; company_cabang: boolean } | null
   user_id: string
   owner_id: string

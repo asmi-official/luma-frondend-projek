@@ -2,7 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert, Printer, Receipt, RefreshCw } from 'lucide-react'
 import { checkPayment, TRANSACTIONS_QUERY_KEY } from '../../api/transaction'
 import { PRODUCTS_QUERY_KEY } from '../../api/product'
+import { useAccess } from '../../hooks/useAccess'
 import { getApiErrorMessage } from '../../lib/apiError'
+import { canOpenMenu } from '../../lib/menuAccess'
 import { PAYMENT_METHOD_LABELS } from '../../pages/kasir/types'
 import { countItems, toReceiptPrintData, type Transaction } from '../../pages/riwayat-transaksi/types'
 import { formatRupiahWithPrefix } from '../../utils/currency'
@@ -12,14 +14,18 @@ import ProductThumbnail from '../global/ProductThumbnail'
 import { OrderTotals } from '../kasir/OrderTotals'
 import { CustomerCard } from './CustomerCard'
 import { PaymentProofCard } from './PaymentProofCard'
-import { RefundTransaction } from './RefundTransaction'
 import { SendReceiptForm } from './SendReceiptForm'
 import { PaymentMethodChip, TransactionStatusBadge } from './TransactionParts'
+import { GiveBack, TransactionReturns } from './TransactionReturns'
+import { UsedMaterials } from './UsedMaterials'
 import { VaDetails } from './VaDetails'
 import MenuLink from '../global/MenuLink'
 
 const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+
+/** A sale cancelled by a return stays in the report of the day it was paid, so that day does not change afterwards */
+const voidNote = ({ returnOrderId }: Transaction) => (returnOrderId ? ' Penjualannya dikurangi di tanggal uangnya kembali.' : ' Nominalnya tidak dihitung dalam total penjualan.')
 
 type TransactionDetailDrawerProps = {
   transaction: Transaction | null
@@ -31,6 +37,8 @@ type TransactionDetailDrawerProps = {
 /** One sale: where and how it was paid, the items, the totals, and the receipt to print again */
 export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: TransactionDetailDrawerProps) {
   const queryClient = useQueryClient()
+  // Order Customer opens this drawer too, for employees who may not refund
+  const { menus } = useAccess()
   const check = useMutation({
     mutationFn: checkPayment,
     onSuccess: (latest) => {
@@ -42,6 +50,7 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
   const isPaid = transaction?.status === 'paid'
   const isPending = transaction?.status === 'pending'
   const isVoid = transaction?.status === 'cancelled' || transaction?.status === 'refunded'
+  const canSeeMaterials = canOpenMenu(menus, 'Inventory') && transaction?.lines.some(({ madeToOrder }) => madeToOrder)
   const checkError = check.isError && check.variables === transaction?.id ? getApiErrorMessage(check.error) : null
 
   return (
@@ -102,7 +111,7 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
                 {checkError ??
                   (isPending
                     ? 'Uangnya belum diterima Midtrans. Statusnya diperbarui otomatis setelah pelanggan membayar atau batas waktunya habis.'
-                    : `${transaction.refund ? `Dibatalkan ${transaction.refund.by}, ${formatDateTime(transaction.refund.date)}. Alasan: ` : ''}${transaction.statusNote}.${isVoid ? ' Nominalnya tidak dihitung dalam total penjualan.' : ''}`)}
+                    : `${transaction.refund ? `Dibatalkan ${transaction.refund.by}, ${formatDateTime(transaction.refund.date)}. Alasan: ` : ''}${transaction.statusNote}.${transaction.refund && !transaction.refund.isRestocked ? ' Barangnya tidak kembali ke stok.' : ''}${isVoid ? voidNote(transaction) : ''}`)}
                 {!checkError && !isPending && !isVoid && (
                   <>
                     {' '}
@@ -113,7 +122,7 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
             </div>
           )}
 
-          {isPending && transaction.proof?.bank && transaction.proof.va_number && (
+          {isPending && transaction.proof?.provider === 'MIDTRANS' && transaction.proof.bank && transaction.proof.va_number && (
             <VaDetails
               bank={transaction.proof.bank}
               vaNumber={transaction.proof.va_number}
@@ -185,11 +194,13 @@ export function TransactionDetailDrawer({ transaction, onClose, onUpdated }: Tra
             </p>
           </section>
 
+          {canSeeMaterials && <UsedMaterials transactionId={transaction.id} />}
           {isPaid && !transaction.customer && (
             <SendReceiptForm key={transaction.id} transactionId={transaction.id} className="rounded-xl border border-[#ebedf1] p-4" />
           )}
           {isPaid && transaction.proof && <PaymentProofCard proof={transaction.proof} />}
-          {isPaid && <RefundTransaction key={transaction.id} transaction={transaction} onRefunded={onUpdated} />}
+          {transaction.salesOrderId && !isPending && <TransactionReturns transaction={transaction} />}
+          {isPaid && canOpenMenu(menus, 'Riwayat Transaksi') && <GiveBack key={transaction.id} transaction={transaction} onRefunded={onUpdated} />}
         </div>
       )}
     </DrawerPanel>

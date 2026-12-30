@@ -4,14 +4,21 @@ import { api } from '../lib/axios'
 import { getAccessToken } from '../lib/authToken'
 import { useAuthStore } from '../store/authStore'
 
+/** Role of someone who only orders in the online shop: no business, no menus */
+export const BUYER_ROLE = 'Pembeli'
+
+/** pembeli = only orders in the online shop */
+export type UserType = 'owner' | 'pengelola_cabang' | 'karyawan' | 'pembeli'
+
 export type RegisterPayload = {
-  username: string
+  /** A buyer signs in with the email, so the API makes one up */
+  username?: string
   full_name: string
   email: string
   phone: string
   password: string
   role: string
-  company_name: string
+  company_name?: string
   address?: string
   agree: boolean
 }
@@ -28,6 +35,7 @@ export type RegisterResponse = {
       email: string
       full_name: string
       role: string
+      type_user: UserType
     }
   }
 }
@@ -57,6 +65,7 @@ export type LoginResponse = {
       email: string
       full_name: string
       role: string
+      type_user: UserType
     }
   }
 }
@@ -75,6 +84,7 @@ export type ProfileResponse = {
     email: string
     phone: string
     role: string
+    type_user: UserType
     full_name: string
     photo_id: string | null
     photo_url: string | null

@@ -34,6 +34,12 @@ describe('getNotificationPath', () => {
     expect(getNotificationPath(notification(feedback))).not.toContain('?')
   })
 
+  it('opens promos and agreements in the menu of the debit notes', () => {
+    const menu = 'Debit & Credit Note'
+    expect(getNotificationPath(notification({ type: 'TRADE_PROMO_APPROVED', menu }))).toBe('/debit-credit-note?promo=r1')
+    expect(getNotificationPath(notification({ type: 'SUPPLIER_AGREEMENT_APPROVED', menu }))).toBe('/debit-credit-note?kesepakatan=r1')
+  })
+
   it('has no link for an unknown menu', () => {
     expect(getNotificationPath(notification({ menu: 'Lain' }))).toBeNull()
   })

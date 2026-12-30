@@ -1,6 +1,6 @@
 import TextField from '@mui/material/TextField'
 import { useEffect, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useCabangs } from '../../api/cabang'
 import { useCreatePurchase, useUpdatePurchase, type Purchase, type PurchaseStatus } from '../../api/purchase'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
@@ -16,6 +16,7 @@ import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import { dialogInputSx } from '../global/inputStyles'
 import RadioCards from '../global/RadioCards'
 import SearchableSelect, { type SearchableSelectOption } from '../global/SearchableSelect'
+import SimilarOrderNotice from '../inventory/SimilarOrderNotice'
 import { newExpenseValues, savedExpenseValues, toFormField, toPurchasePayload, type ExpenseFormValues } from './expenseForm'
 import ExpenseItemsField from './ExpenseItemsField'
 
@@ -70,6 +71,7 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
   const { control, handleSubmit, reset, setError, setValue, getValues } = useForm<ExpenseFormValues>({
     defaultValues: newExpenseValues(),
   })
+  const [branchId, items] = useWatch({ control, name: ['branch', 'items'] })
   const createMutation = useCreatePurchase()
   const updateMutation = useUpdatePurchase()
   const isSaving = createMutation.isPending || updateMutation.isPending
@@ -243,6 +245,7 @@ export default function ExpenseFormDrawer({ target, onClose, onSaved }: ExpenseF
         <p className="w-full text-sm leading-[1.4] font-semibold text-[#20242d]">Barang yang Dibeli</p>
 
         <ExpenseItemsField control={control} />
+        {target?.mode === 'create' && <SimilarOrderNotice from="purchases" companyId={branchId} names={items.map(({ name }) => name)} />}
 
         <Controller
           control={control}

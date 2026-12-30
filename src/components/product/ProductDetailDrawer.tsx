@@ -1,9 +1,16 @@
 import Drawer from '@mui/material/Drawer'
+import type { Selling } from '../../api/businessType'
 import type { Product } from '../../api/product'
 import StatusBadge from '../data-master/category/StatusBadge'
 import CloseIcon from '../../icon/CloseIcon'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import ProductThumbnail from '../global/ProductThumbnail'
+import InfoNote from '../global/InfoNote'
+import { describePack, formatPacked } from '../../utils/pack'
+import { formatBulkPrice, formatLeadTime, formatMinOrder, formatPackPrice } from './bulkOrder'
+import { costProblem, describeProfit, getProfit, productPrice } from './productCost'
+import { soldOutReason } from './productStock'
+import { formatMoney, formatNumber } from '../../utils/currency'
 
 function formatPrice(price: string) {
   return `Rp ${Number(price).toLocaleString('id-ID')}`
@@ -17,8 +24,32 @@ function formatDate(dateString: string) {
   })
 }
 
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex w-full items-center justify-between">
+      <p className="text-[#6a7789]">{label}</p>
+      <p className="font-medium text-[#20242d]">{value}</p>
+    </div>
+  )
+}
+
+function CostRows({ product, isBulk }: { product: Product; isBulk: boolean }) {
+  const cost = Number(product.cost_price)
+  const problem = costProblem(product)
+  const profit = getProfit(cost, productPrice(product, isBulk))
+  return (
+    <>
+      <DetailRow label="Harga Modal (HPP)" value={cost > 0 ? `${formatMoney(cost)}, ${product.auto_cost ? 'otomatis' : 'diketik'}` : 'Belum diisi'} />
+      {problem && <p className="self-end text-[#b97855]">{problem}</p>}
+      {profit && <DetailRow label={problem ? 'Untung (perkiraan)' : 'Untung'} value={describeProfit(profit).replace(/^Untung /, '')} />}
+    </>
+  )
+}
+
 type ProductDetailDrawerProps = {
   product: Product | null
+  /** null while loading */
+  selling: Selling | null
   onClose: () => void
   onToggleActive: () => void
   onEdit: () => void
@@ -27,6 +58,7 @@ type ProductDetailDrawerProps = {
 
 export default function ProductDetailDrawer({
   product,
+  selling,
   onClose,
   onToggleActive,
   onEdit,
@@ -71,23 +103,34 @@ export default function ProductDetailDrawer({
             <div className="h-px w-full bg-[#eceef0]" />
 
             <div className="flex w-full flex-col items-start gap-3.5 text-xs leading-[1.4]">
-              <div className="flex w-full items-center justify-between">
-                <p className="text-[#6a7789]">Kategori</p>
-                <p className="font-medium text-[#20242d]">{product.category}</p>
-              </div>
-              <div className="flex w-full items-center justify-between">
-                <p className="text-[#6a7789]">Harga Jual</p>
-                <p className="font-medium text-[#20242d]">{formatPrice(product.sell_price)}</p>
-              </div>
-              <div className="flex w-full items-center justify-between">
-                <p className="text-[#6a7789]">Stok Tersedia</p>
-                <p className="font-medium text-[#20242d]">{product.stock} unit</p>
-              </div>
-              <div className="flex w-full items-center justify-between">
-                <p className="text-[#6a7789]">Ditambahkan pada</p>
-                <p className="font-medium text-[#20242d]">{formatDate(product.created_at)}</p>
-              </div>
+              <DetailRow label="Kategori" value={product.category} />
+              <CostRows product={product} isBulk={selling?.direct === false} />
+              {selling?.direct !== false && (
+                <DetailRow label="Harga Jual" value={formatPrice(product.sell_price)} />
+              )}
+              {selling?.supply && (
+                <>
+                  {product.pack_unit && <DetailRow label={`Partai per ${product.pack_unit}`} value={formatPackPrice(product)} />}
+                  {(!product.pack_price || product.bulk_price) && <DetailRow label={product.pack_unit ? `Partai per ${product.unit}` : 'Harga Partai'} value={formatBulkPrice(product)} />}
+                  <DetailRow label="Minimal Order" value={formatMinOrder(product)} />
+                  <DetailRow label="Lama Pengerjaan" value={formatLeadTime(product)} />
+                </>
+              )}
+              <DetailRow label="Cara Menyiapkan" value={product.made_to_order ? 'Dibuat saat dipesan' : 'Diproduksi dulu'} />
+              <DetailRow label={product.made_to_order ? 'Bisa Dibuat' : 'Stok Tersedia'} value={`${formatNumber(product.stock)} ${product.unit}`} />
+              {product.pack_unit && (
+                <>
+                  {product.stock > 0 && <p className="-mt-2.5 self-end text-[#6a7789]">{formatPacked({ ...product, quantity: product.stock })}</p>}
+                  <DetailRow label="Satuan Besar" value={describePack(product)!} />
+                </>
+              )}
+              {product.made_to_order && product.stock <= 0 && <p className="self-end text-[#d1293d]">{soldOutReason(product)}</p>}
+              <DetailRow label="Ditambahkan pada" value={formatDate(product.created_at)} />
             </div>
+
+            {product.pack_unit && (
+              <InfoNote title={`Isi ${product.pack_unit}nya berubah?`}>Ganti saja isinya. Stok tidak berubah, dan pesanan yang sudah terbit tetap memakai isi yang lama.</InfoNote>
+            )}
 
             <div className="h-px w-full bg-[#eceef0]" />
 

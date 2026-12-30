@@ -12,6 +12,7 @@ import { ProductDetailModal } from './dialogs/ProductDetailModal'
 import { TopProductsModal } from './dialogs/TopProductsModal'
 import { toKpis } from './kpis'
 import { findOpportunities } from './opportunities'
+import { OutsideSales } from './OutsideSales'
 import { TrendIndicator } from './TrendIndicator'
 
 const TOP_PRODUCTS = 3
@@ -57,6 +58,7 @@ export function DashboardContent({ dashboard, scope }: { dashboard: DashboardDat
           />
         ))}
       </div>
+      <OutsideSales dashboard={dashboard} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <SalesTrendCard dashboard={dashboard} period={period} />

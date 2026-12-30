@@ -7,6 +7,7 @@ export function useAccess() {
   return {
     isLoading: isPending,
     isOwner: profile?.role === 'Owner',
+    isBuyer: profile?.type_user === 'pembeli',
     menus: profile?.menus ?? null,
   }
 }

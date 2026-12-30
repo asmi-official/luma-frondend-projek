@@ -1,10 +1,11 @@
-import { Blocks, BookOpen, ChartPie, FolderOpen, Megaphone, MessageSquareText } from 'lucide-react'
+import { Blocks, BookOpen, ChartPie, ClipboardList, Factory, FolderOpen, Megaphone, MessageSquareText, ReceiptText, Scale, ShoppingBag, Truck, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useFlexParams, type FlexParam } from '../../api/flexParams'
 import logo from '../../assets/logo.svg'
 import { useAccess } from '../../hooks/useAccess'
-import { canOpenMenu, isPathInside, routeByLabel } from '../../lib/menuAccess'
+import { useSupplyChain } from '../../hooks/useSupplyChain'
+import { canOpenMenu, isPathInside, menuTitle, routeByLabel } from '../../lib/menuAccess'
 import BoxIcon from '../../icon/BoxIcon'
 import BriefcaseBusinessIcon from '../../icon/BriefcaseBusinessIcon'
 import Building2Icon from '../../icon/Building2Icon'
@@ -36,13 +37,27 @@ const LUCIDE_STROKE = 1.35
 const BlocksIcon: IconComponent = (props) => <Blocks strokeWidth={LUCIDE_STROKE} {...props} />
 const BookOpenIcon: IconComponent = (props) => <BookOpen strokeWidth={LUCIDE_STROKE} {...props} />
 const FolderOpenIcon: IconComponent = (props) => <FolderOpen strokeWidth={LUCIDE_STROKE} {...props} />
+const ClipboardListIcon: IconComponent = (props) => <ClipboardList strokeWidth={LUCIDE_STROKE} {...props} />
 const MegaphoneIcon: IconComponent = (props) => <Megaphone strokeWidth={LUCIDE_STROKE} {...props} />
 const ChartPieIcon: IconComponent = (props) => <ChartPie strokeWidth={LUCIDE_STROKE} {...props} />
+const FactoryIcon: IconComponent = (props) => <Factory strokeWidth={LUCIDE_STROKE} {...props} />
+const ShoppingBagIcon: IconComponent = (props) => <ShoppingBag strokeWidth={LUCIDE_STROKE} {...props} />
+const ReceiptTextIcon: IconComponent = (props) => <ReceiptText strokeWidth={LUCIDE_STROKE} {...props} />
+const ScaleIcon: IconComponent = (props) => <Scale strokeWidth={LUCIDE_STROKE} {...props} />
+const TruckIcon: IconComponent = (props) => <Truck strokeWidth={LUCIDE_STROKE} {...props} />
+const Undo2Icon: IconComponent = (props) => <Undo2 strokeWidth={LUCIDE_STROKE} {...props} />
 const MessageSquareTextIcon: IconComponent = (props) => <MessageSquareText strokeWidth={LUCIDE_STROKE} {...props} />
 
 const iconByLabel: Record<string, IconComponent> = {
   Dashboard: LayoutGridIcon,
   Kasir: ShoppingCartIcon,
+  'Order Customer': ClipboardListIcon,
+  'Sales Order': FileTextIcon,
+  Produksi: FactoryIcon,
+  'Purchase Order': ShoppingBagIcon,
+  Return: Undo2Icon,
+  'Debit & Credit Note': ReceiptTextIcon,
+  'Hutang Piutang': ScaleIcon,
   'Riwayat Transaksi': HistoryIcon,
   Produk: Package2Icon,
   Inventory: BoxIcon,
@@ -64,6 +79,7 @@ const iconByLabel: Record<string, IconComponent> = {
   Cabang: Building2Icon,
   'Bantuan & Feedback': MessageCircleQuestionIcon,
   Kategori: TagsIcon,
+  Supplier: TruckIcon,
   'Role Pengguna': UsersRoundIcon,
   'Metode Pembayaran': CreditCardIcon,
   'Event Promo': PercentIcon,
@@ -112,7 +128,21 @@ const defaultMenuTree: {
       title: 'Transaksi',
       items: [
         { id: 'cashier', label: 'Kasir', to: '/kasir', icon: ShoppingCartIcon, children: [] },
+        { id: 'customer-order', label: 'Order Customer', to: '/order-customer', icon: ClipboardListIcon, children: [] },
         { id: 'history', label: 'Riwayat Transaksi', to: '/riwayat-transaksi', icon: HistoryIcon, children: [] },
+      ],
+    },
+    {
+      id: 'supply-chain',
+      title: 'Supply Chain',
+      items: [
+        { id: 'sales-order', label: 'Sales Order', to: '/sales-order', icon: FileTextIcon, children: [] },
+        { id: 'production', label: 'Produksi', to: '/produksi', icon: FactoryIcon, children: [] },
+        { id: 'purchase-order', label: 'Purchase Order', to: '/purchase-order', icon: ShoppingBagIcon, children: [] },
+        { id: 'return', label: 'Return', to: '/return', icon: Undo2Icon, children: [] },
+        { id: 'debit-note', label: 'Debit & Credit Note', to: '/debit-credit-note', icon: ReceiptTextIcon, children: [] },
+        { id: 'debts', label: 'Hutang Piutang', to: '/hutang-piutang', icon: ScaleIcon, children: [] },
+        { id: 'supplier', label: 'Supplier', to: '/data-master/supplier', icon: TruckIcon, children: [] },
       ],
     },
     {
@@ -180,7 +210,16 @@ const MENU_POSITION = [
   'Dashboard',
   'TRANSAKSI',
   'Kasir',
+  'Order Customer',
   'Riwayat Transaksi',
+  'SUPPLY CHAIN',
+  'Sales Order',
+  'Produksi',
+  'Purchase Order',
+  'Return',
+  'Debit & Credit Note',
+  'Hutang Piutang',
+  'Supplier',
   'BISNIS',
   'Produk',
   'Inventory',
@@ -189,6 +228,7 @@ const MENU_POSITION = [
   'Role Pengguna',
   'Metode Pembayaran',
   'Event Promo',
+  'Event & Promo',
   'Pengeluaran',
   'PEMASARAN',
   'Brief & Aset',
@@ -313,6 +353,16 @@ function filterByAccess(tree: typeof defaultMenuTree, menus: string[] | null): t
   }
 }
 
+// Only for branches that supply other businesses. The rest of SUPPLY CHAIN is about buying, which every branch does
+const SUPPLIER_MENUS = ['Sales Order', 'Produksi']
+
+const withoutSupplierItems = (items: MenuNode[]) => items.filter(({ label }) => !SUPPLIER_MENUS.includes(label))
+
+const withoutSupplierMenus = (groups: MenuGroup[]) =>
+  groups
+    .map((group) => ({ ...group, items: withoutSupplierItems(group.items).map((item) => ({ ...item, children: withoutSupplierItems(item.children) })) }))
+    .filter((group) => group.items.length > 0)
+
 // Links and dropdowns share one row style, so their icons and labels line up
 const ROW_CLASS = 'flex h-10 w-full items-center gap-3 rounded-xl px-3 transition-colors'
 
@@ -325,7 +375,7 @@ function MenuLink({ item, isActive }: { item: MenuNode; isActive: boolean }) {
     >
       <Icon size={18} className={`shrink-0 ${isActive ? 'text-[#4e5bd6]' : 'text-[#6a7789]'}`} />
       <span className={`truncate text-sm ${isActive ? 'font-medium text-[#4e5bd6]' : 'font-normal text-[#6a7789]'}`}>
-        {item.label}
+        {menuTitle(item.label)}
       </span>
     </Link>
   )
@@ -380,7 +430,7 @@ function SubmenuLink({ item, isActive }: { item: MenuNode; isActive: boolean }) 
     >
       <Icon size={16} className={`shrink-0 ${isActive ? 'text-[#4e5bd6]' : 'text-[#6a7789]'}`} />
       <span className={`flex-1 truncate text-[13px] ${isActive ? 'font-medium text-[#4e5bd6]' : 'font-normal text-[#6a7789]'}`}>
-        {item.label}
+        {menuTitle(item.label)}
       </span>
     </Link>
   )
@@ -396,6 +446,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const { isLoading: isAccessLoading, isOwner, menus } = useAccess()
 
+  const hasSupplyChain = useSupplyChain()
+
   const { data } = useFlexParams({
     filter: [
       { key: 'type_param', operator: 'equal', value: 'MENU_APP_LUMA' },
@@ -406,7 +458,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const menuTree = withOwnerMenus(data?.data?.length ? buildMenuTree(data.data) : defaultMenuTree, isOwner)
   // Until the profile is loaded only the menus open to everyone are shown, so none appears and then disappears
-  const { standaloneItems, groups } = filterByAccess(menuTree, isAccessLoading ? [] : menus)
+  const { standaloneItems, groups: allowedGroups } = filterByAccess(menuTree, isAccessLoading ? [] : menus)
+  const groups = hasSupplyChain ? allowedGroups : withoutSupplierMenus(allowedGroups)
   const topItems = standaloneItems.filter((item) => item.label !== 'Bantuan & Feedback')
   const bottomItems = [GUIDE_MENU, ...standaloneItems.filter((item) => item.label === 'Bantuan & Feedback')]
 

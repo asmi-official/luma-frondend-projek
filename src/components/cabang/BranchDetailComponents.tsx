@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Building2, Clock3, Phone } from "lucide-react";
+import { Building2, Clock3, Phone, Store } from "lucide-react";
 import { HeadOfficeBadge } from "./HeadOfficeBadge";
 
 const CARD =
@@ -54,6 +54,7 @@ export interface BranchHeaderProps {
   address: string;
   phone: string;
   operationalHours: string;
+  businessType: string;
   isHeadOffice?: boolean;
 }
 
@@ -63,6 +64,7 @@ export function BranchHeader({
   address,
   phone,
   operationalHours,
+  businessType,
   isHeadOffice = false,
 }: BranchHeaderProps) {
   return (
@@ -91,10 +93,14 @@ export function BranchHeader({
           </div>
         </div>
       </div>
-      <div className="flex items-center justify-between border-t border-[#f0f1f5] pt-4 text-xs">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#f0f1f5] pt-4 text-xs">
         <p className="flex items-center gap-1.5 text-[#7e8999]">
           <Clock3 size={13} /> Jam operasional{" "}
           <strong className="text-[#20242d] font-semibold">{operationalHours}</strong>
+        </p>
+        <p className="flex items-center gap-1.5 text-[#7e8999]">
+          <Store size={13} /> Jenis usaha{" "}
+          <strong className="text-[#20242d] font-semibold">{businessType}</strong>
         </p>
       </div>
     </div>
