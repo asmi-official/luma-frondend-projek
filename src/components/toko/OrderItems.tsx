@@ -1,26 +1,54 @@
 import type { SalesOrderItem } from '../../api/salesOrder'
 import { formatRupiahWithPrefix } from '../../utils/currency'
-import { describePriced, pricedTotal } from '../../utils/pack'
+import { describePacked, describePriced, pricedTotal } from '../../utils/pack'
+
+type Item = Omit<SalesOrderItem, 'product_id'>
+
+const paidFor = ({ quantity, price }: Item) => pricedTotal({ quantity, price: Number(price) })
+const normallyPaid = ({ quantity, price, normal_price }: Item) => pricedTotal({ quantity, price: Number(normal_price ?? price) })
 
 /** The products of a Sales Order with their amounts and the total; for the buyer and the supplier */
-export default function OrderItems({ items, total }: { items: Omit<SalesOrderItem, 'product_id'>[]; total: string }) {
+export default function OrderItems({ items, total }: { items: Item[]; total: string }) {
+  const subtotal = items.reduce((sum, item) => sum + normallyPaid(item), 0)
+  const discount = subtotal - Number(total)
+  const hasDiscount = items.some(({ normal_price }) => normal_price !== null)
+
   return (
     <div>
       <ul className="flex flex-col divide-y divide-[#f0f1f6]">
-        {items.map(({ price, ...item }) => (
+        {items.map((item) => (
           <li key={item.id} className="flex items-start justify-between gap-3 py-3 text-sm">
             <span className="min-w-0">
               <span className="block font-semibold break-words">{item.product_name}</span>
-              <span className="text-xs text-[#5d6979]">{describePriced({ ...item, price: Number(price) })}</span>
+              <span className="text-xs text-[#5d6979]">{item.is_bonus ? describePacked(item) : describePriced({ ...item, price: Number(item.normal_price ?? item.price) })}</span>
             </span>
-            <span className="shrink-0 font-semibold">{formatRupiahWithPrefix(pricedTotal({ ...item, price: Number(price) }))}</span>
+            {item.is_bonus ? (
+              <span className="shrink-0 font-semibold text-[#149042]">Gratis</span>
+            ) : (
+              <span className="shrink-0 font-semibold">{formatRupiahWithPrefix(hasDiscount ? normallyPaid(item) : paidFor(item))}</span>
+            )}
           </li>
         ))}
       </ul>
-      <p className="flex justify-between gap-3 border-t border-[#ebedf3] pt-3 font-bold">
-        <span>Total</span>
-        <span className="text-[#4350c4]">{formatRupiahWithPrefix(Number(total))}</span>
-      </p>
+      <div className="flex flex-col gap-1.5 border-t border-[#ebedf3] pt-3 text-sm">
+        {hasDiscount && (
+          <>
+            <TotalRow label="Subtotal" value={formatRupiahWithPrefix(subtotal)} />
+            <TotalRow label="Potongan promo" value={`-${formatRupiahWithPrefix(discount)}`} />
+          </>
+        )}
+        <p className="flex justify-between gap-3 text-base font-bold">
+          <span>Total</span>
+          <span className="text-[#4350c4]">{formatRupiahWithPrefix(Number(total))}</span>
+        </p>
+      </div>
     </div>
   )
 }
+
+const TotalRow = ({ label, value }: { label: string; value: string }) => (
+  <p className="flex justify-between gap-3">
+    <span className="text-[#5d6979]">{label}</span>
+    <span className="font-semibold">{value}</span>
+  </p>
+)

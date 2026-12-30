@@ -15,10 +15,12 @@ type SupplierFieldProps = {
   value: string
   onChange: (supplierId: string) => void
   error?: string
+  /** The one that was saved before, which can be missing from the first results */
+  initial?: { value: string; label: string } | null
 }
 
 /** The suppliers the branch still buys from, and who the order goes to */
-export function SupplierField({ branchId, value, onChange, error }: SupplierFieldProps) {
+export function SupplierField({ branchId, value, onChange, error, initial = null }: SupplierFieldProps) {
   const [search, setSearch] = useState('')
   const [picked, setPicked] = useState<Supplier | null>(null)
   const keyword = useDebouncedValue(search.trim())
@@ -26,7 +28,7 @@ export function SupplierField({ branchId, value, onChange, error }: SupplierFiel
     ...suppliersOptions({ company_id: branchId, active: true, search: keyword || undefined, page: 1, limit: LIMIT }),
     enabled: Boolean(branchId),
   })
-  const options = (data?.data ?? []).map((supplier) => ({ value: supplier.id, label: supplier.name, supplier }))
+  const options = (data?.data ?? []).map((supplier) => ({ value: supplier.id, label: supplier.name, supplier: supplier as Supplier | null }))
 
   return (
     <LabeledField label="Supplier" error={error}>
@@ -37,6 +39,7 @@ export function SupplierField({ branchId, value, onChange, error }: SupplierFiel
           onChange(id)
         }}
         options={options}
+        fallbackOption={initial && { ...initial, supplier: null }}
         onSearchChange={setSearch}
         loading={isFetching}
         placeholder="Cari dan pilih supplier..."

@@ -12,11 +12,13 @@ type FormDrawerProps = {
   onSubmit: FormEventHandler<HTMLFormElement>
   submitLabel: string
   isSaving: boolean
+  /** Takes the place of Batal, for a second way to save */
+  secondary?: { label: string; onClick: () => void }
   children: ReactNode
 }
 
 /** Right-side panel that is one form: title row, scrolling fields, and Batal / save buttons */
-export default function FormDrawer({ open, onClose, title, width, onSubmit, submitLabel, isSaving, children }: FormDrawerProps) {
+export default function FormDrawer({ open, onClose, title, width, onSubmit, submitLabel, isSaving, secondary, children }: FormDrawerProps) {
   return (
     <Drawer
       anchor="right"
@@ -47,7 +49,8 @@ export default function FormDrawer({ open, onClose, title, width, onSubmit, subm
           <Button
             type="button"
             variant="outlined"
-            onClick={onClose}
+            onClick={secondary?.onClick ?? onClose}
+            disabled={secondary && isSaving}
             sx={{
               height: '36px',
               px: '16px',
@@ -60,7 +63,7 @@ export default function FormDrawer({ open, onClose, title, width, onSubmit, subm
               '&:hover': { borderColor: '#4e5bd6', backgroundColor: '#f7f8fc' },
             }}
           >
-            Batal
+            {secondary?.label ?? 'Batal'}
           </Button>
           <Button
             type="submit"

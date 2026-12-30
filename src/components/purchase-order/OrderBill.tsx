@@ -16,7 +16,7 @@ export function OrderBill({ order }: { order: PurchaseOrder }) {
         <MoneySummary
           rows={[
             [order.closed_at ? 'Barang yang datang' : 'Total PO', payable + credit],
-            ...(credit > 0 ? [['Dipotong return', credit] as [string, number]] : []),
+            ...(credit > 0 ? [['Dipotong return atau klaim', credit] as [string, number]] : []),
             ...(paid > 0 ? [['Sudah dibayar', paid] as [string, number]] : []),
           ]}
           total={['Sisa hutang', remaining]}

@@ -7,13 +7,16 @@ import { useBusinessTypes } from '../../api/businessType'
 import type { Cabang } from '../../api/cabang'
 import { createSalesOrder, SALES_ORDERS_QUERY_KEY, type SalesOrder, type SalesOrderForm } from '../../api/salesOrder'
 import { useShop, type ShopProduct } from '../../api/shop'
+import { TRADE_PROMOS_QUERY_KEY } from '../../api/tradePromo'
 import { applyFieldErrors } from '../../lib/apiError'
 import FieldLabel from '../global/FieldLabel'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import { dialogInputSx } from '../global/inputStyles'
 import { summarizeCart, toOrderItem, type CartAmounts, type OrderAmount } from '../toko/cart'
+import { OrderPromoField } from './OrderPromoField'
 import { OrderTermsField } from './OrderTermsField'
 import { SalesOrderItemsField } from './SalesOrderItemsField'
+import { useOrderPromo } from './useOrderPromo'
 import { useOrderTerms } from './useOrderTerms'
 
 type Field = { name: keyof SalesOrderForm; label: string; placeholder: string; maxLength: number; required?: string; hint?: string; isLong?: boolean }
@@ -46,15 +49,18 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
   const { data: shop, isPending: isShopPending } = useShop(branch ? (branch.header_id ?? branch.id) : null)
   const products = (shop?.products ?? []).filter(({ company_id }) => company_id === branch?.id)
   // An order belongs to one branch, so products picked before switching branches drop out
-  const { lines, total } = summarizeCart({ id: '', name: '', branches: [], products }, amounts)
+  const { lines, total: cartTotal } = summarizeCart({ id: '', name: '', branches: [], products }, amounts)
 
   const { register, handleSubmit, setError, clearErrors, watch, formState: { errors } } = useForm<SalesOrderForm & { items?: string }>({ defaultValues: EMPTY })
   const [customer_name, customer_phone] = watch(['customer_name', 'customer_phone'])
+  const promo = useOrderPromo({ query: branch && lines.length > 0 ? { company_id: branch.id, customer_phone: customer_phone.trim(), items: lines.map(toOrderItem) } : null, total: cartTotal })
+  const total = promo.total
   const terms = useOrderTerms({ total, phone: customer_phone })
   const create = useMutation({
     mutationFn: createSalesOrder,
     onSuccess: onCreated,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: SALES_ORDERS_QUERY_KEY }),
+    // A promo that was used has less of its limit left
+    onSettled: () => [SALES_ORDERS_QUERY_KEY, TRADE_PROMOS_QUERY_KEY].forEach((queryKey) => void queryClient.invalidateQueries({ queryKey })),
     onError: (error) => {
       const message = applyFieldErrors(error, (name, text) => {
         const field = FIELDS.find((known) => known.name === name)
@@ -69,7 +75,7 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
   const submit = handleSubmit((values) => {
     if (lines.length === 0) return setError('items', { message: 'Pilih minimal 1 produk' })
     const payload = terms.read()
-    if (payload) create.mutate({ ...values, ...payload, company_id: branch.id, total, items: lines.map(toOrderItem) })
+    if (payload) create.mutate({ ...values, ...payload, ...promo.payload, company_id: branch.id, total, items: lines.map(toOrderItem) })
   })
 
   const changeAmount = (product: ShopProduct, amount: OrderAmount) => {
@@ -105,7 +111,7 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
         void submit(event)
       }}
       submitLabel={create.isPending ? 'Membuat...' : 'Kirim Invoice'}
-      isSaving={create.isPending || !branch || terms.isOverLimit}
+      isSaving={create.isPending || !branch || terms.isOverLimit || promo.isCounting}
     >
       <FormErrorMessage message={errors.root?.message ?? null} />
       {!branch && <p className="text-sm text-[#6a7789]">Pilih jenis usaha Supply Chain atau Keduanya di menu Cabang dulu.</p>}
@@ -120,7 +126,8 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
           </TextField>
         </div>
       )}
-      <SalesOrderItemsField products={products} isLoading={isShopPending} lines={lines} total={total} onChange={changeAmount} error={errors.items?.message} />
+      <SalesOrderItemsField products={products} isLoading={isShopPending} lines={lines} total={cartTotal} onChange={changeAmount} error={errors.items?.message} />
+      <OrderPromoField promo={promo} />
       <OrderTermsField terms={terms} total={total} customer={{ phone: customer_phone, name: customer_name.trim() }} />
       {EXTRA_FIELDS.map(renderField)}
     </FormDrawer>

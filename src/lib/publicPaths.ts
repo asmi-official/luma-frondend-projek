@@ -38,6 +38,16 @@ export const SUPPLIER_PAYMENT_PATH = '/bukti-bayar/:paymentId'
 
 export const supplierPaymentUrl = (paymentId: string) => `${window.location.origin}/bukti-bayar/${paymentId}`
 
+/** A promo its supplier pays for, where they agree to it and follow who used it; the API sends this address on WhatsApp */
+export const SUPPLIER_PROMO_PATH = '/promo-supplier/:promoId'
+
+export const supplierPromoUrl = (promoId: string) => `${window.location.origin}/promo-supplier/${promoId}`
+
+/** A debit note, where the supplier agrees to the claim and pays it; the API sends this address on WhatsApp */
+export const SUPPLIER_DEBIT_NOTE_PATH = '/klaim-supplier/:noteId'
+
+export const supplierDebitNoteUrl = (noteId: string) => `${window.location.origin}/klaim-supplier/${noteId}`
+
 /** What the QR code on a document opens; the API prints this address, so it must not change */
 export const DOCUMENT_CHECK_PATH = '/cek/:kind/:code'
 

@@ -7,8 +7,7 @@ import type { CustomerOrder, Ewallet } from './customerOrder'
 import type { CustomerDelivery } from './deliveryOrder'
 import { downloadPdf } from './downloadPdf'
 import type { Bill, PaymentTerms } from './paymentTerms'
-import type { CustomerReturn, SalesOrderStatus } from './salesOrder'
-import type { Pack } from '../utils/pack'
+import type { CustomerReturn, SalesOrderItem, SalesOrderStatus } from './salesOrder'
 
 /** Paying waits for Midtrans, up to 10 seconds */
 const PAY_TIMEOUT_MS = 25_000
@@ -32,7 +31,7 @@ export type SalesInvoice = Bill & {
   /** The phone number is partly hidden, because the link can be passed on */
   customer: { name: string; phone: string }
   branch: { id: string; name: string; address: string | null }
-  items: (Pack & { id: string; product_name: string; unit: string; quantity: number; price: string; lead_time_days: number | null })[]
+  items: Omit<SalesOrderItem, 'product_id'>[]
   deliveries: CustomerDelivery[]
   returns: CustomerReturn[]
   total: string

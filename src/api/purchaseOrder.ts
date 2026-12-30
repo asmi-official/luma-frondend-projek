@@ -120,7 +120,7 @@ export type PurchaseOrder = PaymentTerms & Bill & {
   /** The oldest first, the cancelled ones included */
   payments: PurchasePayment[]
   company: { id: string; company_name: string } | null
-  /** Taken off the bill by returns */
+  /** Taken off the bill by returns and by claims the supplier settled this way */
   credit_amount: string
   /** What the supplier got so far */
   paid: number

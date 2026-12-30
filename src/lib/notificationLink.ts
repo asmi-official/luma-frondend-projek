@@ -11,6 +11,9 @@ export const PURCHASE_TYPE = 'pembelian'
 /** Opens the tab of what is owed to suppliers in the menu Hutang Piutang */
 export const PAYABLE_TYPE = 'hutang'
 
+/** Opens one debit note in its menu */
+export const debitNotePath = (id: string) => `${routeByLabel['Debit & Credit Note']}?${DETAIL_PARAM}=${id}`
+
 /** Opens the copy form with the report of a copy to other branches; its id is the id of the notification */
 export const COPY_PARAM = 'salinan'
 

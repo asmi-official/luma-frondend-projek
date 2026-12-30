@@ -1,4 +1,4 @@
-import { Blocks, BookOpen, ChartPie, ClipboardList, Factory, FolderOpen, Megaphone, MessageSquareText, Scale, ShoppingBag, Truck, Undo2 } from 'lucide-react'
+import { Blocks, BookOpen, ChartPie, ClipboardList, Factory, FolderOpen, Handshake, Megaphone, MessageSquareText, ReceiptText, Scale, ShoppingBag, Truck, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useFlexParams, type FlexParam } from '../../api/flexParams'
@@ -42,6 +42,8 @@ const MegaphoneIcon: IconComponent = (props) => <Megaphone strokeWidth={LUCIDE_S
 const ChartPieIcon: IconComponent = (props) => <ChartPie strokeWidth={LUCIDE_STROKE} {...props} />
 const FactoryIcon: IconComponent = (props) => <Factory strokeWidth={LUCIDE_STROKE} {...props} />
 const ShoppingBagIcon: IconComponent = (props) => <ShoppingBag strokeWidth={LUCIDE_STROKE} {...props} />
+const HandshakeIcon: IconComponent = (props) => <Handshake strokeWidth={LUCIDE_STROKE} {...props} />
+const ReceiptTextIcon: IconComponent = (props) => <ReceiptText strokeWidth={LUCIDE_STROKE} {...props} />
 const ScaleIcon: IconComponent = (props) => <Scale strokeWidth={LUCIDE_STROKE} {...props} />
 const TruckIcon: IconComponent = (props) => <Truck strokeWidth={LUCIDE_STROKE} {...props} />
 const Undo2Icon: IconComponent = (props) => <Undo2 strokeWidth={LUCIDE_STROKE} {...props} />
@@ -55,6 +57,7 @@ const iconByLabel: Record<string, IconComponent> = {
   Produksi: FactoryIcon,
   'Purchase Order': ShoppingBagIcon,
   Return: Undo2Icon,
+  'Debit & Credit Note': ReceiptTextIcon,
   'Hutang Piutang': ScaleIcon,
   'Riwayat Transaksi': HistoryIcon,
   Produk: Package2Icon,
@@ -80,6 +83,7 @@ const iconByLabel: Record<string, IconComponent> = {
   Supplier: TruckIcon,
   'Role Pengguna': UsersRoundIcon,
   'Metode Pembayaran': CreditCardIcon,
+  'Promo & Kesepakatan': HandshakeIcon,
   'Event Promo': PercentIcon,
   'Event & Promo': PercentIcon,
 }
@@ -138,6 +142,7 @@ const defaultMenuTree: {
         { id: 'production', label: 'Produksi', to: '/produksi', icon: FactoryIcon, children: [] },
         { id: 'purchase-order', label: 'Purchase Order', to: '/purchase-order', icon: ShoppingBagIcon, children: [] },
         { id: 'return', label: 'Return', to: '/return', icon: Undo2Icon, children: [] },
+        { id: 'debit-note', label: 'Debit & Credit Note', to: '/debit-credit-note', icon: ReceiptTextIcon, children: [] },
         { id: 'debts', label: 'Hutang Piutang', to: '/hutang-piutang', icon: ScaleIcon, children: [] },
         { id: 'supplier', label: 'Supplier', to: '/data-master/supplier', icon: TruckIcon, children: [] },
       ],
@@ -156,6 +161,7 @@ const defaultMenuTree: {
           icon: FolderCogIcon,
           children: [
             { id: 'category', label: 'Kategori', to: '/data-master/kategori', icon: TagsIcon, children: [] },
+            { id: 'trade-promo', label: 'Promo & Kesepakatan', to: '/data-master/promo-kesepakatan', icon: HandshakeIcon, children: [] },
             { id: 'role', label: 'Role Pengguna', to: '/data-master/role-pengguna', icon: UsersRoundIcon, children: [] },
             { id: 'payment', label: 'Metode Pembayaran', to: '/data-master/metode-pembayaran', icon: CreditCardIcon, children: [] },
           ],
@@ -214,6 +220,7 @@ const MENU_POSITION = [
   'Produksi',
   'Purchase Order',
   'Return',
+  'Debit & Credit Note',
   'Hutang Piutang',
   'Supplier',
   'BISNIS',
@@ -224,6 +231,8 @@ const MENU_POSITION = [
   'Role Pengguna',
   'Metode Pembayaran',
   'Event Promo',
+  'Event & Promo',
+  'Promo & Kesepakatan',
   'Pengeluaran',
   'PEMASARAN',
   'Brief & Aset',
@@ -349,11 +358,13 @@ function filterByAccess(tree: typeof defaultMenuTree, menus: string[] | null): t
 }
 
 // Only for branches that supply other businesses. The rest of SUPPLY CHAIN is about buying, which every branch does
-const SUPPLIER_MENUS = ['Sales Order', 'Produksi']
+const SUPPLIER_MENUS = ['Sales Order', 'Produksi', 'Debit & Credit Note', 'Promo & Kesepakatan']
+
+const withoutSupplierItems = (items: MenuNode[]) => items.filter(({ label }) => !SUPPLIER_MENUS.includes(label))
 
 const withoutSupplierMenus = (groups: MenuGroup[]) =>
   groups
-    .map((group) => ({ ...group, items: group.items.filter(({ label }) => !SUPPLIER_MENUS.includes(label)) }))
+    .map((group) => ({ ...group, items: withoutSupplierItems(group.items).map((item) => ({ ...item, children: withoutSupplierItems(item.children) })) }))
     .filter((group) => group.items.length > 0)
 
 // Links and dropdowns share one row style, so their icons and labels line up
