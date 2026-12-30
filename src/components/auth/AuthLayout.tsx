@@ -25,8 +25,9 @@ export default function AuthLayout({
   children,
 }: AuthLayoutProps) {
   return (
-    <div className="flex min-h-screen items-start bg-[#fdfeff] p-4 sm:p-6">
-      <aside className="sticky top-6 hidden h-[calc(100vh-48px)] min-h-[600px] w-[44%] max-w-[640px] shrink-0 flex-col justify-between gap-8 overflow-hidden rounded-2xl bg-[#4752e3] p-9 text-white lg:flex">
+    <div className="flex min-h-screen bg-[#fdfeff] p-4 sm:p-6">
+      {/* Stretches with the form so the purple card and the form end on the same line */}
+      <aside className="hidden min-h-[calc(100vh-48px)] w-[44%] max-w-[640px] shrink-0 flex-col justify-between gap-8 overflow-hidden rounded-2xl bg-[#4752e3] p-9 text-white lg:flex">
         <Link to="/" className="self-start">
           <img src={logo} alt="Luma, ke halaman depan" className="h-9 brightness-0 invert" />
         </Link>
