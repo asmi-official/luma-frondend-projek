@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import PageHeader from '../../components/global/PageHeader'
+import SalesOrderOnlyNote from '../../components/global/SalesOrderOnlyNote'
 import SegmentedChoice from '../../components/global/SegmentedChoice'
 import { PurchaseReturns } from '../../components/purchase-return/PurchaseReturns'
 import { SalesReturns } from '../../components/return/SalesReturns'
-import { PURCHASE_TYPE, TAB_PARAM } from '../../lib/notificationLink'
+import { useSupplyChain } from '../../hooks/useSupplyChain'
+import { DETAIL_PARAM, PURCHASE_TYPE, TAB_PARAM } from '../../lib/notificationLink'
 
 type ReturnType = 'penjualan' | typeof PURCHASE_TYPE
 
@@ -18,7 +20,9 @@ const TYPES: { value: ReturnType; label: string }[] = [
 export default function ReturnOrders() {
   // In the address, so that a link can open a purchase return
   const [params, setParams] = useSearchParams()
-  const isPurchase = params.get(TAB_PARAM) === PURCHASE_TYPE
+  const hasSales = useSupplyChain()
+  // A link without a tab opens a sales return, which can be from before the branch changed its business type
+  const isPurchase = params.get(TAB_PARAM) === PURCHASE_TYPE || (hasSales === false && !params.has(DETAIL_PARAM))
   const [isCreating, setIsCreating] = useState(false)
   const Returns = isPurchase ? PurchaseReturns : SalesReturns
 
@@ -29,12 +33,13 @@ export default function ReturnOrders() {
         <div className="w-full sm:max-w-sm">
           <SegmentedChoice
             label="Jenis return"
-            options={TYPES}
+            options={TYPES.map((type) => ({ ...type, isDisabled: type.value === 'penjualan' && hasSales === false }))}
             value={isPurchase ? PURCHASE_TYPE : 'penjualan'}
             onChange={(type) => setParams(type === PURCHASE_TYPE ? { [TAB_PARAM]: type } : {}, { replace: true })}
           />
+          {hasSales === false && <SalesOrderOnlyNote choice="Penjualan (SO)" />}
         </div>
-        <Returns isCreating={isCreating} onCloseCreate={() => setIsCreating(false)} />
+        {hasSales !== null && <Returns isCreating={isCreating} onCloseCreate={() => setIsCreating(false)} />}
       </div>
     </DashboardLayout>
   )

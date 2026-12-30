@@ -348,8 +348,13 @@ function filterByAccess(tree: typeof defaultMenuTree, menus: string[] | null): t
   }
 }
 
-// Its menus are only for branches that supply other businesses; the others would never use them
-const isSupplyChain = (group: MenuGroup) => group.title.toUpperCase() === 'SUPPLY CHAIN'
+// Only for branches that supply other businesses. The rest of SUPPLY CHAIN is about buying, which every branch does
+const SUPPLIER_MENUS = ['Sales Order', 'Produksi']
+
+const withoutSupplierMenus = (groups: MenuGroup[]) =>
+  groups
+    .map((group) => ({ ...group, items: group.items.filter(({ label }) => !SUPPLIER_MENUS.includes(label)) }))
+    .filter((group) => group.items.length > 0)
 
 // Links and dropdowns share one row style, so their icons and labels line up
 const ROW_CLASS = 'flex h-10 w-full items-center gap-3 rounded-xl px-3 transition-colors'
@@ -447,7 +452,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const menuTree = withOwnerMenus(data?.data?.length ? buildMenuTree(data.data) : defaultMenuTree, isOwner)
   // Until the profile is loaded only the menus open to everyone are shown, so none appears and then disappears
   const { standaloneItems, groups: allowedGroups } = filterByAccess(menuTree, isAccessLoading ? [] : menus)
-  const groups = allowedGroups.filter((group) => hasSupplyChain || !isSupplyChain(group))
+  const groups = hasSupplyChain ? allowedGroups : withoutSupplierMenus(allowedGroups)
   const topItems = standaloneItems.filter((item) => item.label !== 'Bantuan & Feedback')
   const bottomItems = [GUIDE_MENU, ...standaloneItems.filter((item) => item.label === 'Bantuan & Feedback')]
 
