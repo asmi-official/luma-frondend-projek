@@ -1,5 +1,5 @@
 import type { OrderPromo } from '../../api/salesOrder'
-import type { ClaimState, PromoForm, PromoGoods, PromoUsage, TradePromo, TradePromoDetail } from '../../api/tradePromo'
+import type { ClaimState, FreeGoods, PromoForm, PromoGoods, PromoUsage, TradePromo, TradePromoDetail } from '../../api/tradePromo'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { formatShortMonthDate } from '../../utils/date'
 import { toIsoDate } from '../../utils/period'
@@ -41,6 +41,9 @@ type Measured = { form: PromoForm; free_product: Pick<PromoGoods, 'unit'> | null
 
 /** What a promo gives is counted in rupiah, or in free products */
 export const formatBenefit = ({ form, free_product }: Measured, value: number) => (form === 'goods' ? `${formatQuantity(value)} ${free_product?.unit ?? ''}` : formatRupiahWithPrefix(value))
+
+/** Free goods that were only typed are written on the documents, but nobody counts how many there are */
+export const keepsStock = (goods: FreeGoods) => goods.id !== null || goods.source === 'material'
 
 export const describeBudget = (promo: Measured & Pick<TradePromo, 'budget'>) => (promo.budget === null ? 'Tanpa batas' : formatBenefit(promo, promo.budget))
 

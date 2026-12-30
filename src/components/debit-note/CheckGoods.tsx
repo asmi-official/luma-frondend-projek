@@ -14,6 +14,7 @@ import FactList from '../global/FactList'
 import InfoNote from '../global/InfoNote'
 import LabeledField from '../global/LabeledField'
 import WarningNote from '../global/WarningNote'
+import { keepsStock } from '../trade-promo/promoText'
 
 /** Straight from a phone camera */
 const PHOTO_MAX_MB = 10
@@ -31,8 +32,9 @@ type CheckGoodsProps = {
 export function CheckGoods({ note, payment, quantity, onQuantity, photo, onPhoto }: CheckGoodsProps) {
   const [preview, setPreview] = useState<Attachment | null>(null)
   const { menus } = useAccess()
-  const { id, name, unit } = note.promo!.free_product!
-  const { data: product } = useQuery({ ...productDetailOptions(id), enabled: canOpenMenu(menus, 'Produk') })
+  const goods = note.promo!.free_product!
+  const { id, name, unit } = goods
+  const { data: product } = useQuery({ ...productDetailOptions(id ?? ''), enabled: id !== null && canOpenMenu(menus, 'Produk') })
   const write = (count: number) => `${formatQuantity(count)} ${unit}`
   const missing = (note.remaining_quantity ?? 0) - quantity
 
@@ -52,7 +54,11 @@ export function CheckGoods({ note, payment, quantity, onQuantity, photo, onPhoto
           Debit note belum Lunas. Supplier memilih lagi lewat link yang sama: kirim {write(missing)}, atau bayar {formatRupiahWithPrefix(missing * (note.unit_value ?? 0))}.
         </WarningNote>
       )}
-      <InfoNote title="Belum masuk stok">Stok baru bertambah setelah kamu menekan Setuju.</InfoNote>
+      {keepsStock(goods) ? (
+        <InfoNote title="Belum masuk stok">Stok {id === null ? 'di Inventory ' : ''}baru bertambah setelah kamu menekan Setuju.</InfoNote>
+      ) : (
+        <InfoNote title="Stoknya tidak dicatat">{name} tidak ada di Inventory, jadi yang tercatat hanya penggantiannya di debit note ini.</InfoNote>
+      )}
       <AttachmentPreviewModal attachment={preview} title="Foto barang" onClose={() => setPreview(null)} />
     </>
   )

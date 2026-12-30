@@ -35,6 +35,10 @@ describe('toPayload', () => {
     expect(payload).not.toHaveProperty('supplier_id')
     expect(payload).not.toHaveProperty('value')
     expect(payload).toMatchObject({ buy_quantity: 100, free_product_id: 'p1' })
+    const typed = { id: null, source: 'other' as const, name: 'Botol kosong', unit: 'botol' }
+    const goods = { ...filled, form: 'goods' as const, buy_quantity: 100, free_quantity: 5, free_product: typed }
+    expect(toPayload(goods, 'c1', false)).toMatchObject({ free_goods: { source: 'other', name: 'Botol kosong', unit: 'botol' } })
+    expect(findProblems({ ...goods, free_product: { ...typed, unit: ' ' } }).free_product).toBe('Isi satuan barang gratisnya')
   })
 })
 
