@@ -12,7 +12,7 @@ export const MANAGEMENT_TOPICS: GuideTopic[] = [
         title: 'Menambah cabang',
         steps: [
           'Klik **Tambah Cabang**. Isi nama, alamat, nomor telepon, dan jam operasional.',
-          'Pilih **Jenis Usaha**: **Layanan & Penjualan** untuk yang melayani pembeli langsung di Kasir, **Supply Chain** untuk yang memasok usaha lain (misalnya maklon), atau **Keduanya**. Bisa diubah kapan saja lewat **Ubah Cabang**.',
+          'Pilih **Jenis Usaha**: **Layanan & Penjualan** untuk yang melayani pembeli langsung di Kasir, **Supply Chain** untuk yang memasok usaha lain (misalnya maklon), atau **Keduanya**. Bisa diubah kapan saja lewat **Ubah Cabang**. **Sales Order** dan **Produksi** hanya tampil untuk dua jenis terakhir; belanja ke supplier (**Purchase Order**, **Return**, **Hutang Piutang**) bisa di semua jenis.',
           'Nyalakan **Aktifkan akun pengelola** kalau cabang itu dipegang orang lain, lalu simpan.',
           'Isi cabangnya dengan **Salin ke Cabang** di menu **Kategori**, lalu di menu **Produk**. Tidak perlu mengetik ulang.',
         ],

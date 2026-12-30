@@ -33,7 +33,7 @@ export const DEBTS_TOPIC: GuideTopic = {
     },
     {
       title: 'Hutang ke supplier',
-      steps: ['Buka tab **Hutang**, lalu pilih tagihannya untuk membuka PO-nya.', 'Tekan **Bayar DP** atau **Bayar Sisa** di PO itu.'],
+      steps: ['Buka tab **Hutang** kalau tabnya ada, lalu pilih tagihannya untuk membuka PO-nya.', 'Tekan **Bayar DP** atau **Bayar Sisa** di PO itu.'],
       note: 'Anda diingatkan lewat tombol lonceng dan WhatsApp Owner, 3 hari sebelum dan di hari jatuh tempo.',
     },
   ],

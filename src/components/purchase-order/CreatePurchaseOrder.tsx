@@ -1,7 +1,6 @@
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import { Controller, useForm } from 'react-hook-form'
-import { useBusinessTypes } from '../../api/businessType'
 import type { Cabang } from '../../api/cabang'
 import { createPurchaseOrder, type PurchaseOrder } from '../../api/purchaseOrder'
 import { applyFieldErrors } from '../../lib/apiError'
@@ -26,8 +25,6 @@ type CreatePurchaseOrderProps = { branches: Cabang[]; activeBranchId: string | n
 
 /** An order to a supplier. It is locked once issued, so everything in it is required first */
 export function CreatePurchaseOrder({ branches, activeBranchId, initialLines = [], onClose, onCreated }: CreatePurchaseOrderProps) {
-  const { suppliesBulk } = useBusinessTypes()
-  const buyers = branches.filter(({ business_type_id }) => suppliesBulk(business_type_id))
   const create = usePurchaseAction(createPurchaseOrder, onCreated)
   const { control, register, handleSubmit, setValue, setError, clearErrors, watch, formState: { errors } } = useForm<PurchaseOrderFormValues>({
     defaultValues: { company_id: activeBranchId ?? '', supplier_id: '', needed_date: '', lines: initialLines, note: '', terms: NEW_TERMS },
@@ -35,7 +32,7 @@ export function CreatePurchaseOrder({ branches, activeBranchId, initialLines = [
   const picked = watch('company_id')
   const total = orderTotal(watch('lines'))
   const terms = watch('terms')
-  const branch = buyers.find(({ id }) => id === picked) ?? buyers[0]
+  const branch = branches.find(({ id }) => id === picked) ?? branches[0]
 
   // Suppliers and materials belong to one branch
   const changeBranch = (id: string) => {
@@ -77,7 +74,6 @@ export function CreatePurchaseOrder({ branches, activeBranchId, initialLines = [
       isSaving={create.isPending || !branch}
     >
       <FormErrorMessage message={errors.root?.message ?? null} />
-      {!branch && <p className="text-sm text-[#6a7789]">Pilih jenis usaha Supply Chain atau Keduanya di menu Cabang dulu.</p>}
       <Controller
         name="supplier_id"
         control={control}
@@ -86,8 +82,8 @@ export function CreatePurchaseOrder({ branches, activeBranchId, initialLines = [
       />
       {branch && (
         <LabeledField label="Dikirim ke" error={errors.company_id?.message} hint={branch.address ?? 'Alamat cabang ini belum diisi. Lengkapi dulu di menu Cabang.'}>
-          <TextField select value={branch.id} onChange={(event) => changeBranch(event.target.value)} disabled={buyers.length === 1} fullWidth sx={fieldSx} slotProps={{ htmlInput: { 'aria-label': 'Dikirim ke' } }}>
-            {buyers.map(({ id, company_name }) => (
+          <TextField select value={branch.id} onChange={(event) => changeBranch(event.target.value)} disabled={branches.length === 1} fullWidth sx={fieldSx} slotProps={{ htmlInput: { 'aria-label': 'Dikirim ke' } }}>
+            {branches.map(({ id, company_name }) => (
               <MenuItem key={id} value={id}>{company_name}</MenuItem>
             ))}
           </TextField>
