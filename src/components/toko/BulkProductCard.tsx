@@ -30,6 +30,7 @@ export default function BulkProductCard({ product, branchName, isInCart, onAdd, 
               <span className="text-xs text-[#5d6979]"> / {unit}</span>
             </span>
           ))}
+          {promo?.left && <span className="text-xs leading-[1.35] font-semibold text-[#b01f31]">{promo.left}</span>}
           <span className="mt-0.5 mr-11 w-fit rounded-[7px] bg-[#fff3df] px-1.5 py-0.5 text-[11.5px] font-semibold text-[#875300]">
             Min. {describeMinOrder(product)}
           </span>
