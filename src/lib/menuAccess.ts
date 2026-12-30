@@ -36,6 +36,12 @@ export const routeByLabel: Record<string, string> = {
   'Event & Promo': '/data-master/event-promo',
 }
 
+// The menu keeps its name in the database, because roles, API keys and the server's access checks match on it
+const TITLES: Record<string, string> = { Inventory: 'Inventory & GR' }
+
+/** What the user reads for a menu; everywhere else a menu is known by its `routeByLabel` name */
+export const menuTitle = (label: string) => TITLES[label] ?? label
+
 /** Under Riwayat Transaksi, so it opens with that menu */
 export const SHIFT_REPORT_PATH = `${routeByLabel['Riwayat Transaksi']}/tutup-kasir`
 

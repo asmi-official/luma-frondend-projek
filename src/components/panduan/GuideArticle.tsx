@@ -1,7 +1,7 @@
 import { Info } from 'lucide-react'
 import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
-import { routeByLabel } from '../../lib/menuAccess'
+import { menuTitle, routeByLabel } from '../../lib/menuAccess'
 import type { GuideSection, GuideTopic } from './types'
 
 /** Shows **text** as bold */
@@ -34,7 +34,7 @@ export default function GuideArticle({ topic }: { topic: GuideTopic }) {
           to={routeByLabel[topic.menu]}
           className="flex h-10 items-center justify-center self-start rounded-lg bg-[#4e5bd6] px-4 text-sm font-semibold text-[#fdfeff] no-underline hover:bg-[#3f4bc0]"
         >
-          Buka {topic.menu}
+          Buka {menuTitle(topic.menu)}
         </Link>
       )}
     </article>

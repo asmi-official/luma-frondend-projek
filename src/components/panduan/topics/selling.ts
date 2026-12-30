@@ -150,7 +150,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
       {
         title: 'Membuat produksi',
         steps: [
-          'Pastikan bahan dan **Takaran** produknya sudah ada di **Inventory**.',
+          'Pastikan bahan dan **Takaran** produknya sudah ada di **Inventory & GR**.',
           'Tekan **Buat Produksi**, lalu pilih produk, jumlah, dan nama yang mengerjakan. Bahannya dihitung sendiri.',
           'Tekan **Mulai Produksi**. Stok bahan langsung berkurang.',
         ],
@@ -194,7 +194,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
         steps: [
           'Buka PO-nya, lalu tekan **Terima Barang**.',
           'Hitung barangnya dan sesuaikan jumlah datang. Foto surat jalan supplier dan isi nama penerimanya.',
-          'Tekan **Simpan**. Stok di **Inventory** langsung bertambah.',
+          'Tekan **Simpan**. Stok di **Inventory & GR** langsung bertambah.',
         ],
         note: 'Barang boleh datang bertahap. Kalau sisanya tidak akan dikirim, tekan **Sisanya Tidak Dikirim** dan tulis alasannya. Yang dibayar hanya barang yang datang.',
       },

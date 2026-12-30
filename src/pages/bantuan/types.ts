@@ -1,5 +1,6 @@
 import type { Feedback, FeedbackStatus, FeedbackType } from '../../api/feedback'
 import type { Attachment } from '../../utils/attachment'
+import { menuTitle } from '../../lib/menuAccess'
 
 // the data shapes live with the API; this file keeps the page's labels, options and formatters
 export type { Feedback, FeedbackDetail, FeedbackStatus, FeedbackStatusHistory, FeedbackType } from '../../api/feedback'
@@ -35,7 +36,7 @@ export const FEEDBACK_MODULES = [
   'Kasir / POS',
   'Riwayat Transaksi',
   'Produk',
-  'Inventory',
+  menuTitle('Inventory'),
   'Pengeluaran',
   'Laporan',
   'Karyawan',
