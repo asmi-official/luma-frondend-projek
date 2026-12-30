@@ -1,24 +1,30 @@
-import { Banknote, Factory, FileInput, HandCoins, PackageSearch, ReceiptText, ShoppingBag, Truck, type LucideIcon } from 'lucide-react'
+import { Banknote, Camera, Factory, FileInput, HandCoins, PackageSearch, ReceiptText, ShoppingBag, Truck, Wallet, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { SupplyTask, SupplyTaskKind } from '../../../api/supplyDashboard'
 import { routeByLabel } from '../../../lib/menuAccess'
 import { PAYABLE_TYPE, TAB_PARAM } from '../../../lib/notificationLink'
 import { formatRupiahWithPrefix } from '../../../utils/currency'
+import { SALES_ORDER_TAB_PARAM } from '../../sales-order/tabParam'
 import { DashboardCard } from '../DashboardCard'
 
 const FIRST_TASKS = 5
 const URGENT = 'bg-[#fdedef] text-[#c83e50]'
 const WAITING = 'bg-[#fef3e2] text-[#e08a00]'
 
+const PAYABLES = `${routeByLabel['Hutang Piutang']}?${TAB_PARAM}=${PAYABLE_TYPE}`
+const orders = (tab: string) => `${routeByLabel['Sales Order']}?${SALES_ORDER_TAB_PARAM}=${tab}`
+
 const TASKS: Record<SupplyTaskKind, { title: (count: number) => string; action: string; to: string; icon: LucideIcon; tone: string }> = {
   late_receivable: { title: (n) => `${n} tagihan customer telat dibayar`, action: 'Tagih', to: routeByLabel['Hutang Piutang'], icon: HandCoins, tone: URGENT },
   late_purchase: { title: (n) => `${n} PO belum datang, lewat tanggalnya`, action: 'Lihat PO', to: routeByLabel['Purchase Order'], icon: ShoppingBag, tone: URGENT },
   stock_short: { title: (n) => `Stok kurang untuk ${n} pesanan`, action: 'Produksi', to: routeByLabel.Produksi, icon: Factory, tone: URGENT },
-  due_payable: { title: (n) => `${n} hutang jatuh tempo minggu ini`, action: 'Bayar', to: `${routeByLabel['Hutang Piutang']}?${TAB_PARAM}=${PAYABLE_TYPE}`, icon: Banknote, tone: WAITING },
-  check_transfer: { title: (n) => `${n} bukti transfer menunggu dicek`, action: 'Cek Bukti', to: routeByLabel['Sales Order'], icon: PackageSearch, tone: WAITING },
-  new_order: { title: (n) => `${n} pesanan baru belum dijawab`, action: 'Jawab', to: routeByLabel['Sales Order'], icon: FileInput, tone: WAITING },
-  missing_proof: { title: (n) => `${n} kiriman belum ada bukti terima`, action: 'Lihat DO', to: routeByLabel['Sales Order'], icon: Truck, tone: WAITING },
+  late_payable: { title: (n) => `${n} hutang ke supplier telat dibayar`, action: 'Bayar', to: PAYABLES, icon: Wallet, tone: URGENT },
+  due_payable: { title: (n) => `${n} hutang jatuh tempo minggu ini`, action: 'Bayar', to: PAYABLES, icon: Banknote, tone: WAITING },
+  check_transfer: { title: (n) => `${n} bukti transfer menunggu dicek`, action: 'Cek Bukti', to: orders('confirmed'), icon: PackageSearch, tone: WAITING },
+  check_receipt: { title: (n) => `${n} foto surat jalan menunggu dicek`, action: 'Cek Foto', to: orders('deliveries'), icon: Camera, tone: WAITING },
+  new_order: { title: (n) => `${n} pesanan baru belum dijawab`, action: 'Jawab', to: orders('waiting'), icon: FileInput, tone: WAITING },
+  missing_proof: { title: (n) => `${n} kiriman belum ada bukti terima`, action: 'Lihat DO', to: orders('deliveries'), icon: Truck, tone: WAITING },
   check_debit_note: { title: (n) => `${n} penggantian supplier menunggu dicek`, action: 'Cek', to: routeByLabel['Debit & Credit Note'], icon: ReceiptText, tone: WAITING },
 }
 

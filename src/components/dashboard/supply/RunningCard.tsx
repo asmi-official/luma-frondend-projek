@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { SupplyDashboard } from '../../../api/supplyDashboard'
 import { routeByLabel } from '../../../lib/menuAccess'
+import { SALES_ORDER_TAB_PARAM } from '../../sales-order/tabParam'
 import { DashboardCard } from '../DashboardCard'
 
 type Row = { label: string; count: number; unit: string; to: string }
@@ -25,17 +26,17 @@ function Rows({ title, rows }: { title: string; rows: Row[] }) {
 
 /** How many documents stand at each step, in the words of their own menus */
 export function RunningCard({ data: { sales, purchases, debit_notes } }: { data: SupplyDashboard }) {
-  const orders = routeByLabel['Sales Order']
+  const orders = (tab: string) => `${routeByLabel['Sales Order']}?${SALES_ORDER_TAB_PARAM}=${tab}`
   return (
     <DashboardCard title="Sedang Berjalan">
       {sales && (
         <Rows
           title="Pesanan customer"
           rows={[
-            { label: 'Baru', count: sales.stages.waiting, unit: 'SO', to: orders },
-            { label: 'Belum Dibayar', count: sales.stages.confirmed, unit: 'SO', to: orders },
-            { label: 'Dikerjakan', count: sales.stages.paid, unit: 'SO', to: orders },
-            { label: 'Dalam Pengiriman', count: sales.stages.delivering, unit: 'SO', to: orders },
+            { label: 'Baru', count: sales.stages.waiting, unit: 'SO', to: orders('waiting') },
+            { label: 'Belum Dibayar', count: sales.stages.confirmed, unit: 'SO', to: orders('confirmed') },
+            { label: 'Dikerjakan', count: sales.stages.paid, unit: 'SO', to: orders('paid') },
+            { label: 'Dalam Pengiriman', count: sales.stages.delivering, unit: 'SO', to: orders('deliveries') },
             { label: 'Barang Diterima, belum lunas', count: sales.stages.unpaid, unit: 'SO', to: routeByLabel['Hutang Piutang'] },
             { label: 'Produksi', count: sales.productions, unit: 'proses', to: routeByLabel.Produksi },
           ]}

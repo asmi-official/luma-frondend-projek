@@ -5,11 +5,13 @@ import { scopeParams, type DashboardScope, type Figure } from './dashboard'
 /** What someone has to do now, most urgent first; the server leaves out what the user has no menu for */
 export type SupplyTaskKind =
   | 'late_receivable'
+  | 'late_payable'
   | 'late_purchase'
+  | 'stock_short'
   | 'due_payable'
   | 'check_transfer'
+  | 'check_receipt'
   | 'new_order'
-  | 'stock_short'
   | 'missing_proof'
   | 'check_debit_note'
 

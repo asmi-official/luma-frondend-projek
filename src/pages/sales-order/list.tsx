@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link2 } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { deliveriesOptions } from '../../api/deliveryOrder'
 import { salesOrderDetailOptions, salesOrdersOptions } from '../../api/salesOrder'
 import { DeliveriesPanel } from '../../components/delivery-order/DeliveriesPanel'
@@ -13,6 +14,7 @@ import { CreateSalesOrder } from '../../components/sales-order/CreateSalesOrder'
 import { SalesOrderDrawer } from '../../components/sales-order/SalesOrderDrawer'
 import { SalesOrdersPanel } from '../../components/sales-order/SalesOrdersPanel'
 import { SalesOrderTabs, type SalesOrderTab } from '../../components/sales-order/SalesOrderTabs'
+import { SALES_ORDER_TAB_PARAM, tabFromParam } from '../../components/sales-order/tabParam'
 import { ShopLinkDialog } from '../../components/sales-order/ShopLinkDialog'
 import { useActiveBranch } from '../../hooks/useActiveBranch'
 import { useDetailView } from '../../hooks/useDetailParam'
@@ -20,7 +22,8 @@ import { useDetailView } from '../../hooks/useDetailParam'
 /** Bulk orders from the online shop or typed in by the admin, from the supplier's answer until the customer has the goods */
 export default function SalesOrders() {
   const { branches, branchId } = useActiveBranch()
-  const [tab, setTab] = useState<SalesOrderTab>('waiting')
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState<SalesOrderTab>(() => tabFromParam(params.get(SALES_ORDER_TAB_PARAM)))
   const [isLinkOpen, setIsLinkOpen] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
   const [openDelivery, setOpenDelivery] = useState<OpenDelivery | null>(null)

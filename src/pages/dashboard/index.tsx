@@ -46,7 +46,9 @@ export default function Dashboard() {
   const tab = picked ?? (isSupplyOnly ? 'supply' : 'sales')
   const scope = { period, branchId }
   const { data: dashboard, error } = useDashboard(scope, canSeeFigures && tab === 'sales' && status === 'success')
-  const { data: supply } = useSupplyDashboard(scope, canSeeFigures && tab === 'supply' && status === 'success')
+  const { data: supply, error: supplyError } = useSupplyDashboard(scope, canSeeFigures && tab === 'supply' && status === 'success')
+
+  const shownError = tab === 'supply' ? supplyError : error
 
   return (
     <DashboardLayout pageTitle="Dashboard">
@@ -78,7 +80,7 @@ export default function Dashboard() {
           <DashboardContent key={JSON.stringify(scope)} dashboard={dashboard} scope={scope} />
         ) : canSeeFigures || isAccessLoading ? (
           <p className="py-16 text-center text-sm text-[#8f99a7]">
-            {error ? getApiErrorMessage(error) : status === 'error' ? 'Daftar cabang gagal dimuat. Coba muat ulang halaman ini.' : 'Memuat...'}
+            {shownError ? getApiErrorMessage(shownError) : status === 'error' ? 'Daftar cabang gagal dimuat. Coba muat ulang halaman ini.' : 'Memuat...'}
           </p>
         ) : (
           <EmptyState
