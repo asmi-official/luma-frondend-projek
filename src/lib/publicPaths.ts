@@ -53,6 +53,11 @@ export const SUPPLIER_DEBIT_NOTE_PATH = '/klaim-supplier/:noteId'
 
 export const supplierDebitNoteUrl = (noteId: string) => `${window.location.origin}/klaim-supplier/${noteId}`
 
+/** A credit note, where the customer agrees to money off; the API sends this address on WhatsApp */
+export const CUSTOMER_CREDIT_PATH = '/credit-note/:noteId'
+
+export const customerCreditUrl = (noteId: string) => `${window.location.origin}/credit-note/${noteId}`
+
 /** What the QR code on a document opens; the API prints this address, so it must not change */
 export const DOCUMENT_CHECK_PATH = '/cek/:kind/:code'
 

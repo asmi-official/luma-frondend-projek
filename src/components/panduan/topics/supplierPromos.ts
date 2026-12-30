@@ -47,6 +47,78 @@ export const SUPPLIER_PROMO_TOPICS: GuideTopic[] = [
     ],
   },
   {
+    id: 'credit-note',
+    title: 'Credit Note untuk Customer',
+    summary: 'Potongan untuk customer setelah Sales Order disetujui',
+    menu: 'Debit & Credit Note',
+    sections: [
+      {
+        title: 'Kapan memakai credit note',
+        points: [
+          '**Harga di invoice kemahalan**: harga di Sales Order lebih mahal dari yang disepakati dengan customer.',
+          '**Potongan menyusul**: potongan yang dijanjikan, tetapi belum masuk invoice.',
+          '**Biaya yang ditalangi customer**: customer membayar dulu biaya yang kamu tanggung, misalnya ongkir.',
+        ],
+        note: 'Barang rusak atau kurang tetap lewat **Return**, karena stoknya ikut berubah. Credit note tidak mengubah stok.',
+      },
+      {
+        title: 'Membuat credit note',
+        steps: [
+          'Buka **Debit & Credit Note**, tekan **Buat**, lalu **Credit Note**.',
+          'Pilih alasannya, lalu pilih Sales Order-nya. Yang muncul hanya SO yang invoice-nya sudah disetujui customer.',
+          'Isi harga yang benar tiap barang, atau jumlah potongannya, lalu penjelasan untuk customer.',
+          'Kalau potongannya lebih besar dari sisa tagihan, pilih **Simpan jadi Saldo** atau **Transfer ke customer**.',
+          'Tekan **Kirim ke Customer**. Link credit note dikirim ke WhatsApp customer.',
+        ],
+        note: 'Kalau karyawan yang membuatnya, tombolnya **Minta Izin Owner**. Owner menekan **Izinkan & Kirim** dulu. Total credit note satu SO tidak boleh lebih dari nilai SO-nya.',
+      },
+      {
+        title: 'Setelah customer setuju',
+        points: [
+          'Tagihan di SO berkurang setelah customer menekan **Saya Setuju**, sama seperti return.',
+          '**Saldo**: muncul di **Buat SO** dan **Terima Pesanan** untuk customer yang sama, dan dipotong setelah promo dan diskon. Kalau SO-nya dibatalkan, saldonya kembali.',
+          '**Transfer**: customer mengisi rekening di link-nya. Setelah kamu transfer, tekan **Catat Transfer** dan unggah buktinya.',
+          'Penjualan di laporan berkurang sebesar potongan tagihan dan transfernya. Saldo baru mengurangi penjualan saat dipakai.',
+        ],
+        note: 'Kalau customer menekan **Minta Diubah**, statusnya **Customer Minta Diubah**. Tekan **Ubah dan Kirim Lagi**.',
+      },
+    ],
+  },
+  {
+    id: 'potong-atau-klaim',
+    title: 'Potong di Depan atau Klaim di Belakang',
+    summary: 'Dua cara mendapat potongan dari supplier, dan cara supaya tidak dobel',
+    menu: 'Debit & Credit Note',
+    sections: [
+      {
+        title: 'Potong di depan',
+        steps: [
+          'Supplier memberi harga lebih murah langsung di Purchase Order. Catat lewat **Buat**, lalu **Harga**, dan kirim ke supplier.',
+          'Setelah **Resmi**, harganya terisi sendiri di setiap PO ke supplier itu.',
+          'Tidak ada klaim. Harga beli stokmu sudah murah dari awal.',
+        ],
+        note: 'Pakai cara ini kalau potongannya berlaku untuk semua barang yang kamu beli, tanpa melihat ke mana barangnya dijual.',
+      },
+      {
+        title: 'Klaim di belakang',
+        steps: [
+          'Supplier menanggung promo untuk customer. Buat lewat **Buat**, lalu **Promo atau Bonus**, pilih **Supplier**, dan tunggu supplier menekan **Saya Setuju**.',
+          'Pakai promonya di Sales Order selama tanggalnya berlaku.',
+          'Setelah barangnya diterima customer, tagih ke supplier lewat **Debit Note**, lalu **Promo atau Bonus**.',
+        ],
+        note: 'Pakai cara ini kalau potongannya hanya untuk penjualan tertentu, misalnya promo ke customer atau wilayah tertentu.',
+      },
+      {
+        title: 'Supaya potongannya tidak dobel',
+        points: [
+          'Satu barang dari satu supplier sebaiknya memakai satu cara saja.',
+          'Kalau barangnya sudah punya harga sepakat, muncul peringatan kuning **Harganya sudah dipotong di PO** saat kamu membuat promo atau debit note-nya.',
+          'Peringatan itu tidak menghentikan. Lanjutkan kalau supplier memang menyepakati keduanya.',
+        ],
+      },
+    ],
+  },
+  {
     id: 'debit-credit-note',
     title: 'Debit & Credit Note',
     summary: 'Kesepakatan dan tagihan ke supplier sampai lunas',

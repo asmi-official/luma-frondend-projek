@@ -109,3 +109,12 @@ export const stopSupplierAgreement = async ({ id, reason }: { id: string; reason
 export const resendSupplierAgreement = async (id: string) => (await api.post<DetailResponse>(`/supplier-agreements/${id}/send`)).data.data
 
 export const downloadSupplierAgreement = ({ id, agreement_no }: Pick<SupplierAgreement, 'id' | 'agreement_no'>) => downloadPdf(`/supplier-agreements/${id}/pdf`, `Kesepakatan-${agreement_no}`)
+
+/** A product that already has an agreed price with this supplier, so its price was already cut on the purchase order */
+export type PriceOverlap = { name: string; unit: string; price: number; agreement_no: string }
+
+export const priceOverlapOptions = (query: { company_id: string; supplier_id: string; names: string[] }) =>
+  queryOptions({
+    queryKey: [...AGREEMENTS_QUERY_KEY, 'price-overlap', query],
+    queryFn: async () => (await api.get<{ data: PriceOverlap[] }>('/supplier-agreements/price-overlap', { params: { ...query, names: query.names.join(',') } })).data.data,
+  })

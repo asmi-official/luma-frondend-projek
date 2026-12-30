@@ -13,6 +13,7 @@ import RupiahInput from '../global/RupiahInput'
 import SegmentedChoice from '../global/SegmentedChoice'
 import { SupplierField } from '../purchase-order/SupplierField'
 import { PromoBenefitFields } from './PromoBenefitFields'
+import { PriceOverlapWarning } from './PriceOverlapWarning'
 import { PromoCustomersField } from './PromoCustomersField'
 import { usePromoForm, type PromoFormState } from './usePromoForm'
 
@@ -54,6 +55,7 @@ export function PromoForm({ branchId, promo, onClose, onSaved }: PromoFormProps)
       </LabeledField>
       {isSupplier && <SupplierField branchId={branchId} value={draft.supplier_id} onChange={(supplier_id) => change({ supplier_id })} error={errors.supplier_id} initial={promo?.supplier_id ? { value: promo.supplier_id, label: promo.supplier_name! } : null} />}
       <PromoBenefitFields draft={draft} change={change} errors={errors} branchId={branchId} />
+      {isSupplier && <PriceOverlapWarning branchId={branchId} supplierId={draft.supplier_id || null} names={draft.products.map(({ name }) => name)} />}
       <PromoLimitFields draft={draft} change={change} errors={errors} />
       <PromoCustomersField value={draft.customers} onChange={(customers) => change({ customers })} error={errors.customers} />
       <InfoNote title={isSupplier ? 'Bisa dipakai setelah supplier setuju' : isOwner ? 'Langsung bisa dipakai' : 'Bisa dipakai setelah Owner mengizinkan'}>

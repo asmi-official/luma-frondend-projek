@@ -51,6 +51,9 @@ const STYLES: Record<NotificationType, { icon: LucideIcon; color: string }> = {
   DEBIT_NOTE_APPROVED: { icon: CircleCheck, color: GREEN },
   DEBIT_NOTE_CHANGE: { icon: MessageSquareText, color: AMBER },
   DEBIT_NOTE_PAYMENT: { icon: ReceiptText, color: AMBER },
+  CREDIT_NOTE_REVIEW: { icon: ReceiptText, color: AMBER },
+  CREDIT_NOTE_APPROVED: { icon: CircleCheck, color: GREEN },
+  CREDIT_NOTE_CHANGE: { icon: MessageSquareText, color: AMBER },
   FEEDBACK_STATUS: { icon: MessageSquareText, color: PURPLE },
 }
 

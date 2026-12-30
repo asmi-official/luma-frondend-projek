@@ -20,7 +20,7 @@ export function PaymentProgress({ order, onChangeTerms }: PaymentProgressProps) 
   return (
     <>
       <ScheduleCard schedule={bill.schedule} isOverdue={isOverdue(order)} />
-      {credit > 0 && <MoneySummary rows={[['Total pesanan', Number(order.total)], ['Dipotong return', credit]]} total={['Tagihan baru', bill.payable]} />}
+      {credit > 0 && <MoneySummary rows={[['Total pesanan', Number(order.total)], [order.credit_notes.some(({ bill_amount }) => bill_amount > 0) ? 'Dipotong return dan credit note' : 'Dipotong return', credit]]} total={['Tagihan baru', bill.payable]} />}
       {order.change_request && isWaitingForApproval(order) && <InfoNote title="Customer minta diubah">{order.change_request}</InfoNote>}
       <Waiting order={order} />
       {canChange && (
