@@ -5,8 +5,7 @@ import PageHeader from '../../components/global/PageHeader'
 import SegmentedChoice from '../../components/global/SegmentedChoice'
 import { PurchaseReturns } from '../../components/purchase-return/PurchaseReturns'
 import { SalesReturns } from '../../components/return/SalesReturns'
-import { useSupplyChain } from '../../hooks/useSupplyChain'
-import { DETAIL_PARAM, PURCHASE_TYPE, TAB_PARAM } from '../../lib/notificationLink'
+import { PURCHASE_TYPE, TAB_PARAM } from '../../lib/notificationLink'
 
 type ReturnType = 'penjualan' | typeof PURCHASE_TYPE
 
@@ -19,28 +18,23 @@ const TYPES: { value: ReturnType; label: string }[] = [
 export default function ReturnOrders() {
   // In the address, so that a link can open a purchase return
   const [params, setParams] = useSearchParams()
-  const hasSales = useSupplyChain()
-  const tab = params.get(TAB_PARAM)
-  // A link without a tab opens a sales return, which can be from before the branch changed its business type
-  const isPurchase = tab === PURCHASE_TYPE || (hasSales === false && !params.has(DETAIL_PARAM))
+  const isPurchase = params.get(TAB_PARAM) === PURCHASE_TYPE
   const [isCreating, setIsCreating] = useState(false)
   const Returns = isPurchase ? PurchaseReturns : SalesReturns
 
   return (
     <DashboardLayout pageTitle="Return">
       <div className="flex w-full flex-col gap-5 px-4 pt-4 pb-6 sm:px-7 sm:pt-6">
-        <PageHeader title="Return" description={hasSales === false ? 'Barang rusak dari supplier, disetujui kedua pihak.' : 'Barang rusak atau tidak bisa dikirim, disetujui kedua pihak.'} actionLabel="Buat Return" onAction={() => setIsCreating(true)} />
-        {hasSales && (
-          <div className="w-full sm:max-w-sm">
-            <SegmentedChoice
-              label="Jenis return"
-              options={TYPES}
-              value={isPurchase ? PURCHASE_TYPE : 'penjualan'}
-              onChange={(type) => setParams(type === PURCHASE_TYPE ? { [TAB_PARAM]: type } : {}, { replace: true })}
-            />
-          </div>
-        )}
-        {hasSales !== null && <Returns isCreating={isCreating} onCloseCreate={() => setIsCreating(false)} />}
+        <PageHeader title="Return" description="Barang rusak atau tidak bisa dikirim, disetujui kedua pihak." actionLabel="Buat Return" onAction={() => setIsCreating(true)} />
+        <div className="w-full sm:max-w-sm">
+          <SegmentedChoice
+            label="Jenis return"
+            options={TYPES}
+            value={isPurchase ? PURCHASE_TYPE : 'penjualan'}
+            onChange={(type) => setParams(type === PURCHASE_TYPE ? { [TAB_PARAM]: type } : {}, { replace: true })}
+          />
+        </div>
+        <Returns isCreating={isCreating} onCloseCreate={() => setIsCreating(false)} />
       </div>
     </DashboardLayout>
   )

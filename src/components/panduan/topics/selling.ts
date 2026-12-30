@@ -270,7 +270,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
       {
         title: 'Return ke supplier',
         steps: [
-          'Pilih **Pembelian (PO)** kalau tabnya ada, tekan **Buat Return**, lalu pilih PO yang barangnya rusak.',
+          'Pilih **Pembelian (PO)**, tekan **Buat Return**, lalu pilih PO yang barangnya rusak.',
           'Isi jumlah, foto, alasan, dan penyelesaiannya, lalu tekan **Kirim ke Supplier**. Stok berkurang setelah supplier setuju.',
           'Barang pengganti: tekan **Terima Pengganti** saat datang. Stoknya bertambah lagi tanpa tagihan baru.',
           'Uang kembali: unggah bukti transfer dari supplier. **Pengeluaran** berkurang sebesar itu.',
