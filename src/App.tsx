@@ -62,11 +62,15 @@ import DocumentCheck from "./pages/cek";
 import ReturnApproval from "./pages/persetujuan";
 import SupplierOrder from "./pages/pesanan-supplier";
 import SupplierPayment from "./pages/bukti-bayar";
+import SupplierPromo from "./pages/promo-supplier";
+import SupplierDebitNote from "./pages/klaim-supplier";
 import SalesInvoice from "./pages/tagihan";
 import SalesOrders from "./pages/sales-order/list";
 import Productions from "./pages/production/list";
 import PurchaseOrders from "./pages/purchase-order/list";
 import ReturnOrders from "./pages/return/list";
+import TradePromos from "./pages/data-master/promo-kesepakatan/list";
+import DebitNotes from "./pages/debit-credit-note/list";
 import Debts from "./pages/hutang-piutang/list";
 import PrivacyPolicy from "./pages/legal/kebijakan-privasi";
 import TermsOfService from "./pages/legal/syarat-ketentuan";
@@ -88,8 +92,10 @@ import {
   DELIVERY_NOTE_PATH,
   RETURN_APPROVAL_PATH,
   SALES_INVOICE_PATH,
+  SUPPLIER_DEBIT_NOTE_PATH,
   SUPPLIER_ORDER_PATH,
   SUPPLIER_PAYMENT_PATH,
+  SUPPLIER_PROMO_PATH,
   SHOP_PATH,
   TERMS_PATH,
 } from "./lib/publicPaths";
@@ -107,6 +113,8 @@ function App() {
       <Route path={DOCUMENT_CHECK_PATH} element={<DocumentCheck />} />
       <Route path={SUPPLIER_ORDER_PATH} element={<SupplierOrder />} />
       <Route path={SUPPLIER_PAYMENT_PATH} element={<SupplierPayment />} />
+      <Route path={SUPPLIER_PROMO_PATH} element={<SupplierPromo />} />
+      <Route path={SUPPLIER_DEBIT_NOTE_PATH} element={<SupplierDebitNote />} />
       <Route path={SALES_INVOICE_PATH} element={<SalesInvoice />} />
       <Route path={SHOP_PATH} element={<ShopCatalogue />} />
       <Route path={CART_PATH} element={<Cart />} />
@@ -137,6 +145,7 @@ function App() {
           <Route path="/produksi" element={<Productions />} />
           <Route path="/purchase-order" element={<PurchaseOrders />} />
           <Route path="/return" element={<ReturnOrders />} />
+          <Route path="/debit-credit-note" element={<DebitNotes />} />
           <Route path="/hutang-piutang" element={<Debts />} />
           <Route path="/panduan" element={<Guide />} />
           <Route path="/bantuan" element={<FeedbackList />} />
@@ -159,6 +168,7 @@ function App() {
             element={<RoleManagementList />}
           />
           <Route path="/data-master/kategori" element={<CategoryList />} />
+          <Route path="/data-master/promo-kesepakatan" element={<TradePromos />} />
           <Route path="/data-master/supplier" element={<SupplierList />} />
           <Route
             path="/data-master/metode-pembayaran"

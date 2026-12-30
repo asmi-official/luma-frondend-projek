@@ -41,8 +41,8 @@ export const boughtPrice = ({ quantity, price, pack_size }: Priced) => (pack_siz
 /** "10 karton, isi 24 botol x Rp 576.000", or per botol when a karton is not whole */
 export const describePriced = (line: Priced) => (isWhole(line) ? `${describePacked(line)} x ${formatMoney(boughtPrice(line))}` : `${formatPacked(line)} x ${formatMoney(line.price)}${line.pack_unit ? ` per ${line.unit}` : ''}`)
 
-/** A price divided by the contents of a karton can leave a fraction of a rupiah */
-export const pricedTotal = ({ quantity, price, pack_size }: Priced) => (pack_size ? Math.round(quantity * price) : quantity * price)
+/** A price divided by the contents of a karton, or with a promo taken off, can leave a fraction of a rupiah */
+export const pricedTotal = ({ quantity, price }: Pick<Priced, 'quantity' | 'price'>) => Math.round(quantity * price)
 
 type NamedLine = Pack & { product_name: string }
 

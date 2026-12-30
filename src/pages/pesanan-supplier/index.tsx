@@ -1,8 +1,9 @@
 import { Ban, CircleCheck, ClipboardList, Clock } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { downloadSupplierOrder, isSupplierOrderMissing, useSupplierOrder, type SupplierOrder as Order } from '../../api/supplierOrder'
-import logo from '../../assets/logo.svg'
 import DownloadPdfButton from '../../components/document/DownloadPdfButton'
+import { DOCUMENT_COLOR } from '../../components/document/documentStyle'
+import { DocumentHeading, PublicDocument } from '../../components/document/PublicDocument'
 import PricedAmount from '../../components/document/PricedAmount'
 import { ScheduleCard } from '../../components/payment-terms/ScheduleCard'
 import SupplierAnswerForm from '../../components/supplier-order/SupplierAnswerForm'
@@ -11,9 +12,7 @@ import { formatDay } from '../../components/toko/orderStatus'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { formatDateTime } from '../../utils/date'
 
-const AMBER = 'text-[#b5650a]'
-const GREEN = 'text-[#149042]'
-const RED = 'text-[#d1293d]'
+const { amber: AMBER, green: GREEN, red: RED } = DOCUMENT_COLOR
 
 function describe({ status, approved_at, approved_by, change_requested_at, change_request, received_at, cancel_reason, branch }: Order) {
   if (status === 'cancelled') return { title: 'Pesanan dibatalkan', description: cancel_reason ?? `Tanyakan ke ${branch.name}.`, icon: Ban, color: RED }
@@ -29,21 +28,17 @@ export default function SupplierOrder() {
   const { data: order, isPending, error, refetch } = useSupplierOrder(orderId)
 
   return (
-    <main className="min-h-dvh bg-[#f7f8fc] px-4 py-6">
-      <div className="mx-auto flex w-full max-w-[520px] flex-col gap-4">
-        {order ? (
-          <OrderDetail order={order} />
-        ) : (
-          <LoadState isPending={isPending} isMissing={isSupplierOrderMissing(error)} onRetry={() => void refetch()} subject="Pesanan" missingHint="Periksa lagi link-nya, atau tanyakan ke pemesannya." />
-        )}
-        <img src={logo} alt="Luma" className="mx-auto h-5" />
-      </div>
-    </main>
+    <PublicDocument>
+      {order ? (
+        <OrderDetail order={order} />
+      ) : (
+        <LoadState isPending={isPending} isMissing={isSupplierOrderMissing(error)} onRetry={() => void refetch()} subject="Pesanan" missingHint="Periksa lagi link-nya, atau tanyakan ke pemesannya." />
+      )}
+    </PublicDocument>
   )
 }
 
 function OrderDetail({ order }: { order: Order }) {
-  const { title, description, icon: Icon, color } = describe(order)
   const { bank, note, total, needed_date, delivery_address, approved_at, status } = order
   const canAnswer = !approved_at && (status === 'ordered' || status === 'partial')
   const facts = [
@@ -56,12 +51,7 @@ function OrderDetail({ order }: { order: Order }) {
 
   return (
     <>
-      <header className="flex flex-col items-center gap-1 rounded-2xl bg-white px-4 py-6 text-center">
-        <p className="text-sm font-medium break-all text-[#6a7789]">{order.po_no}</p>
-        <Icon size={36} className={`my-1 ${color}`} />
-        <h1 className="text-xl font-bold text-[#20242d]">{title}</h1>
-        <p className="max-w-full text-[13px] leading-[1.5] break-words text-[#6a7789]">{description}</p>
-      </header>
+      <DocumentHeading number={order.po_no} {...describe(order)} />
 
       <section className="flex flex-col gap-3 rounded-2xl border border-[#f0f1f5] bg-white p-4 text-[13px] leading-[1.5] sm:p-6">
         <h2 className="text-base font-semibold text-[#20242d]">Yang dipesan</h2>

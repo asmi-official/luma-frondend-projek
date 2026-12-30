@@ -25,7 +25,7 @@ export function OrderGoods({ order }: { order: PurchaseOrder }) {
               )}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
-              <p className="font-semibold text-[#20242d]">{formatRupiahWithPrefix(Math.round(pricedTotal(item)))}</p>
+              <p className="font-semibold text-[#20242d]">{formatRupiahWithPrefix(pricedTotal(item))}</p>
               {hasArrivals && <StatusPill tone={rest > 0 ? 'amber' : 'green'}>{rest > 0 ? `Kurang ${formatPacked({ ...item, quantity: rest })}` : 'Lengkap'}</StatusPill>}
             </div>
           </div>

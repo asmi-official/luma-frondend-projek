@@ -48,7 +48,7 @@ it('counts the shortage over all paid orders, and only what is not being produce
 
 it('marks a paid order that still waits for a product that is short', () => {
   const [rose] = items
-  const order = { status: 'paid' as const, items: [{ ...rose, product_id: 'p', price: '1', lead_time_days: null, stock: 80, made_to_order: false, outstanding: 110, in_production: 0 }], deliveries: [], returns: [] }
+  const order = { status: 'paid' as const, items: [{ ...rose, product_id: 'p', price: '1', normal_price: null, is_bonus: false, lead_time_days: null, stock: 80, made_to_order: false, outstanding: 110, in_production: 0 }], deliveries: [], returns: [] }
   const sent = { ...order, deliveries: [delivery('shipping', 500) as DeliveryOrder] }
   expect([isShortOfStock(order), isShortOfStock(sent), isShortOfStock({ ...order, status: 'confirmed' })]).toEqual([true, false, false])
 })

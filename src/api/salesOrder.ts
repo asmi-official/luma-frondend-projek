@@ -5,6 +5,7 @@ import type { Bill, PaymentTerms, PaymentTermsPayload } from './paymentTerms'
 import type { ReturnDocument } from './returnOrder'
 import { downloadPdf } from './downloadPdf'
 import type { OrderItemPayload } from './shop'
+import type { PromoUsage, TradePromo } from './tradePromo'
 import type { Pack } from '../utils/pack'
 
 export const SALES_ORDERS_QUERY_KEY = ['sales-orders']
@@ -27,7 +28,12 @@ export type SalesOrderItem = Pack & {
   product_name: string
   unit: string
   quantity: number
+  /** What is paid, with a promo already taken off */
   price: string
+  /** Before the promo; null without one */
+  normal_price: string | null
+  /** Free because of a promo */
+  is_bonus: boolean
   lead_time_days: number | null
 }
 
@@ -48,6 +54,10 @@ export type SharedStock = AvailableStock & {
 
 /** Money of the customer that was seen in the bank account; together they can be less than the bill */
 export type SalesOrderTransfer = { id: string; amount: string; /** Null when it came through Midtrans */ proof_url: string | null; recorded_by: string; created_at: string }
+
+/** The promo an order used, and what part of it the promo pays */
+export type OrderPromo = Pick<TradePromo, 'id' | 'promo_no' | 'name' | 'form' | 'funded_by' | 'supplier_name'> &
+  Pick<PromoUsage, 'given_amount' | 'covered_amount' | 'given_quantity' | 'covered_quantity' | 'debit_note_id'>
 
 /** A bulk order from the online shop, for one branch of the supplier */
 export type SalesOrder = PaymentTerms & {
@@ -116,6 +126,7 @@ export type SalesOrder = PaymentTerms & {
   company_id: string
   company: { id: string; company_name: string } | null
   items: (SalesOrderItem & SharedStock)[]
+  promo: OrderPromo | null
   /** The newest first */
   deliveries: DeliveryOrder[]
   /** The newest first, the cancelled ones too */
@@ -134,7 +145,7 @@ export type OrderReturn = Pick<ReturnDocument, 'id' | 'return_no' | 'kind' | 'st
 export type CustomerReturn = Pick<OrderReturn, 'return_no' | 'status' | 'refund_amount' | 'offset_amount' | 'items'>
 
 /** Only for the supplier */
-type SellerNotes = 'hold' | 'due_history' | 'last_reminded_on' | `ship_override_${string}` | `written_off_${string}`
+type SellerNotes = 'promo' | 'hold' | 'due_history' | 'last_reminded_on' | `ship_override_${string}` | `written_off_${string}`
 
 /** The same order as its buyer gets it, without the stock and without the names and photos of the deliveries */
 export type BuyerSalesOrder = Omit<SalesOrder, 'items' | 'deliveries' | 'returns' | 'transfers' | SellerNotes> & { items: SalesOrderItem[]; deliveries: CustomerDelivery[]; returns: CustomerReturn[]; transfers: Pick<SalesOrderTransfer, 'id' | 'amount' | 'created_at'>[] }
@@ -212,6 +223,9 @@ export type CreateSalesOrderPayload = SalesOrderForm & PaymentTermsPayload & {
   items: OrderItemPayload[]
   /** What the admin sees; the API refuses the order when its own total differs */
   total: number
+  trade_promo_id?: string
+  /** With a limit that is too short: only what is left of it, or the business pays the rest itself (Owner only) */
+  over_limit?: 'limit' | 'self'
 }
 
 /** An order the admin types in for a customer; it needs no answer, so it waits for its payment right away */

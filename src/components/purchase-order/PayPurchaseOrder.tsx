@@ -57,7 +57,7 @@ export function PayPurchaseOrder({ order, onClose }: { order: PurchaseOrder; onC
           facts={[
             ...(order.closed_at ? [['Total dipesan', formatRupiahWithPrefix(order.total)] as [string, string]] : []),
             [order.closed_at ? 'Tagihan, sesuai yang datang' : 'Total PO', formatRupiahWithPrefix(payable + Number(order.credit_amount))],
-            ...(Number(order.credit_amount) > 0 ? [['Dipotong return', formatRupiahWithPrefix(Number(order.credit_amount))] as [string, string]] : []),
+            ...(Number(order.credit_amount) > 0 ? [['Dipotong return atau klaim', formatRupiahWithPrefix(Number(order.credit_amount))] as [string, string]] : []),
             ...(paid > 0 ? [['Sudah dibayar', formatRupiahWithPrefix(paid)] as [string, string]] : []),
             [kind === 'DP' ? 'DP yang dibayar' : kind ? 'Sisa yang dibayar' : 'Yang dibayar', formatRupiahWithPrefix(due_now)],
           ]}
