@@ -95,6 +95,7 @@ export const ENDPOINT_GROUPS: EndpointGroup[] = [
       { method: 'GET', path: '/cabangs/today-totals', description: 'Angka hari ini untuk tiap cabang' },
       { method: 'GET', path: '/dashboard', description: 'Angka penjualan di Dashboard' },
       { method: 'GET', path: '/dashboard/products', description: 'Peringkat produk terlaris' },
+      { method: 'GET', path: '/dashboard/supply', description: 'Piutang, hutang, PO, dan pekerjaan Supply Chain per hari ini' },
     ],
   },
   {
