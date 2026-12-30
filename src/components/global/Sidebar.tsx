@@ -353,8 +353,9 @@ function filterByAccess(tree: typeof defaultMenuTree, menus: string[] | null): t
   }
 }
 
-// Only for branches that supply other businesses. The rest of SUPPLY CHAIN is about buying, which every branch does
-const SUPPLIER_MENUS = ['Sales Order', 'Produksi']
+// Only for branches that supply other businesses (Supply Chain or Keduanya). The rest of SUPPLY CHAIN is about buying,
+// which every branch does
+const SUPPLIER_MENUS = ['Sales Order', 'Produksi', 'Debit & Credit Note']
 
 const withoutSupplierItems = (items: MenuNode[]) => items.filter(({ label }) => !SUPPLIER_MENUS.includes(label))
 

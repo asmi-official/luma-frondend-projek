@@ -47,7 +47,8 @@ export function RunningCard({ data: { sales, purchases, debit_notes } }: { data:
         rows={[
           { label: 'Belum Datang', count: purchases.ordered, unit: 'PO', to: routeByLabel['Purchase Order'] },
           { label: 'Datang Sebagian', count: purchases.partial, unit: 'PO', to: routeByLabel['Purchase Order'] },
-          { label: 'Debit note belum diganti', count: debit_notes.open, unit: 'DN', to: routeByLabel['Debit & Credit Note'] },
+          // Debit & Credit Note is a menu of the branches that supply other businesses, the same ones that have sales
+          ...(sales ? [{ label: 'Debit note belum diganti', count: debit_notes.open, unit: 'DN', to: routeByLabel['Debit & Credit Note'] }] : []),
         ]}
       />
     </DashboardCard>
