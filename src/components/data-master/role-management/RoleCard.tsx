@@ -94,10 +94,10 @@ export default function RoleCard({ role, icon, iconBg, borderColor, canManage, o
       <div className="flex flex-wrap items-start gap-1.5 pt-4">
         {role.permissions.map((permission) => (
           <span
-            key={menuTitle(permission)}
+            key={permission}
             className="rounded-full bg-[#f1f5f9] px-3 py-1 text-xs font-medium leading-[1.4] whitespace-nowrap text-[#8f99a7]"
           >
-            {permission}
+            {menuTitle(permission)}
           </span>
         ))}
       </div>
