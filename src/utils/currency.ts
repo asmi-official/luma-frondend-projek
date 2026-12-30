@@ -29,3 +29,6 @@ export function formatCompactRupiah(value: number, prefix = 'Rp') {
   if (value >= 1_000) return `${prefix}${format(value / 1_000)}rb`
   return `${prefix}${value}`
 }
+
+/** For calculated money: whole rupiah, and decimals only for a small price such as Rp 0,12 per gram */
+export const formatMoney = (value: number) => `Rp ${value.toLocaleString('id-ID', { maximumFractionDigits: Math.abs(value) < 100 ? 2 : 0 })}`

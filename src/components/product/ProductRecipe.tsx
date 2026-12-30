@@ -1,8 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { productRecipeOptions } from '../../api/product'
+import { useUnits } from '../../api/unit'
 import { formatNumber } from '../../utils/currency'
 import { formatQuantity } from '../../utils/quantity'
+import { toReadableQuantity } from '../../utils/unit'
 import MenuLink from '../global/MenuLink'
+import WarningNote from '../global/WarningNote'
 
 type ProductRecipeProps = {
   /** Left out while the product is new, so it has no materials yet */
@@ -12,17 +15,22 @@ type ProductRecipeProps = {
 
 /** The materials of one product, as set in Inventory, and how many can be made of what is left */
 export default function ProductRecipe({ productId, unit }: ProductRecipeProps) {
+  const { units } = useUnits()
   const { data: recipe, isError } = useQuery({ ...productRecipeOptions(productId ?? ''), enabled: Boolean(productId) })
   if (isError) return <p className="text-[13px] text-[#d1293d]">Bahannya gagal dimuat. Produknya tetap bisa disimpan.</p>
   if (productId && !recipe) return <p className="text-[13px] text-[#8f99a7]">Memuat bahan...</p>
 
   if (!recipe?.materials.length) {
     return (
-      <div className="w-full rounded-lg border border-[#f1d8c5] bg-[#fff4e8] px-3 py-2.5 text-[13px] leading-[1.5] text-[#8a5a3c]">
-        <p className="font-semibold">Belum punya bahan</p>
+      <WarningNote title="Belum punya bahan">
         Produk tetap bisa disimpan, tapi belum bisa dijual. Setelah disimpan, sambungkan bahannya di <MenuLink menu="Inventory" />.
-      </div>
+      </WarningNote>
     )
+  }
+
+  const describeNeed = (needed: number, materialUnit: string) => {
+    const shown = toReadableQuantity(needed, materialUnit, units)
+    return `${formatQuantity(shown.quantity)} ${shown.unit}`
   }
 
   return (
@@ -43,7 +51,7 @@ export default function ProductRecipe({ productId, unit }: ProductRecipeProps) {
               </span>
             </span>
             <span className="shrink-0 font-semibold text-[#20242d]">
-              {formatQuantity(needed)} {materialUnit}
+              {describeNeed(needed, materialUnit)}
             </span>
           </p>
         ))}

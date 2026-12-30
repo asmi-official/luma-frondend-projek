@@ -6,8 +6,9 @@ import CloseIcon from '../../icon/CloseIcon'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import ProductThumbnail from '../global/ProductThumbnail'
 import { formatBulkPrice, formatLeadTime, formatMinOrder } from './bulkOrder'
+import { costProblem, describeProfit, getProfit, productPrice } from './productCost'
 import { soldOutReason } from './productStock'
-import { formatNumber } from '../../utils/currency'
+import { formatMoney, formatNumber } from '../../utils/currency'
 
 function formatPrice(price: string) {
   return `Rp ${Number(price).toLocaleString('id-ID')}`
@@ -27,6 +28,19 @@ function DetailRow({ label, value }: { label: string; value: string }) {
       <p className="text-[#6a7789]">{label}</p>
       <p className="font-medium text-[#20242d]">{value}</p>
     </div>
+  )
+}
+
+function CostRows({ product, isBulk }: { product: Product; isBulk: boolean }) {
+  const cost = Number(product.cost_price)
+  const problem = costProblem(product)
+  const profit = getProfit(cost, productPrice(product, isBulk))
+  return (
+    <>
+      <DetailRow label="Harga Modal (HPP)" value={cost > 0 ? `${formatMoney(cost)}, ${product.auto_cost ? 'otomatis' : 'diketik'}` : 'Belum diisi'} />
+      {problem && <p className="self-end text-[#b97855]">{problem}</p>}
+      {profit && <DetailRow label={problem ? 'Untung (perkiraan)' : 'Untung'} value={describeProfit(profit).replace(/^Untung /, '')} />}
+    </>
   )
 }
 
@@ -88,6 +102,7 @@ export default function ProductDetailDrawer({
 
             <div className="flex w-full flex-col items-start gap-3.5 text-xs leading-[1.4]">
               <DetailRow label="Kategori" value={product.category} />
+              <CostRows product={product} isBulk={selling?.direct === false} />
               {selling?.direct !== false && (
                 <DetailRow label="Harga Jual" value={formatPrice(product.sell_price)} />
               )}

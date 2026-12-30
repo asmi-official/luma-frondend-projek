@@ -16,6 +16,7 @@ import CopyToBranchButton from "../../components/global/CopyToBranchButton";
 import CopyProductsDrawer, {
   type CopyProductsTarget,
 } from "../../components/product/CopyProductsDrawer";
+import AutoCostNotice from "../../components/product/AutoCostNotice";
 import ProductCard from "../../components/product/ProductCard";
 import ProductTableHeader from "../../components/product/ProductTableHeader";
 import ProductTableRow from "../../components/product/ProductTableRow";
@@ -182,6 +183,8 @@ function ProductListContent({ branch }: { branch: Cabang }) {
         <FormErrorMessage message={deleteProductMutation.isError ? getApiErrorMessage(deleteProductMutation.error, 'Produk gagal dihapus. Silakan coba lagi.') : null} />
         {isMissing && <DetailMissingNotice onClose={dismissMissing} />}
 
+        <AutoCostNotice branchId={branchId} isBulk={isBulk} />
+
         <ListToolbar
           search={
             <ToolbarSearch
@@ -251,7 +254,7 @@ function ProductListContent({ branch }: { branch: Cabang }) {
             />
           ))}
         >
-          <div className="flex min-w-[790px] flex-col items-start">
+          <div className={`flex flex-col items-start ${isBulk ? "min-w-[1170px]" : "min-w-[1040px]"}`}>
           <ProductTableHeader isBulk={isBulk} />
 
           {products.map((product, index) => (

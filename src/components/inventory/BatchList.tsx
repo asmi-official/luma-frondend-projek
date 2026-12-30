@@ -1,5 +1,6 @@
 import { Package } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useDeleteInventoryBatch, inventoryBatchesOptions, type InventoryBatch } from '../../api/inventoryBatch'
 import { useActiveBranch, useBranchPage } from '../../hooks/useActiveBranch'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
@@ -26,7 +27,9 @@ type BatchListProps = {
 /** Every purchase with what is left of it and the products that use it, in the order they are used */
 export default function BatchList({ onEdit, onBuyAgain, onDeleted }: BatchListProps) {
   const pageSize = usePageSize()
-  const [search, setSearch] = useState('')
+  // Set by the link from a product whose material has no price yet
+  const [params] = useSearchParams()
+  const [search, setSearch] = useState(params.get('cari') ?? '')
   const { branches, branchId } = useActiveBranch()
   const [page, setPage] = useBranchPage(branchId)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)

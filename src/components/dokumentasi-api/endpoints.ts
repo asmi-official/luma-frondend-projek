@@ -16,7 +16,7 @@ export const ENDPOINT_GROUPS: EndpointGroup[] = [
       { method: 'GET', path: '/products', description: 'Daftar produk beserta harga, stok, dan promonya' },
       { method: 'GET', path: '/products/:id', description: 'Detail produk' },
       { method: 'GET', path: '/products/:id/sales-analytics', description: 'Angka penjualan satu produk' },
-      { method: 'POST', path: '/products', description: 'Tambah produk: name, category, category_id, unit, cost_price, sell_price, stock. Untuk pesanan partai: bulk_price, min_order, lead_time_days' },
+      { method: 'POST', path: '/products', description: 'Tambah produk: name, category, category_id, unit, cost_price, sell_price, stock. auto_cost true menghitung modal dari harga bahan, extra_cost untuk biaya lain per produk. Untuk pesanan partai: bulk_price, min_order, lead_time_days' },
       { method: 'POST', path: '/products/copy', description: 'Salin produk ke cabang lain: from_company_id, company_ids, product_ids (kosongkan untuk semua), update_existing, update_price' },
       { method: 'PUT', path: '/products/:id', description: 'Ubah produk; kirim isian yang berubah saja' },
       { method: 'DELETE', path: '/products/:id', description: 'Hapus produk' },
@@ -70,7 +70,7 @@ export const ENDPOINT_GROUPS: EndpointGroup[] = [
     endpoints: [
       { method: 'GET', path: '/inventories/batches', description: 'Daftar stok bahan yang masuk' },
       { method: 'GET', path: '/inventories/batches/:id', description: 'Detail stok masuk' },
-      { method: 'POST', path: '/inventories/batches', description: 'Tambah stok masuk: company_id, name, unit_id, stock, items' },
+      { method: 'POST', path: '/inventories/batches', description: 'Tambah stok masuk: company_id, name, unit_id, stock, total_cost (total di nota), items' },
       { method: 'PUT', path: '/inventories/batches/:id', description: 'Ubah stok masuk' },
       { method: 'DELETE', path: '/inventories/batches/:id', description: 'Hapus stok masuk' },
     ],

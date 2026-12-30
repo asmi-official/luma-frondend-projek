@@ -160,7 +160,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
       {
         title: 'Setelah barangnya jadi',
         steps: ['Buka produksinya, lalu tekan **Produksi Selesai**.', 'Isi hasil yang jadi. Kalau kurang dari rencana, tulis catatannya.', 'Tekan **Simpan, Selesai**. Stok produk bertambah sebanyak hasil yang jadi.'],
-        note: 'Tidak jadi dikerjakan: tekan **Batalkan Produksi** dan tulis alasannya. Semua bahannya kembali ke stok. Produk yang **Dibuat saat dipesan** tidak perlu diproduksi.',
+        note: 'Biaya semua bahannya dibagi hasil yang jadi, jadi yang gagal ikut dihitung di modalnya. Tidak jadi dikerjakan: tekan **Batalkan Produksi** dan tulis alasannya. Semua bahannya kembali ke stok. Produk yang **Dibuat saat dipesan** tidak perlu diproduksi.',
       },
     ],
   },

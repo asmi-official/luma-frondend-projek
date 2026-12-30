@@ -1,6 +1,7 @@
 import { Pencil } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { InventoryBatch } from '../../api/inventoryBatch'
+import { formatMoney } from '../../utils/currency'
 import { formatQuantity } from '../../utils/quantity'
 import { countPortions } from '../../utils/unit'
 import { HeadOfficeBadge } from '../cabang/HeadOfficeBadge'
@@ -74,6 +75,8 @@ export default function BatchDetailDrawer({ batch, onClose, onEdit }: BatchDetai
           <Fact label="Tanggal Masuk">
             {new Date(batch.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
           </Fact>
+          <Fact label={`Harga per 1 ${unit}`}>{batch.unit_cost === null ? 'Belum diisi' : formatMoney(batch.unit_cost)}</Fact>
+          <Fact label="Total Belanja">{batch.unit_cost === null ? '-' : formatMoney(batch.unit_cost * batch.stock)}</Fact>
           {batch.po_no && <Fact label="Dari Purchase Order">{batch.po_no}</Fact>}
         </dl>
 
