@@ -43,15 +43,15 @@ export function DeliveryList({ deliveries, message, onView }: DeliveryListProps)
       cards={deliveries.map((delivery) => (
         <RecordCard
           key={delivery.id}
-          title={delivery.order.buyer_name}
-          subtitle={`${delivery.do_no} · ${delivery.order.so_no}`}
+          title={delivery.sales_order.buyer_name}
+          subtitle={`${delivery.do_no} · ${delivery.sales_order.so_no}`}
           badges={<DeliveryPills delivery={delivery} />}
           onView={() => onView(delivery)}
           fields={[
             { label: 'Dikirim', value: formatDay(delivery.created_at) },
             { label: 'Dibawa', value: carrierOf(delivery) },
             { label: 'POD (bukti terima)', value: describeProof(delivery), isWide: true },
-            { label: 'Barang', value: describeDeliveryItems(delivery, delivery.order.items), isWide: true },
+            { label: 'Barang', value: describeDeliveryItems(delivery, delivery.sales_order.items), isWide: true },
           ]}
         />
       ))}
@@ -69,13 +69,13 @@ export function DeliveryList({ deliveries, message, onView }: DeliveryListProps)
             <tr key={delivery.id} className="h-[60px] even:bg-[#fafafb]">
               <td className="px-4 whitespace-nowrap">
                 <button type="button" onClick={() => onView(delivery)} className="font-semibold text-[#4e5bd6] hover:underline">{delivery.do_no}</button>
-                <span className="block text-xs text-[#6a7789]">{delivery.order.so_no}</span>
+                <span className="block text-xs text-[#6a7789]">{delivery.sales_order.so_no}</span>
               </td>
               <td className="px-4 whitespace-nowrap text-[#20242d]">
-                {delivery.order.buyer_name}
+                {delivery.sales_order.buyer_name}
                 <span className="block text-xs text-[#6a7789]">penerima {delivery.recipient_name}</span>
               </td>
-              <td className="w-full max-w-0 truncate px-4 text-[#20242d]" title={describeDeliveryItems(delivery, delivery.order.items)}>{describeDeliveryItems(delivery, delivery.order.items)}</td>
+              <td className="w-full max-w-0 truncate px-4 text-[#20242d]" title={describeDeliveryItems(delivery, delivery.sales_order.items)}>{describeDeliveryItems(delivery, delivery.sales_order.items)}</td>
               <td className="px-4 whitespace-nowrap text-[#6a7789]">{carrierOf(delivery)}</td>
               <td className="px-4 whitespace-nowrap text-[#6a7789]">{formatDay(delivery.created_at)}</td>
               <td className="px-4 whitespace-nowrap text-[#6a7789]">{describeProof(delivery)}</td>

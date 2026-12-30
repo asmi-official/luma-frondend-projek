@@ -64,10 +64,7 @@ export function SalesOrderDrawer({ order, onClose, onUpdated, onOpenDelivery }: 
         <CreateDelivery
           order={order}
           onClose={close}
-          onCreated={(updated) => {
-            close()
-            onUpdated(updated)
-          }}
+          onCreated={onOpenDelivery}
         />
       )}
     </>
