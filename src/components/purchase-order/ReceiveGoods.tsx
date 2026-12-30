@@ -1,14 +1,14 @@
 import { receiveGoods, type PurchaseOrder } from '../../api/purchaseOrder'
 import { describePacked, formatPacked } from '../../utils/pack'
 import { ArrivalForm } from './ArrivalForm'
-import { restOf } from './purchaseOrderStatus'
+import { goodsName, restOf } from './purchaseOrderStatus'
 
 export function ReceiveGoods({ order, onClose }: { order: PurchaseOrder; onClose: () => void }) {
   const goods = order.items.flatMap((item) => {
     const rest = restOf(item)
-    const { id, name, unit, pack_unit, pack_size, received } = item
-    const note = `Dipesan ${describePacked(item)}${received > 0 ? `, sudah datang ${formatPacked({ ...item, quantity: received })}` : ''}`
-    return rest > 0 ? [{ id, name, unit, pack_unit, pack_size, rest, note }] : []
+    const { id, unit, pack_unit, pack_size, received } = item
+    const note = `${item.is_bonus ? 'Dijanjikan' : 'Dipesan'} ${describePacked(item)}${received > 0 ? `, sudah datang ${formatPacked({ ...item, quantity: received })}` : ''}`
+    return rest > 0 ? [{ id, name: goodsName(item), unit, pack_unit, pack_size, rest, note }] : []
   })
   return (
     <ArrivalForm

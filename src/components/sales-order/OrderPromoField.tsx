@@ -28,7 +28,7 @@ export function OrderPromoField({ promo }: { promo: OrderPromoState }) {
               <span className="shrink-0 font-semibold text-[#149042]">{formatBenefit(picked, promo.paysRest ? picked.full : picked.covered)} gratis</span>
             </p>
           ) : (
-            <MoneySummary rows={[['Subtotal', subtotal], ['Potongan promo', total - subtotal]]} total={['Dibayar customer', total]} />
+            <MoneySummary rows={[['Subtotal', subtotal], ['Potongan promo', total - subtotal]]} total={['Sesudah promo', total]} />
           )}
           <ShortLimit promo={promo} offer={picked} />
         </>

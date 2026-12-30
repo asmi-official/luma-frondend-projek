@@ -48,12 +48,17 @@ export function paymentStatusOf({ status, paid_at, payments, payment_term, due_d
 /** Rounded, because decimals like 0,3 are not exact in a computer */
 export const restOf = ({ quantity, received }: Pick<PurchaseOrderItem, 'quantity' | 'received'>) => Math.round((quantity - received) * 100) / 100
 
-export const describeGoods = (items: (PackedAmount & { name: string })[]) =>
-  items.map((item) => `${item.name} ${formatPacked(item)}`).join(', ')
+type NamedGoods = { name: string; is_bonus?: boolean }
+
+/** The same material can be both bought and given in one order */
+export const goodsName = ({ name, is_bonus }: NamedGoods) => (is_bonus ? `${name} (bonus)` : name)
+
+export const describeGoods = (items: (PackedAmount & NamedGoods)[]) =>
+  items.map((item) => `${goodsName(item)} ${formatPacked(item)}`).join(', ')
 
 type ReceiptAmount = 'quantity' | 'rejected_quantity' | 'bonus_quantity' | 'excess_quantity'
 
-export type OrderedGoods = Omit<PackedAmount, 'quantity'> & { id: string; name: string }
+export type OrderedGoods = Omit<PackedAmount, 'quantity'> & NamedGoods & { id: string }
 
 /** The goods of one arrival, by the names of the order; without the ones that have none of this amount */
 export const goodsOf = (receipt: Pick<PurchaseReceipt, 'items'>, items: OrderedGoods[], amount: ReceiptAmount = 'quantity') =>

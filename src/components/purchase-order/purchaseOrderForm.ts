@@ -21,6 +21,10 @@ export type PurchaseOrderFormValues = {
   supplier_id: string
   needed_date: string
   lines: OrderLine[]
+  /** Free goods of the supplier; their price stays empty */
+  bonuses: OrderLine[]
+  /** What the supplier takes off the whole order */
+  discount: number | null
   note: string
   terms: TermsDraft
   /** Never filled in: only there to hold what is wrong with the terms */
@@ -67,14 +71,24 @@ export function linesProblem(lines: OrderLine[]) {
   return missing.quantity <= 0 ? `Isi jumlah ${missing.name}` : `Isi harga ${missing.name}`
 }
 
+/** Free goods mostly come loose, also when the same material is bought per karton. A karton that was just described stays */
+export const toBonusLine = (line: OrderLine): OrderLine => ({ ...(line.pack && !line.unit_id ? buyLoose(line) : line), quantity: 0, price: null, is_bonus: true })
+
+/** What is wrong with the free goods, or null */
+export function bonusProblem(bonuses: OrderLine[]) {
+  const missing = bonuses.find(({ quantity }) => quantity <= 0)
+  return missing ? `Isi jumlah bonus ${missing.name}` : null
+}
+
 export const toLinePayload = ({ unit: _unit, price, pack, is_packed, ...line }: OrderLine): PurchaseOrderLinePayload => ({
   ...line,
-  price: price ?? 0,
+  ...(line.is_bonus ? {} : { price: price ?? 0 }),
   ...(is_packed && pack && { pack_unit: pack.unit, pack_size: pack.size }),
 })
 
-/** Where a message of the API belongs in the form: every problem of a material is shown under the list */
-export const toFormField = (field: string) => {
-  if (field.startsWith('items')) return 'lines'
+/** Where a message of the API belongs in the form: every problem of a material is shown under its list. The free goods are sent after the bought ones */
+export const toFormField = (field: string, boughtCount = Infinity) => {
+  if (field === 'discount_amount') return 'discount'
+  if (field.startsWith('items')) return Number(/^items\[(\d+)\]/.exec(field)?.[1] ?? 0) < boughtCount ? 'lines' : 'bonuses'
   return (['company_id', 'supplier_id', 'needed_date', 'note', 'deposit_amount', 'tempo_days'] as const).find((name) => name === field) ?? null
 }

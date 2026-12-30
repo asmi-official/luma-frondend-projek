@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { buyLoose, buyPacked, fromMaterial, hasMaterial, linesProblem, orderTotal, toFormField, stockAmount, toLinePayload } from './purchaseOrderForm'
+import { bonusProblem, buyLoose, buyPacked, fromMaterial, hasMaterial, linesProblem, orderTotal, toBonusLine, toFormField, stockAmount, toLinePayload } from './purchaseOrderForm'
 
 const oil = { name: 'Bibit parfum', unit: 'liter', quantity: 2.5, price: 1_500_000 }
 const bottle = { name: 'Botol 30 ml', unit: 'pcs', quantity: 300, price: 3_000 }
@@ -45,4 +45,13 @@ it('asks for the contents of a new karton', () => {
   const line = { ...bottle, is_packed: true, pack: { unit: 'karton', size: 0 } }
   expect(linesProblem([line])).toBe('Botol 30 ml: Isi 1 karton wajib diisi, lebih dari 1')
   expect(linesProblem([{ ...line, unit: 'karton' }])).toContain('Pilih nama lain')
+})
+
+it('sends free goods without a price, loose unless the karton is new', () => {
+  const known = { ...fromMaterial({ name: 'Botol', unit: 'pcs', last_price: 2500, pack_unit: 'karton', pack_size: 48 } as Parameters<typeof fromMaterial>[0]) }
+  const bonus = toBonusLine(known)
+  expect(bonusProblem([bonus])).toBe('Isi jumlah bonus Botol')
+  expect(toLinePayload({ ...bonus, quantity: 20 })).toEqual({ name: 'Botol', quantity: 20, is_bonus: true })
+  expect(toBonusLine({ ...known, unit_id: 'pcs' }).is_packed).toBe(true)
+  expect([toFormField('items[1].quantity', 1), toFormField('items[0].price', 1), toFormField('discount_amount')]).toEqual(['bonuses', 'lines', 'discount'])
 })

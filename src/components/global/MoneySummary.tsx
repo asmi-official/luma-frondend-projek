@@ -16,7 +16,7 @@ export default function MoneySummary({ title, rows, total }: { title?: string; r
           <dd className="shrink-0 font-semibold text-[#20242d]">{format(amount)}</dd>
         </div>
       ))}
-      <div className="flex justify-between gap-4 border-t border-[#ebedf1] pt-2 text-sm font-semibold text-[#20242d]">
+      <div className="flex justify-between gap-4 border-[#ebedf1] text-sm not-first:border-t not-first:pt-2 font-semibold text-[#20242d]">
         <dt className="min-w-0">{total[0]}</dt>
         <dd className="shrink-0">{format(total[1])}</dd>
       </div>

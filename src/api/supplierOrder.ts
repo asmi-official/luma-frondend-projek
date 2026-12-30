@@ -16,6 +16,8 @@ export type SupplierOrder = {
   delivery_address: string
   note: string | null
   total: number
+  /** Already off the total */
+  discount_amount: string
   payment_term: PaymentTerm
   schedule: Installment[]
   approved_at: string | null
@@ -27,7 +29,9 @@ export type SupplierOrder = {
   branch: { name: string }
   supplier: { name: string; contact: string }
   bank: { name: string; account_no: string; account_name: string }
-  items: (Pack & { id: string; name: string; unit: string; quantity: number; price: number })[]
+  items: (Pack & { id: string; name: string; unit: string; quantity: number; price: number; is_bonus: boolean })[]
+  /** Which customers got the bonus; without prices and phone numbers */
+  bonus_report: { id: string; so_no: string; customer: string; shared_at: string; name: string | null; unit: string | null; quantity: number | null; amount: number | null }[]
 }
 
 type Response = { data: SupplierOrder }
@@ -44,6 +48,8 @@ export function useSupplierOrder(id: string) {
 }
 
 export const downloadSupplierOrder = async ({ id, po_no }: Pick<SupplierOrder, 'id' | 'po_no'>) => downloadPdf(`/supplier-orders/${id}/pdf`, `Purchase-Order-${po_no}`)
+
+export const downloadSupplierBonusReport = async ({ id, po_no }: Pick<SupplierOrder, 'id' | 'po_no'>) => downloadPdf(`/supplier-orders/${id}/bonus-report`, `Laporan-Bonus-${po_no}`)
 
 /** `change` is what has to be different; without it the supplier agrees */
 export type SupplierAnswer = { name: string; change?: string }
