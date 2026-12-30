@@ -98,7 +98,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Jumlahnya terisi sebanyak stok yang ada. Yang stoknya kurang bisa dibuat dulu lewat **Buat Produksi**, atau dikirim bertahap.',
           'Periksa alamat dan nama penerimanya.',
           'Tekan **Buat dan Unduh PDF**. Cetak surat jalannya dan bawa bersama barangnya.',
-          'Minta penerima menandatangani, lalu foto surat jalannya lewat **Unggah POD (foto tanda tangan)**. DO menjadi **Selesai**.',
+          'Minta penerima menandatangani, lalu foto surat jalannya lewat **Barang Sampai, Unggah POD** di tab **DO & POD**. DO menjadi **Selesai**.',
         ],
         note: 'Stok produk berkurang begitu DO terbit, dan kembali kalau DO dibatalkan. Setelah semua barang diterima, pesanannya pindah sendiri ke **History**. Salah isi: tekan **Batalkan DO** sebelum fotonya diunggah dan tulis alasannya. DO yang sudah terbit tidak bisa diubah atau dihapus; yang batal tetap tersimpan.',
       },

@@ -35,7 +35,7 @@ function DeliveryPills({ delivery }: { delivery: DeliveryRow }) {
 
 type DeliveryListProps = { deliveries: DeliveryRow[]; message: ReactNode; onView: (delivery: DeliveryRow) => void }
 
-/** The deliveries of all orders; a row opens its Sales Order, where the photo is uploaded or checked */
+/** The deliveries of all orders; a row opens the delivery, where its arrival is confirmed */
 export function DeliveryList({ deliveries, message, onView }: DeliveryListProps) {
   return (
     <ResponsiveList

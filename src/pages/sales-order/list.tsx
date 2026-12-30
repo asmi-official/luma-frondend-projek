@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { deliveriesOptions } from '../../api/deliveryOrder'
 import { salesOrderDetailOptions, salesOrdersOptions, type SalesOrderStage } from '../../api/salesOrder'
 import { DeliveriesPanel } from '../../components/delivery-order/DeliveriesPanel'
+import { DeliveryDrawer } from '../../components/delivery-order/DeliveryDrawer'
 import BranchFilter from '../../components/global/BranchFilter'
 import DashboardLayout from '../../components/global/DashboardLayout'
 import DetailMissingNotice from '../../components/global/DetailMissingNotice'
@@ -37,6 +38,8 @@ export default function SalesOrders() {
   const [page, setPage] = useBranchPage(branchId)
   const [status, setStatus] = useState<SalesOrderTab>('waiting')
   const [search, setSearch] = useState('')
+  /** Of the selected order; shows the delivery instead of the order */
+  const [deliveryId, setDeliveryId] = useState<string | null>(null)
   const [isLinkOpen, setIsLinkOpen] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
   const { view: selected, setView: setSelected, isMissing, dismissMissing } = useDetailView(salesOrderDetailOptions)
@@ -103,7 +106,10 @@ export default function SalesOrders() {
           }}
         />
         {status === 'deliveries' ? (
-          <DeliveriesPanel branchId={branchId} branchFilter={branches.length > 1 && <BranchFilter />} onView={async ({ order }) => setSelected(await queryClient.fetchQuery(salesOrderDetailOptions(order.id)))} />
+          <DeliveriesPanel branchId={branchId} branchFilter={branches.length > 1 && <BranchFilter />} onView={async ({ id, order }) => {
+              setSelected(await queryClient.fetchQuery(salesOrderDetailOptions(order.id)))
+              setDeliveryId(id)
+            }} />
         ) : (
         <>
         <ListToolbar
@@ -135,7 +141,30 @@ export default function SalesOrders() {
         )}
       </div>
 
-      {selected && <SalesOrderDrawer key={selected.id} order={selected} onClose={() => setSelected(null)} onUpdated={setSelected} />}
+      {selected && !deliveryId && (
+        <SalesOrderDrawer
+          key={selected.id}
+          order={selected}
+          onClose={() => setSelected(null)}
+          onUpdated={setSelected}
+          onOpenDelivery={(id) => {
+            setStatus('deliveries')
+            setDeliveryId(id)
+          }}
+        />
+      )}
+      {selected && deliveryId && (
+        <DeliveryDrawer
+          order={selected}
+          deliveryId={deliveryId}
+          onClose={() => {
+            setSelected(null)
+            setDeliveryId(null)
+          }}
+          onUpdated={setSelected}
+          onOpenOrder={() => setDeliveryId(null)}
+        />
+      )}
       {isCreating && (
         <CreateSalesOrder
           branches={branches}

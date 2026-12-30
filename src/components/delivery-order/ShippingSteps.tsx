@@ -25,7 +25,7 @@ export function ShippingSteps({ order, delivery, onUpdated }: ShippingStepsProps
   return (
     <>
       {courier && <CustomerLink orderId={order.id} delivery={delivery} />}
-      <PhotoPickButton label={courier ? 'Unggah POD dari Customer' : 'Unggah POD (foto tanda tangan)'} isPrimary={!courier} onPick={setPhoto} />
+      <PhotoPickButton label={courier ? 'Unggah POD dari Customer' : 'Barang Sampai, Unggah POD'} isPrimary={!courier} onPick={setPhoto} />
       {photo && <PickedReceipt order={order} delivery={delivery} photo={photo} onUpdated={onUpdated} onClose={() => setPhoto(null)} />}
       <p className="text-[13px] leading-[1.5] text-[#6a7789]">
         {courier ? 'Pakai ini kalau customer mengirim fotonya lewat chat.' : 'DO selesai setelah POD diunggah: foto surat jalan yang ditandatangani customer.'}
