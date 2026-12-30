@@ -23,7 +23,7 @@ export function PromoActions({ promo, onStep }: { promo: TradePromoDetail; onSte
 
   return (
     <div className="flex w-full flex-col gap-2 lg:w-auto lg:items-end">
-      <div className="flex w-full gap-3 empty:hidden lg:w-auto">
+      <div className="flex w-full gap-3 empty:hidden lg:w-auto lg:[&>*]:flex-none lg:[&>*]:px-4">
         {approved_at && (
           <PanelButton isOutlined icon={<FileText size={18} />} disabled={report.isPending} onClick={() => report.mutate()}>
             {report.isPending ? 'Mengunduh...' : 'Laporan'}
@@ -31,7 +31,7 @@ export function PromoActions({ promo, onStep }: { promo: TradePromoDetail; onSte
         )}
         {isOpen && (
           <PanelButton isOutlined={status === 'waiting_owner' && isOwner} icon={<Pencil size={18} />} onClick={() => onStep('edit')}>
-            {status === 'draft' ? 'Ubah atau Terbitkan' : 'Ubah'}
+            {status === 'draft' ? 'Ubah atau Terbitkan' : status === 'revising' ? 'Ubah & Kirim Lagi' : 'Ubah'}
           </PanelButton>
         )}
         {status === 'waiting_owner' && isOwner && (

@@ -1,5 +1,6 @@
 import type { GuideTopic } from '../types'
 import { DEBTS_TOPIC } from './debts'
+import { SUPPLIER_PROMO_TOPICS } from './supplierPromos'
 
 export const SELLING_TOPICS: GuideTopic[] = [
   {
@@ -280,6 +281,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
     ],
   },
   DEBTS_TOPIC,
+  ...SUPPLIER_PROMO_TOPICS,
   {
     id: 'riwayat-transaksi',
     title: 'Riwayat Transaksi',

@@ -15,5 +15,5 @@ export function NoteStatus({ note }: { note: DebitNoteDetail }) {
   }
   if (waiting?.method === 'goods') return <InfoNote title={`Barang dikirim ${formatShortMonthDate(waiting.sent_on)}`}>Cek setelah barangnya datang. Stok belum bertambah sebelum kamu menekan Setuju.</InfoNote>
   if (waiting) return <InfoNote title="Bukti dari supplier sudah masuk">Baca buktinya dulu. Debit note baru Lunas setelah kamu menekan Setuju.</InfoNote>
-  return <InfoNote title="Supplier sudah setuju, tetapi belum mengganti">Supplier memilih sendiri caranya lewat link yang sama, lalu mengirim buktinya ke sini.</InfoNote>
+  return <InfoNote title={note.paid_amount > 0 ? 'Baru sebagian yang diganti' : 'Supplier sudah setuju, tetapi belum mengganti'}>Supplier memilih sendiri cara menggantinya lewat link di WhatsApp, lalu kamu cek di sini.</InfoNote>
 }
