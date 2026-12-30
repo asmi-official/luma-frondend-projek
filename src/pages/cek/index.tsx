@@ -3,7 +3,8 @@ import { useParams } from 'react-router-dom'
 import { isDocumentUnknown, useDocumentCheck, type DocumentCheck as Check } from '../../api/documentCheck'
 import logo from '../../assets/logo.svg'
 import LoadState from '../../components/toko/LoadState'
-import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
+import PricedAmount from '../../components/document/PricedAmount'
+import { formatRupiahWithPrefix } from '../../utils/currency'
 import { formatDateTime } from '../../utils/date'
 
 const STATES = {
@@ -50,13 +51,10 @@ function CheckResult({ check: { title, no, state, status, issuer, facts, items, 
         <Rows rows={facts} />
         {items.length > 0 && (
           <ul className="flex flex-col gap-2 border-t border-dashed border-[#e4e6ed] pt-3">
-            {items.map(({ name, quantity, unit, price }, index) => (
+            {items.map((item, index) => (
               <li key={index} className="flex justify-between gap-4 font-medium text-[#20242d]">
-                <span className="min-w-0 break-words">{name}</span>
-                <span className="shrink-0 text-right">
-                  {formatNumber(quantity)} {unit}
-                  {price !== undefined && <span className="block font-normal text-[#6a7789]">x {formatRupiahWithPrefix(price)}</span>}
-                </span>
+                <span className="min-w-0 break-words">{item.name}</span>
+                <PricedAmount item={item} />
               </li>
             ))}
           </ul>

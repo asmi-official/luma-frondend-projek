@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { PurchaseOrder } from '../../api/purchaseOrder'
 import { formatRupiahWithPrefix } from '../../utils/currency'
-import { formatQuantity } from '../../utils/quantity'
+import { describePriced, formatPacked, pricedTotal } from '../../utils/pack'
 import StatusPill from '../global/StatusPill'
 import { restOf } from './purchaseOrderStatus'
 
@@ -11,24 +11,22 @@ export function OrderGoods({ order }: { order: PurchaseOrder }) {
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-[#ebedf1] p-4 text-[13px] leading-[1.5]">
       {order.items.map((item) => {
-        const { id, name, unit, quantity, price, received } = item
+        const { id, name, received } = item
         const rest = restOf(item)
         return (
           <div key={id} className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="font-semibold break-words text-[#20242d]">{name}</p>
-              <Small>
-                {formatQuantity(quantity)} {unit} x {formatRupiahWithPrefix(price)}
-              </Small>
+              <Small>{describePriced(item)}</Small>
               {order.status !== 'cancelled' && (
                 <Small>
-                  Diterima {formatQuantity(received)} dari {formatQuantity(quantity)} {unit}
+                  Diterima {received > 0 ? formatPacked({ ...item, quantity: received }) : 0} dari {formatPacked(item)}
                 </Small>
               )}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
-              <p className="font-semibold text-[#20242d]">{formatRupiahWithPrefix(Math.round(quantity * price))}</p>
-              {hasArrivals && <StatusPill tone={rest > 0 ? 'amber' : 'green'}>{rest > 0 ? `Kurang ${formatQuantity(rest)}` : 'Lengkap'}</StatusPill>}
+              <p className="font-semibold text-[#20242d]">{formatRupiahWithPrefix(Math.round(pricedTotal(item)))}</p>
+              {hasArrivals && <StatusPill tone={rest > 0 ? 'amber' : 'green'}>{rest > 0 ? `Kurang ${formatPacked({ ...item, quantity: rest })}` : 'Lengkap'}</StatusPill>}
             </div>
           </div>
         )

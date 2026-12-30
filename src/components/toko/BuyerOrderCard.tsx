@@ -18,7 +18,7 @@ export default function BuyerOrderCard({ order }: { order: BuyerSalesOrder }) {
         </span>
         <StatusPill tone={tone}>{label}</StatusPill>
       </span>
-      <span className="line-clamp-1 text-[13px] text-[#4d5057]">{order.items.map((item) => item.product_name).join(', ')}</span>
+      <span className="line-clamp-1 text-[13px] text-[#4d5057]">{[...new Set(order.items.map((item) => item.product_name))].join(', ')}</span>
       <span className="flex items-center justify-between gap-3 border-t border-[#f0f1f6] pt-2 text-sm">
         <span className="text-xs text-[#5d6979]">{formatDay(order.created_at)}</span>
         <span className="flex items-center gap-1 font-semibold">

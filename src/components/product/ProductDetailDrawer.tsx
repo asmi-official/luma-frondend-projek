@@ -5,7 +5,9 @@ import StatusBadge from '../data-master/category/StatusBadge'
 import CloseIcon from '../../icon/CloseIcon'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
 import ProductThumbnail from '../global/ProductThumbnail'
-import { formatBulkPrice, formatLeadTime, formatMinOrder } from './bulkOrder'
+import InfoNote from '../global/InfoNote'
+import { describePack, formatPacked } from '../../utils/pack'
+import { formatBulkPrice, formatLeadTime, formatMinOrder, formatPackPrice } from './bulkOrder'
 import { costProblem, describeProfit, getProfit, productPrice } from './productCost'
 import { soldOutReason } from './productStock'
 import { formatMoney, formatNumber } from '../../utils/currency'
@@ -108,16 +110,27 @@ export default function ProductDetailDrawer({
               )}
               {selling?.supply && (
                 <>
-                  <DetailRow label="Harga Partai" value={formatBulkPrice(product)} />
+                  {product.pack_unit && <DetailRow label={`Partai per ${product.pack_unit}`} value={formatPackPrice(product)} />}
+                  {(!product.pack_price || product.bulk_price) && <DetailRow label={product.pack_unit ? `Partai per ${product.unit}` : 'Harga Partai'} value={formatBulkPrice(product)} />}
                   <DetailRow label="Minimal Order" value={formatMinOrder(product)} />
                   <DetailRow label="Lama Pengerjaan" value={formatLeadTime(product)} />
                 </>
               )}
               <DetailRow label="Cara Menyiapkan" value={product.made_to_order ? 'Dibuat saat dipesan' : 'Diproduksi dulu'} />
               <DetailRow label={product.made_to_order ? 'Bisa Dibuat' : 'Stok Tersedia'} value={`${formatNumber(product.stock)} ${product.unit}`} />
+              {product.pack_unit && (
+                <>
+                  {product.stock > 0 && <p className="-mt-2.5 self-end text-[#6a7789]">{formatPacked({ ...product, quantity: product.stock })}</p>}
+                  <DetailRow label="Satuan Besar" value={describePack(product)!} />
+                </>
+              )}
               {product.made_to_order && product.stock <= 0 && <p className="self-end text-[#d1293d]">{soldOutReason(product)}</p>}
               <DetailRow label="Ditambahkan pada" value={formatDate(product.created_at)} />
             </div>
+
+            {product.pack_unit && (
+              <InfoNote title={`Isi ${product.pack_unit}nya berubah?`}>Ganti saja isinya. Stok tidak berubah, dan pesanan yang sudah terbit tetap memakai isi yang lama.</InfoNote>
+            )}
 
             <div className="h-px w-full bg-[#eceef0]" />
 

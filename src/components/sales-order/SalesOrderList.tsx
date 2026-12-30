@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { SalesOrder } from '../../api/salesOrder'
-import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
+import { formatRupiahWithPrefix } from '../../utils/currency'
+import { formatPacked } from '../../utils/pack'
 import { shippedAmount } from '../delivery-order/shippingState'
 import RecordCard from '../global/RecordCard'
 import ResponsiveList from '../global/ResponsiveList'
@@ -9,7 +10,7 @@ import { SalesOrderPills } from './SalesOrderPills'
 
 const HEADERS = ['No. Sales Order', 'Pembeli', 'Produk', 'Cabang', 'Dipesan', 'Harus siap', 'Total', 'Status']
 
-const summarizeItems = (order: SalesOrder) => order.items.map(({ product_name, quantity, unit }) => `${product_name} ${formatNumber(quantity)} ${unit}`).join(', ')
+const summarizeItems = (order: SalesOrder) => order.items.map((item) => `${item.product_name} ${formatPacked(item)}`).join(', ')
 
 const readyLabel = (order: SalesOrder) => {
   const ready = readyDate(order)

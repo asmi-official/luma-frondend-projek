@@ -7,7 +7,7 @@ import { ShoppingCart } from 'lucide-react'
 /** Sign up and sign in of the online shop: a blue title with the form on a card over it */
 export default function BuyerAuthPage({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   const [searchParams] = useSearchParams()
-  const count = useCartStore(({ carts }) => Object.values(carts).reduce((sum, { quantities }) => sum + Object.keys(quantities).length, 0))
+  const count = useCartStore(({ carts }) => Object.values(carts).reduce((sum, { amounts }) => sum + Object.keys(amounts).length, 0))
 
   return (
     <main className="min-h-dvh bg-[#f4f5fa] pb-8 text-[#20242d]">

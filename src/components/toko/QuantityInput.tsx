@@ -5,7 +5,13 @@ import { clampQuantity, MAX_UNITS, quantityStep } from './cart'
 
 type QuantityInputProps = {
   productName: string
+  /** 0 = it may be left out, because the product is also ordered in another unit */
   minOrder: number
+  /** How much one tap adds; left out, it follows the minimum order */
+  step?: number
+  max?: number
+  /** Named behind the number when there is more than one to choose from */
+  unit?: string
   quantity: number
   /** Zero = taken out, by pressing minus at the minimum order */
   onChange: (quantity: number) => void
@@ -13,13 +19,14 @@ type QuantityInputProps = {
 }
 
 /** Minus, the quantity, plus. Bulk orders are large, so the number can also be typed */
-export default function QuantityInput({ productName, minOrder, quantity, onChange, className = '' }: QuantityInputProps) {
+export default function QuantityInput({ productName, minOrder, step = quantityStep(minOrder), max = MAX_UNITS, unit, quantity, onChange, className = '' }: QuantityInputProps) {
   // Null = not being typed; half a number must not be raised to the minimum order yet
   const [draft, setDraft] = useState<string | null>(null)
-  const step = quantityStep(minOrder)
+  const isRemoving = quantity > 0 && minOrder > 0 && quantity <= minOrder
+  const label = unit ? `${productName}, ${unit}` : productName
 
   const finish = () => {
-    if (draft !== null) onChange(clampQuantity(parseRupiah(draft), minOrder))
+    if (draft !== null) onChange(clampQuantity(parseRupiah(draft), minOrder, max))
     setDraft(null)
   }
 
@@ -29,23 +36,25 @@ export default function QuantityInput({ productName, minOrder, quantity, onChang
       <button
         type="button"
         onClick={() => onChange(quantity <= minOrder ? 0 : Math.max(minOrder, quantity - step))}
-        aria-label={quantity <= minOrder ? `Hapus ${productName}` : `Kurangi ${productName}`}
+        disabled={quantity === 0}
+        aria-label={isRemoving ? `Hapus ${label}` : `Kurangi ${label}`}
         className={button}
       >
         <Minus size={16} />
       </button>
       <input
         inputMode="numeric"
-        aria-label={`Jumlah ${productName}`}
+        aria-label={`Jumlah ${label}`}
         value={draft ?? formatNumber(quantity)}
         onFocus={() => setDraft(String(quantity))}
         onChange={(event) => setDraft(event.target.value.replace(/\D/g, '').slice(0, 8))}
         onBlur={finish}
         onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
         // 16px keeps iPhones from zooming in on the field
-        className="h-full w-full min-w-0 bg-transparent text-center text-base font-semibold outline-none"
+        className={`h-full min-w-0 bg-transparent text-base font-semibold outline-none ${quantity === 0 && draft === null ? 'text-[#8f99a7]' : ''} ${unit ? 'flex-1 pr-1 text-right' : 'w-full text-center'}`}
       />
-      <button type="button" onClick={() => onChange(Math.min(MAX_UNITS, quantity + step))} disabled={quantity >= MAX_UNITS} aria-label={`Tambah ${productName}`} className={button}>
+      {unit && <span className="max-w-[50%] flex-1 truncate text-[13px] text-[#6a7789]">{unit}</span>}
+      <button type="button" onClick={() => onChange(Math.min(max, Math.max(minOrder, quantity + step)))} disabled={quantity >= max} aria-label={`Tambah ${label}`} className={button}>
         <Plus size={16} />
       </button>
     </div>

@@ -1,8 +1,8 @@
 import { downloadReturnDocument, type PublicReturn } from '../../api/returnDocument'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { formatDateTime } from '../../utils/date'
-import { formatQuantity } from '../../utils/quantity'
 import DownloadPdfButton from '../document/DownloadPdfButton'
+import PricedAmount from '../document/PricedAmount'
 import EvidencePhoto from '../global/EvidencePhoto'
 
 /** What the return is about, in the words of who receives it */
@@ -28,13 +28,10 @@ export function ReturnContent({ row }: { row: PublicReturn }) {
     <section className="flex flex-col gap-3 rounded-2xl border border-[#f0f1f5] bg-white p-4 text-[13px] leading-[1.5] sm:p-6">
       <h2 className="text-base font-semibold text-[#20242d]">{row.kind === 'damaged' ? 'Barang yang rusak' : 'Yang tidak bisa dikirim'}</h2>
       <ul className="flex flex-col gap-2">
-        {row.items.map(({ name, unit, quantity, price }, index) => (
+        {row.items.map((item, index) => (
           <li key={index} className="flex justify-between gap-4 font-medium text-[#20242d]">
-            <span className="min-w-0 break-words">{name}</span>
-            <span className="shrink-0 text-right">
-              {formatQuantity(quantity)} {unit}
-              {isRefund && <span className="block font-normal text-[#6a7789]">x {formatRupiahWithPrefix(price)}</span>}
-            </span>
+            <span className="min-w-0 break-words">{item.name}</span>
+            <PricedAmount item={isRefund ? item : { ...item, price: undefined }} />
           </li>
         ))}
       </ul>

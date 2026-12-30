@@ -1,5 +1,6 @@
 import type { Selling } from '../../api/businessType'
 import type { Product } from '../../api/product'
+import type { PackDraft } from '../../components/global/PackFields'
 
 export type ProductFormValues = {
   name: string
@@ -16,8 +17,13 @@ export type ProductFormValues = {
   /** Why the stock is typed by hand; asked for a product that is made from materials */
   stock_reason: string
   made_to_order: boolean
+  /** The big unit it is also sold in, e.g. karton of 24 */
+  pack: PackDraft | null
+  pack_price: number
+  /** Other businesses cannot order loose units */
+  is_pack_only: boolean
   bulk_price: number
-  /** As typed; '' = not filled in */
+  /** As typed; '' = not filled in. In karton when only those are sold */
   min_order: number | ''
   lead_time_days: number | ''
   description: string
@@ -38,12 +44,28 @@ export const EMPTY_PRODUCT: ProductFormValues = {
   stock: 0,
   stock_reason: '',
   made_to_order: false,
+  pack: null,
+  pack_price: 0,
+  is_pack_only: false,
   bulk_price: 0,
   min_order: '',
   lead_time_days: '',
   description: '',
   active: true,
   image: null,
+}
+
+/** The minimum order is stored in the small unit, but typed in karton when only those are sold */
+const minOrderSize = ({ pack, is_pack_only }: Pick<ProductFormValues, 'pack' | 'is_pack_only'>) => (is_pack_only && pack?.size ? pack.size : 1)
+
+/** The same minimum order after switching between karton and loose units */
+export const convertMinOrder = (values: Pick<ProductFormValues, 'pack' | 'is_pack_only' | 'min_order'>, is_pack_only: boolean) =>
+  values.min_order === '' ? '' : Math.ceil((Number(values.min_order) * minOrderSize(values)) / minOrderSize({ ...values, is_pack_only }))
+
+const toPackForm = ({ pack_unit, pack_size, pack_price, bulk_price, min_order }: Product) => {
+  const pack = pack_unit && pack_size ? { unit: pack_unit, size: pack_size } : null
+  const is_pack_only = pack !== null && Boolean(pack_price) && !bulk_price
+  return { pack, is_pack_only, pack_price: Number(pack_price ?? 0), min_order: min_order ? Math.ceil(min_order / minOrderSize({ pack, is_pack_only })) : ('' as const) }
 }
 
 export const toProductForm = (product: Product): ProductFormValues => ({
@@ -61,7 +83,7 @@ export const toProductForm = (product: Product): ProductFormValues => ({
   stock_reason: '',
   made_to_order: product.made_to_order,
   bulk_price: Number(product.bulk_price ?? 0),
-  min_order: product.min_order ?? '',
+  ...toPackForm(product),
   lead_time_days: product.lead_time_days ?? '',
   description: product.description ?? '',
   active: product.active,
@@ -78,6 +100,19 @@ const toCosting = ({ auto_cost, extra_cost }: ProductFormValues, saved?: Product
   ...(auto_cost && { extra_cost }),
 })
 
+/** Without a karton its fields are sent empty, which takes it off the product */
+const toSupply = (values: ProductFormValues) => {
+  const { pack, is_pack_only, pack_price, bulk_price, min_order, lead_time_days } = values
+  return {
+    pack_unit: pack?.unit ?? '',
+    pack_size: pack?.size ?? ('' as const),
+    pack_price: (pack && pack_price) || ('' as const),
+    bulk_price: (!(pack && is_pack_only) && bulk_price) || ('' as const),
+    min_order: min_order === '' ? min_order : Number(min_order) * minOrderSize(values),
+    lead_time_days,
+  }
+}
+
 /** Fields the branch does not show are left out, so what was saved there before the type changed is kept */
 export const toProductPayload = (values: ProductFormValues, { direct, supply }: Selling, saved?: Product) => ({
   name: values.name,
@@ -92,9 +127,5 @@ export const toProductPayload = (values: ProductFormValues, { direct, supply }: 
   made_to_order: values.made_to_order,
   ...toStock(values, saved),
   ...(direct && { sell_price: values.sell_price }),
-  ...(supply && {
-    bulk_price: values.bulk_price || ('' as const),
-    min_order: values.min_order,
-    lead_time_days: values.lead_time_days,
-  }),
+  ...(supply && toSupply(values)),
 })

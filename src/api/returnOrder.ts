@@ -3,6 +3,7 @@ import { api } from '../lib/axios'
 import { approvalApi } from './returnApproval'
 import type { AvailableStock } from './salesOrder'
 import { UPLOAD_TIMEOUT_MS, type CreateDeliveryOrderPayload, type DeliveryOrder } from './deliveryOrder'
+import type { Pack } from '../utils/pack'
 
 export const RETURN_ORDERS_QUERY_KEY = ['return-orders']
 
@@ -22,7 +23,7 @@ type ReturnOrderItem = AvailableStock & {
   sales_order_item_id: string
   quantity: number
   /** Its product as it was sold */
-  sales_order_item: { id: string; product_name: string; unit: string; price: string }
+  sales_order_item: Pack & { id: string; product_name: string; unit: string; price: string }
 }
 
 /** One step of the negotiation about the amounts */
@@ -99,7 +100,7 @@ export type ReturnableDelivery = {
   buyer_name: string
   /** Still to be paid; money for returned goods is taken off this first */
   remaining: number
-  items: { item_id: string; product_name: string; unit: string; price: string; rest: number }[]
+  items: (Pack & { item_id: string; product_name: string; unit: string; price: string; rest: number })[]
 }
 
 export const returnableDeliveriesOptions = (query: Omit<ReturnOrderQuery, 'status'>) =>
@@ -115,7 +116,7 @@ export type UnsentOrder = {
   buyer_name: string
   remaining: number
   has_shipped: boolean
-  items: { item_id: string; product_name: string; unit: string; price: string; quantity: number; rest: number }[]
+  items: (Pack & { item_id: string; product_name: string; unit: string; price: string; quantity: number; rest: number })[]
 }
 
 export const unsentOrdersOptions = (query: Omit<ReturnOrderQuery, 'status'> & { order_id?: string }) =>

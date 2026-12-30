@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/axios'
 import type { BuyerSalesOrder, SalesOrderList } from './salesOrder'
+import type { OrderItemPayload } from './shop'
 
 const BUYER_ORDERS_QUERY_KEY = ['buyer-orders']
 
@@ -21,7 +22,7 @@ export type BuyerDetails = {
 
 export type CreateBuyerOrderPayload = BuyerDetails & {
   shop_id: string
-  items: { product_id: string; quantity: number }[]
+  items: OrderItemPayload[]
   /** What the buyer sees; the API refuses the order when its own total differs */
   total: number
 }

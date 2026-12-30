@@ -1,7 +1,7 @@
 import type { CustomerDelivery, DeliveryOrder } from '../../api/deliveryOrder'
 import type { AvailableStock, OrderReturn, SalesOrder, SalesOrderItem, SharedStock } from '../../api/salesOrder'
 import type { StatusPillTone } from '../global/StatusPill'
-import { formatNumber } from '../../utils/currency'
+import { formatPacked, splitPacks } from '../../utils/pack'
 import type { StockChange } from '../global/StockChanges'
 
 const DELIVERY_STATUS: Record<CustomerDelivery['status'], { label: string; tone: StatusPillTone }> = {
@@ -22,7 +22,7 @@ export const isReceivedShort = ({ status, items }: Pick<CustomerDelivery, 'statu
 export const deliveryStatusOf = (delivery: Pick<CustomerDelivery, 'status' | 'items'>): { label: string; tone: StatusPillTone } =>
   isReceivedShort(delivery) ? { label: 'Diterima Kurang', tone: 'amber' } : DELIVERY_STATUS[delivery.status]
 
-type OrderedItem = Pick<SalesOrderItem, 'id' | 'product_name' | 'unit' | 'quantity'>
+type OrderedItem = Pick<SalesOrderItem, 'id' | 'product_name' | 'unit' | 'pack_unit' | 'pack_size' | 'quantity'>
 
 /** What the cards of a delivery need of its order, so a return can show them too */
 export type DeliverySource = Pick<SalesOrder, 'id' | 'so_no'> & { items: (OrderedItem & AvailableStock)[] }
@@ -60,27 +60,53 @@ export function sharedShortage({ stock, outstanding, in_production }: Pick<Share
 export const isShortOfStock = (order: Pick<SalesOrder, 'status' | 'items' | 'deliveries' | 'returns'>) =>
   order.status === 'paid' && deliveryProgress(order).some(({ item, rest }) => rest > 0 && sharedShortage(item).short > 0)
 
+type StockedLine = Pick<OrderedItem, 'id' | 'product_name' | 'pack_size'> & AvailableStock
+
+/** What is left in stock for one line. Karton and loose units of a product are two lines that share one stock */
+export const stockFor = (line: StockedLine, lines: StockedLine[], quantities: Record<string, number>) =>
+  line.stock === null ? null : Math.max(0, line.stock - lines.reduce((sum, other) => (other.id !== line.id && other.product_name === line.product_name ? sum + (quantities[other.id] ?? 0) : sum), 0))
+
+/** The most that can be sent now, without opening a karton for it */
+export function sendable({ pack_size }: Pick<OrderedItem, 'pack_size'>, rest: number, stock: number | null) {
+  if (stock === null || rest <= stock) return rest
+  return pack_size ? splitPacks(stock, pack_size).packs * pack_size : stock
+}
+
+/** Everything that is left and in stock, line by line */
+export function sendableQuantities(open: { item: StockedLine; rest: number }[]) {
+  const lines = open.map(({ item }) => item)
+  return open.reduce<Record<string, number>>((filled, { item, rest }) => ({ ...filled, [item.id]: sendable(item, rest, stockFor(item, lines, filled)) }), {})
+}
+
+/** One line per product: a second line of it goes on where the first one stopped */
+const mergeChanges = (changes: StockChange[]) =>
+  changes.reduce<StockChange[]>((merged, change) => {
+    const same = merged.find(({ name }) => name === change.name)
+    if (!same) return [...merged, change]
+    return merged.map((row) => (row === same ? { ...row, to: row.to + change.to - change.from } : row))
+  }, [])
+
 /** The stock before and after a delivery, for the products that have a stock of their own */
 export const stockTaken = ({ items: sent }: Pick<DeliveryOrder, 'items'>, items: OrderedItem[]): StockChange[] =>
-  items.flatMap(({ id, product_name }) => {
+  mergeChanges(items.flatMap(({ id, product_name }) => {
     const taken = sent.find(({ sales_order_item_id }) => sales_order_item_id === id)
     return taken && taken.stock_before !== null ? [{ name: product_name, from: taken.stock_before, to: taken.stock_before - taken.quantity }] : []
-  })
+  }))
 
 /** What the stock becomes when these amounts come back, counted from the stock of now */
 export const stockReturned = ({ items: sent }: Pick<DeliveryOrder, 'items'>, items: (OrderedItem & AvailableStock)[], returned: Record<string, number>): StockChange[] =>
-  items.flatMap(({ id, product_name, stock }) => {
+  mergeChanges(items.flatMap(({ id, product_name, stock }) => {
     const taken = sent.find(({ sales_order_item_id }) => sales_order_item_id === id)
     return taken && taken.stock_before !== null && stock !== null && returned[id] > 0 ? [{ name: product_name, from: stock, to: stock + returned[id] }] : []
-  })
+  }))
 
-/** "Parfum Rose 300 botol, Parfum Oud 300 botol", or "Parfum Rose 190 dari 200 botol" when less arrived */
+/** "Parfum Rose 300 botol, Parfum Oud 300 botol", or "Parfum Rose diterima 190 botol dari 200 botol" when less arrived */
 export const describeDeliveryItems = (delivery: Pick<CustomerDelivery, 'status' | 'items'>, items: OrderedItem[]) =>
   items
-    .flatMap(({ id, product_name, unit }) => {
-      const sent = delivery.items.find(({ sales_order_item_id }) => sales_order_item_id === id)
+    .flatMap((item) => {
+      const sent = delivery.items.find(({ sales_order_item_id }) => sales_order_item_id === item.id)
       if (!sent) return []
-      const amount = isReceivedShort(delivery) ? `${formatNumber(arrivedOf(sent))} dari ${formatNumber(sent.quantity)}` : formatNumber(sent.quantity)
-      return [`${product_name} ${amount} ${unit}`]
+      const amount = formatPacked({ ...item, quantity: sent.quantity })
+      return [`${item.product_name} ${arrivedOf(sent) < sent.quantity ? `diterima ${formatPacked({ ...item, quantity: arrivedOf(sent) })} dari ` : ''}${amount}`]
     })
     .join(', ')

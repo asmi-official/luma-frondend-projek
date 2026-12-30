@@ -11,7 +11,7 @@ import { applyFieldErrors } from '../../lib/apiError'
 import FieldLabel from '../global/FieldLabel'
 import FormDrawer, { FormErrorMessage } from '../global/FormDrawer'
 import { dialogInputSx } from '../global/inputStyles'
-import { summarizeCart } from '../toko/cart'
+import { summarizeCart, toOrderItem, type CartAmounts, type OrderAmount } from '../toko/cart'
 import { OrderTermsField } from './OrderTermsField'
 import { SalesOrderItemsField } from './SalesOrderItemsField'
 import { useOrderTerms } from './useOrderTerms'
@@ -42,11 +42,11 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
   const suppliers = branches.filter(({ business_type_id }) => suppliesBulk(business_type_id))
   const [pickedId, setPickedId] = useState(activeBranchId)
   const branch = suppliers.find(({ id }) => id === pickedId) ?? suppliers[0]
-  const [quantities, setQuantities] = useState<Record<string, number>>({})
+  const [amounts, setAmounts] = useState<CartAmounts>({})
   const { data: shop, isPending: isShopPending } = useShop(branch ? (branch.header_id ?? branch.id) : null)
   const products = (shop?.products ?? []).filter(({ company_id }) => company_id === branch?.id)
   // An order belongs to one branch, so products picked before switching branches drop out
-  const { lines, total } = summarizeCart({ id: '', name: '', branches: [], products }, quantities)
+  const { lines, total } = summarizeCart({ id: '', name: '', branches: [], products }, amounts)
 
   const { register, handleSubmit, setError, clearErrors, watch, formState: { errors } } = useForm<SalesOrderForm & { items?: string }>({ defaultValues: EMPTY })
   const [customer_name, customer_phone] = watch(['customer_name', 'customer_phone'])
@@ -69,12 +69,12 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
   const submit = handleSubmit((values) => {
     if (lines.length === 0) return setError('items', { message: 'Pilih minimal 1 produk' })
     const payload = terms.read()
-    if (payload) create.mutate({ ...values, ...payload, company_id: branch.id, total, items: lines.map(({ product, quantity }) => ({ product_id: product.id, quantity })) })
+    if (payload) create.mutate({ ...values, ...payload, company_id: branch.id, total, items: lines.map(toOrderItem) })
   })
 
-  const changeQuantity = (product: ShopProduct, quantity: number) => {
+  const changeAmount = (product: ShopProduct, amount: OrderAmount) => {
     clearErrors('items')
-    setQuantities((current) => ({ ...current, [product.id]: quantity }))
+    setAmounts((current) => ({ ...current, [product.id]: amount }))
   }
 
   const renderField = ({ name, label, placeholder, maxLength, required, hint, isLong }: Field) => (
@@ -120,7 +120,7 @@ export function CreateSalesOrder({ branches, activeBranchId, onClose, onCreated 
           </TextField>
         </div>
       )}
-      <SalesOrderItemsField products={products} isLoading={isShopPending} lines={lines} total={total} onChange={changeQuantity} error={errors.items?.message} />
+      <SalesOrderItemsField products={products} isLoading={isShopPending} lines={lines} total={total} onChange={changeAmount} error={errors.items?.message} />
       <OrderTermsField terms={terms} total={total} customer={{ phone: customer_phone, name: customer_name.trim() }} />
       {EXTRA_FIELDS.map(renderField)}
     </FormDrawer>

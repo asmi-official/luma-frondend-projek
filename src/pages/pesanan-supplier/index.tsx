@@ -3,13 +3,13 @@ import { useParams } from 'react-router-dom'
 import { downloadSupplierOrder, isSupplierOrderMissing, useSupplierOrder, type SupplierOrder as Order } from '../../api/supplierOrder'
 import logo from '../../assets/logo.svg'
 import DownloadPdfButton from '../../components/document/DownloadPdfButton'
+import PricedAmount from '../../components/document/PricedAmount'
 import { ScheduleCard } from '../../components/payment-terms/ScheduleCard'
 import SupplierAnswerForm from '../../components/supplier-order/SupplierAnswerForm'
 import LoadState from '../../components/toko/LoadState'
 import { formatDay } from '../../components/toko/orderStatus'
 import { formatRupiahWithPrefix } from '../../utils/currency'
 import { formatDateTime } from '../../utils/date'
-import { formatQuantity } from '../../utils/quantity'
 
 const AMBER = 'text-[#b5650a]'
 const GREEN = 'text-[#149042]'
@@ -66,13 +66,10 @@ function OrderDetail({ order }: { order: Order }) {
       <section className="flex flex-col gap-3 rounded-2xl border border-[#f0f1f5] bg-white p-4 text-[13px] leading-[1.5] sm:p-6">
         <h2 className="text-base font-semibold text-[#20242d]">Yang dipesan</h2>
         <ul className="flex flex-col gap-2">
-          {order.items.map(({ id, name, quantity, unit, price }) => (
-            <li key={id} className="flex justify-between gap-4 font-medium text-[#20242d]">
-              <span className="min-w-0 break-words">{name}</span>
-              <span className="shrink-0 text-right">
-                {formatQuantity(quantity)} {unit}
-                <span className="block font-normal text-[#6a7789]">x {formatRupiahWithPrefix(price)}</span>
-              </span>
+          {order.items.map((item) => (
+            <li key={item.id} className="flex justify-between gap-4 font-medium text-[#20242d]">
+              <span className="min-w-0 break-words">{item.name}</span>
+              <PricedAmount item={item} />
             </li>
           ))}
         </ul>

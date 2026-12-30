@@ -18,9 +18,9 @@ export function purchaseReturnStatusOf({ status, resolution, receipts }: Pick<Pu
 
 /** The damaged goods, and how much of each was already replaced */
 export const returnedGoods = ({ items, receipts }: Pick<PurchaseReturn, 'items' | 'receipts'>) =>
-  items.map(({ purchase_order_item: { id, name, unit, price }, quantity }) => {
+  items.map(({ purchase_order_item: { id, name, unit, pack_unit, pack_size, price }, quantity }) => {
     const received = receipts.flatMap((receipt) => receipt.items).reduce((sum, item) => (item.purchase_order_item_id === id ? sum + item.quantity : sum), 0)
-    return { id, name, unit, price, quantity, rest: restOf({ quantity, received }) }
+    return { id, name, unit, pack_unit, pack_size, price, quantity, rest: restOf({ quantity, received }) }
   })
 
 export const describeReturned = (order: Pick<PurchaseReturn, 'items' | 'receipts'>) => describeGoods(returnedGoods(order))

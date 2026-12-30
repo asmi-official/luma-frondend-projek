@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import type { ShopProduct } from '../../api/shop'
-import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
+import { formatRupiahWithPrefix } from '../../utils/currency'
 import FieldLabel from '../global/FieldLabel'
 import SearchableSelect from '../global/SearchableSelect'
 import { dialogInputSx } from '../global/inputStyles'
-import QuantityInput from '../toko/QuantityInput'
-import type { CartLine } from '../toko/cart'
+import { minAmount, type CartLine, type OrderAmount } from '../toko/cart'
+import ProductAmount, { describeOffer } from '../toko/ProductAmount'
 
 type SalesOrderItemsFieldProps = {
   /** Every product the branch sells in bulk */
@@ -13,8 +13,8 @@ type SalesOrderItemsFieldProps = {
   isLoading: boolean
   lines: CartLine[]
   total: number
-  /** Zero takes the product out */
-  onChange: (product: ShopProduct, quantity: number) => void
+  /** Nothing takes the product out */
+  onChange: (product: ShopProduct, amount: OrderAmount) => void
   error?: string
 }
 
@@ -33,7 +33,7 @@ export function SalesOrderItemsField({ products, isLoading, lines, total, onChan
         // A new key empties the field after each pick, ready for the next product
         key={lines.length}
         value=""
-        onChange={(_, option) => option && onChange(option.product, option.product.min_order)}
+        onChange={(_, option) => option && onChange(option.product, minAmount(option.product))}
         options={options}
         onSearchChange={setSearch}
         loading={isLoading}
@@ -44,8 +44,8 @@ export function SalesOrderItemsField({ products, isLoading, lines, total, onChan
       />
       {lines.length > 0 && (
         <div className="flex flex-col rounded-xl border border-[#ebedf1]">
-          {lines.map(({ product, quantity }) => (
-            <OrderLine key={product.id} product={product} quantity={quantity} onChange={(next) => onChange(product, next)} />
+          {lines.map((line) => (
+            <OrderLine key={line.product.id} line={line} onChange={(next) => onChange(line.product, next)} />
           ))}
           <p className="flex items-center justify-between gap-3 bg-[#fafafb] px-4 py-3 text-sm font-semibold text-[#20242d]">
             Total
@@ -57,19 +57,17 @@ export function SalesOrderItemsField({ products, isLoading, lines, total, onChan
   )
 }
 
-function OrderLine({ product, quantity, onChange }: { product: ShopProduct; quantity: number; onChange: (quantity: number) => void }) {
+function OrderLine({ line: { product, amount, total }, onChange }: { line: CartLine; onChange: (amount: OrderAmount) => void }) {
   return (
     <div className="flex flex-col gap-2.5 border-b border-[#ebedf1] px-4 py-3">
       <div className="flex items-start justify-between gap-3 text-sm leading-[1.4]">
         <div className="min-w-0">
           <p className="font-semibold break-words text-[#20242d]">{product.name}</p>
-          <p className="text-xs text-[#6a7789]">
-            {formatRupiahWithPrefix(product.price)} per {product.unit}, minimal {formatNumber(product.min_order)}
-          </p>
+          <p className="text-xs text-[#6a7789]">{describeOffer(product)}</p>
         </div>
-        <p className="shrink-0 font-semibold text-[#20242d]">{formatRupiahWithPrefix(product.price * quantity)}</p>
+        <p className="shrink-0 font-semibold text-[#20242d]">{formatRupiahWithPrefix(total)}</p>
       </div>
-      <QuantityInput productName={product.name} minOrder={product.min_order} quantity={quantity} onChange={onChange} className="w-full sm:w-[200px]" />
+      <ProductAmount product={product} amount={amount} onChange={onChange} className="w-full sm:w-[200px]" />
     </div>
   )
 }

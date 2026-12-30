@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { PackageCheck } from 'lucide-react'
 import { useState } from 'react'
 import { cancelPurchaseReturn, purchaseReturnApproval, purchaseReturnDetailOptions, receiveRefund, receiveReplacement, type PurchaseReturn } from '../../api/purchaseReturn'
-import { formatQuantity } from '../../utils/quantity'
+import { describePacked } from '../../utils/pack'
 import DrawerPanel from '../global/DrawerPanel'
 import EvidencePhoto from '../global/EvidencePhoto'
 import FactList from '../global/FactList'
@@ -103,7 +103,7 @@ export function PurchaseReturnDrawer({ picked, onClose }: PurchaseReturnDrawerPr
           title="Terima Pengganti"
           subtitle={`${order.return_no}, ${order.purchase_order.supplier_name}`}
           submitLabel="Simpan"
-          goods={missing.map((item) => ({ ...item, note: `Dikembalikan ${formatQuantity(item.quantity)} ${item.unit}` }))}
+          goods={missing.map((item) => ({ ...item, note: `Dikembalikan ${describePacked(item)}` }))}
           onSend={(arrival) => receiveReplacement({ id: order.id, ...arrival })}
           onClose={() => setStep(null)}
         />

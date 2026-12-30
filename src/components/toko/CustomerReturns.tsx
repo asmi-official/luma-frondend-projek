@@ -1,5 +1,6 @@
 import type { CustomerReturn, SalesOrderItem } from '../../api/salesOrder'
-import { formatNumber, formatRupiahWithPrefix } from '../../utils/currency'
+import { formatRupiahWithPrefix } from '../../utils/currency'
+import { formatPacked } from '../../utils/pack'
 import { cashOf } from '../return/returnStatus'
 import StatusPill, { type StatusPillTone } from '../global/StatusPill'
 
@@ -25,7 +26,7 @@ export default function CustomerReturns({ returns, items }: CustomerReturnsProps
     row.items
       .flatMap(({ sales_order_item_id, quantity }) => {
         const item = items.find(({ id }) => id === sales_order_item_id)
-        return item ? [`${item.product_name} ${formatNumber(quantity)} ${item.unit}`] : []
+        return item ? [`${item.product_name} ${formatPacked({ ...item, quantity })}`] : []
       })
       .join(', ')
 

@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios'
 import { api } from '../lib/axios'
 import { downloadPdf } from './downloadPdf'
 import type { ReturnKind, ReturnOrderStatus, ReturnResolution } from './returnOrder'
+import type { Pack } from '../utils/pack'
 
 /** The answer is sent on to WhatsApp before it returns */
 const ANSWER_TIMEOUT_MS = 25_000
@@ -22,7 +23,7 @@ export type PublicReturn = {
   seller: { name: string; approved_by: string; approved_at: string }
   party: { name: string; contact: string; approved_by: string | null; approved_at: string | null }
   source_no: string
-  items: { name: string; unit: string; quantity: number; price: number }[]
+  items: (Pack & { name: string; unit: string; quantity: number; price: number })[]
   refund_amount: number | null
   /** Taken off the unpaid bill, and what is transferred */
   offset_amount: number

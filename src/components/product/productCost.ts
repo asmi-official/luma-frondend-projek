@@ -8,8 +8,8 @@ export const getProfit = (cost: number, price: number): Profit | null =>
   cost > 0 && price > 0 ? { amount: price - cost, percent: Math.round(((price - cost) / price) * 100) } : null
 
 /** What it is sold for: the retail price, or the bulk price when it is only sold to other businesses */
-export const productPrice = ({ sell_price, bulk_price }: Pick<Product, 'sell_price' | 'bulk_price'>, isBulk: boolean) =>
-  (isBulk ? 0 : Number(sell_price)) || Number(bulk_price ?? 0)
+export const productPrice = ({ sell_price, bulk_price, pack_price, pack_size }: Pick<Product, 'sell_price' | 'bulk_price'> & Partial<Pick<Product, 'pack_price' | 'pack_size'>>, isBulk: boolean) =>
+  (isBulk ? 0 : Number(sell_price)) || Number(bulk_price ?? 0) || (pack_price && pack_size ? Number(pack_price) / pack_size : 0)
 
 export const describeProfit = ({ amount, percent }: Profit) =>
   amount < 0 ? `Rugi ${formatMoney(-amount)}` : `Untung ${formatMoney(amount)} (${percent}%)`

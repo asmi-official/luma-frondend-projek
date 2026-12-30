@@ -65,7 +65,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
         title: 'Menyiapkan pesanan partai',
         steps: [
           'Di menu **Cabang**, pilih jenis usaha **Supply Chain** atau **Keduanya**. Isi rekeningnya kalau pelanggan boleh membayar lewat transfer.',
-          'Di menu **Produk**, isi harga partai, minimal order, dan lama pengerjaannya.',
+          'Di menu **Produk**, isi harga partai, minimal order, dan lama pengerjaannya. Harga per karton juga bisa diisi di situ.',
           'Di menu **Sales Order**, tekan **Link Toko**, lalu kirim link-nya ke pelanggan.',
         ],
         note: 'Satu link berisi produk partai semua cabang Supply Chain. Pelanggan bisa melihat produk tanpa akun, tetapi memesan perlu akun.',
@@ -179,7 +179,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Pilih **Cara Bayar**: Lunas, DP, atau Tempo.',
           'Tekan **Terbitkan dan Kirim WA**. PDF dan link persetujuannya dikirim ke WhatsApp penanggung jawab supplier.',
         ],
-        note: 'PO yang sudah terbit tidak bisa diubah atau dihapus. Salah isi: tekan **Batalkan PO** dan tulis alasannya, lalu buat yang baru. Yang batal tetap tersimpan.',
+        note: 'Dibeli per karton: tekan **Satuan Besar** di barangnya, lalu isi berapa pcs di dalamnya. PO berikutnya sudah terisi, dan isinya bisa diganti kalau supplier lain berbeda. Stoknya tetap dihitung per pcs. PO yang sudah terbit tidak bisa diubah atau dihapus. Salah isi: tekan **Batalkan PO** dan tulis alasannya, lalu buat yang baru. Yang batal tetap tersimpan.',
       },
       {
         title: 'Persetujuan supplier',
@@ -197,7 +197,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Hitung barangnya dan sesuaikan jumlah datang. Foto surat jalan supplier dan isi nama penerimanya.',
           'Tekan **Simpan**. Stok di **Inventory & GR** langsung bertambah.',
         ],
-        note: 'Barang boleh datang bertahap. Kalau sisanya tidak akan dikirim, tekan **Sisanya Tidak Dikirim** dan tulis alasannya. Yang dibayar hanya barang yang datang.',
+        note: 'Barang yang dipesan per karton diisi per karton, dan yang lepas di sebelahnya. Barang boleh datang bertahap. Kalau sisanya tidak akan dikirim, tekan **Sisanya Tidak Dikirim** dan tulis alasannya. Yang dibayar hanya barang yang datang.',
       },
       {
         title: 'Membayar supplier',
@@ -231,7 +231,7 @@ export const SELLING_TOPICS: GuideTopic[] = [
           'Isi jumlah yang rusak, foto barangnya, alasan, dan penyelesaiannya: **Barang Pengganti** atau **Uang Kembali**.',
           'Tekan **Kirim ke Customer**. Customer menerima usulannya di WhatsApp.',
         ],
-        note: 'Uang kembali boleh kurang dari harga barangnya kalau memang sepakat begitu.',
+        note: 'Barang yang dijual per karton boleh dikembalikan per botol. Harganya dihitung dari harga kartonnya. Uang kembali boleh kurang dari harga barangnya kalau memang sepakat begitu.',
       },
       {
         title: 'Pesanan yang tidak bisa dipenuhi',

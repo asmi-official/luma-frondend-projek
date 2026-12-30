@@ -19,6 +19,15 @@ export const BUSINESS_TOPICS: GuideTopic[] = [
         note: 'Isiannya mengikuti **Jenis Usaha** cabang. Di cabang **Supply Chain** yang diisi **Harga Partai**, **Minimal Order**, dan **Lama Pengerjaan**, dan produknya tidak tampil di Kasir dan menu QR. Di cabang **Keduanya** semuanya bisa diisi. Isian yang sudah disimpan tidak hilang saat jenis usahanya diganti. Produk yang tidak dijual lagi cukup di-**Nonaktifkan**: tidak muncul di Kasir, menu QR, toko, dan Sales Order baru, tetapi pesanan yang sudah masuk tetap bisa dikirim.',
       },
       {
+        title: 'Menjual per karton',
+        steps: [
+          'Buka **Tambah Produk** atau **Ubah Produk** di cabang **Supply Chain** atau **Keduanya**.',
+          'Tekan **Satuan Besar** di bawah stok. Pilih namanya, contoh karton, lalu isi berapa botol di dalamnya.',
+          'Pilih **Karton saja** atau **Karton atau botol**, lalu isi harga per kartonnya.',
+        ],
+        note: 'Stok tetap dihitung per botol, dan Kasir tetap menjual per botol. Isi kartonnya boleh diganti kapan saja: stok tidak berubah, dan pesanan yang sudah terbit tetap memakai isi yang lama.',
+      },
+      {
         title: 'Menghitung modal otomatis',
         steps: [
           'Isi **Total Belanja** bahannya di **Inventory & GR**. Barang dari **Purchase Order** sudah membawa harganya.',

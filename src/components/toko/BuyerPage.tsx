@@ -13,7 +13,7 @@ const NAV = [
 
 /** Page of the online shop: its header, content, and the buyer's menu at the bottom */
 export default function BuyerPage({ header, footer, children }: { header: ReactNode; footer?: ReactNode; children: ReactNode }) {
-  const cartCount = useCartStore(({ carts }) => Object.values(carts).reduce((sum, { quantities }) => sum + Object.keys(quantities).length, 0))
+  const cartCount = useCartStore(({ carts }) => Object.values(carts).reduce((sum, { amounts }) => sum + Object.keys(amounts).length, 0))
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#f4f5fa] text-[#20242d]">
