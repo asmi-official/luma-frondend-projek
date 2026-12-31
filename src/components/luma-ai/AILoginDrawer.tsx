@@ -1,13 +1,11 @@
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Drawer from '@mui/material/Drawer'
-import RFB from '@novnc/novnc'
 import { useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import {
   AI_CONNECTOR_QUERY_KEY,
-  aiLoginScreenUrl,
   cancelAILogin,
   getAIConnectorErrorMessage,
   useAILogin,
@@ -16,6 +14,7 @@ import {
   type AIProvider,
 } from '../../api/aiConnector'
 import DynamicLucideIcon from '../../icon/DynamicLucideIcon'
+import { useAILoginScreen } from './useAILoginScreen'
 
 export type AILoginTarget = {
   provider: AIProvider
@@ -29,15 +28,6 @@ type AILoginDrawerProps = {
   /** the server saved the account; the drawer closes itself right after */
   onSaved: (account: AIAccount) => void
 }
-
-type Screen = 'connecting' | 'connected' | 'disconnected'
-
-/**
- * Expected size of the sign-in browser's screen on the server (LOGIN_SCREEN_W/H of the middleware's
- * login browser; portrait, so sign-in pages show their one-column mobile layout). The real size is read
- * from the screen once it connects, so an older landscape login browser still fits.
- */
-const DEFAULT_SCREEN = { width: 540, height: 960 }
 
 /** How long the "saved" message stays before the drawer closes */
 const CLOSE_AFTER_SAVE_MS = 1500
@@ -54,16 +44,14 @@ export default function AILoginDrawer({ target, onClose, onSaved }: AILoginDrawe
   const status = useAILogin(target ? login?.id : undefined)
   const state = status.data?.data.state ?? login?.state ?? 'waiting'
   const savedAccount = state === 'saved' ? status.data?.data.account : undefined
-  const [screen, setScreen] = useState<Screen>('connecting')
-  const [screenSize, setScreenSize] = useState(DEFAULT_SCREEN)
+  const { screen, screenSize, screenRef, resetScreen } = useAILoginScreen(target ? login?.vnc_path : undefined, state)
   const isLandscape = screenSize.width > screenSize.height
-  const screenRef = useRef<HTMLDivElement>(null)
   // StrictMode runs effects twice: start one sign-in per opening, not two
   const startedRef = useRef(false)
 
   const begin = () => {
     if (!target) return
-    setScreen('connecting')
+    resetScreen()
     start.mutate(target.account ? { account_id: target.account.id } : { provider_id: target.provider.id })
   }
 
@@ -78,28 +66,6 @@ export default function AILoginDrawer({ target, onClose, onSaved }: AILoginDrawe
     // start once per opening
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target])
-
-  // attach the remote screen once the server has opened the sign-in window
-  useEffect(() => {
-    if (!target || !login || !screenRef.current) return
-    const rfb = new RFB(screenRef.current, aiLoginScreenUrl(login.vnc_path), { wsProtocols: ['binary'] })
-    rfb.scaleViewport = true
-    rfb.background = 'transparent'
-    const onConnect = () => {
-      setScreen('connected')
-      // noVNC sizes its canvas to the server's screen before it reports "connect"
-      const canvas = screenRef.current?.querySelector('canvas')
-      if (canvas && canvas.width > 0 && canvas.height > 0) setScreenSize({ width: canvas.width, height: canvas.height })
-    }
-    const onDisconnect = () => setScreen('disconnected')
-    rfb.addEventListener('connect', onConnect)
-    rfb.addEventListener('disconnect', onDisconnect)
-    return () => {
-      rfb.removeEventListener('connect', onConnect)
-      rfb.removeEventListener('disconnect', onDisconnect)
-      rfb.disconnect()
-    }
-  }, [target, login])
 
   // saved by the server: refresh the page data, tell the page, then close
   useEffect(() => {
